@@ -505,6 +505,10 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 - [x] 61.1–61.3 (3cef108, ADR-124), versions-bump 8e4ebec, CI grøn, testpakke sha256 `8468752d…`, test ✅ (projektejeren 2026-11-27: "det virker"). Tagget `v2.6.2` efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken. Projektejeren udgiver draft-releasen.
 
+### Version 2.7.0 – fase 62: Prodigis mockups via `fromConfig` og valg af scener (tagget 2026-11-28 på 25309a1)
+
+- [x] `fromConfig` i stedet for det gemte produkt (f0a4a38). Ventetid på billedet efter `completed` (7e19e5f). Admins valg af scener på grundproduktet (5d4a9b0). Review-rettelser i f0a4a38 og 25309a1. Versions-bump 46b2beb, CI grøn, testpakke d sha256 `0285bf52…`, test ✅ (projektejeren 2026-11-28: "det virker"). Tagget `v2.7.0` efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakke d. Projektejeren udgiver draft-releasen.
+
 ### Fase 58 – Creatorens takkebesked på følgesedlen (plan godkendt 2026-11-25; version 2.6.0)
 
 - [x] Trin 58.1–58.4: takkebesked i Profil og filteret `merchboard_packing_slip_notes` til følgeseddel-pluginet (428ba83, ADR-123).

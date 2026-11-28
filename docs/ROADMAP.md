@@ -1814,7 +1814,7 @@ En import fra Printify gav kun hvide ark, hvor admin selv lagde fotos og tegnede
 - **61.3 Tests og docs** ✅ (3cef108; uafhængigt review: ingen sikkerhedsfund, to fund rettet før commit): integrationstest af omdøbning, sletning, kassering og samme navn, Jest af creatorens bekræftelse, ADR-124 og danske tekster.
 - **61.4 Udgivelse** ✅: versions-bump 8e4ebec, CI grøn, testpakke sha256 `8468752d…` testet af projektejeren ("det virker"). Tagget `v2.6.2` på 8e4ebec 2026-11-27 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken.
 
-## Fase 62 – Prodigis mockups via `fromConfig` 🔄 (projektejerens ønske 2026-11-28: "vi skal have prodigi til at virke"; version 2.7.0)
+## Fase 62 – Prodigis mockups via `fromConfig` ✅ (projektejerens ønske 2026-11-28: "vi skal have prodigi til at virke"; version 2.7.0, tagget på 25309a1)
 
 Afprøvning 2026-11-28 (runs/2026-11-28-prodigi-fromconfig):
 - `mockups:fromConfig` virker nu i live og sandbox. Gaming-måtten giver en mockup på ca. 20 sekunder.
@@ -1830,9 +1830,9 @@ Projektejerens valg: Prodigis mockup bruges til alle farver, også når flere fa
   - 409 `asset_not_ready`: kaldet gentages efter få sekunder.
   - 422 `mockup_unavailable`: siden beholder designerens egne billeder uden fejl og uden mail til admin.
   - Har forhåndsvisningen ingen billeder, siger dashboardet det.
-- **62.4 Scener på grundproduktet** ✅ (5d4a9b0, review-rettelser i næste commit) (projektejerens ønske 2026-11-28: "admin vælger scenerne på grundproduktet", hver scene et ekstra butiksbillede): "Mockups fra Prodigi" med forfra, skråt, forfra/skråt med tastatur og mus og tæt på. Den første erstatter sidens billede, de andre bliver ekstra billeder (`_scene-<n>`).
+- **62.4 Scener på grundproduktet** ✅ (5d4a9b0; review: to fund rettet i 25309a1) (projektejerens ønske 2026-11-28: "admin vælger scenerne på grundproduktet", hver scene et ekstra butiksbillede): "Mockups fra Prodigi" med forfra, skråt, forfra/skråt med tastatur og mus og tæt på. Den første erstatter sidens billede, de andre bliver ekstra billeder (`_scene-<n>`).
 - **62.5 Billedet kommer efter `completed`** ✅ (7e19e5f): Prodigis billede findes først 5–26 s efter `completed`; en 404 på billedet er "ikke klar endnu".
-- **62.3 Tests, docs, review og runtime-test:** integrationstest ✅, ADR-084-note ✅, danske tekster ✅ og uafhængigt review ✅ (f0a4a38; tre fund rettet før commit: filerne gemmes i opgaven, så snart de er sendt, 409 og 422 læses efter Prodigis egen type, og oprydningsjobbet tager låsen). Testpakke 2.7.0 og test på stg venter.
+- **62.3 Tests, docs, review og test** ✅: integrationstest ✅, ADR-084-note ✅, danske tekster ✅ og uafhængigt review ✅ (f0a4a38; tre fund rettet før commit: filerne gemmes i opgaven, så snart de er sendt, 409 og 422 læses efter Prodigis egen type, og oprydningsjobbet tager låsen). Testpakke d (25309a1, sha256 `0285bf52…`) testet af projektejeren ("det virker"). Tagget `v2.7.0` på 25309a1 2026-11-28 efter grøn CI og projektejerens OK; draft-releasens ZIP er byte-identisk med testpakke d.
 
 ## Version 2.6.1 – rettelse af fontvælgerens bredde ✅ (projektejerens ønske 2026-11-25; tagget på 8e121d5)
 
