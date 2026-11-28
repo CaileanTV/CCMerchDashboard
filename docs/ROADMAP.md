@@ -1823,14 +1823,14 @@ Afprøvning 2026-11-28 (runs/2026-11-28-prodigi-fromconfig):
 
 Projektejerens valg: Prodigis mockup bruges til alle farver, også når flere farver deler én SKU, og den derfor kan vise en anden farve.
 
-- **62.1 `fromConfig` i stedet for et gemt produkt:**
+- **62.1 `fromConfig` i stedet for et gemt produkt** ✅ (f0a4a38):
   - Én mockup pr. side og SKU, både for "Se det færdige produkt" og efter indsendelse. Farver med samme SKU deler mockuppen.
   - Pluginet gemmer ikke længere produkter, varianter og bindinger hos Prodigi. Gemte produkter fra før opdateringen slettes stadig.
-- **62.2 Prodigis nye svar:**
+- **62.2 Prodigis nye svar** ✅ (f0a4a38):
   - 409 `asset_not_ready`: kaldet gentages efter få sekunder.
   - 422 `mockup_unavailable`: siden beholder designerens egne billeder uden fejl og uden mail til admin.
   - Har forhåndsvisningen ingen billeder, siger dashboardet det.
-- **62.3 Tests, docs, review og runtime-test:** integrationstest, ADR-084-note, danske tekster, uafhængigt review og testpakke 2.7.0.
+- **62.3 Tests, docs, review og runtime-test:** integrationstest ✅, ADR-084-note ✅, danske tekster ✅ og uafhængigt review ✅ (f0a4a38; tre fund rettet før commit: filerne gemmes i opgaven, så snart de er sendt, 409 og 422 læses efter Prodigis egen type, og oprydningsjobbet tager låsen). Testpakke 2.7.0 og test på stg venter.
 
 ## Version 2.6.1 – rettelse af fontvælgerens bredde ✅ (projektejerens ønske 2026-11-25; tagget på 8e121d5)
 

@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-11-28
+
+Fase 62 (ADR-084). Ingen schemaændring. Reviewet (tre fund rettet før commit).
+
 ### Fase 62: Prodigis mockups via `fromConfig` (ADR-084)
 
 - **Ændret:** mockups fra Prodigi, både efter indsendelse og ved "Se det færdige produkt", laves nu med `mockups:fromConfig`: én pr. side og SKU. Pluginet gemmer ikke længere produkter, varianter og bindinger hos Prodigi. Det gamle `fromProduct` fejler stadig hos Prodigi (404).
