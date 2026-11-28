@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-11-29
+
+Fase 63 (ADR-084) og en rettelse af katalogimporten under cron. Ingen schemaændring. Reviewet (fund rettet før commit).
+
 ### Fase 63: Prodigis mockups uden baggrund (ADR-084)
 
 - **Tilføjet:** Prodigis mockups gemmes i butikken som PNG uden den lysegrå studiebaggrund. Udklipningen følger en fast form pr. SKU, printflade og scene, så designet aldrig ændrer, hvad der skæres væk.
