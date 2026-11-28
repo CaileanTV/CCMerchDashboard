@@ -490,7 +490,7 @@ class ProdigiMockups {
 		$wanted = array();
 
 		foreach ( is_array( $state['assets'] ?? null ) ? $state['assets'] : array() as $side => $asset ) {
-			foreach ( self::scenes( $provider ) as $index => $scene ) {
+			foreach ( self::scenes( $provider ) as $scene ) {
 				$wanted[] = array(
 					'side'  => (string) $side,
 					'color' => (string) ( $state['color'] ?? '' ),
@@ -498,7 +498,6 @@ class ProdigiMockups {
 					'sku'   => $color['sku'],
 					'area'  => $provider['placements'][ (string) $side ] ?? '',
 					'scene' => $scene,
-					'extra' => $index > 0,
 				);
 			}
 		}
@@ -518,11 +517,11 @@ class ProdigiMockups {
 	 * started mockup is kept at once (`$keep`), so a failure later still
 	 * deletes it.
 	 *
-	 * @phpstan-param list<array{side: string, color: string, asset: string, sku: string, area: string, scene: string, extra: bool}> $wanted
+	 * @phpstan-param list<array{side: string, color: string, asset: string, sku: string, area: string, scene: string}> $wanted
 	 * @phpstan-param callable(array<string, mixed>): void $keep
 	 *
 	 * @param array<string, mixed> $map    What the preview or task keeps; `made` holds the mockups by key.
-	 * @param array<mixed>         $wanted The mockups wanted; `extra` for a scene after the first (an extra shop image).
+	 * @param array<mixed>         $wanted The mockups wanted, a side's scenes in their order.
 	 * @param callable             $keep   Stores the map.
 	 * @return array<string, mixed> The map, in its `mockups` phase once every one is started.
 	 * @throws ProdigiException When Prodigi refuses or fails.
@@ -573,7 +572,6 @@ class ProdigiMockups {
 				'side'  => $entry['side'],
 				'color' => $entry['color'],
 				'key'   => self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] ),
-				'extra' => $entry['extra'],
 			),
 			$wanted
 		);
@@ -597,7 +595,7 @@ class ProdigiMockups {
 	/**
 	 * The finished mockups' URLs by slot and colour when all are done, else
 	 * null; one look per mockup, and none for a side Prodigi has no mockup
-	 * of. The first scene's slot is its side; every other scene is an extra
+	 * of. The first scene made of a side takes its slot; every other is an extra
 	 * shop image, `_scene-<n>` numbered per colour (step 62.4).
 	 *
 	 * @param array<string, mixed> $map What the preview or task keeps.
@@ -636,7 +634,8 @@ class ProdigiMockups {
 			$color = (string) ( $entry['color'] ?? '' );
 			$slot  = (string) ( $entry['side'] ?? '' );
 
-			if ( true === ( $entry['extra'] ?? false ) ) {
+			// The first scene Prodigi made of a side takes the side's place, also when an earlier one was unavailable (review 62.4).
+			if ( isset( $urls[ $slot ][ $color ] ) ) {
 				$extras[ $color ] = ( $extras[ $color ] ?? -1 ) + 1;
 				$slot             = SubmissionFiles::SCENE . $extras[ $color ];
 			}
@@ -1151,7 +1150,7 @@ class ProdigiMockups {
 				}
 
 				foreach ( $own as $color => $chosen ) {
-					foreach ( self::scenes( $provider ) as $index => $scene ) {
+					foreach ( self::scenes( $provider ) as $scene ) {
 						$wanted[] = array(
 							'side'  => $side,
 							'color' => (string) $color,
@@ -1159,7 +1158,6 @@ class ProdigiMockups {
 							'sku'   => $chosen['sku'],
 							'area'  => $provider['placements'][ $side ] ?? '',
 							'scene' => $scene,
-							'extra' => $index > 0,
 						);
 					}
 				}
@@ -1252,6 +1250,30 @@ class ProdigiMockups {
 			foreach ( $colors as $color => $file ) {
 				$replaced[]                          = $files['mockups'][ $side ][ $color ]['file'] ?? null;
 				$files['mockups'][ $side ][ $color ] = $file;
+			}
+		}
+
+		// Extra images of a colour from an earlier submission that this one has not made again (review 62.4).
+		$renewed = array();
+
+		foreach ( $stored as $colors ) {
+			$renewed += array_fill_keys( array_map( 'strval', array_keys( $colors ) ), true );
+		}
+
+		foreach ( $files['mockups'] as $key => $colors ) {
+			if ( ! SubmissionFiles::is_scene( (string) $key ) ) {
+				continue;
+			}
+
+			foreach ( array_keys( $colors ) as $color ) {
+				if ( ! isset( $stored[ $key ][ $color ] ) && isset( $renewed[ (string) $color ] ) ) {
+					$replaced[] = $files['mockups'][ $key ][ $color ]['file'] ?? null;
+					unset( $files['mockups'][ $key ][ $color ] );
+				}
+			}
+
+			if ( array() === $files['mockups'][ $key ] ) {
+				unset( $files['mockups'][ $key ] );
 			}
 		}
 

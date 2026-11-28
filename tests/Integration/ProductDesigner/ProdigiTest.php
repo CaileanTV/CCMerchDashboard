@@ -400,6 +400,32 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock2' ) );
 	}
 
+	public function test_the_first_scene_prodigi_has_takes_the_side_s_place(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+
+		$this->base_service()->set_prodigi_scenes( $base, array( 'HeadOn', 'Angled' ) );
+
+		// No head-on photo of this product; the angled one is there (review 62.4).
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = function (): array {
+			$last = end( $this->calls );
+
+			return 'HeadOn' === ( json_decode( (string) ( $last[2]['body'] ?? '' ), true )['scene'] ?? '' )
+				? self::answer( array( 'type' => 'mockup_unavailable' ), 422 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				: self::answer( array( 'data' => array( 'id' => 'mock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'The angled photo replaces the side\'s image.' );
+		self::assertArrayNotHasKey( SubmissionFiles::SCENE . '0', $files['mockups'], 'No extra image.' );
+	}
+
 	public function test_no_scene_ticked_keeps_the_designer_s_images_and_sends_nothing(): void {
 		$version = $this->submit();
 		$mockups = $this->mockups();
