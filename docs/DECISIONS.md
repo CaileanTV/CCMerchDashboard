@@ -5967,6 +5967,24 @@ Kendt grænse: oversigten læser højst 1.000 produkter (Prodigi har 275).
 
 **Statusnote 2026-11-28 (Prodigi bad om payloads; nye kald med projektejerens OK og nøgler, alt slettet igen):** `mockups:fromConfig` virker nu i både live og sandbox. En uploadet fil er `ready` med det samme. Kaldet `{"catalogueVariantId":"GLOBAL-GAMINGMAT","printArea":"default","scene":"default"}` svarer 202 og giver en færdig mockup på ca. 20 sekunder (live correlation id `415ede2f-9699-4003-8ac1-9967c4221bf3`, sandbox `e19cd62b-2331-4d3c-9a8b-08ac8bd04884`). Prodigis spec beskriver nu 409 `asset_not_ready`, mens filens forhåndsvisning laves, og så gentages kaldet efter et par sekunder (set i sandbox). Den beskriver også 422 `mockup_unavailable`. Pluginet bruger stadig `fromProduct`, som ikke er testet igen. Et skifte til `fromConfig` kræver projektejerens OK, og `fromConfig` kan ikke vælge farve.
 
+**Beslutning 2026-11-28 (fase 62, version 2.7.0, projektejerens OK: "Det kunne være fint at skifte"):**
+- **Afprøvet samme dag i sandbox, alt slettet igen:**
+  - `fromProduct` fejler stadig, også med `catalogueProductSlug`: først 404 "Asset … was not found", efter filens forhåndsvisning 404 "Product … was not found".
+  - `fromConfig` på Bella 3001-t-shirten giver 422 `mockup_unavailable` i scenerne default, HeadOn, Angled, Flat, Front, Model og Lifestyle.
+  - `assets:ingest` er `ready` med det samme.
+  - En mockup overlever sin fil: `DELETE /assets/{id}` svarer 204, men mockuppen kan stadig læses, indtil den slettes for sig.
+- **Tilladte kald (pkt. 1) fra 2.7.0:**
+  - katalogkaldene som før;
+  - `POST /assets:ingest`, `GET` og `DELETE /assets/{id}`;
+  - `POST /assets/{id}/mockups:fromConfig`, `GET` og `DELETE /assets/{id}/mockups/{mockupId}`;
+  - `DELETE /products/{id}`, kun for produkter, som en version før 2.7.0 har gemt.
+
+  `POST /products`, varianter og bindinger bruges ikke længere.
+- **Én mockup pr. side og SKU:** farver, der deler en SKU, deler mockuppen i Prodigis egen farve (projektejerens valg: "Brug Prodigis alligevel").
+- **Prodigis svar:**
+  - 409 `asset_not_ready` giver et nyt forsøg efter 10 sekunder.
+  - 422 `mockup_unavailable` beholder creatorens billede for den side uden fejl og uden mail. Forhåndsvisningen kan derfor blive færdig uden billeder, og dashboardet siger det.
+
 ## Related
 ADR-080, ADR-081, ADR-084, ADR-087
 

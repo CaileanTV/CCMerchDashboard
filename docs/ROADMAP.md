@@ -1814,6 +1814,24 @@ En import fra Printify gav kun hvide ark, hvor admin selv lagde fotos og tegnede
 - **61.3 Tests og docs** ✅ (3cef108; uafhængigt review: ingen sikkerhedsfund, to fund rettet før commit): integrationstest af omdøbning, sletning, kassering og samme navn, Jest af creatorens bekræftelse, ADR-124 og danske tekster.
 - **61.4 Udgivelse** ✅: versions-bump 8e4ebec, CI grøn, testpakke sha256 `8468752d…` testet af projektejeren ("det virker"). Tagget `v2.6.2` på 8e4ebec 2026-11-27 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken.
 
+## Fase 62 – Prodigis mockups via `fromConfig` 🔄 (projektejerens ønske 2026-11-28: "vi skal have prodigi til at virke"; version 2.7.0)
+
+Afprøvning 2026-11-28 (runs/2026-11-28-prodigi-fromconfig):
+- `mockups:fromConfig` virker nu i live og sandbox. Gaming-måtten giver en mockup på ca. 20 sekunder.
+- `mockups:fromProduct`, som pluginet bruger, fejler stadig: 404 "Asset … was not found" og derefter "Product … was not found".
+- T-shirten (Bella 3001) giver 422 `mockup_unavailable` i alle scener, der er prøvet. Prodigi har ingen mockups af den.
+
+Projektejerens valg: Prodigis mockup bruges til alle farver, også når flere farver deler én SKU, og den derfor kan vise en anden farve.
+
+- **62.1 `fromConfig` i stedet for et gemt produkt:**
+  - Én mockup pr. side og SKU, både for "Se det færdige produkt" og efter indsendelse. Farver med samme SKU deler mockuppen.
+  - Pluginet gemmer ikke længere produkter, varianter og bindinger hos Prodigi. Gemte produkter fra før opdateringen slettes stadig.
+- **62.2 Prodigis nye svar:**
+  - 409 `asset_not_ready`: kaldet gentages efter få sekunder.
+  - 422 `mockup_unavailable`: siden beholder designerens egne billeder uden fejl og uden mail til admin.
+  - Har forhåndsvisningen ingen billeder, siger dashboardet det.
+- **62.3 Tests, docs, review og runtime-test:** integrationstest, ADR-084-note, danske tekster, uafhængigt review og testpakke 2.7.0.
+
 ## Version 2.6.1 – rettelse af fontvælgerens bredde ✅ (projektejerens ønske 2026-11-25; tagget på 8e121d5)
 
 - Fontvælgeren i designerens egenskabspanel fylder hele rækken, og listen er bred nok til fontnavnene (5ba18b6). Tagget `v2.6.1` på 8e121d5 efter grøn CI, med projektejerens OK ("lav 2.6.1 nu, jeg tester på live").

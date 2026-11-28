@@ -455,12 +455,16 @@ Funktionen bygger på projektejerens Lumise-snippet (31658), men er bygget direk
 - **Pris pr. størrelse:** fluebenet "Forskellig grundpris pr. størrelse" på grundproduktet giver en tabel med et prisfelt pr. størrelse. Størrelsens navn sendes som værdi ved siden af prisen, så navne med anførselstegn (fx `8x12"`) virker. Uden flueben har alle størrelser samme grundpris, og et tomt felt bruger grundprisen. Procent regnes af hver størrelses pris, et fast beløb er ens for alle, og prisen for ekstra designområder er ens. Butikken får prisen pr. variant, creatoren ser kundeprisen pr. størrelse i designeren, og hver ordrelinje afregnes efter sin størrelse. Kan størrelsen ikke findes, bruges den højeste grundpris, så virksomheden aldrig får for lidt. En ændring når butikken i baggrunden som en ny grundpris, og et produkts pris i oversigten er stadig grundproduktets almindelige pris.
 - **3D:** Printfuls 3D-visning er ikke en del af API'et. Den indlejrede designer (EDM) kræver en aftale med Printful og beskriver ingen 3D-visning, og den ville erstatte vores designer.
 
-## Prodigi (ADR-084, kataloget afprøvet mod Prodigi 2026-11-08)
-- **Status:** koden ligger bag afbryderen "Prodigi", der er slået fra. Projektejeren har en live-nøgle (2026-11-08). Kataloget er afprøvet med læsekald; filupload og mockups afprøves på staging (fase 39).
+## Prodigi (ADR-084, kataloget afprøvet mod Prodigi 2026-11-08, mockups 2026-11-28)
+- **Status:** koden ligger bag afbryderen "Prodigi". Kataloget er afprøvet med læsekald 2026-11-08. Upload og `mockups:fromConfig` er afprøvet i live og sandbox 2026-11-28 (fase 62).
 - **Nøgle:** indsæt nøglen, som Prodigis dashboard viser den (et UUID). Pluginet sender den som `live_<nøgle>`. En nøgle fra sandkassens dashboard indtastes med `sandbox_` foran.
 - **Grundprodukter:** alle produkter, uanset hvor de produceres (projektejerens aftale med Prodigi, 2026-11-08). Kataloget har hverken fotos eller farvekoder, så creatoren designer på et hvidt ark, og admin retter farverne.
-- **Mockups:** efter indsendelse sendes printfilen til Prodigi, et gemt produkt oprettes, og mockups hentes. Det gemte slettes igen.
-- **Før indsendelse (ADR-102):** "Se det færdige produkt" laver det samme for kladdens første farve og sletter alt hos Prodigi, når billedet er hentet. Opgives det, sletter et job resten efter 30 minutter.
+- **Mockups (fase 62, version 2.7.0):** efter indsendelse sendes printfilen til Prodigi, og der laves én mockup pr. side og SKU med `mockups:fromConfig`. Bagefter slettes mockup og fil igen.
+  - **Farver:** farver, der deler en SKU (fx tøj), deler mockuppen. Den viser Prodigis egen farve, ikke nødvendigvis den valgte (projektejerens valg 2026-11-28).
+  - **Ingen mockup hos Prodigi:** svarer Prodigi 422 `mockup_unavailable`, beholder siden creatorens egne billeder. Det tæller ikke som en fejl, og der sendes ingen mail. Det gjaldt fx Bella 3001-t-shirten i alle prøvede scener.
+  - **Filen er ikke klar:** svarer Prodigi 409 `asset_not_ready`, spørges der igen efter 10 sekunder.
+  - **Oprydning:** en mockup overlever sin fil hos Prodigi, så den slettes for sig. Gemte produkter fra før 2.7.0 slettes stadig.
+- **Før indsendelse (ADR-102):** "Se det færdige produkt" laver det samme for kladdens første farve og sletter alt hos Prodigi, når billedet er hentet. Har Prodigi ingen mockup, siger dashboardet det. Opgives det, sletter et job resten efter 30 minutter.
 - **Katalog (ADR-102):** fanen "Prodigis katalog" viser hele kataloget som kort med søgning, kategori og sider (48 pr. side, cachet 12 timer). Der er ingen fotos i Prodigis katalog.
 - **Ved første nøgle skal det afprøves:** svarenes form, om tøj understøtter mockups, om mockups koster penge, og hvilke scener der findes.
 - **Prodigis svar om mockups (2026-11-04, ikke bygget):** Prodigi anbefaler `POST /assets/{assetId}/mockups:fromConfig`. Det passer til vores flow: vi laver selv designet og printfilen og beder kun Prodigi om billedet. Svaret siger "v4", men endpointet findes kun i v5 (offentlig specifikation `https://www.prodigi.com/print-api/docs/openapi.yml`, version 5.0.0).
@@ -506,10 +510,7 @@ Funktionen bygger på projektejerens Lumise-snippet (31658), men er bygget direk
       - `POST /assets/{id}/validate` tjekker opløsning og format mod variant og printflade (`resolution_low`, `aspect_mismatch`, `print_area_unfilled`);
       - `POST /assets` med `PUT` til `uploadUrl` lægger filen op uden en offentlig URL, så det også virker fra Local;
       - et gemt produkts binding (`POST /products/{id}/assets`) kan placere filen i mm (`x`, `y`, `width`, `height`, `rotation`) eller med `fillPrintArea`, `fitPrintArea` eller `stretchToPrintArea`.
-  - **Næste skridt:** først når projektejeren genoptager Prodigi, og der er en `sandbox_`- eller `live_`-nøgle:
-    1. afprøv `fromConfig` med én printfil;
-    2. opdatér de tilladte kald i ADR-084 (projektejerens godkendelse);
-    3. skift mockup-flowet fra `fromProduct` til `fromConfig`.
+  - **Gennemført i fase 62 (2026-11-28):** `fromConfig` er afprøvet, de tilladte kald i ADR-084 er opdateret med projektejerens OK, og mockup-flowet bruger `fromConfig`. `fromProduct` fejler stadig hos Prodigi (404).
 
 ## Opsætning af Printful og Gelato (projektejeren)
 Nøglerne indtastes i Merch Dashboard → Produktdesigner → Indstillinger (Printful fra trin 30.12, Gelato fra 30.13). De gemmes krypteret og vises aldrig igen. Vejledningen herunder står også på Settings-siden.

@@ -4,6 +4,16 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 62: Prodigis mockups via `fromConfig` (ADR-084)
+
+- **Ændret:** mockups fra Prodigi, både efter indsendelse og ved "Se det færdige produkt", laves nu med `mockups:fromConfig`: én pr. side og SKU. Pluginet gemmer ikke længere produkter, varianter og bindinger hos Prodigi. Det gamle `fromProduct` fejler stadig hos Prodigi (404).
+- **Farver:** farver, der deler en SKU, deler mockuppen i Prodigis egen farve (projektejerens valg).
+- **Prodigis svar:**
+  - 409 `asset_not_ready` giver et nyt forsøg efter 10 sekunder.
+  - 422 `mockup_unavailable` beholder creatorens egne billeder uden fejl og uden mail.
+  - En forhåndsvisning uden billeder siger det i dashboardet.
+- **Oprydning:** mockups slettes for sig, for de overlever deres fil hos Prodigi. Gemte produkter fra før 2.7.0 slettes stadig.
+
 ## [2.6.2] - 2026-11-27
 
 Fase 61 (ADR-124). Ingen schemaændring. Reviewet (to fund rettet før commit).

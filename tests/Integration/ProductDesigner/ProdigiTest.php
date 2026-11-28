@@ -1,7 +1,7 @@
 <?php
 /**
  * Prodigi as catalogue and mockups, with a fake HTTP whose answers follow
- * Prodigi's OpenAPI file: nothing here has been run against Prodigi (ADR-084).
+ * Prodigi's OpenAPI file and its real answers of 2026-11-28 (ADR-084, phase 62).
  *
  * @package MerchBoard
  */
@@ -252,44 +252,42 @@ final class ProdigiTest extends IntegrationTestCase {
 		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
 
 		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0 );
-
-		$body = json_decode( (string) ( $this->call( 'POST', self::API . '/products' )[2]['body'] ?? '' ), true );
-
-		self::assertSame( 'prod-tee', $body['catalogueProductSlug'] ?? null );
-		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'attributes' => array( 'color' => 'White' ) ), $body['variants'][0] ?? null ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$ingest = json_decode( (string) ( $this->call( 'POST', self::API . '/assets:ingest' )[2]['body'] ?? '' ), true );
 
 		self::assertStringContainsString( '/designer-print/' . $version . '/front', urldecode( (string) ( $ingest['url'] ?? '' ) ) );
-		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
+		self::assertNull( $this->call( 'POST', self::API . '/products' ), 'Nothing is saved but the asset and its mockup (phase 62).' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ), 'A mockup outlives its asset, so it is deleted on its own.' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 		$this->assert_never_ordered();
 	}
 
-	public function test_a_variant_prodigi_did_not_keep_is_added_to_the_saved_product(): void {
-		$version = $this->submit();
+	public function test_colours_that_share_an_sku_share_one_mockup(): void {
+		$version = $this->submit( false, true, true );
 		$mockups = $this->mockups();
-		$kept    = $this->answers[ 'GET ' . self::API . '/products/saved1/variants?limit=100&offset=0' ];
-
-		// As Prodigi answered 2026-11-08: the product is saved without its variants.
-		$this->answers[ 'GET ' . self::API . '/products/saved1/variants?limit=100&offset=0' ] = fn(): array => null === $this->call( 'POST', self::API . '/products/saved1/variants' ) ? self::answer( array( 'data' => array() ) ) : $kept;
-		$this->answers[ 'POST ' . self::API . '/products/saved1/variants' ]                   = self::answer( array( 'data' => array( 'id' => 'v1' ) ), 201 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$mockups->submitted( $version );
 		$this->drain( $mockups );
 
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
-		self::assertSame(
-			array(
-				'catalogueVariantId' => 'TEE-S',
-				'attributes'         => array( 'color' => 'White' ),
-			),
-			json_decode( (string) ( $this->call( 'POST', self::API . '/products/saved1/variants' )[2]['body'] ?? '' ), true )
-		);
-		$this->assert_never_ordered();
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Black and white are one SKU: one mockup in Prodigi\'s colour (the owner\'s choice 2026-11-28).' );
+		self::assertSame( 1, $this->calls_of( 'GET', 'https://cdn.example/mock.png' ), 'Downloaded once.' );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( array( 300, 300 ), array( $files['mockups']['front']['white']['width'] ?? 0, $files['mockups']['front']['black']['width'] ?? 0 ) );
+		self::assertNotSame( $files['mockups']['front']['white']['file'] ?? '', $files['mockups']['front']['black']['file'] ?? '', 'Each colour has a file of its own.' );
 	}
 
-	public function test_each_colour_design_has_a_saved_product_with_its_own_artwork(): void {
+	public function test_each_colour_design_has_its_own_artwork_and_mockup(): void {
+		$ingested = 0;
+
+		$this->answers[ 'POST ' . self::API . '/assets:ingest' ] = static function () use ( &$ingested ): array {
+			return self::answer( array( 'data' => array( 'id' => 'asset' . ( ++$ingested ), 'status' => 'ready' ) ), 201 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers += $this->asset_answers( 'asset2', 'mock2' );
+
 		$version = $this->submit( true );
 		$mockups = $this->mockups();
 
@@ -298,14 +296,15 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 
-		$bodies = array_map( static fn( array $call ): array => (array) json_decode( (string) ( $call[2]['body'] ?? '' ), true ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/products' === $call[1] ) ) );
 		$ingest = array_map( static fn( array $call ): string => urldecode( (string) ( json_decode( (string) ( $call[2]['body'] ?? '' ), true )['url'] ?? '' ) ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/assets:ingest' === $call[1] ) ) );
 
-		self::assertSame( array( array( 'Black' ), array( 'White' ) ), array_map( static fn( array $body ): array => array_map( static fn( array $variant ): string => (string) ( $variant['attributes']['color'] ?? '' ), (array) ( $body['variants'] ?? array() ) ), $bodies ), 'Black on the shared design, white on its own.' );
 		self::assertCount( 2, $ingest );
-		self::assertStringContainsString( '/designer-print/' . $version . '/front&', $ingest[0] );
-		self::assertStringContainsString( '/designer-print/' . $version . '/front.d1', $ingest[1] );
-		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
+		self::assertStringContainsString( '/designer-print/' . $version . '/front&', $ingest[0], 'Black on the shared design.' );
+		self::assertStringContainsString( '/designer-print/' . $version . '/front.d1', $ingest[1], 'White on its own.' );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ) );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/asset2/mockups:fromConfig' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset2/mockups/mock2' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset2' ) );
 		$this->assert_never_ordered();
 	}
 
@@ -319,12 +318,88 @@ final class ProdigiTest extends IntegrationTestCase {
 		$this->drain( $mockups );
 
 		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
-		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 
 		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
 
 		self::assertSame( 1000, $files['mockups']['front']['white']['width'] ?? 0 );
+	}
+
+	public function test_a_side_prodigi_has_no_mockup_of_keeps_the_creator_s_image_without_a_failure(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$failed  = 0;
+		$count   = static function () use ( &$failed ): void {
+			++$failed;
+		};
+
+		// As Prodigi answered for a Bella 3001 tee, 2026-11-28.
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = self::answer( array( 'type' => 'mockup_unavailable', 'message' => 'A mockup cannot be generated for this asset.' ), 422 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		add_action( 'merchboard_notify', $count );
+
+		try {
+			$mockups->submitted( $version );
+			$this->drain( $mockups );
+		} finally {
+			remove_action( 'merchboard_notify', $count );
+		}
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null, 'Not a failure: the design can be approved.' );
+		self::assertSame( 0, $failed, 'Nobody is told.' );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( 1000, $files['mockups']['front']['white']['width'] ?? 0, 'The creator\'s image stays.' );
+		self::assertNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+	}
+
+	public function test_a_failure_right_after_the_files_were_sent_still_deletes_them(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		// The first round sends the files and asks for the mockups at once (review 62.3).
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = self::answer( array( 'message' => 'Boom' ), 500 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'The file sent in the same round is deleted.' );
+	}
+
+	public function test_a_422_of_another_kind_is_a_failure_not_a_missing_mockup(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = self::answer( array( 'type' => 'validation_error', 'message' => 'Unknown print area.' ), 422 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null, 'A wrong print area must reach the administrator.' );
+	}
+
+	public function test_prodigi_is_asked_again_shortly_while_an_asset_is_not_ready(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$asked   = 0;
+
+		// As Prodigi answered in the sandbox, 2026-11-28: 409 first, 202 twenty seconds later.
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = static function () use ( &$asked ): array {
+			return 1 === ++$asked
+				? self::answer( array( 'type' => 'asset_not_ready', 'message' => 'The asset\'s preview images are still being generated.' ), 409 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				: self::answer( array( 'data' => array( 'id' => 'mock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 2, $asked );
+		self::assertContains( 10, array_column( array_filter( $this->queue->queued, static fn( array $job ): bool => ProdigiMockups::HOOK === $job['hook'] ), 'delay' ), 'Asked again after a few seconds.' );
 	}
 
 	public function test_the_whole_catalogue_is_an_overview_by_words_and_category(): void {
@@ -436,10 +511,8 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertContains( ProdigiMockups::PREVIEW_HOOK, $this->queue->pending_hooks(), 'An abandoned preview is cleaned later.' );
 		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
 
-		$body = json_decode( (string) ( $this->call( 'POST', self::API . '/products' )[2]['body'] ?? '' ), true );
-
-		self::assertSame( array( array( 'catalogueVariantId' => 'TEE-S', 'attributes' => array( 'color' => 'White' ) ) ), $body['variants'] ?? null ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-		self::assertNotNull( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromProduct' ) );
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertNull( $this->call( 'POST', self::API . '/products' ) );
 
 		$calls = count( $this->calls );
 
@@ -452,7 +525,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 'done', $done['status'] );
 		self::assertSame( array( array( 'front', 'white' ) ), array_map( static fn( array $image ): array => array( $image['side'], $image['color'] ), $done['images'] ) );
 		self::assertStringStartsWith( 'data:image/png;base64,', $done['images'][0]['url'] );
-		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 		$again = $mockups->preview( $version );
 
@@ -472,13 +545,13 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		$mockups->start_preview( $version );
 		$mockups->preview( $version );
-		self::assertNull( $this->call( 'POST', self::API . '/products' ), 'Not done yet: no product is saved.' );
+		self::assertNull( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Not done yet: no mockup is asked for.' );
 
 		$this->answers[ $asset ] = self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'processing', 'dimensions' => array( 'widthPx' => 7970, 'heightPx' => 3910 ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$this->rewind( $version );
 		$mockups->preview( $version );
-		self::assertNotNull( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromProduct' ), 'Done: the mockup is asked for.' );
+		self::assertNotNull( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Done: the mockup is asked for.' );
 		$mockups->clean_preview( $version, (int) ( get_transient( ProdigiMockups::PREVIEW . $version )['started'] ?? 0 ) );
 	}
 
@@ -498,6 +571,52 @@ final class ProdigiTest extends IntegrationTestCase {
 		} catch ( ProdigiException $e ) {
 			self::assertSame( ProdigiException::FAILED, $e->reason() );
 		}
+
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+		self::assertFalse( get_transient( ProdigiMockups::PREVIEW . $version ) );
+	}
+
+	public function test_a_preview_without_any_mockup_at_prodigi_is_done_without_images(): void {
+		$version = $this->submit( false, false );
+		$mockups = $this->mockups();
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = self::answer( array( 'type' => 'mockup_unavailable' ), 422 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$mockups->start_preview( $version );
+		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
+		$this->rewind( $version );
+
+		self::assertSame(
+			array(
+				'status' => 'done',
+				'images' => array(),
+			),
+			$mockups->preview( $version )
+		);
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+	}
+
+	public function test_a_preview_saved_before_2_7_0_still_has_its_product_deleted(): void {
+		$version = $this->submit( false, false );
+		$mockups = $this->mockups();
+		$started = time() - 100;
+
+		set_transient(
+			ProdigiMockups::PREVIEW . $version,
+			array(
+				'started' => $started,
+				'checked' => 0,
+				'phase'   => 'mockups',
+				'color'   => 'white',
+				'assets'  => array( 'front' => 'asset1' ),
+				'product' => 'saved1',
+				'mockups' => array(),
+			),
+			HOUR_IN_SECONDS
+		);
+
+		$mockups->clean_preview( $version, $started );
 
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
@@ -522,13 +641,13 @@ final class ProdigiTest extends IntegrationTestCase {
 		$state = get_transient( ProdigiMockups::PREVIEW . $version );
 
 		self::assertIsArray( $state );
-		self::assertSame( 'saved1', $state['product'] ?? null );
+		self::assertSame( array( 'asset1|TEE-S|front' => 'mock1' ), $state['made'] ?? null );
 
 		$mockups->clean_preview( $version, (int) $state['started'] - 1 );
-		self::assertNull( $this->call( 'DELETE', self::API . '/products/saved1' ), 'A newer preview is left alone.' );
+		self::assertNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ), 'A newer preview is left alone.' );
 
 		$mockups->clean_preview( $version, $state['started'] );
-		self::assertNotNull( $this->call( 'DELETE', self::API . '/products/saved1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 		self::assertFalse( get_transient( ProdigiMockups::PREVIEW . $version ) );
 	}
@@ -538,23 +657,21 @@ final class ProdigiTest extends IntegrationTestCase {
 		$mockups = $this->mockups();
 		$asked   = 0;
 
-		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromProduct' ] = static function () use ( &$asked ): array {
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = static function () use ( &$asked ): array {
 			return 1 === ++$asked ? self::answer( array(), 429, array( 'retry-after' => '1' ) ) : self::answer( array( 'data' => array( 'id' => 'mock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		};
 
 		$mockups->start_preview( $version );
 		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
-		self::assertSame( 'saved1', get_transient( ProdigiMockups::PREVIEW . $version )['product'] ?? null, 'The saved product is remembered after the 429.' );
+		self::assertSame( 'assets', get_transient( ProdigiMockups::PREVIEW . $version )['phase'] ?? null, 'Still to be asked for after the 429.' );
 
 		$this->rewind( $version );
 		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
 		$this->rewind( $version );
 		self::assertSame( 'done', $mockups->preview( $version )['status'] );
 
-		$count = static fn( array $calls, string $method, string $url ): int => count( array_filter( $calls, static fn( array $call ): bool => $method === $call[0] && $url === $call[1] ) );
-
-		self::assertSame( 2, $count( $this->calls, 'POST', self::API . '/products' ), 'Started over once.' );
-		self::assertSame( 2, $count( $this->calls, 'DELETE', self::API . '/products/saved1' ), 'Both saved products are deleted.' );
+		self::assertSame( 2, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Asked again once.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ), 'The one mockup is deleted.' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 	}
 
@@ -563,7 +680,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$mockups = $this->mockups();
 		$deletes = 0;
 
-		$this->answers[ 'DELETE ' . self::API . '/products/saved1' ] = static function () use ( &$deletes ): array {
+		$this->answers[ 'DELETE ' . self::API . '/assets/asset1/mockups/mock1' ] = static function () use ( &$deletes ): array {
 			return 1 === ++$deletes ? self::answer( array( 'message' => 'Busy' ), 500 ) : self::answer( array(), 204 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		};
 
@@ -572,7 +689,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$this->rewind( $version );
 		self::assertSame( 'done', $mockups->preview( $version )['status'] );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'One refused delete does not keep the others.' );
-		self::assertSame( array( array( 'products' => array( 'saved1' ) ) ), get_transient( ProdigiMockups::PREVIEW_LEFT . $version ) );
+		self::assertSame( array( array( 'made' => array( 'asset1|TEE-S|front' => 'mock1' ) ) ), get_transient( ProdigiMockups::PREVIEW_LEFT . $version ) );
 		self::assertContains( array( $version, 0, 1 ), array_column( $this->queue->pending, 'args' ) );
 
 		$mockups->clean_preview( $version, 0, 1 );
@@ -694,10 +811,11 @@ final class ProdigiTest extends IntegrationTestCase {
 	 *
 	 * @param bool $black_own Black is chosen too, and white gets a design of its own (ADR-096).
 	 * @param bool $send      Sent for approval; false keeps the draft (the preview, ADR-102).
+	 * @param bool $both      Black and white on the one shared design.
 	 * @return int The version.
 	 */
-	private function submit( bool $black_own = false, bool $send = true ): int {
-		$base = $this->import( $black_own );
+	private function submit( bool $black_own = false, bool $send = true, bool $both = false ): int {
+		$base = $this->import( $black_own || $both );
 
 		$this->base_service()->set_active( $base, true );
 
@@ -715,7 +833,7 @@ final class ProdigiTest extends IntegrationTestCase {
 			array(
 				'title'        => 'Tee',
 				'description'  => '',
-				'colors'       => $black_own ? array( 'black', 'white' ) : array( 'white' ),
+				'colors'       => $black_own || $both ? array( 'black', 'white' ) : array( 'white' ),
 				'sizes'        => array( 'S', 'M' ),
 				'profit_kind'  => 'percent',
 				'profit_value' => '20',
@@ -766,6 +884,11 @@ final class ProdigiTest extends IntegrationTestCase {
 			$submissions->attach( $creator, $product, 'print:front:d1', AlertImagesTest::upload( AlertImagesTest::png( $width, $height ), 'print.png' ) );
 			$submissions->attach( $creator, $product, 'mockup:front:black', AlertImagesTest::upload( AlertImagesTest::png( $view->width, $view->height ), 'mockup.png' ) );
 		}
+
+		if ( $both ) {
+			$submissions->attach( $creator, $product, 'mockup:front:black', AlertImagesTest::upload( AlertImagesTest::png( $view->width, $view->height ), 'mockup.png' ) );
+		}
+
 		if ( ! $send ) {
 			return (int) ( $this->products->draft( $product )['id'] ?? 0 );
 		}
@@ -827,6 +950,47 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * How many calls of a method and URL were made.
+	 *
+	 * @param string $method Method.
+	 * @param string $url    URL.
+	 */
+	private function calls_of( string $method, string $url ): int {
+		return count( array_filter( $this->calls, static fn( array $call ): bool => $method === $call[0] && $url === $call[1] ) );
+	}
+
+	/**
+	 * Prodigi's answers for an asset and its mockup, as Prodigi gave them 2026-11-28.
+	 *
+	 * @param string $asset  Asset.
+	 * @param string $mockup Its mockup.
+	 * @return array<string, mixed>
+	 */
+	private function asset_answers( string $asset, string $mockup ): array {
+		$url = self::API . '/assets/' . $asset;
+
+		return array(
+			'GET ' . $url                                 => self::answer( array( 'data' => array( 'id' => $asset, 'status' => 'ready' ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			'POST ' . $url . '/mockups:fromConfig'        => self::answer( array( 'data' => array( 'id' => $mockup, 'status' => 'pending' ) ), 202 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			'GET ' . $url . '/mockups/' . $mockup         => self::answer(
+				array(
+					'data' => array(
+						'status' => 'completed',
+						'result' => array( 'url' => 'https://cdn.example/' . $mockup . '.png' ),
+					),
+				)
+			),
+			'GET https://cdn.example/' . $mockup . '.png' => array(
+				'response' => array( 'code' => 200 ),
+				'headers'  => array(),
+				'body'     => AlertImagesTest::png( 300, 300 ),
+			),
+			'DELETE ' . $url . '/mockups/' . $mockup      => self::answer( array(), 204 ),
+			'DELETE ' . $url                              => self::answer( array(), 204 ),
+		);
+	}
+
+	/**
 	 * Prodigi's answers for a tee (one size made only in the UK) and a poster made in the UK.
 	 *
 	 * @return array<string, mixed>
@@ -845,7 +1009,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		);
 
 		return array(
-			$get . '/catalogue/search?q=tee&limit=100'   => self::answer(
+			$get . '/catalogue/search?q=tee&limit=100'  => self::answer(
 				array(
 					'data' => array(
 						array( 'id' => 'prod-tee', 'name' => 'Classic tee', 'category' => 'apparel/tees' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
@@ -853,7 +1017,7 @@ final class ProdigiTest extends IntegrationTestCase {
 					),
 				)
 			),
-			$get . '/catalogue/products/prod-tee'        => self::answer(
+			$get . '/catalogue/products/prod-tee'       => self::answer(
 				array(
 					'data' => array(
 						'id'                   => 'prod-tee',
@@ -863,7 +1027,7 @@ final class ProdigiTest extends IntegrationTestCase {
 					),
 				)
 			),
-			$get . '/catalogue/products/prod-poster'     => self::answer(
+			$get . '/catalogue/products/prod-poster'    => self::answer(
 				array(
 					'data' => array(
 						'id'                   => 'prod-poster',
@@ -899,23 +1063,10 @@ final class ProdigiTest extends IntegrationTestCase {
 					),
 				)
 			),
-			$post . '/assets:ingest'                     => self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'pending' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$get . '/assets/asset1'                      => self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'ready' ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$post . '/products'                          => self::answer( array( 'data' => array( 'id' => 'saved1' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$get . '/products/saved1/variants?limit=100&offset=0' => self::answer(
-				array(
-					'data' => array(
-						array(
-							'id'                 => 'v1',
-							'catalogueVariantId' => 'TEE-S',
-							'attributes'         => array( 'color' => 'White' ),
-						),
-					),
-				)
-			),
-			$post . '/products/saved1/assets'            => self::answer( array( 'data' => array( 'bindingId' => 'b1' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$post . '/assets/asset1/mockups:fromProduct' => self::answer( array( 'data' => array( 'id' => 'mock1', 'status' => 'pending' ) ), 202 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$get . '/assets/asset1/mockups/mock1'        => self::answer(
+			$post . '/assets:ingest'                    => self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'pending' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			$get . '/assets/asset1'                     => self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'ready' ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			$post . '/assets/asset1/mockups:fromConfig' => self::answer( array( 'data' => array( 'id' => 'mock1', 'status' => 'pending' ) ), 202 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			$get . '/assets/asset1/mockups/mock1'       => self::answer(
 				array(
 					'data' => array(
 						'status' => 'completed',
@@ -923,13 +1074,14 @@ final class ProdigiTest extends IntegrationTestCase {
 					),
 				)
 			),
-			'GET https://cdn.example/mock.png'           => array(
+			'GET https://cdn.example/mock.png'          => array(
 				'response' => array( 'code' => 200 ),
 				'headers'  => array(),
 				'body'     => AlertImagesTest::png( 300, 300 ),
 			),
-			'DELETE ' . self::API . '/products/saved1'   => self::answer( array(), 204 ),
-			'DELETE ' . self::API . '/assets/asset1'     => self::answer( array(), 204 ),
+			'DELETE ' . self::API . '/assets/asset1/mockups/mock1' => self::answer( array(), 204 ),
+			'DELETE ' . self::API . '/products/saved1'  => self::answer( array(), 204 ),
+			'DELETE ' . self::API . '/assets/asset1'    => self::answer( array(), 204 ),
 		);
 	}
 

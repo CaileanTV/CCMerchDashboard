@@ -177,7 +177,15 @@ export function FinishedProduct( props: FinishedProductProps ) {
 				</p>
 			) : null }
 			{ error === null ? null : <Alert tone="danger">{ error }</Alert> }
-			{ ! busy && error === null ? (
+			{ ! busy && error === null && images.length === 0 ? (
+				<Alert>
+					{ __(
+						'There are no photos of the finished product for this product. Your own previews in the designer show how it will look.',
+						'merchboard'
+					) }
+				</Alert>
+			) : null }
+			{ ! busy && error === null && images.length > 0 ? (
 				<>
 					<p>
 						{ __(

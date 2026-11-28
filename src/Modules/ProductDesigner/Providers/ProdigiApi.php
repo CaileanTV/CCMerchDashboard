@@ -23,10 +23,10 @@ defined( 'ABSPATH' ) || exit;
  * - `GET /catalogue/search`, `/catalogue/products`, `/catalogue/categories`,
  *   `/catalogue/products/{id}` and `/catalogue/products/{id}/variants`;
  * - `POST /assets:ingest`, `GET` and `DELETE /assets/{id}`;
- * - `POST` and `DELETE /products`, `GET` and `POST /products/{id}/variants`,
- *   `POST /products/{id}/assets`: a saved product exists only to make a
- *   mockup and is deleted again;
- * - `POST /assets/{id}/mockups:fromProduct`, `GET /assets/{id}/mockups/{mockupId}`;
+ * - `POST /assets/{id}/mockups:fromConfig`, `GET` and `DELETE /assets/{id}/mockups/{mockupId}`
+ *   (phase 62; `fromProduct` and its saved product still fail at Prodigi,
+ *   2026-11-28);
+ * - `DELETE /products/{id}`: only what a version before 2.7.0 saved;
  * - a download of a file Prodigi returned (https, any host Prodigi names).
  *
  * Never orders, quotes, sales channels, billing or account settings: Prodigi
@@ -35,8 +35,8 @@ defined( 'ABSPATH' ) || exit;
  * throws RATE_LIMITED; a refused call names the call and Prodigi's own
  * message. Nothing runs while Prodigi is switched off or has no key.
  *
- * Written from Prodigi's OpenAPI file (2026-10-31) and not yet run against
- * Prodigi: there is no key until the owner sets the account up.
+ * Checked against Prodigi on 2026-11-28 (catalogue, assets and
+ * `fromConfig`, live and sandbox).
  */
 class ProdigiApi {
 
@@ -186,7 +186,7 @@ class ProdigiApi {
 		$status = is_string( $data['status'] ?? null ) ? $data['status'] : '';
 		$width  = is_array( $data['dimensions'] ?? null ) ? (int) ( $data['dimensions']['widthPx'] ?? 0 ) : 0;
 
-		// Prodigi's v5 never reports `ready` (2026-11-08, also for assets from its own dashboard): an asset is done once its dimensions are known.
+		// Until 2026-11 Prodigi's v5 never said `ready` and an asset was done once its dimensions were known; since then it says `ready` at once.
 		return 'failed' !== $status && $width > 0 ? 'ready' : $status;
 	}
 
@@ -201,65 +201,8 @@ class ProdigiApi {
 	}
 
 	/**
-	 * Saves a product to make its mockups from.
-	 *
-	 * @param array<string, mixed> $body `title`, `catalogueProductSlug`, `catalogueProductId`, `variants`.
-	 * @return string The saved product's id.
-	 * @throws ProdigiException When the call fails.
-	 */
-	public function create_product( array $body ): string {
-		return self::new_id( $this->call( 'POST', '/products', $body ) );
-	}
-
-	/**
-	 * A saved product's variants (`id`, `catalogueVariantId`, `attributes`).
-	 *
-	 * @param string $id Saved product.
-	 * @return list<mixed>
-	 * @throws ProdigiException When a call fails.
-	 */
-	public function product_variants( string $id ): array {
-		return $this->paged( '/products/' . self::id( $id ) . '/variants' );
-	}
-
-	/**
-	 * Adds a catalogue variant to a saved product: Prodigi does not keep the
-	 * `variants` of `POST /products` (tried 2026-11-08, ADR-102).
-	 *
-	 * @param string                $product    Saved product.
-	 * @param string                $sku        Catalogue variant.
-	 * @param array<string, string> $attributes Attribute selections, such as the colour.
-	 * @throws ProdigiException When the call fails.
-	 */
-	public function add_product_variant( string $product, string $sku, array $attributes ): void {
-		$this->call(
-			'POST',
-			'/products/' . self::id( $product ) . '/variants',
-			array_merge( array( 'catalogueVariantId' => $sku ), array() === $attributes ? array() : array( 'attributes' => $attributes ) )
-		);
-	}
-
-	/**
-	 * Binds an asset to a print area of a saved product.
-	 *
-	 * @param string $product    Saved product.
-	 * @param string $asset      Asset.
-	 * @param string $print_area Print area.
-	 * @throws ProdigiException When the call fails.
-	 */
-	public function bind_asset( string $product, string $asset, string $print_area ): void {
-		$this->call(
-			'POST',
-			'/products/' . self::id( $product ) . '/assets',
-			array(
-				'assetId'   => $asset,
-				'printArea' => $print_area,
-			)
-		);
-	}
-
-	/**
-	 * Deletes a saved product.
+	 * Deletes a product an earlier version saved for its mockups (before
+	 * 2.7.0); nothing is saved any more.
 	 *
 	 * @param string $id Saved product.
 	 * @throws ProdigiException When the call fails.
@@ -269,25 +212,39 @@ class ProdigiApi {
 	}
 
 	/**
-	 * Starts a mockup of a saved product's variant.
+	 * Starts a mockup of an asset on a catalogue variant's print area
+	 * (`mockups:fromConfig`, phase 62). It cannot choose an attribute such as
+	 * the colour: Prodigi's own colour is shown (the owner's choice
+	 * 2026-11-28).
 	 *
-	 * @param string $asset   Asset.
-	 * @param string $product Saved product.
-	 * @param string $variant Its variant.
+	 * @param string $asset      Asset.
+	 * @param string $sku        Catalogue variant.
+	 * @param string $print_area Print area.
 	 * @return string The mockup's id.
-	 * @throws ProdigiException When the call fails.
+	 * @throws ProdigiException When the call fails: NOT_READY while the asset's previews are made (try again shortly), UNAVAILABLE when Prodigi has no mockup of it.
 	 */
-	public function create_mockup( string $asset, string $product, string $variant ): string {
+	public function create_mockup( string $asset, string $sku, string $print_area ): string {
 		return self::new_id(
 			$this->call(
 				'POST',
-				'/assets/' . self::id( $asset ) . '/mockups:fromProduct',
+				'/assets/' . self::id( $asset ) . '/mockups:fromConfig',
 				array(
-					'productId'        => $product,
-					'productVariantId' => $variant,
+					'catalogueVariantId' => $sku,
+					'printArea'          => $print_area,
 				)
 			)
 		);
+	}
+
+	/**
+	 * Deletes a mockup; it outlives its asset at Prodigi (tried 2026-11-28).
+	 *
+	 * @param string $asset  Asset.
+	 * @param string $mockup Mockup.
+	 * @throws ProdigiException When the call fails.
+	 */
+	public function delete_mockup( string $asset, string $mockup ): void {
+		$this->call( 'DELETE', '/assets/' . self::id( $asset ) . '/mockups/' . self::id( $mockup ) );
 	}
 
 	/**
@@ -415,6 +372,17 @@ class ProdigiApi {
 
 		if ( 404 === $status ) {
 			self::fail( ProdigiException::NOT_FOUND, $call, $detail );
+		}
+
+		// `asset_not_ready` while an asset's previews are made, `mockup_unavailable` when there is no mockup of it (Prodigi's spec, 2026-11-28); by Prodigi's own type, so another 409 or 422 stays a failure.
+		$type = is_array( $decoded ) && is_string( $decoded['type'] ?? null ) ? $decoded['type'] : '';
+
+		if ( 409 === $status && 'asset_not_ready' === $type ) {
+			self::fail( ProdigiException::NOT_READY, $call, $detail );
+		}
+
+		if ( 422 === $status && 'mockup_unavailable' === $type ) {
+			self::fail( ProdigiException::UNAVAILABLE, $call, $detail );
 		}
 
 		if ( $status < 200 || $status > 299 ) {

@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T15:48:21+00:00\n"
+"POT-Creation-Date: 2026-11-28T12:08:40+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: merchboard\n"
@@ -20532,6 +20532,10 @@ msgstr ""
 
 #: build/dashboard.js:87
 msgid "We are making photos of your finished product. It usually takes less than a minute…"
+msgstr ""
+
+#: build/dashboard.js:87
+msgid "There are no photos of the finished product for this product. Your own previews in the designer show how it will look."
 msgstr ""
 
 #: build/dashboard.js:87

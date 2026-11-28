@@ -140,6 +140,29 @@ describe( 'the finished product', () => {
 		).not.toBeNull();
 	} );
 
+	it( 'says so when there are no photos of the product (phase 62)', async () => {
+		jest.useFakeTimers();
+		mockApi( {
+			'POST /merchboard/v1/me/designer/products/7/preview': () =>
+				response( 200, { status: 'pending' } ),
+			'GET /merchboard/v1/me/designer/products/7/preview': () =>
+				response( 200, { status: 'done', images: [] } ),
+		} );
+
+		await show( () => Promise.resolve( null ) );
+		await act( async () => {
+			await jest.advanceTimersByTimeAsync( 3100 );
+		} );
+
+		expect( document.body.textContent ).toContain(
+			'There are no photos of the finished product'
+		);
+		expect( document.querySelector( 'img' ) ).toBeNull();
+		expect(
+			document.querySelector( '.merchboard-product-designer__spinner' )
+		).toBeNull();
+	} );
+
 	it( 'stops when the files cannot be sent', async () => {
 		await show( () => Promise.resolve( 'render' ) );
 

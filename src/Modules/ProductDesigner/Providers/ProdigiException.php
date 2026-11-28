@@ -34,6 +34,12 @@ final class ProdigiException extends RuntimeException {
 	/** No answer, another status or an unreadable answer. */
 	public const FAILED = 'prodigi_failed';
 
+	/** The asset's previews are still being made (409 `asset_not_ready`): try again in a few seconds. */
+	public const NOT_READY = 'prodigi_not_ready';
+
+	/** Prodigi has no mockup of this variant and print area (422 `mockup_unavailable`). */
+	public const UNAVAILABLE = 'prodigi_unavailable';
+
 	/** A download or answer that is not what we accept. */
 	public const INVALID = 'prodigi_invalid';
 

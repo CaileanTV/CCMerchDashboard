@@ -33,13 +33,20 @@ defined( 'ABSPATH' ) || exit;
  *
  * 1. **assets:** each used side's print file goes to Prodigi as a signed URL
  *    (SignedPrintFiles), then the job waits until the assets are `ready`.
- * 2. **product:** a saved product with a variant per chosen colour, its
- *    assets bound to their print areas, and one mockup per side and colour.
- * 3. **mockups:** polled every 30 seconds (at most 40 times), downloaded
- *    (validated like uploads) and put in place of the creator's images.
+ * 2. **mockups:** one `mockups:fromConfig` per side and SKU (phase 62):
+ *    colours that share an SKU share its mockup, in Prodigi's own colour
+ *    (the owner's choice 2026-11-28). While an asset's previews are made
+ *    (NOT_READY) the job asks again after a few seconds; a side Prodigi has
+ *    no mockup of (UNAVAILABLE) keeps the creator's images, without a
+ *    failure.
+ * 3. **collect:** polled every 30 seconds (at most 40 rounds in all),
+ *    downloaded (validated like uploads) and put in place of the creator's
+ *    images.
  *
- * Prodigi's sandbox shares artwork and saved products with the live account,
- * so what the job saved there is deleted again, also after a failure.
+ * Nothing is saved at Prodigi but the assets and their mockups, and both are
+ * deleted again, also after a failure (a mockup outlives its asset, so it is
+ * deleted on its own). Products saved by a version before 2.7.0 are still
+ * deleted.
  *
  * Meanwhile the version's `mockup_state` is `running`, and it cannot be
  * approved. `ready` when every mockup is stored; `failed` (the browser's
@@ -52,8 +59,8 @@ defined( 'ABSPATH' ) || exit;
  * done, or after a failure, everything is deleted at Prodigi, and a job
  * deletes what an abandoned preview left after half an hour.
  *
- * Written from Prodigi's OpenAPI file (2026-10-31) and not yet run against
- * Prodigi.
+ * Checked against Prodigi on 2026-11-28: `fromProduct` still fails there,
+ * `fromConfig` works for the products Prodigi has mockups of.
  */
 class ProdigiMockups {
 
@@ -69,6 +76,11 @@ class ProdigiMockups {
 	private const POLL_DELAY = 30;
 
 	private const MAX_POLLS = 40;
+
+	/**
+	 * Seconds before asking again while an asset's previews are made.
+	 */
+	private const NOT_READY_DELAY = 10;
 
 	/**
 	 * A preview's state (transient prefix, by draft version).
@@ -272,10 +284,11 @@ class ProdigiMockups {
 
 	/**
 	 * A preview's state, moved on one step at most every few seconds and by
-	 * one request at a time: the assets ready → a saved product with the
-	 * colour, the assets bound and a mockup per side → the mockups as data
-	 * URLs (the dashboard's CSP takes no other host), after which everything
-	 * is deleted at Prodigi. The finished images are kept for ten minutes, so
+	 * one request at a time: the assets ready → a mockup per side in the
+	 * first colour's SKU → the mockups as data URLs (the dashboard's CSP takes
+	 * no other host), after which everything is deleted at Prodigi. A side
+	 * Prodigi has no mockup of is left out, so a preview can be done without
+	 * images. The finished images are kept for ten minutes, so
 	 * a lost answer can be asked for again.
 	 *
 	 * @param int $id Draft version.
@@ -378,10 +391,21 @@ class ProdigiMockups {
 		}
 
 		if ( $started > 0 ) {
-			$state = get_transient( self::PREVIEW . $id );
+			// A poll moving the preview on would write its state back after the delete (review 62.3): wait for it.
+			if ( ! $this->lock_preview( $id ) ) {
+				$this->queue->enqueue( self::PREVIEW_HOOK, array( $id, $started ), MINUTE_IN_SECONDS );
 
-			if ( is_array( $state ) && (int) ( $state['started'] ?? 0 ) === $started && 'done' !== ( $state['phase'] ?? '' ) ) {
-				$this->drop_preview( $id, $state );
+				return;
+			}
+
+			try {
+				$state = get_transient( self::PREVIEW . $id );
+
+				if ( is_array( $state ) && (int) ( $state['started'] ?? 0 ) === $started && 'done' !== ( $state['phase'] ?? '' ) ) {
+					$this->drop_preview( $id, $state );
+				}
+			} finally {
+				$this->unlock_preview( $id );
 			}
 
 			return;
@@ -416,14 +440,13 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Saves the product with the preview's colour, binds the assets and
-	 * starts a mockup per side. The product is kept in the state at once: a
-	 * failure later must still delete it, and a round after a 429 deletes
-	 * the product of the round before and starts over.
+	 * Starts a mockup per side in the preview's colour. Each started mockup
+	 * is kept in the state at once, so a round after a NOT_READY asks only
+	 * for the rest and a failure still deletes them.
 	 *
 	 * @param int                  $id    Draft version.
 	 * @param array<string, mixed> $state The preview's state.
-	 * @return array<string, mixed> The new state.
+	 * @return array<string, mixed> The new state; still in its `assets` phase while an asset is not ready.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 * @throws DatabaseException When the draft cannot be read.
 	 */
@@ -437,94 +460,177 @@ class ProdigiMockups {
 			self::fail( ProdigiException::INVALID );
 		}
 
-		if ( is_string( $state['product'] ?? null ) ) {
-			$this->release_saved( $id, array( 'product' => $state['product'] ) );
-			unset( $state['product'] );
-			set_transient( self::PREVIEW . $id, $state, self::PREVIEW_TTL );
-		}
-
-		$product = $this->api->create_product(
-			array(
-				'title'                => (string) $version['title'],
-				'catalogueProductSlug' => $provider['ref'],
-				'catalogueProductId'   => $provider['ref'],
-				'status'               => 'draft',
-				'variants'             => array(
-					array(
-						'catalogueVariantId' => $color['sku'],
-						'attributes'         => $color['attributes'],
-					),
-				),
-			)
-		);
-
-		$state['product'] = $product;
-		set_transient( self::PREVIEW . $id, $state, self::PREVIEW_TTL );
-
-		$variant = self::saved_variant( $this->saved_variants( $product, array( $color ) ), $color );
-
-		if ( null === $variant ) {
-			self::fail( ProdigiException::INVALID );
-		}
-
-		$mockups = array();
+		$wanted = array();
 
 		foreach ( is_array( $state['assets'] ?? null ) ? $state['assets'] : array() as $side => $asset ) {
-			$this->api->bind_asset( $product, (string) $asset, $provider['placements'][ (string) $side ] ?? '' );
-			$mockups[] = array(
-				'side'   => (string) $side,
-				'asset'  => (string) $asset,
-				'mockup' => $this->api->create_mockup( (string) $asset, $product, $variant ),
+			$wanted[] = array(
+				'side'  => (string) $side,
+				'color' => (string) ( $state['color'] ?? '' ),
+				'asset' => (string) $asset,
+				'sku'   => $color['sku'],
+				'area'  => $provider['placements'][ (string) $side ] ?? '',
 			);
 		}
 
-		$state['phase']   = 'mockups';
-		$state['mockups'] = $mockups;
-
-		return $state;
+		return $this->start_mockups(
+			$state,
+			$wanted,
+			static function ( array $kept ) use ( $id ): void {
+				set_transient( self::PREVIEW . $id, $kept, self::PREVIEW_TTL );
+			}
+		);
 	}
 
 	/**
-	 * The preview's mockups as data URLs when all are done, else null.
+	 * Starts the wanted mockups not started yet, one per asset, SKU and print
+	 * area; one Prodigi has no mockup of is kept as `false`. Each started
+	 * mockup is kept at once (`$keep`), so a failure later still deletes it.
+	 *
+	 * @phpstan-param callable(array<string, mixed>): void $keep
+	 *
+	 * @param array<string, mixed>                                                               $map    What the preview or task keeps; `made` holds the mockups by key.
+	 * @param list<array{side: string, color: string, asset: string, sku: string, area: string}> $wanted The mockups wanted.
+	 * @param callable                                                                           $keep   Stores the map.
+	 * @return array<string, mixed> The map, in its `mockups` phase once every one is started.
+	 * @throws ProdigiException When Prodigi refuses or fails.
+	 */
+	private function start_mockups( array $map, array $wanted, callable $keep ): array {
+		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
+
+		foreach ( $wanted as $entry ) {
+			$key = self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'] );
+
+			if ( array_key_exists( $key, $made ) ) {
+				continue;
+			}
+
+			try {
+				$made[ $key ] = $this->api->create_mockup( $entry['asset'], $entry['sku'], $entry['area'] );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::NOT_READY === $e->reason() ) {
+					$map['made'] = $made;
+
+					return $map;
+				}
+
+				if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
+					throw $e;
+				}
+
+				// Prodigi has no mockup of it: the creator's image stays for this side.
+				$made[ $key ] = false;
+				$this->logger->info(
+					'Prodigi has no mockup of a side; the creator\'s image stays.',
+					array(
+						'sku'        => $entry['sku'],
+						'print_area' => $entry['area'],
+					)
+				);
+			}
+
+			$map['made'] = $made;
+			$keep( $map );
+		}
+
+		$map['made']    = $made;
+		$map['phase']   = 'mockups';
+		$map['mockups'] = array_map(
+			static fn( array $entry ): array => array(
+				'side'  => $entry['side'],
+				'color' => $entry['color'],
+				'key'   => self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'] ),
+			),
+			$wanted
+		);
+
+		return $map;
+	}
+
+	/**
+	 * The key of a mockup: its asset, SKU and print area.
+	 *
+	 * @param string $asset Asset.
+	 * @param string $sku   Catalogue variant.
+	 * @param string $area  Print area.
+	 */
+	private static function mockup_key( string $asset, string $sku, string $area ): string {
+		return $asset . '|' . $sku . '|' . $area;
+	}
+
+	/**
+	 * The finished mockups' URLs by side and colour when all are done, else
+	 * null; one look per mockup, and none for a side Prodigi has no mockup of.
+	 *
+	 * @param array<string, mixed> $map What the preview or task keeps.
+	 * @return array<string, array<string, string>>|null
+	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed.
+	 */
+	private function finished( array $map ): ?array {
+		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
+		$seen = array();
+		$urls = array();
+
+		foreach ( is_array( $map['mockups'] ?? null ) ? $map['mockups'] : array() as $entry ) {
+			$key = is_array( $entry ) ? (string) ( $entry['key'] ?? '' ) : '';
+
+			if ( ! is_string( $made[ $key ] ?? null ) ) {
+				continue;
+			}
+
+			if ( ! isset( $seen[ $key ] ) ) {
+				$mockup = $this->api->mockup( explode( '|', $key, 2 )[0], $made[ $key ] );
+				$status = $mockup['status'] ?? '';
+				$url    = is_array( $mockup['result'] ?? null ) && is_string( $mockup['result']['url'] ?? null ) ? $mockup['result']['url'] : '';
+
+				if ( 'failed' === $status ) {
+					self::fail( ProdigiException::FAILED );
+				}
+
+				if ( 'completed' !== $status || '' === $url ) {
+					return null;
+				}
+
+				$seen[ $key ] = $url;
+			}
+
+			$urls[ (string) ( $entry['side'] ?? '' ) ][ (string) ( $entry['color'] ?? '' ) ] = $seen[ $key ];
+		}
+
+		return $urls;
+	}
+
+	/**
+	 * The preview's mockups as data URLs when all are done, else null; an
+	 * empty list when Prodigi has no mockup of any side.
 	 *
 	 * @param array<string, mixed> $state The preview's state.
 	 * @return list<array{side: string, color: string, url: string}>|null
 	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed or is not an image.
 	 */
 	private function preview_images( array $state ): ?array {
-		$urls = array();
+		$urls = $this->finished( $state );
 
-		foreach ( is_array( $state['mockups'] ?? null ) ? $state['mockups'] : array() as $entry ) {
-			$mockup = is_array( $entry ) ? $this->api->mockup( (string) ( $entry['asset'] ?? '' ), (string) ( $entry['mockup'] ?? '' ) ) : array();
-			$status = $mockup['status'] ?? '';
-			$url    = is_array( $mockup['result'] ?? null ) && is_string( $mockup['result']['url'] ?? null ) ? $mockup['result']['url'] : '';
-
-			if ( 'failed' === $status ) {
-				self::fail( ProdigiException::FAILED );
-			}
-
-			if ( 'completed' !== $status || '' === $url ) {
-				return null;
-			}
-
-			$urls[ (string) ( $entry['side'] ?? '' ) ] = $url;
+		if ( null === $urls ) {
+			return null;
 		}
 
 		$images = array();
 
-		foreach ( $urls as $side => $url ) {
-			$bytes = $this->api->download( $url );
-			$info  = getimagesizefromstring( $bytes );
+		foreach ( $urls as $side => $colors ) {
+			foreach ( $colors as $color => $url ) {
+				$bytes = $this->api->download( $url );
+				$info  = getimagesizefromstring( $bytes );
 
-			if ( ! is_array( $info ) || ! in_array( $info['mime'], array( 'image/jpeg', 'image/png' ), true ) ) {
-				self::fail( ProdigiException::INVALID );
+				if ( ! is_array( $info ) || ! in_array( $info['mime'], array( 'image/jpeg', 'image/png' ), true ) ) {
+					self::fail( ProdigiException::INVALID );
+				}
+
+				$images[] = array(
+					'side'  => (string) $side,
+					'color' => (string) $color,
+					'url'   => 'data:' . $info['mime'] . ';base64,' . base64_encode( $bytes ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- An image for the dashboard's CSP.
+				);
 			}
-
-			$images[] = array(
-				'side'  => (string) $side,
-				'color' => (string) ( $state['color'] ?? '' ),
-				'url'   => 'data:' . $info['mime'] . ';base64,' . base64_encode( $bytes ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- An image for the dashboard's CSP.
-			);
 		}
 
 		return $images;
@@ -599,7 +705,7 @@ class ProdigiMockups {
 	 * and tried again later by the job.
 	 *
 	 * @param int                  $id    Draft version.
-	 * @param array<string, mixed> $saved `product`, `products` and `assets`.
+	 * @param array<string, mixed> $saved `made`, `product`, `products` and `assets`.
 	 */
 	private function release_saved( int $id, array $saved ): void {
 		$rest = $this->remove_saved( $saved );
@@ -620,15 +726,32 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Deletes the saved products and assets one by one, so one refused
-	 * delete does not keep the others; never throws.
+	 * Deletes the mockups, the products saved before 2.7.0 and the assets
+	 * one by one, so one refused delete does not keep the others; never
+	 * throws. A mockup outlives its asset (tried 2026-11-28), so it is
+	 * deleted on its own; one already gone counts as deleted.
 	 *
-	 * @param array<string, mixed> $saved `product`, `products` and `assets`.
-	 * @return array{products?: list<string>, assets?: list<string>} What could not be deleted.
+	 * @param array<string, mixed> $saved `made`, `product`, `products` and `assets`.
+	 * @return array{made?: array<string, string>, products?: list<string>, assets?: list<string>} What could not be deleted.
 	 */
 	private function remove_saved( array $saved ): array {
 		$products = array_merge( is_string( $saved['product'] ?? null ) ? array( $saved['product'] ) : array(), is_array( $saved['products'] ?? null ) ? array_values( $saved['products'] ) : array() );
 		$rest     = array();
+
+		foreach ( is_array( $saved['made'] ?? null ) ? $saved['made'] : array() as $key => $mockup ) {
+			if ( ! is_string( $mockup ) ) {
+				continue;
+			}
+
+			try {
+				$this->api->delete_mockup( explode( '|', (string) $key, 2 )[0], $mockup );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::NOT_FOUND !== $e->reason() ) {
+					$rest['made'][ (string) $key ] = $mockup;
+					$this->left_behind( $e );
+				}
+			}
+		}
 
 		foreach ( array_unique( array_filter( $products, 'is_string' ) ) as $product ) {
 			try {
@@ -781,8 +904,8 @@ class ProdigiMockups {
 		$map = json_decode( (string) $task['result'], true );
 		$map = is_array( $map ) ? $map : array();
 
-		if ( ProviderTaskRepository::QUEUED === $task['status'] ) {
-			$map = $this->send_assets( $id, $version, $provider['placements'] );
+		if ( ProviderTaskRepository::QUEUED === $task['status'] || 'sending' === ( $map['phase'] ?? '' ) ) {
+			$map = $this->send_assets( $id, $version, $provider['placements'], $map, (int) $task['id'] );
 		}
 
 		$phase = (string) ( $map['phase'] ?? '' );
@@ -818,7 +941,11 @@ class ProdigiMockups {
 				'result'   => (string) wp_json_encode( $map ),
 			)
 		);
-		$this->schedule( $id, self::POLL_DELAY );
+		// Mockups asked for and an asset not ready yet (NOT_READY): Prodigi says to ask again in a few seconds.
+		$now     = (string) ( $map['phase'] ?? '' );
+		$waiting = 'assets' === $now && isset( $map['made'] );
+
+		$this->schedule( $id, $waiting ? self::NOT_READY_DELAY : self::POLL_DELAY );
 	}
 
 	/**
@@ -839,28 +966,47 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Sends each used side's print file to Prodigi.
+	 * Sends each used side's print file to Prodigi. Each asset is stored in
+	 * the task at once (phase `sending`, status pending), so a 429 or a
+	 * failure halfway goes on from there or still deletes what was sent
+	 * (review 62.3).
 	 *
 	 * @param int                   $id         Version.
 	 * @param array<string, mixed>  $version    Version.
 	 * @param array<string, string> $placements Print area by side.
+	 * @param array<string, mixed>  $map        What the task keeps.
+	 * @param int                   $task       Task.
 	 * @return array<string, mixed> What the task keeps.
 	 * @throws ProdigiException When Prodigi refuses or fails.
+	 * @throws DatabaseException When it cannot be stored.
 	 */
-	private function send_assets( int $id, array $version, array $placements ): array {
-		$assets = array();
+	private function send_assets( int $id, array $version, array $placements, array $map, int $task ): array {
+		$map['phase']  = 'sending';
+		$map['assets'] = is_array( $map['assets'] ?? null ) ? $map['assets'] : array();
 
 		// Every design's print files; a colour design's asset is keyed "side@id" (ADR-096).
 		foreach ( array_keys( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) ) ) as $part ) {
 			foreach ( self::sides( $version, $placements, (string) $part ) as $side ) {
-				$assets[ self::asset_key( $side, (string) $part ) ] = $this->api->ingest_asset( SignedPrintFiles::url( $id, $side, null, (string) $part ), (string) $version['title'] . ' ' . $side );
+				$key = self::asset_key( $side, (string) $part );
+
+				if ( isset( $map['assets'][ $key ] ) ) {
+					continue;
+				}
+
+				$map['assets'][ $key ] = $this->api->ingest_asset( SignedPrintFiles::url( $id, $side, null, (string) $part ), (string) $version['title'] . ' ' . $side );
+				$this->tasks->update(
+					$task,
+					array(
+						'status' => ProviderTaskRepository::PENDING,
+						'result' => (string) wp_json_encode( $map ),
+					)
+				);
 			}
 		}
 
-		return array(
-			'phase'  => 'assets',
-			'assets' => $assets,
-		);
+		$map['phase'] = 'assets';
+
+		return $map;
 	}
 
 	/**
@@ -908,9 +1054,9 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Saves the product, binds the assets and starts a mockup per side and
-	 * colour. The product is stored in the task at once: a failure later
-	 * must still delete it.
+	 * Starts a mockup per side and SKU of every design (ADR-096): colours
+	 * that share an SKU share its mockup. Each started mockup is stored in
+	 * the task at once, so a failure later still deletes it.
 	 *
 	 * @phpstan-param array{ref: string, placements: array<string, string>, variants: array<string, array<string, string>>} $provider
 	 *
@@ -919,7 +1065,7 @@ class ProdigiMockups {
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $map      What the task keeps.
 	 * @param int                  $task     Task.
-	 * @return array<string, mixed> What the task keeps.
+	 * @return array<string, mixed> What the task keeps; still in its `assets` phase while an asset is not ready.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
@@ -930,136 +1076,46 @@ class ProdigiMockups {
 			self::fail( ProdigiException::INVALID );
 		}
 
-		// Artwork is bound to a saved product, so each design gets one (ADR-096).
-		$design  = json_decode( (string) $version['design'], true );
-		$design  = is_array( $design ) ? $design : array();
-		$parts   = ColorDesigns::parts( $design, array_map( 'strval', array_keys( $colors ) ) );
-		$assets  = is_array( $map['assets'] ?? null ) ? $map['assets'] : array();
-		$mockups = array();
+		$design = json_decode( (string) $version['design'], true );
+		$design = is_array( $design ) ? $design : array();
+		$parts  = ColorDesigns::parts( $design, array_map( 'strval', array_keys( $colors ) ) );
+		$assets = is_array( $map['assets'] ?? null ) ? $map['assets'] : array();
+		$wanted = array();
 
 		foreach ( $parts as $part => $keys ) {
-			$part    = (string) $part;
-			$own     = array_intersect_key( $colors, array_flip( $keys ) );
-			$product = $this->api->create_product(
-				array(
-					'title'                => (string) $version['title'],
-					'catalogueProductSlug' => $provider['ref'],
-					'catalogueProductId'   => $provider['ref'],
-					'status'               => 'draft',
-					'variants'             => array_values(
-						array_map(
-							static fn( array $color ): array => array(
-								'catalogueVariantId' => $color['sku'],
-								'attributes'         => $color['attributes'],
-							),
-							$own
-						)
-					),
-				)
-			);
-
-			$map['products'][ $part ] = $product;
-
-			if ( ColorDesigns::SHARED === $part ) {
-				$map['product'] = $product;
-			}
-
-			$this->tasks->update( $task, array( 'result' => (string) wp_json_encode( $map ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-
-			$saved = $this->saved_variants( $product, array_values( $own ) );
-			$bound = array();
+			$own = array_intersect_key( $colors, array_flip( $keys ) );
 
 			foreach ( $assets as $key => $asset ) {
 				[ $side, $of ] = self::split_asset( (string) $key );
 
-				if ( $of === $part ) {
-					$bound[ $side ] = (string) $asset;
-					$this->api->bind_asset( $product, (string) $asset, $provider['placements'][ $side ] ?? '' );
-				}
-			}
-
-			foreach ( $own as $key => $color ) {
-				$variant = self::saved_variant( $saved, $color );
-
-				if ( null === $variant ) {
+				if ( (string) $part !== $of ) {
 					continue;
 				}
 
-				foreach ( $bound as $side => $asset ) {
-					$mockups[] = array(
-						'side'   => $side,
-						'color'  => (string) $key,
-						'asset'  => $asset,
-						'mockup' => $this->api->create_mockup( $asset, $product, $variant ),
+				foreach ( $own as $color => $chosen ) {
+					$wanted[] = array(
+						'side'  => $side,
+						'color' => (string) $color,
+						'asset' => (string) $asset,
+						'sku'   => $chosen['sku'],
+						'area'  => $provider['placements'][ $side ] ?? '',
 					);
 				}
 			}
 		}
 
-		$map['phase']   = 'mockups';
-		$map['mockups'] = $mockups;
-
-		return $map;
-	}
-
-	/**
-	 * A saved product's variants. Prodigi does not keep the `variants` of
-	 * `POST /products` (tried 2026-11-08, ADR-102), so the colours are added
-	 * one by one when it has none.
-	 *
-	 * @param string                                                      $product Saved product.
-	 * @param list<array{sku: string, attributes: array<string, string>}> $colors  The colours it should have.
-	 * @return list<array<mixed>>
-	 * @throws ProdigiException When Prodigi refuses or fails.
-	 */
-	private function saved_variants( string $product, array $colors ): array {
-		$read  = function () use ( $product ): array {
-			$saved = array();
-
-			foreach ( $this->api->product_variants( $product ) as $variant ) {
-				if ( is_array( $variant ) && is_scalar( $variant['id'] ?? null ) ) {
-					$saved[] = $variant;
-				}
+		return $this->start_mockups(
+			$map,
+			$wanted,
+			function ( array $kept ) use ( $task ): void {
+				$this->tasks->update( $task, array( 'result' => (string) wp_json_encode( $kept ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			}
-
-			return $saved;
-		};
-		$saved = $read();
-
-		if ( array() !== $saved ) {
-			return $saved;
-		}
-
-		foreach ( $colors as $color ) {
-			$this->api->add_product_variant( $product, $color['sku'], $color['attributes'] );
-		}
-
-		return $read();
+		);
 	}
 
 	/**
-	 * The saved variant of a colour: the one with its attributes on its SKU.
-	 *
-	 * @phpstan-param list<array<mixed>> $saved
-	 * @phpstan-param array{sku: string, attributes: array<string, string>} $color
-	 *
-	 * @param array<array<mixed>> $saved Saved variants.
-	 * @param array               $color The colour.
-	 */
-	private static function saved_variant( array $saved, array $color ): ?string {
-		foreach ( $saved as $variant ) {
-			$attributes = is_array( $variant['attributes'] ?? null ) ? $variant['attributes'] : array();
-
-			if ( ( $variant['catalogueVariantId'] ?? $color['sku'] ) === $color['sku'] && array() === array_diff_assoc( $color['attributes'], $attributes ) && is_scalar( $variant['id'] ?? null ) ) {
-				return (string) $variant['id'];
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * Polls the mockups; when all are done, stores them.
+	 * Polls the mockups; when all are done, stores them. A side Prodigi has
+	 * no mockup of keeps the creator's image.
 	 *
 	 * @param int                  $id  Version.
 	 * @param array<string, mixed> $map What the task keeps.
@@ -1069,25 +1125,15 @@ class ProdigiMockups {
 	 * @throws DesignerException When a mockup is not a valid image.
 	 */
 	private function collect( int $id, array $map ): bool {
-		$urls = array();
+		$urls = $this->finished( $map );
 
-		foreach ( is_array( $map['mockups'] ?? null ) ? $map['mockups'] : array() as $entry ) {
-			$mockup = is_array( $entry ) ? $this->api->mockup( (string) ( $entry['asset'] ?? '' ), (string) ( $entry['mockup'] ?? '' ) ) : array();
-			$status = $mockup['status'] ?? '';
-			$url    = is_array( $mockup['result'] ?? null ) && is_string( $mockup['result']['url'] ?? null ) ? $mockup['result']['url'] : '';
-
-			if ( 'failed' === $status ) {
-				self::fail( ProdigiException::FAILED );
-			}
-
-			if ( 'completed' !== $status || '' === $url ) {
-				return false;
-			}
-
-			$urls[ (string) ( $entry['side'] ?? '' ) ][ (string) ( $entry['color'] ?? '' ) ] = $url;
+		if ( null === $urls ) {
+			return false;
 		}
 
-		$this->store( $id, $urls );
+		if ( array() !== $urls ) {
+			$this->store( $id, $urls );
+		}
 
 		return true;
 	}
@@ -1104,12 +1150,15 @@ class ProdigiMockups {
 	private function store( int $id, array $urls ): void {
 		$stored = array();
 		$names  = array();
+		$bodies = array();
 		$done   = false;
 
 		try {
 			foreach ( $urls as $side => $colors ) {
 				foreach ( $colors as $color => $url ) {
-					$stored[ $side ][ $color ] = $this->download( $url );
+					// Colours that share an SKU share its mockup: one download, a file of its own per colour.
+					$bodies[ $url ]          ??= $this->api->download( $url );
+					$stored[ $side ][ $color ] = $this->keep( $bodies[ $url ] );
 					$names[]                   = $stored[ $side ][ $color ]['file'] ?? null;
 				}
 			}
@@ -1144,15 +1193,14 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * A mockup as a stored designer file.
+	 * A downloaded mockup as a stored designer file.
 	 *
-	 * @param string $url Prodigi's URL.
+	 * @param string $body The download.
 	 * @return array<string, mixed>
-	 * @throws ProdigiException When it cannot be downloaded.
+	 * @throws ProdigiException When it cannot be written.
 	 * @throws DesignerException When it is not a valid image.
 	 */
-	private function download( string $url ): array {
-		$body = $this->api->download( $url );
+	private function keep( string $body ): array {
 		$path = DesignerFiles::temporary_path( 'merchboard-mockup' );
 
 		if ( false === file_put_contents( $path, $body ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file of the download.
@@ -1192,8 +1240,9 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * What to save per chosen colour (the first chosen size it has): the SKU
-	 * and the colour as an attribute, unless the colour is "Standard".
+	 * The SKU of each chosen colour (the first chosen size it has), with the
+	 * colour as an attribute unless it is "Standard". `fromConfig` takes the
+	 * SKU only (phase 62).
 	 *
 	 * @param array<string, mixed>                 $version Version.
 	 * @param BaseProduct                          $base    Base product.
