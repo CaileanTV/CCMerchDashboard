@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Rettet
+
+- **Katalogimport kørt af cron:** en import, som Action Schedulers cron-kørsel afslutter (uden bruger), fejlede med `not_authorized`, fordi miniaturerne af udbyderens billeder blev gemt efter skiftet tilbage fra administratoren, der startede importen. Fejlen fandtes siden 2.3.0 og blev set på live 2026-11-28 (grundprodukt 5). På stg og i testene kørte jobbet med administratorens session. Nu gemmes miniaturer og stregtegninger også som den administrator. En ny integrationstest kører importen uden bruger.
+
 ## [2.7.0] - 2026-11-28
 
 Fase 62 (ADR-084). Ingen schemaændring. Reviewet (tre fund rettet før commit).

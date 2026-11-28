@@ -1372,20 +1372,21 @@ class CatalogImport {
 				),
 				$views
 			);
+
+			// ADR-119: the provider's images, one thumbnail each, for the administrator's choice of mockups
+			// (ADR-122: Printify's by camera name). Made once the sides are stored: the earlier ones go with them.
+			// Files that became assets are no longer the import's: a later failure must not delete them.
+			// Still as that administrator: a job that cron runs has no user (live, 2026-11-28).
+			$thumbs = $this->service->thumbnails( $id, is_array( $data['thumbs'] ?? null ) ? $data['thumbs'] : array(), $provider[ $printify ? 'printify_thumbs' : 'gelato_thumbs' ] ?? array(), $printify ? 'view' : 'Gelato' );
+			unset( $data['thumbs'] );
+			$this->persist( $id, $data );
+			// Step 57.19: the drawings under the guides, by camera name.
+			$drawings = $printify ? $this->service->thumbnails( $id, is_array( $data['drawings'] ?? null ) ? $data['drawings'] : array(), $provider['printify_drawings'] ?? array(), 'drawing' ) : array();
+			unset( $data['drawings'] );
+			$this->persist( $id, $data );
 		} finally {
 			wp_set_current_user( $previous );
 		}
-
-		// ADR-119: the provider's images, one thumbnail each, for the administrator's choice of mockups
-		// (ADR-122: Printify's by camera name). Made once the sides are stored: the earlier ones go with them.
-		// Files that became assets are no longer the import's: a later failure must not delete them.
-		$thumbs = $this->service->thumbnails( $id, is_array( $data['thumbs'] ?? null ) ? $data['thumbs'] : array(), $provider[ $printify ? 'printify_thumbs' : 'gelato_thumbs' ] ?? array(), $printify ? 'view' : 'Gelato' );
-		unset( $data['thumbs'] );
-		$this->persist( $id, $data );
-		// Step 57.19: the drawings under the guides, by camera name.
-		$drawings = $printify ? $this->service->thumbnails( $id, is_array( $data['drawings'] ?? null ) ? $data['drawings'] : array(), $provider['printify_drawings'] ?? array(), 'drawing' ) : array();
-		unset( $data['drawings'] );
-		$this->persist( $id, $data );
 
 		$this->bases->set_provider(
 			$id,

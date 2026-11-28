@@ -466,6 +466,33 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertNull( $provider['gelato_photos'], 'Every image until the administrator chooses.' );
 	}
 
+	public function test_an_import_that_cron_runs_without_a_user_stores_the_thumbnails_as_its_administrator(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->poster_answers( true );
+
+		$catalog = $this->catalog();
+		$id      = $catalog->create(
+			'gelato',
+			'tpl-poster',
+			array(
+				'colors'     => array( 'Vertical', 'Horizontal' ),
+				'sizes'      => array_column( $this->poster_rows(), 2 ),
+				'sides'      => array( '1 - sort kasse.png' ),
+				'base_price' => '199',
+			)
+		);
+
+		// Action Scheduler's cron runner has no user; its async runner carries the administrator's cookies (live, 2026-11-28).
+		wp_set_current_user( 0 );
+		$this->drain_import( $catalog, 200 );
+
+		$provider = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
+
+		self::assertSame( 'ready', $this->bases->import( $id )['state'] ?? null, (string) wp_json_encode( $this->bases->import( $id ) ) );
+		self::assertSame( array( '0', '1' ), array_map( 'strval', array_keys( $provider['gelato_thumbs'] ) ), 'The thumbnails are stored as the administrator who started the import.' );
+		self::assertSame( 0, get_current_user_id(), 'The job is left without a user.' );
+	}
+
 	public function test_each_poster_side_gets_gelato_s_environment_photos_beside_the_browser_s(): void {
 		$this->account->set( self::KEY, self::STORE );
 		[ $version, $before ] = $this->poster_submitted();
