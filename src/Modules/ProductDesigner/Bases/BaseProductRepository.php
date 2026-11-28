@@ -28,6 +28,17 @@ class BaseProductRepository {
 	 */
 	public const CAMERA = '/^[a-z0-9_-]{1,40}$/D';
 
+	/**
+	 * The key of a Prodigi scene's shape (phase 63): `sku|print area|scene`,
+	 * the scene empty for Prodigi's default.
+	 */
+	public const PRODIGI_MASK = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z]{0,40}$/D';
+
+	/**
+	 * A shape's file: a PNG in the designer's folder.
+	 */
+	private const MASK_FILE = '/^[a-f0-9]{32}\.png$/D';
+
 	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size';
 
 	/**
@@ -212,7 +223,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -267,7 +278,65 @@ class BaseProductRepository {
 			'printify_drawings' => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
 			'prodigi_scenes'    => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_scenes'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( '/^[A-Za-z]{1,40}$/', $name ) ) ) ) : null,
+			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
+			'prodigi_masks'     => self::masks( $current && is_array( $decoded['prodigi_masks'] ?? null ) ? $decoded['prodigi_masks'] : array() ),
 		);
+	}
+
+	/**
+	 * Prodigi's shapes by key (phase 63): a PNG's name, or ''.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return array<string, string>
+	 */
+	private static function masks( array $value ): array {
+		$masks = array();
+
+		foreach ( $value as $key => $file ) {
+			if ( is_string( $file ) && 1 === preg_match( self::PRODIGI_MASK, (string) $key ) && ( '' === $file || 1 === preg_match( self::MASK_FILE, $file ) ) ) {
+				$masks[ (string) $key ] = $file;
+			}
+		}
+
+		return $masks;
+	}
+
+	/**
+	 * Keeps the shape of a Prodigi scene (phase 63) unless one is kept
+	 * already (another task made it meanwhile).
+	 *
+	 * @param int         $id    Id.
+	 * @param string      $key   `sku|print area|scene`.
+	 * @param string      $file  The shape's file, or '' for none.
+	 * @param string|null $stale A kept file that is lost and may be replaced.
+	 * @return bool Whether it was kept.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function add_prodigi_mask( int $id, string $key, string $file, ?string $stale = null ): bool {
+		if ( 1 !== preg_match( self::PRODIGI_MASK, $key ) || ( '' !== $file && 1 !== preg_match( self::MASK_FILE, $file ) ) ) {
+			return false;
+		}
+
+		$masks = $this->provider( $id )['prodigi_masks'] ?? null;
+
+		if ( null === $masks || ( array_key_exists( $key, $masks ) && ( null === $stale || $masks[ $key ] !== $stale ) ) ) {
+			return false;
+		}
+
+		$masks[ $key ] = $file;
+		$this->set_template_field( $id, 'prodigi_masks', $masks );
+
+		return true;
+	}
+
+	/**
+	 * Forgets every shape of Prodigi's scenes (phase 63); the files are the caller's.
+	 *
+	 * @param int $id Id.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function clear_prodigi_masks( int $id ): void {
+		$this->set_template_field( $id, 'prodigi_masks', array() );
 	}
 
 	/**
@@ -387,7 +456,7 @@ class BaseProductRepository {
 	/**
 	 * Changes one field of a base product's provider data.
 	 *
-	 * @phpstan-param list<string>|list<int>|bool $value
+	 * @phpstan-param list<string>|list<int>|array<string, string>|bool $value
 	 *
 	 * @param int                 $id    Id.
 	 * @param string              $field Field.

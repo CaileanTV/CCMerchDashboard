@@ -212,8 +212,9 @@ final class ImageProbe {
 	 * @param string      $bytes   The photo.
 	 * @param string|null $other   The same view in another colour, or null.
 	 * @param bool        $required Whether nothing is cut without a usable `$other`.
+	 * @param int|null    $brighter How much lighter than the backdrop (the mean of the channels) a pixel may be and still be backdrop; null for any (phase 63: a white product on a light grey backdrop stays).
 	 */
-	public static function cutout( string $bytes, ?string $other = null, bool $required = false ): ?string {
+	public static function cutout( string $bytes, ?string $other = null, bool $required = false, ?int $brighter = null ): ?string {
 		$size = '' === $bytes ? false : getimagesizefromstring( $bytes );
 
 		// A cut of a large photo could stop PHP (memory or time): such a photo stays as it is.
@@ -246,7 +247,7 @@ final class ImageProbe {
 
 		$count = $width * $height;
 		$back  = self::backdrop( $im );
-		$alike = self::alike( $im, $back );
+		$alike = self::alike( $im, $back, $brighter );
 
 		if ( null !== $ref ) {
 			$there = self::alike( $ref, self::backdrop( $ref ) );
@@ -374,10 +375,11 @@ final class ImageProbe {
 	 * One byte per pixel, row by row: "\1" where it looks like the backdrop
 	 * (within CUTOUT_TOLERANCE, or mostly transparent), "\0" elsewhere.
 	 *
-	 * @param GdImage                       $image Photo.
-	 * @param array{0: int, 1: int, 2: int} $back  Its backdrop.
+	 * @param GdImage                       $image    Photo.
+	 * @param array{0: int, 1: int, 2: int} $back     Its backdrop.
+	 * @param int|null                      $brighter How much lighter than the backdrop a pixel may be; null for any.
 	 */
-	private static function alike( GdImage $image, array $back ): string {
+	private static function alike( GdImage $image, array $back, ?int $brighter = null ): string {
 		$width  = imagesx( $image );
 		$height = imagesy( $image );
 		$limit  = self::CUTOUT_TOLERANCE ** 2;
@@ -391,6 +393,11 @@ final class ImageProbe {
 				$red   = ( ( $color >> 16 ) & 255 ) - $back[0];
 				$green = ( ( $color >> 8 ) & 255 ) - $back[1];
 				$blue  = ( $color & 255 ) - $back[2];
+
+				// Lighter than the backdrop by more than `$brighter` is the product, also when it is close (phase 63).
+				if ( null !== $brighter && ( ( $color >> 24 ) & 127 ) <= 63 && $red + $green + $blue > 3 * $brighter ) {
+					continue;
+				}
 
 				if ( ( ( $color >> 24 ) & 127 ) > 63 || $red * $red + $green * $green + $blue * $blue <= $limit ) {
 					$alike[ $row + $x ] = "\1";

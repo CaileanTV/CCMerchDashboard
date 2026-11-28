@@ -306,6 +306,7 @@ final class GelatoTest extends IntegrationTestCase {
 				'printify_photos'   => null,
 				'printify_drawings' => array(),
 				'prodigi_scenes'    => null,
+				'prodigi_masks'     => array(),
 			),
 			$this->bases->provider( $id )
 		);

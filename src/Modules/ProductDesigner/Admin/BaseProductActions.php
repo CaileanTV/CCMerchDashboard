@@ -165,6 +165,11 @@ final class BaseProductActions {
 						$this->bases->set_prodigi_scenes( $saved, array_values( array_filter( is_array( $input['prodigi_scenes'] ?? null ) ? $input['prodigi_scenes'] : array(), 'is_string' ) ) );
 					}
 
+					// Phase 63: the shapes of Prodigi's scenes are made again with the next design.
+					if ( '1' === $text( 'prodigi_masks_reset' ) ) {
+						$this->bases->reset_prodigi_masks( $saved );
+					}
+
 					// ADR-122: the Printify views ticked for mockups.
 					if ( '1' === $text( 'printify_photos_shown' ) ) {
 						$this->bases->set_printify_photos( $saved, array_values( array_filter( is_array( $input['printify_photos'] ?? null ) ? $input['printify_photos'] : array(), static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( BaseProductRepository::CAMERA, $name ) ) ) );

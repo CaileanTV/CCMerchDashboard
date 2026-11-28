@@ -43,6 +43,13 @@ defined( 'ABSPATH' ) || exit;
  *    downloaded (validated like uploads) and put in place of the creator's
  *    images.
  *
+ * **Without the backdrop (phase 63):** a mockup is stored as a PNG cut by
+ * its scene's fixed shape (ProdigiMasks). A shape the base product lacks is
+ * made in the same task: phase 1 also uploads a one-colour reference of each
+ * side concerned, phase 2 makes its mockups beside the design's, and phase 3
+ * keeps their shapes before it cuts. A shape that cannot be made leaves the
+ * images as they are; it never fails the task.
+ *
  * Nothing is saved at Prodigi but the assets and their mockups, and both are
  * deleted again, also after a failure (a mockup outlives its asset, so it is
  * deleted on its own). Products saved by a version before 2.7.0 are still
@@ -81,6 +88,25 @@ class ProdigiMockups {
 	 * Seconds before asking again while an asset's previews are made.
 	 */
 	private const NOT_READY_DELAY = 10;
+
+	/**
+	 * The slot of a reference's mockup among the finished ones (phase 63);
+	 * no side key can be it.
+	 */
+	private const SHAPE = '#shape';
+
+	/**
+	 * Rounds a reference may take before the design's mockups go on without
+	 * it (phase 63; about six minutes).
+	 */
+	private const SHAPE_PATIENCE = 12;
+
+	/**
+	 * The shapes of Prodigi's scenes (phase 63).
+	 *
+	 * @var ProdigiMasks
+	 */
+	private ProdigiMasks $masks;
 
 
 	/**
@@ -154,6 +180,7 @@ class ProdigiMockups {
 		private JobQueue $queue,
 		private Logger $logger
 	) {
+		$this->masks = new ProdigiMasks( $bases, $files );
 	}
 
 	/**
@@ -523,10 +550,11 @@ class ProdigiMockups {
 	 * @param array<string, mixed> $map    What the preview or task keeps; `made` holds the mockups by key.
 	 * @param array<mixed>         $wanted The mockups wanted, a side's scenes in their order.
 	 * @param callable             $keep   Stores the map.
+	 * @param bool                 $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
 	 * @return array<string, mixed> The map, in its `mockups` phase once every one is started.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
-	private function start_mockups( array $map, array $wanted, callable $keep ): array {
+	private function start_mockups( array $map, array $wanted, callable $keep, bool $late = false ): array {
 		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
 
 		foreach ( $wanted as $entry ) {
@@ -539,24 +567,29 @@ class ProdigiMockups {
 			try {
 				$made[ $key ] = $this->api->create_mockup( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] );
 			} catch ( ProdigiException $e ) {
-				if ( ProdigiException::NOT_READY === $e->reason() ) {
+				// A reference's mockup (phase 63) never fails the task: the images then keep their backdrop.
+				$shape = self::SHAPE === $entry['side'] && ProdigiException::RATE_LIMITED !== $e->reason();
+
+				// Asked again shortly; a reference still not ready after SHAPE_PATIENCE rounds is left out (review 63).
+				if ( ProdigiException::NOT_READY === $e->reason() && ! ( $shape && $late ) ) {
 					$map['made'] = $made;
 
 					return $map;
 				}
 
-				if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
+				if ( ProdigiException::UNAVAILABLE !== $e->reason() && ! $shape ) {
 					throw $e;
 				}
 
 				// Prodigi has no mockup of it: the creator's image stays for this side.
 				$made[ $key ] = false;
 				$this->logger->info(
-					'Prodigi has no mockup of a side; the creator\'s image stays.',
+					self::SHAPE === $entry['side'] ? 'Prodigi made no mockup of a scene\'s reference; its images keep their backdrop.' : 'Prodigi has no mockup of a side; the creator\'s image stays.',
 					array(
 						'sku'        => $entry['sku'],
 						'print_area' => $entry['area'],
 						'scene'      => $entry['scene'],
+						'reason'     => $e->reason(),
 					)
 				);
 			}
@@ -572,6 +605,7 @@ class ProdigiMockups {
 				'side'  => $entry['side'],
 				'color' => $entry['color'],
 				'key'   => self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] ),
+				'shape' => ProdigiMasks::key( $entry['sku'], $entry['area'], $entry['scene'] ),
 			),
 			$wanted
 		);
@@ -596,51 +630,75 @@ class ProdigiMockups {
 	 * The finished mockups' URLs by slot and colour when all are done, else
 	 * null; one look per mockup, and none for a side Prodigi has no mockup
 	 * of. The first scene made of a side takes its slot; every other is an extra
-	 * shop image, `_scene-<n>` numbered per colour (step 62.4).
+	 * shop image, `_scene-<n>` numbered per colour (step 62.4). Each URL
+	 * comes with the key of its scene's shape (phase 63); a reference's
+	 * mockup is under SHAPE by that key, and one that failed is left out.
 	 *
 	 * @param array<string, mixed> $map What the preview or task keeps.
-	 * @return array<string, array<string, string>>|null
+	 * @param bool                 $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
+	 * @return array<string, array<string, array{url: string, shape: string}>>|null
 	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed.
 	 */
-	private function finished( array $map ): ?array {
+	private function finished( array $map, bool $late = false ): ?array {
 		$made   = is_array( $map['made'] ?? null ) ? $map['made'] : array();
 		$seen   = array();
 		$urls   = array();
 		$extras = array();
 
 		foreach ( is_array( $map['mockups'] ?? null ) ? $map['mockups'] : array() as $entry ) {
-			$key = is_array( $entry ) ? (string) ( $entry['key'] ?? '' ) : '';
+			$key   = is_array( $entry ) ? (string) ( $entry['key'] ?? '' ) : '';
+			$slot  = is_array( $entry ) ? (string) ( $entry['side'] ?? '' ) : '';
+			$color = is_array( $entry ) ? (string) ( $entry['color'] ?? '' ) : '';
 
 			if ( ! is_string( $made[ $key ] ?? null ) ) {
 				continue;
 			}
 
-			if ( ! isset( $seen[ $key ] ) ) {
-				$mockup = $this->api->mockup( explode( '|', $key, 2 )[0], $made[ $key ] );
+			if ( ! array_key_exists( $key, $seen ) ) {
+				$shape = self::SHAPE === $slot;
+
+				try {
+					$mockup = $this->api->mockup( explode( '|', $key, 2 )[0], $made[ $key ] );
+				} catch ( ProdigiException $e ) {
+					// A reference only shapes the images (phase 63): a refused look leaves its scene without a shape.
+					if ( ! $shape || ProdigiException::RATE_LIMITED === $e->reason() ) {
+						throw $e;
+					}
+
+					$mockup = array( 'status' => 'failed' );
+				}
+
 				$status = $mockup['status'] ?? '';
 				$url    = is_array( $mockup['result'] ?? null ) && is_string( $mockup['result']['url'] ?? null ) ? $mockup['result']['url'] : '';
+				$done   = 'completed' === $status && '' !== $url;
 
-				if ( 'failed' === $status ) {
+				// A reference's failed mockup only leaves its scene without a shape (phase 63).
+				if ( 'failed' === $status && ! $shape ) {
 					self::fail( ProdigiException::FAILED );
 				}
 
-				if ( 'completed' !== $status || '' === $url ) {
+				// A reference still not done after SHAPE_PATIENCE rounds is left out (review 63).
+				if ( ! $done && 'failed' !== $status && ! ( $shape && $late ) ) {
 					return null;
 				}
 
-				$seen[ $key ] = $url;
+				$seen[ $key ] = $done ? $url : null;
 			}
 
-			$color = (string) ( $entry['color'] ?? '' );
-			$slot  = (string) ( $entry['side'] ?? '' );
+			if ( null === $seen[ $key ] ) {
+				continue;
+			}
 
 			// The first scene Prodigi made of a side takes the side's place, also when an earlier one was unavailable (review 62.4).
-			if ( isset( $urls[ $slot ][ $color ] ) ) {
+			if ( self::SHAPE !== $slot && isset( $urls[ $slot ][ $color ] ) ) {
 				$extras[ $color ] = ( $extras[ $color ] ?? -1 ) + 1;
 				$slot             = SubmissionFiles::SCENE . $extras[ $color ];
 			}
 
-			$urls[ $slot ][ $color ] = $seen[ $key ];
+			$urls[ $slot ][ $color ] = array(
+				'url'   => $seen[ $key ],
+				'shape' => is_array( $entry ) ? (string) ( $entry['shape'] ?? '' ) : '',
+			);
 		}
 
 		return $urls;
@@ -663,10 +721,13 @@ class ProdigiMockups {
 
 		$images = array();
 
+		// The preview keeps Prodigi's backdrop (phase 63 cuts the shop's images only): a JPEG is quick to send.
+		unset( $urls[ self::SHAPE ] );
+
 		foreach ( $urls as $side => $colors ) {
-			foreach ( $colors as $color => $url ) {
+			foreach ( $colors as $color => $made ) {
 				try {
-					$bytes = $this->api->download( $url );
+					$bytes = $this->api->download( $made['url'] );
 				} catch ( ProdigiException $e ) {
 					// `completed` comes before the image (2026-11-28): look again at the next poll.
 					if ( ProdigiException::NOT_READY === $e->reason() ) {
@@ -788,7 +849,7 @@ class ProdigiMockups {
 	 * throws. A mockup outlives its asset (tried 2026-11-28), so it is
 	 * deleted on its own; one already gone counts as deleted.
 	 *
-	 * @param array<string, mixed> $saved `made`, `product`, `products` and `assets`.
+	 * @param array<string, mixed> $saved `made`, `product`, `products`, `assets` and `refs`.
 	 * @return array{made?: array<string, string>, products?: list<string>, assets?: list<string>} What could not be deleted.
 	 */
 	private function remove_saved( array $saved ): array {
@@ -819,7 +880,10 @@ class ProdigiMockups {
 			}
 		}
 
-		foreach ( is_array( $saved['assets'] ?? null ) ? $saved['assets'] : array() as $asset ) {
+		// The references of scenes' shapes (phase 63) are assets too.
+		$assets = array_merge( is_array( $saved['assets'] ?? null ) ? array_values( $saved['assets'] ) : array(), is_array( $saved['refs'] ?? null ) ? array_values( $saved['refs'] ) : array() );
+
+		foreach ( array_filter( $assets, static fn( mixed $asset ): bool => is_string( $asset ) && '' !== $asset ) as $asset ) {
 			try {
 				$this->api->delete_asset( (string) $asset );
 			} catch ( ProdigiException $e ) {
@@ -960,17 +1024,20 @@ class ProdigiMockups {
 
 		$map = json_decode( (string) $task['result'], true );
 		$map = is_array( $map ) ? $map : array();
+		// After SHAPE_PATIENCE rounds, a reference still not done is left out: its scene keeps the backdrop (review 63).
+		$late = (int) $task['attempts'] >= self::SHAPE_PATIENCE;
 
 		if ( ProviderTaskRepository::QUEUED === $task['status'] || 'sending' === ( $map['phase'] ?? '' ) ) {
 			$map = $this->send_assets( $id, $version, $provider['placements'], $map, (int) $task['id'] );
+			$map = $this->send_references( $version, $provider, $base, $map, (int) $task['id'] );
 		}
 
 		$phase = (string) ( $map['phase'] ?? '' );
 
 		if ( 'assets' === $phase && $this->assets_ready( $map ) ) {
-			$map = $this->make_mockups( $version, $provider, $base, $map, (int) $task['id'] );
+			$map = $this->make_mockups( $version, $provider, $base, $map, (int) $task['id'], $late );
 		} elseif ( 'mockups' === $phase ) {
-			$done = $this->collect( $id, $map );
+			$done = $this->collect( $id, $map, $late );
 
 			if ( $done ) {
 				$this->clean_up( $task );
@@ -1067,6 +1134,117 @@ class ProdigiMockups {
 	}
 
 	/**
+	 * The shapes a version's mockups need that the base product lacks
+	 * (phase 63), by side: each used side's print area, in each chosen
+	 * colour's SKU and each scene.
+	 *
+	 * @phpstan-param array{placements: array<string, string>, variants: array<string, array<string, string>>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>} $provider
+	 *
+	 * @param array<string, mixed> $version  Version.
+	 * @param array                $provider The base product's provider data.
+	 * @param BaseProduct          $base     Base product.
+	 * @return array<string, list<array{sku: string, area: string, scene: string}>>
+	 */
+	private function missing_shapes( array $version, array $provider, BaseProduct $base ): array {
+		$sides = array();
+
+		foreach ( array_keys( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) ) ) as $part ) {
+			$sides = array_merge( $sides, self::sides( $version, $provider['placements'], (string) $part ) );
+		}
+
+		$missing = array();
+		$areas   = array();
+
+		foreach ( array_unique( $sides ) as $side ) {
+			$area = $provider['placements'][ $side ] ?? '';
+
+			// One reference per print area: two sides on one area share its shapes (review 63).
+			if ( '' === $area || isset( $areas[ $area ] ) ) {
+				continue;
+			}
+
+			$areas[ $area ] = true;
+
+			foreach ( $this->chosen( $version, $base, $provider['variants'] ) as $chosen ) {
+				foreach ( self::scenes( $provider ) as $scene ) {
+					$key = ProdigiMasks::key( $chosen['sku'], $area, $scene );
+
+					// A key the base product cannot keep would be asked for again with every design.
+					if ( 1 === preg_match( BaseProductRepository::PRODIGI_MASK, $key ) && ! $this->masks->known( $provider['prodigi_masks'], $key ) ) {
+						$missing[ $side ][ $key ] = array(
+							'sku'   => $chosen['sku'],
+							'area'  => $area,
+							'scene' => $scene,
+						);
+					}
+				}
+			}
+		}
+
+		return array_map( 'array_values', $missing );
+	}
+
+	/**
+	 * Uploads a one-colour reference of each side whose shapes are missing
+	 * (phase 63), in the size of the side's print file; each is kept in the
+	 * task at once, like the assets. A reference Prodigi refuses is left out
+	 * (`''`): the images then keep their backdrop. A 429 waits as usual.
+	 *
+	 * @phpstan-param array{placements: array<string, string>, variants: array<string, array<string, string>>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>} $provider
+	 *
+	 * @param array<string, mixed> $version  Version.
+	 * @param array                $provider The base product's provider data.
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $map      What the task keeps.
+	 * @param int                  $task     Task.
+	 * @return array<string, mixed> What the task keeps.
+	 * @throws ProdigiException When Prodigi asks to wait (RATE_LIMITED); a DatabaseException when it cannot be stored.
+	 */
+	private function send_references( array $version, array $provider, BaseProduct $base, array $map, int $task ): array {
+		$map['refs']  = is_array( $map['refs'] ?? null ) ? $map['refs'] : array();
+		$map['phase'] = 'sending';
+		$prints       = SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) );
+
+		foreach ( array_keys( $this->missing_shapes( $version, $provider, $base ) ) as $side ) {
+			if ( isset( $map['refs'][ $side ] ) ) {
+				continue;
+			}
+
+			// The reference has the print file's size, so Prodigi places it as it places the design.
+			$file = null;
+
+			foreach ( $prints as $sides ) {
+				$file ??= is_array( $sides[ $side ] ?? null ) ? $sides[ $side ] : null;
+			}
+
+			$png = null === $file ? null : ProdigiMasks::reference( (int) ( $file['width'] ?? 0 ), (int) ( $file['height'] ?? 0 ) );
+
+			try {
+				$map['refs'][ $side ] = null === $png ? '' : $this->api->upload_asset( $png, 'merchboard-shape-' . $side . '.png' );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::RATE_LIMITED === $e->reason() ) {
+					throw $e;
+				}
+
+				$map['refs'][ $side ] = '';
+				$this->logger->warning( 'Prodigi refused the reference of a scene\'s shape; the mockups keep their backdrop.', self::refusal( (int) $version['id'], $e ) );
+			}
+
+			$this->tasks->update(
+				$task,
+				array(
+					'status' => ProviderTaskRepository::PENDING,
+					'result' => (string) wp_json_encode( $map ),
+				)
+			);
+		}
+
+		$map['phase'] = 'assets';
+
+		return $map;
+	}
+
+	/**
 	 * The key of a design's asset: the side, with "@id" for a colour design (ADR-096).
 	 *
 	 * @param string $side Side.
@@ -1115,18 +1293,19 @@ class ProdigiMockups {
 	 * that share an SKU share its mockup. Each started mockup is stored in
 	 * the task at once, so a failure later still deletes it.
 	 *
-	 * @phpstan-param array{ref: string, placements: array<string, string>, variants: array<string, array<string, string>>} $provider
+	 * @phpstan-param array{ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>} $provider
 	 *
 	 * @param array<string, mixed> $version  Version.
 	 * @param array                $provider The base product's provider data.
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $map      What the task keeps.
 	 * @param int                  $task     Task.
+	 * @param bool                 $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
 	 * @return array<string, mixed> What the task keeps; still in its `assets` phase while an asset is not ready.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	private function make_mockups( array $version, array $provider, BaseProduct $base, array $map, int $task ): array {
+	private function make_mockups( array $version, array $provider, BaseProduct $base, array $map, int $task, bool $late = false ): array {
 		$colors = $this->chosen( $version, $base, $provider['variants'] );
 
 		if ( array() === $colors ) {
@@ -1164,12 +1343,31 @@ class ProdigiMockups {
 			}
 		}
 
+		// Phase 63: a mockup of each side's reference for each shape still missing, after the design's.
+		$refs = is_array( $map['refs'] ?? null ) ? $map['refs'] : array();
+
+		foreach ( $this->missing_shapes( $version, $provider, $base ) as $side => $shapes ) {
+			$ref = is_string( $refs[ $side ] ?? null ) ? $refs[ $side ] : '';
+
+			foreach ( '' === $ref ? array() : $shapes as $shape ) {
+				$wanted[] = array(
+					'side'  => self::SHAPE,
+					'color' => ProdigiMasks::key( $shape['sku'], $shape['area'], $shape['scene'] ),
+					'asset' => $ref,
+					'sku'   => $shape['sku'],
+					'area'  => $shape['area'],
+					'scene' => $shape['scene'],
+				);
+			}
+		}
+
 		return $this->start_mockups(
 			$map,
 			$wanted,
 			function ( array $kept ) use ( $task ): void {
 				$this->tasks->update( $task, array( 'result' => (string) wp_json_encode( $kept ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			}
+			},
+			$late
 		);
 	}
 
@@ -1180,11 +1378,12 @@ class ProdigiMockups {
 	 *
 	 * @param int                  $id  Version.
 	 * @param array<string, mixed> $map What the task keeps.
+	 * @param bool                 $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
 	 * @return bool Whether all are stored.
 	 * @throws ProdigiException When Prodigi refuses or fails or a mockup failed; a DatabaseException when it cannot be stored, a DesignerException when a mockup is not a valid image.
 	 */
-	private function collect( int $id, array $map ): bool {
-		$urls = $this->finished( $map );
+	private function collect( int $id, array $map, bool $late = false ): bool {
+		$urls = $this->finished( $map, $late );
 
 		if ( null === $urls ) {
 			return false;
@@ -1195,7 +1394,7 @@ class ProdigiMockups {
 		}
 
 		try {
-			$this->store( $id, $urls );
+			$this->store( $id, $urls, $late );
 		} catch ( ProdigiException $e ) {
 			// `completed` comes before the image (2026-11-28): look again at the next round.
 			if ( ProdigiException::NOT_READY === $e->reason() ) {
@@ -1209,15 +1408,114 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Downloads the mockups and puts them in place of the browser's.
+	 * Keeps the shapes of this task's references on the base product (phase
+	 * 63) and returns every shape the mockups can use, by key ('' for a scene
+	 * without one). A shape that cannot be made or kept is left out: those
+	 * images keep their backdrop.
 	 *
-	 * @param int                                  $id   Version.
-	 * @param array<string, array<string, string>> $urls URL by side and colour.
+	 * @phpstan-param list<string> $needed
+	 *
+	 * @param int                                              $id     Version.
+	 * @param array<string, array{url: string, shape: string}> $refs   The references' mockups by shape key.
+	 * @param string[]                                         $needed The shape keys the mockups use.
+	 * @param bool                                             $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
+	 * @return array<string, string>
+	 * @throws ProdigiException When a reference's image is not there yet (NOT_READY) or Prodigi asks to wait; a DatabaseException when the base product cannot be read.
+	 */
+	private function new_shapes( int $id, array $refs, array $needed, bool $late = false ): array {
+		$version = $this->products->version( $id );
+		$base    = null === $version ? 0 : (int) $version['base_id'];
+		$known   = $this->bases->provider( $base )['prodigi_masks'] ?? array();
+
+		foreach ( $refs as $key => $made ) {
+			// Kept in an earlier round (an image of the design was not there yet): not made again (review 63).
+			if ( $this->masks->known( $known, (string) $key ) ) {
+				continue;
+			}
+
+			try {
+				$bytes = $this->api->download( $made['url'] );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::RATE_LIMITED === $e->reason() || ( ProdigiException::NOT_READY === $e->reason() && ! $late ) ) {
+					throw $e;
+				}
+
+				// The reference only shapes the images: they keep their backdrop.
+				$this->logger->warning( 'The mockup of a Prodigi scene\'s reference could not be downloaded; its images keep their backdrop.', self::refusal( $id, $e ) );
+				continue;
+			}
+
+			$shape = ProdigiMasks::shape( $bytes );
+
+			// Not to be judged now (e.g. too little memory): tried again with the next design.
+			if ( null === $shape ) {
+				$this->logger->info( 'The shape of a Prodigi scene could not be made now; its images keep their backdrop.', array( 'version_id' => $id ) );
+				continue;
+			}
+
+			try {
+				$this->masks->remember( $base, (string) $key, $shape );
+			} catch ( DesignerException | DatabaseException $e ) {
+				$this->logger->warning(
+					'The shape of a Prodigi scene could not be kept; its images keep their backdrop.',
+					array(
+						'version_id' => $id,
+						'exception'  => $e::class,
+					)
+				);
+			}
+		}
+
+		$masks  = $this->bases->provider( $base )['prodigi_masks'] ?? array();
+		$shapes = array();
+
+		foreach ( array_intersect( $needed, array_keys( $masks ) ) as $key ) {
+			$shape = $this->masks->stored( $masks, $key );
+
+			if ( null !== $shape ) {
+				$shapes[ $key ] = $shape;
+			}
+		}
+
+		return $shapes;
+	}
+
+	/**
+	 * A mockup without its backdrop (phase 63) when its scene has a shape
+	 * of its size; else as it came.
+	 *
+	 * @param string      $bytes The mockup.
+	 * @param string|null $shape Its scene's shape, '' for none, null when not made.
+	 */
+	private function cut( string $bytes, ?string $shape ): string {
+		return null === $shape || '' === $shape ? $bytes : ( ProdigiMasks::cut( $bytes, $shape ) ?? $bytes );
+	}
+
+	/**
+	 * Downloads the mockups, cut by their scenes' shapes (phase 63), and
+	 * puts them in place of the browser's.
+	 *
+	 * @param int                                                             $id   Version.
+	 * @param array<string, array<string, array{url: string, shape: string}>> $urls URL and shape key by side and colour; the references' under SHAPE.
+	 * @param bool                                                            $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
 	 * @throws ProdigiException When a mockup cannot be downloaded.
 	 * @throws DatabaseException When it cannot be stored.
 	 * @throws DesignerException When a mockup is not a valid image.
 	 */
-	private function store( int $id, array $urls ): void {
+	private function store( int $id, array $urls, bool $late = false ): void {
+		$refs = $urls[ self::SHAPE ] ?? array();
+
+		unset( $urls[ self::SHAPE ] );
+
+		$needed = array();
+
+		foreach ( $urls as $colors ) {
+			foreach ( $colors as $made ) {
+				$needed[] = $made['shape'];
+			}
+		}
+
+		$shapes = $this->new_shapes( $id, $refs, array_values( array_unique( $needed ) ), $late );
 		$stored = array();
 		$names  = array();
 		$bodies = array();
@@ -1225,9 +1523,10 @@ class ProdigiMockups {
 
 		try {
 			foreach ( $urls as $side => $colors ) {
-				foreach ( $colors as $color => $url ) {
-					// Colours that share an SKU share its mockup: one download, a file of its own per colour.
-					$bodies[ $url ]          ??= $this->api->download( $url );
+				foreach ( $colors as $color => $made ) {
+					// Colours that share an SKU share its mockup: one download and one cut, a file of its own per colour.
+					$url                       = $made['url'];
+					$bodies[ $url ]          ??= $this->cut( $this->api->download( $url ), $shapes[ $made['shape'] ] ?? null );
 					$stored[ $side ][ $color ] = $this->keep( $bodies[ $url ] );
 					$names[]                   = $stored[ $side ][ $color ]['file'] ?? null;
 				}

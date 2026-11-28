@@ -42,6 +42,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMasks;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
@@ -73,6 +74,11 @@ final class ProdigiTest extends IntegrationTestCase {
 	private const API = 'https://api.prodigi.com/v5';
 
 	private const KEY = 'sandbox_abcdefghijklmnop1234';
+
+	/**
+	 * Where Prodigi takes an upload (phase 63), on its own host as on 2026-11-28.
+	 */
+	private const UPLOAD = 'https://prodigi-v5-func-live.azurewebsites.net/api/v5/assets/uploads/eyJGIjoicmVmIn0';
 
 	/**
 	 * Calls made: [method, url, args].
@@ -398,6 +404,8 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'The first scene replaces the side\'s image.' );
 		self::assertSame( 300, $files['mockups'][ SubmissionFiles::SCENE . '0' ]['white']['width'] ?? 0, 'The second is an extra shop image.' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock2' ) );
+		self::assertSame( array( 'TEE-S|front|HeadOn', 'TEE-S|front|Angled' ), array_keys( $this->bases->provider( $base )['prodigi_masks'] ?? array() ), 'A shape per scene, keyed as the design\'s mockups are (phase 63).' );
+		self::assertSame( array( 'HeadOn', 'Angled' ), array_map( static fn( array $call ): string => (string) ( json_decode( (string) ( $call[2]['body'] ?? '' ), true )['scene'] ?? '' ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/assets/ref1/mockups:fromConfig' === $call[1] ) ) ), 'The reference is made in each scene.' );
 	}
 
 	public function test_the_first_scene_prodigi_has_takes_the_side_s_place(): void {
@@ -858,6 +866,226 @@ final class ProdigiTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_a_scene_s_fixed_shape_is_made_once_and_cuts_the_backdrop_from_every_mockup(): void {
+		$this->answers['GET https://cdn.example/refmock1.png']['body'] = self::studio_photo();
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+
+		$named = json_decode( (string) ( $this->call( 'POST', self::API . '/assets' )[2]['body'] ?? '' ), true );
+		$put   = $this->call( 'PUT', self::UPLOAD );
+		$view  = $this->bases->find( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )->views[0] ?? null;
+
+		self::assertNotNull( $view );
+		self::assertSame( 'image/png', $named['mimeType'] ?? null );
+		self::assertNotNull( $put, 'The reference goes to Prodigi\'s own upload host.' );
+		self::assertSame( self::KEY, $put[2]['headers']['X-API-Key'] ?? null );
+
+		$reference = getimagesizefromstring( (string) ( $put[2]['body'] ?? '' ) );
+
+		self::assertIsArray( $reference );
+		self::assertSame( $view->print_pixels(), array( $reference[0], $reference[1] ), 'The reference has the print file\'s size.' );
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/ref1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+		$front = $files['mockups']['front']['white'] ?? array();
+
+		self::assertSame( 'image/png', $front['mime'] ?? null );
+		self::assertSame( 127, $this->alpha_at( $front, 5, 5 ), 'The backdrop of the shape is gone.' );
+		self::assertSame( 0, $this->alpha_at( $front, 150, 150 ), 'The product in the shape stays, whatever the design shows there.' );
+
+		$masks = $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? array();
+
+		self::assertSame( array( 'TEE-S|front|' ), array_keys( $masks ) );
+		self::assertNotNull( $this->files->path( $masks['TEE-S|front|'] ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'The reference\'s mockup is deleted at Prodigi.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1' ), 'The reference is deleted at Prodigi.' );
+
+		// The next design uses the stored shape: no reference again.
+		$this->calls = array();
+		$next        = $this->submit( false, true, false, (int) ( $this->products->version( $version )['base_id'] ?? 0 ) );
+
+		$mockups->submitted( $next );
+		$this->drain( $mockups );
+
+		self::assertSame( 0, $this->calls_of( 'POST', self::API . '/assets' ), 'The shape is made once.' );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $next )['files'] ?? '' ) );
+
+		self::assertSame( 127, $this->alpha_at( $files['mockups']['front']['white'] ?? array(), 5, 5 ) );
+		$this->assert_never_ordered();
+	}
+
+	public function test_a_scene_without_a_backdrop_keeps_its_images_as_they_are(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 0, $this->alpha_at( $files['mockups']['front']['white'] ?? array(), 5, 5 ), 'Nothing is cut.' );
+		self::assertSame( array( 'TEE-S|front|' => '' ), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null, 'Remembered as a scene without a shape, so it is not made again.' );
+	}
+
+	public function test_a_refused_reference_never_fails_the_mockups(): void {
+		$this->answers[ 'POST ' . self::API . '/assets' ] = self::answer( array( 'message' => 'Boom' ), 500 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null, 'The design\'s mockups are stored with their backdrop.' );
+		self::assertSame( array(), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null, 'Tried again with the next design.' );
+		self::assertSame( 0, $this->calls_of( 'POST', self::API . '/assets/ref1/mockups:fromConfig' ) );
+	}
+
+	public function test_a_failed_reference_mockup_never_fails_the_mockups(): void {
+		$this->answers[ 'GET ' . self::API . '/assets/ref1/mockups/refmock1' ] = self::answer( array( 'data' => array( 'status' => 'failed' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1' ) );
+		self::assertSame( array(), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null, 'Tried again with the next design.' );
+	}
+
+	public function test_a_reference_that_is_never_done_lets_the_design_s_mockups_go_on(): void {
+		$this->answers[ 'GET ' . self::API . '/assets/ref1/mockups/refmock1' ] = self::answer( array( 'data' => array( 'status' => 'pending' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null, 'After a few minutes the design\'s mockups are stored with their backdrop.' );
+		self::assertSame( array(), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ) );
+	}
+
+	public function test_a_429_on_the_upload_goes_on_with_the_reference_later(): void {
+		$puts = 0;
+
+		$this->answers['GET https://cdn.example/refmock1.png']['body'] = self::studio_photo();
+		$this->answers[ 'PUT ' . self::UPLOAD ]                        = static function () use ( &$puts ): array {
+			return 1 === ++$puts ? self::answer( array(), 429, array( 'retry-after' => '5' ) ) : self::answer( array( 'data' => array( 'id' => 'ref1', 'status' => 'ready' ) ), 201 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 2, $puts );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets:ingest' ), 'The design\'s file is sent once.' );
+		self::assertNotSame( '', $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks']['TEE-S|front|'] ?? '' );
+	}
+
+	public function test_a_white_product_is_never_cut_away_and_a_lost_shape_is_made_again(): void {
+		// A white product (#ffffff) on Prodigi's light grey backdrop, the reference's magenta in its middle.
+		$image = imagecreatetruecolor( 300, 300 );
+
+		self::assertNotFalse( $image );
+		imagefill( $image, 0, 0, (int) imagecolorallocate( $image, 232, 232, 231 ) );
+		imagefilledrectangle( $image, 60, 60, 240, 240, (int) imagecolorallocate( $image, 255, 255, 255 ) );
+		imagefilledrectangle( $image, 120, 120, 180, 180, (int) imagecolorallocate( $image, 255, 0, 255 ) );
+		ob_start();
+		imagepng( $image );
+		$this->answers['GET https://cdn.example/refmock1.png']['body'] = (string) ob_get_clean();
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+		$front = $files['mockups']['front']['white'] ?? array();
+
+		self::assertSame( 127, $this->alpha_at( $front, 5, 5 ), 'The backdrop goes.' );
+		self::assertSame( 0, $this->alpha_at( $front, 80, 80 ), 'The white product outside the print area stays.' );
+
+		// The shape's file is lost (e.g. a database copied without the files): the next design makes it again.
+		$base = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$lost = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+
+		$this->files->delete( $lost );
+		$this->calls = array();
+		$next        = $this->submit( false, true, false, $base );
+
+		$mockups->submitted( $next );
+		$this->drain( $mockups );
+
+		$again = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets' ), 'A new reference.' );
+		self::assertNotSame( $lost, $again );
+		self::assertNotNull( $this->files->path( $again ) );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $next )['files'] ?? '' ) );
+
+		self::assertSame( 127, $this->alpha_at( $files['mockups']['front']['white'] ?? array(), 5, 5 ) );
+	}
+
+	public function test_the_key_never_goes_to_an_upload_url_outside_prodigi(): void {
+		foreach ( array( 'https://evil.example/upload', 'https://prodigi-evil.azurewebsites.net/upload', 'http://api.prodigi.com/upload' ) as $url ) {
+			$this->answers[ 'POST ' . self::API . '/assets' ] = self::answer( array( 'uploadUrl' => $url ), 201 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+			try {
+				$this->api->upload_asset( ProdigiMasks::reference( 10, 10 ) ?? '', 'ref.png' );
+				self::fail( 'An upload URL outside Prodigi is refused: ' . $url );
+			} catch ( ProdigiException $e ) {
+				self::assertSame( ProdigiException::INVALID, $e->reason() );
+			}
+		}
+
+		self::assertSame( array(), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'PUT' === $call[0] ) ) );
+	}
+
+	public function test_the_administrator_makes_the_shapes_again(): void {
+		$this->answers['GET https://cdn.example/refmock1.png']['body'] = self::studio_photo();
+
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		$base  = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$file  = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+		$count = $this->base_service()->reset_prodigi_masks( $base );
+
+		self::assertSame( 1, $count );
+		self::assertSame( array(), $this->bases->provider( $base )['prodigi_masks'] ?? null );
+		self::assertNull( $this->files->path( $file ), 'The shape\'s file is deleted.' );
+
+		$context = json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT context FROM %i WHERE action = %s ORDER BY id DESC LIMIT 1', $this->table( Tables::AUDIT_LOG ), 'designer_base_changed' ) ), true );
+
+		self::assertIsArray( $context );
+		self::assertSame( array( 'prodigi_masks' ), $context['changed_fields'] ?? null );
+
+		wp_set_current_user( 0 );
+		$this->expectException( DesignerException::class );
+		$this->base_service()->reset_prodigi_masks( $base );
+	}
+
 	/**
 	 * Neither orders nor quotes nor sales channels.
 	 */
@@ -906,18 +1134,20 @@ final class ProdigiTest extends IntegrationTestCase {
 	/**
 	 * A submitted design on the tee, or its draft with its files.
 	 *
-	 * @param bool $black_own Black is chosen too, and white gets a design of its own (ADR-096).
-	 * @param bool $send      Sent for approval; false keeps the draft (the preview, ADR-102).
-	 * @param bool $both      Black and white on the one shared design.
+	 * @param bool     $black_own Black is chosen too, and white gets a design of its own (ADR-096).
+	 * @param bool     $send      Sent for approval; false keeps the draft (the preview, ADR-102).
+	 * @param bool     $both      Black and white on the one shared design.
+	 * @param int|null $base      A base product imported before (another creator's design on it); null imports one.
 	 * @return int The version.
 	 */
-	private function submit( bool $black_own = false, bool $send = true, bool $both = false ): int {
-		$base = $this->import( $black_own || $both );
+	private function submit( bool $black_own = false, bool $send = true, bool $both = false, ?int $base = null ): int {
+		$again  = null !== $base;
+		$base ??= $this->import( $black_own || $both );
 
 		$this->base_service()->set_active( $base, true );
 
-		$user    = $this->create_user( 'prodigi-creator' );
-		$creator = $this->service( CreatorService::class )->create( 'Nova', CreatorStatus::Active, $user );
+		$user    = $this->create_user( $again ? 'prodigi-creator-2' : 'prodigi-creator' );
+		$creator = $this->service( CreatorService::class )->create( $again ? 'Vega' : 'Nova', CreatorStatus::Active, $user );
 
 		$this->creator_user = $user;
 		$drafts             = new DesignerDrafts( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, $this->files );
@@ -1179,7 +1409,46 @@ final class ProdigiTest extends IntegrationTestCase {
 			'DELETE ' . self::API . '/assets/asset1/mockups/mock1' => self::answer( array(), 204 ),
 			'DELETE ' . self::API . '/products/saved1'  => self::answer( array(), 204 ),
 			'DELETE ' . self::API . '/assets/asset1'    => self::answer( array(), 204 ),
-		);
+			// Phase 63: the reference of a scene's shape, uploaded as Prodigi took it 2026-11-28; its mockup has no backdrop by default.
+			$post . '/assets'                           => self::answer( array( 'uploadUrl' => self::UPLOAD, 'uploadExpires' => '2026-11-28T12:46:54+00:00' ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			'PUT ' . self::UPLOAD                       => self::answer( array( 'data' => array( 'id' => 'ref1', 'status' => 'ready' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		) + $this->asset_answers( 'ref1', 'refmock1' );
+	}
+
+	/**
+	 * A studio photo as Prodigi's mockups are (phase 63): a light backdrop
+	 * (#e8e8e8) around a dark product in the middle third.
+	 *
+	 * @phpstan-param positive-int $size
+	 *
+	 * @param int $size Width and height.
+	 */
+	private static function studio_photo( int $size = 300 ): string {
+		$image = imagecreatetruecolor( $size, $size );
+
+		self::assertNotFalse( $image );
+		imagefill( $image, 0, 0, (int) imagecolorallocate( $image, 232, 232, 232 ) );
+		imagefilledrectangle( $image, intdiv( $size, 3 ), intdiv( $size, 3 ), intdiv( 2 * $size, 3 ), intdiv( 2 * $size, 3 ), (int) imagecolorallocate( $image, 30, 50, 120 ) );
+		ob_start();
+		imagepng( $image );
+
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A stored file's alpha (GD: 0 opaque, 127 clear) at a pixel.
+	 *
+	 * @param array<string, mixed> $file Stored file.
+	 * @param int                  $x    Column.
+	 * @param int                  $y    Row.
+	 */
+	private function alpha_at( array $file, int $x, int $y ): int {
+		$path  = $this->files->path( (string) ( $file['file'] ?? '' ) );
+		$image = null === $path ? false : imagecreatefromstring( (string) file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test file.
+
+		self::assertNotFalse( $image, 'The stored mockup is an image.' );
+
+		return ( (int) imagecolorat( $image, $x, $y ) >> 24 ) & 127;
 	}
 
 	/**

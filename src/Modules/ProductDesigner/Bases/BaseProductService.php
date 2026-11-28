@@ -465,6 +465,51 @@ class BaseProductService {
 	}
 
 	/**
+	 * Forgets the shapes of Prodigi's scenes (phase 63) and deletes their
+	 * files: the next submission makes them again, e.g. after Prodigi changed
+	 * a scene. Nothing a design was made on changes: no new version.
+	 *
+	 * @param int $id Base product.
+	 * @return int How many there were.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function reset_prodigi_masks( int $id ): int {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$masks    = $provider['prodigi_masks'] ?? array();
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] || array() === $masks ) {
+			return 0;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $base ): void {
+				$this->bases->clear_prodigi_masks( $id );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'prodigi_masks' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		foreach ( array_filter( $masks ) as $file ) {
+			$this->files->delete( $file );
+		}
+
+		return count( $masks );
+	}
+
+	/**
 	 * Which of Printify's cameras make the mockups (ADR-122): the names the
 	 * administrator ticked, among the thumbnails there are.
 	 * Nothing a design was made on changes: no new version.
@@ -843,6 +888,11 @@ class BaseProductService {
 		);
 
 		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs ) );
+
+		// Phase 63: the shapes of Prodigi's scenes go with it.
+		foreach ( array_filter( $provider['prodigi_masks'] ?? array() ) as $file ) {
+			$this->files->delete( $file );
+		}
 	}
 
 	/**

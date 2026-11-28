@@ -23,6 +23,8 @@ defined( 'ABSPATH' ) || exit;
  * - `GET /catalogue/search`, `/catalogue/products`, `/catalogue/categories`,
  *   `/catalogue/products/{id}` and `/catalogue/products/{id}/variants`;
  * - `POST /assets:ingest`, `GET` and `DELETE /assets/{id}`;
+ * - `POST /assets` and a `PUT` to the upload URL it gives on Prodigi's own
+ *   host: only a one-colour reference of a scene's shape (phase 63);
  * - `POST /assets/{id}/mockups:fromConfig`, `GET` and `DELETE /assets/{id}/mockups/{mockupId}`
  *   (phase 62; `fromProduct` and its saved product still fail at Prodigi,
  *   2026-11-28);
@@ -172,6 +174,53 @@ class ProdigiApi {
 				)
 			)
 		);
+	}
+
+	/**
+	 * Uploads a file the plugin made as an asset (phase 63: the reference of
+	 * a scene's shape): `POST /assets` names it and gives an upload URL on
+	 * Prodigi's own host, and a `PUT` of the bytes there makes the asset
+	 * (`ready` at once, tried 2026-11-28).
+	 *
+	 * @param string $bytes The file (PNG).
+	 * @param string $name  File name.
+	 * @return string The asset's id.
+	 * @throws ProdigiException When a call fails or the upload URL is not Prodigi's.
+	 */
+	public function upload_asset( string $bytes, string $name ): string {
+		$answer = $this->call(
+			'POST',
+			'/assets',
+			array(
+				'filename'  => mb_substr( $name, 0, 200 ),
+				'mimeType'  => 'image/png',
+				'sizeBytes' => strlen( $bytes ),
+			)
+		);
+		$url    = is_string( $answer['uploadUrl'] ?? null ) ? $answer['uploadUrl'] : '';
+		$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
+
+		// The key goes along, so only to Prodigi's own hosts: the upload host it used on 2026-11-28 (live and sandbox), or prodigi.com (review 63: no other azurewebsites.net name).
+		if ( 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || 1 !== preg_match( '/^(?:prodigi-v5-func-live\.azurewebsites\.net|(?:[a-z0-9-]+\.)*prodigi\.com)$/D', $host ) ) {
+			self::fail( ProdigiException::INVALID, 'POST /assets' );
+		}
+
+		$response = ( $this->http )(
+			'PUT',
+			$url,
+			array(
+				'timeout'     => self::TIMEOUT,
+				'redirection' => 0,
+				'headers'     => array(
+					'X-API-Key'    => (string) $this->account->key(),
+					'Accept'       => 'application/json',
+					'Content-Type' => 'application/octet-stream',
+				),
+				'body'        => $bytes,
+			)
+		);
+
+		return self::new_id( self::answer( $response, 'PUT /assets/uploads' ) );
 	}
 
 	/**
@@ -355,9 +404,18 @@ class ProdigiApi {
 			$args['body']                    = (string) wp_json_encode( $body );
 		}
 
-		$response = ( $this->http )( $method, self::BASE . $path, $args );
-		$call     = $method . ' ' . (string) strtok( $path, '?' );
+		return self::answer( ( $this->http )( $method, self::BASE . $path, $args ), $method . ' ' . (string) strtok( $path, '?' ) );
+	}
 
+	/**
+	 * A response's JSON object, or the failure it names.
+	 *
+	 * @param array<string, mixed>|WP_Error $response The response.
+	 * @param string                        $call     The call, for the log.
+	 * @return array<mixed>
+	 * @throws ProdigiException When the call failed.
+	 */
+	private static function answer( array|WP_Error $response, string $call ): array {
 		if ( $response instanceof WP_Error ) {
 			self::fail( ProdigiException::FAILED, $call );
 		}

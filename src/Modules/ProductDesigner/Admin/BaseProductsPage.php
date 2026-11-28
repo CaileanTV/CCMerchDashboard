@@ -534,7 +534,25 @@ final class BaseProductsPage {
 				echo '<label style="display:block;margin-bottom:4px"><input type="checkbox" name="prodigi_scenes[]" value="' . esc_attr( $scene ) . '"' . checked( in_array( $scene, $chosen, true ), true, false ) . '> ' . esc_html( $labels[ $scene ] ) . '</label>';
 			}
 
-			echo '</fieldset><p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for this product is left out. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p></td></tr>';
+			echo '</fieldset><p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for this product is left out. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p>';
+
+			// Phase 63: the fixed shapes that cut the backdrop away.
+			// A scene without background ('') cuts nothing: only the stored shapes count.
+			$shapes = count( array_filter( $gelato['prodigi_masks'] ) );
+
+			echo '<p>' . esc_html(
+				sprintf(
+					/* translators: %d: number of stored shapes. */
+					_n( '%d shape without background stored.', '%d shapes without background stored.', $shapes, 'merchboard' ),
+					$shapes
+				)
+			) . '</p>';
+
+			if ( array() !== $gelato['prodigi_masks'] ) {
+				echo '<label><input type="checkbox" name="prodigi_masks_reset" value="1"> ' . esc_html__( 'Make the shapes again', 'merchboard' ) . '</label>';
+			}
+
+			echo '<p class="description">' . esc_html__( 'Prodigi\'s photos are stored without their background, cut by a fixed shape per size and scene, so the design never changes what is cut. The shapes are made with the first design sent in. Make them again if Prodigi changes a scene. A scene without background (the close-up) is kept as it is.', 'merchboard' ) . '</p></td></tr>';
 		}
 
 		// ADR-122: which of Printify's views make the mockups.
