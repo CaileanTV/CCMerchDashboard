@@ -285,6 +285,11 @@ class ProdigiApi {
 			)
 		);
 
+		// A mockup is `completed` 5–26 s before its image exists (BlobNotFound 404, tried 2026-11-28): not there yet.
+		if ( ! $response instanceof WP_Error && 404 === (int) wp_remote_retrieve_response_code( $response ) ) {
+			self::fail( ProdigiException::NOT_READY );
+		}
+
 		if ( $response instanceof WP_Error || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			self::fail( ProdigiException::FAILED );
 		}

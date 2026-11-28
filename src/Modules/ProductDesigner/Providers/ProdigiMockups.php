@@ -618,8 +618,18 @@ class ProdigiMockups {
 
 		foreach ( $urls as $side => $colors ) {
 			foreach ( $colors as $color => $url ) {
-				$bytes = $this->api->download( $url );
-				$info  = getimagesizefromstring( $bytes );
+				try {
+					$bytes = $this->api->download( $url );
+				} catch ( ProdigiException $e ) {
+					// `completed` comes before the image (2026-11-28): look again at the next poll.
+					if ( ProdigiException::NOT_READY === $e->reason() ) {
+						return null;
+					}
+
+					throw $e;
+				}
+
+				$info = getimagesizefromstring( $bytes );
 
 				if ( ! is_array( $info ) || ! in_array( $info['mime'], array( 'image/jpeg', 'image/png' ), true ) ) {
 					self::fail( ProdigiException::INVALID );
@@ -1115,14 +1125,13 @@ class ProdigiMockups {
 
 	/**
 	 * Polls the mockups; when all are done, stores them. A side Prodigi has
-	 * no mockup of keeps the creator's image.
+	 * no mockup of keeps the creator's image; an image not there yet is
+	 * looked for again at the next round.
 	 *
 	 * @param int                  $id  Version.
 	 * @param array<string, mixed> $map What the task keeps.
 	 * @return bool Whether all are stored.
-	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed.
-	 * @throws DatabaseException When it cannot be stored.
-	 * @throws DesignerException When a mockup is not a valid image.
+	 * @throws ProdigiException When Prodigi refuses or fails or a mockup failed; a DatabaseException when it cannot be stored, a DesignerException when a mockup is not a valid image.
 	 */
 	private function collect( int $id, array $map ): bool {
 		$urls = $this->finished( $map );
@@ -1131,8 +1140,19 @@ class ProdigiMockups {
 			return false;
 		}
 
-		if ( array() !== $urls ) {
+		if ( array() === $urls ) {
+			return true;
+		}
+
+		try {
 			$this->store( $id, $urls );
+		} catch ( ProdigiException $e ) {
+			// `completed` comes before the image (2026-11-28): look again at the next round.
+			if ( ProdigiException::NOT_READY === $e->reason() ) {
+				return false;
+			}
+
+			throw $e;
 		}
 
 		return true;

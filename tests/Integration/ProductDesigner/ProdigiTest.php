@@ -370,6 +370,28 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'The file sent in the same round is deleted.' );
 	}
 
+	public function test_an_image_that_is_not_there_yet_is_fetched_at_the_next_look(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$image   = $this->answers['GET https://cdn.example/mock.png'];
+		$tries   = 0;
+
+		// As Prodigi's storage answered 2026-11-28: the mockup says "completed" 5–26 s before its image exists.
+		$this->answers['GET https://cdn.example/mock.png'] = static function () use ( &$tries, $image ): array {
+			return 1 === ++$tries ? array( 'response' => array( 'code' => 404 ), 'headers' => array(), 'body' => '<Error><Code>BlobNotFound</Code></Error>' ) : $image; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 2, $tries );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0 );
+	}
+
 	public function test_a_422_of_another_kind_is_a_failure_not_a_missing_mockup(): void {
 		$version = $this->submit();
 		$mockups = $this->mockups();
