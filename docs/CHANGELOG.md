@@ -4,6 +4,14 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 63: Prodigis mockups uden baggrund (ADR-084)
+
+- **Tilføjet:** Prodigis mockups gemmes i butikken som PNG uden den lysegrå studiebaggrund. Udklipningen følger en fast form pr. SKU, printflade og scene, så designet aldrig ændrer, hvad der skæres væk.
+- **Formen:** første gang en scene bruges, uploader opgaven et ensfarvet referencebillede (`POST /assets` + `PUT`, nyt tilladt kald kun til Prodigis egne værter) og laver en mockup af det. Formen gemmes på grundproduktet. Referencen og dens mockup slettes igen hos Prodigi.
+- **Uden fejl:** kan formen ikke laves, eller har scenen ingen baggrund (tæt på), beholdes billedet, som det er. Indsendelsen fejler aldrig på grund af formen.
+- **Admin:** "Mockups fra Prodigi" på grundproduktet viser antallet af gemte former og kan lave dem forfra (auditeret).
+- **Uændret:** "Se det færdige produkt" beholder baggrunden.
+
 ### Rettet
 
 - **Katalogimport kørt af cron:** en import, som Action Schedulers cron-kørsel afslutter (uden bruger), fejlede med `not_authorized`, fordi miniaturerne af udbyderens billeder blev gemt efter skiftet tilbage fra administratoren, der startede importen. Fejlen fandtes siden 2.3.0 og blev set på live 2026-11-28 (grundprodukt 5). På stg og i testene kørte jobbet med administratorens session. Nu gemmes miniaturer og stregtegninger også som den administrator. En ny integrationstest kører importen uden bruger.

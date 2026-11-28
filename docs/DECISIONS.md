@@ -5987,6 +5987,13 @@ Kendt grænse: oversigten læser højst 1.000 produkter (Prodigi har 275).
   - En mockup er `completed` med `result.url` 5–26 sekunder før billedet findes. Adressen svarer 404 `BlobNotFound` så længe. Pluginet ser det som "ikke klar endnu" og prøver igen ved næste kig.
 - **Scener på gaming-måtten (afprøvet i sandbox 2026-11-28):** `default` (= `HeadOn`), `Angled`, `HeadOnTech` (med tastatur og mus), `AngledTech` og `CloseUp`. `Tech`, `Close Up`, `Lifestyle`, `Flat` og `Rolled` giver 422. Admin vælger scenerne på grundproduktet (trin 62.4, projektejerens valg 2026-11-28). Den første valgte scene erstatter sidens billede, og hver af de andre bliver et ekstra butiksbillede (`_scene-<n>` pr. farve). Uden valg bruges Prodigis standard (forfra). Er ingen valgt, sendes intet til Prodigi, og "Se det færdige produkt" vises ikke.
 
+**Beslutning 2026-11-28 (fase 63, version 2.8.0, projektejerens ønske: "eventuelt være sådan at den laver en standard form den skærer ud fra per scene"):** Prodigis mockups gemmes i butikken som PNG uden baggrund.
+- **Fast form pr. SKU, printflade og scene:** formen laves af en mockup af et ensfarvet referencebillede (magenta, i printfilens størrelse). Den mockup klippes fra kanten med den eksisterende udklipning (`ImageProbe::cutout()`), og formen gemmes på grundproduktet (`prodigi_masks`). Hver mockup i scenen får formens gennemsigtighed. Designet ændrer derfor aldrig, hvad der skæres væk. Tre mockups af HeadOn havde måtten på nøjagtig de samme pixels (runs/2026-11-28-prodigi-cutout).
+- **Nyt tilladt kald (tilføjelse til pkt. 1):** `POST /assets` og en `PUT` af filen til den upload-adresse, Prodigi svarer med. Kun til referencebilledet, og kun til Prodigis egne værter (`prodigi-v5-func-live.azurewebsites.net`, som Prodigi brugte 2026-11-28 i live og sandbox, eller `*.prodigi.com`), fordi nøglen sendes med. Referencen og dens mockup slettes igen som designets.
+- **Aldrig en fejl:** en reference, Prodigi afviser, en mislykket reference-mockup eller en form, der ikke kan gemmes, efterlader blot billederne med baggrund. En scene uden baggrund (CloseUp) gemmes som "ingen form" og prøves ikke igen.
+- **Lyse produkter:** en pixel mere end 16 lysere end baggrunden hører altid til produktet (baggrunden er højst 12 lysere, hvid 23), så et hvidt produkt ikke skæres væk (review 63).
+- **Forhåndsvisningen** beholder baggrunden (hurtig JPEG). Admin kan lave formerne forfra på grundproduktet (auditeret som `designer_base_changed` med `prodigi_masks`).
+
 ## Related
 ADR-080, ADR-081, ADR-084, ADR-087
 
