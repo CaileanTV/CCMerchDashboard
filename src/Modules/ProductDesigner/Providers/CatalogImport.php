@@ -1411,6 +1411,7 @@ class CatalogImport {
 					'printify_thumbs'   => $printify ? $thumbs : array(),
 					'printify_photos'   => ! $printify || null === $names ? null : array_values( array_intersect( $names, array_map( 'strval', array_keys( $thumbs ) ) ) ),
 					'printify_drawings' => $drawings,
+					'prodigi_scenes'    => $provider['prodigi_scenes'] ?? null,
 				)
 			)
 		);

@@ -35,6 +35,15 @@ class ProdigiCatalog implements CatalogRenderer {
 	public const SOURCE = 'prodigi';
 
 	/**
+	 * Prodigi's mockup scenes the administrator can choose on a base
+	 * product, in the order they are used (step 62.4; the gaming mat's,
+	 * tried 2026-11-28). The first chosen one replaces the side's image,
+	 * each other is an extra shop image; a product without a scene gets
+	 * none of it (422 `mockup_unavailable`).
+	 */
+	public const SCENES = array( 'HeadOn', 'Angled', 'HeadOnTech', 'AngledTech', 'CloseUp' );
+
+	/**
 	 * Most search results shown.
 	 */
 	public const MAX_RESULTS = 48;

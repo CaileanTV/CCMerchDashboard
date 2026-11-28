@@ -160,6 +160,11 @@ final class BaseProductActions {
 						$this->bases->set_gelato_photos( $saved, array_values( array_map( 'intval', array_filter( is_array( $input['gelato_photos'] ?? null ) ? $input['gelato_photos'] : array(), 'is_numeric' ) ) ) );
 					}
 
+					// Step 62.4: the Prodigi scenes ticked for mockups.
+					if ( '1' === $text( 'prodigi_scenes_shown' ) ) {
+						$this->bases->set_prodigi_scenes( $saved, array_values( array_filter( is_array( $input['prodigi_scenes'] ?? null ) ? $input['prodigi_scenes'] : array(), 'is_string' ) ) );
+					}
+
 					// ADR-122: the Printify views ticked for mockups.
 					if ( '1' === $text( 'printify_photos_shown' ) ) {
 						$this->bases->set_printify_photos( $saved, array_values( array_filter( is_array( $input['printify_photos'] ?? null ) ? $input['printify_photos'] : array(), static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( BaseProductRepository::CAMERA, $name ) ) ) );

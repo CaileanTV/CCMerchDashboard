@@ -299,6 +299,7 @@ final class PrintfulTest extends IntegrationTestCase {
 				'printify_thumbs'   => array(),
 				'printify_photos'   => null,
 				'printify_drawings' => array(),
+				'prodigi_scenes'    => null,
 			),
 			$this->bases->provider( (int) $base->id )
 		);

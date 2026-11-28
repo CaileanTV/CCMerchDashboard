@@ -17,6 +17,7 @@ Fase 62 (ADR-084). Ingen schemaændring. Reviewet (tre fund rettet før commit).
   - 422 `mockup_unavailable` beholder creatorens egne billeder uden fejl og uden mail.
   - En forhåndsvisning uden billeder siger det i dashboardet.
   - Billedet til en `completed` mockup findes først 5–26 sekunder senere. Svarer billedets adresse 404, prøver pluginet igen ved næste kig i stedet for at fejle.
+- **Scener (trin 62.4):** admin vælger Prodigis scener under "Mockups fra Prodigi" på grundproduktet: forfra, skråt, forfra med tastatur og mus, skråt med tastatur og mus og tæt på. Den første erstatter sidens billede, og de andre bliver ekstra billeder i butikken. Er ingen valgt, bruges designerens billeder.
 - **Oprydning:** mockups slettes for sig, for de overlever deres fil hos Prodigi. Gemte produkter fra før 2.7.0 slettes stadig.
 
 ## [2.6.2] - 2026-11-27

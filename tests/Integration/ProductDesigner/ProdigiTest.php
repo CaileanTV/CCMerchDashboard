@@ -370,6 +370,55 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'The file sent in the same round is deleted.' );
 	}
 
+	public function test_the_administrator_s_scenes_give_the_side_s_image_and_extra_shop_images(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$made    = 0;
+
+		$this->base_service()->set_prodigi_scenes( $base, array( 'Angled', 'HeadOn', 'Nonsense' ) );
+		self::assertSame( array( 'HeadOn', 'Angled' ), $this->bases->provider( $base )['prodigi_scenes'] ?? null, 'Known scenes only, in their own order.' );
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = static function () use ( &$made ): array {
+			return self::answer( array( 'data' => array( 'id' => 'mock' . ( ++$made ), 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers += $this->asset_answers( 'asset1', 'mock2' );
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+
+		$scenes = array_map( static fn( array $call ): string => (string) ( json_decode( (string) ( $call[2]['body'] ?? '' ), true )['scene'] ?? '' ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/assets/asset1/mockups:fromConfig' === $call[1] ) ) );
+
+		self::assertSame( array( 'HeadOn', 'Angled' ), $scenes );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'The first scene replaces the side\'s image.' );
+		self::assertSame( 300, $files['mockups'][ SubmissionFiles::SCENE . '0' ]['white']['width'] ?? 0, 'The second is an extra shop image.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock2' ) );
+	}
+
+	public function test_no_scene_ticked_keeps_the_designer_s_images_and_sends_nothing(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+
+		$this->base_service()->set_prodigi_scenes( $base, array() );
+
+		$found = $this->bases->find( $base );
+
+		self::assertNotNull( $found );
+		self::assertFalse( $mockups->can_preview( $found ), 'No "See the finished product" without a scene.' );
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertNotSame( PrintfulMockups::RUNNING, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertNull( $this->call( 'POST', self::API . '/assets:ingest' ), 'Nothing is sent to Prodigi.' );
+	}
+
 	public function test_an_image_that_is_not_there_yet_is_fetched_at_the_next_look(): void {
 		$version = $this->submit();
 		$mockups = $this->mockups();

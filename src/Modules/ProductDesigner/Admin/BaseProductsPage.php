@@ -517,6 +517,26 @@ final class BaseProductsPage {
 			echo '</div><p class="description">' . esc_html__( 'Ticked photos are made with each design and shown in the shop. Unticked, the side keeps the image drawn by the designer and the environment is left out. Change the scenes in the Gelato template and import again to get others.', 'merchboard' ) . '</p></td></tr>';
 		}
 
+		// Step 62.4: which of Prodigi's scenes make the mockups.
+		if ( null !== $gelato && ProdigiCatalog::SOURCE === $gelato['source'] ) {
+			$labels = array(
+				'HeadOn'     => __( 'Head-on', 'merchboard' ),
+				'Angled'     => __( 'Angled', 'merchboard' ),
+				'HeadOnTech' => __( 'Head-on with keyboard and mouse', 'merchboard' ),
+				'AngledTech' => __( 'Angled with keyboard and mouse', 'merchboard' ),
+				'CloseUp'    => __( 'Close-up', 'merchboard' ),
+			);
+			$chosen = $gelato['prodigi_scenes'] ?? array( ProdigiCatalog::SCENES[0] );
+
+			echo '<tr><th scope="row">' . esc_html__( 'Mockups from Prodigi', 'merchboard' ) . '</th><td><input type="hidden" name="prodigi_scenes_shown" value="1"><fieldset>';
+
+			foreach ( ProdigiCatalog::SCENES as $scene ) {
+				echo '<label style="display:block;margin-bottom:4px"><input type="checkbox" name="prodigi_scenes[]" value="' . esc_attr( $scene ) . '"' . checked( in_array( $scene, $chosen, true ), true, false ) . '> ' . esc_html( $labels[ $scene ] ) . '</label>';
+			}
+
+			echo '</fieldset><p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for this product is left out. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p></td></tr>';
+		}
+
 		// ADR-122: which of Printify's views make the mockups.
 		if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] && array() !== $gelato['printify_thumbs'] ) {
 			echo '<tr><th scope="row">' . esc_html__( 'Mockups from Printify', 'merchboard' ) . '</th><td><input type="hidden" name="printify_photos_shown" value="1"><div style="display:flex;flex-wrap:wrap;gap:12px">';

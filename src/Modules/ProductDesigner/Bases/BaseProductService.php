@@ -19,6 +19,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
 use MerchBoard\Modules\WooCommerce\Pricing\PricingMath;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
@@ -408,6 +409,54 @@ class BaseProductService {
 						'base_name'      => $base->name,
 						'version'        => $base->version,
 						'changed_fields' => array( 'gelato_photos' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+	}
+
+	/**
+	 * Which of Prodigi's scenes make the mockups (step 62.4): the ticked
+	 * ones among the known scenes, in their order. Nothing a design was made
+	 * on changes: no new version.
+	 *
+	 * @phpstan-param list<string> $scenes
+	 *
+	 * @param int      $id     Base product.
+	 * @param string[] $scenes Ticked scene names.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_prodigi_scenes( int $id, array $scenes ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$chosen = array_values( array_intersect( ProdigiCatalog::SCENES, $scenes ) );
+		// Before the administrator chose, Prodigi's default is its head-on view.
+		$before = $provider['prodigi_scenes'] ?? array( ProdigiCatalog::SCENES[0] );
+
+		if ( $before === $chosen ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $chosen, $base ): void {
+				$this->bases->set_prodigi_scenes( $id, $chosen );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'prodigi_scenes' ),
 						'status'         => $base->status,
 					)
 				);

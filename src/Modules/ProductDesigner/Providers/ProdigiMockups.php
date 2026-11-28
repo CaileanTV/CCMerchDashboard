@@ -82,6 +82,7 @@ class ProdigiMockups {
 	 */
 	private const NOT_READY_DELAY = 10;
 
+
 	/**
 	 * A preview's state (transient prefix, by draft version).
 	 */
@@ -168,7 +169,8 @@ class ProdigiMockups {
 			$version  = $id > 0 && $this->api->available() ? $this->products->version( $id ) : null;
 			$provider = null === $version ? null : $this->bases->provider( (int) $version['base_id'] );
 
-			if ( null === $version || null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] ) {
+			// No scene chosen: the creator's images stay, and nothing is sent (step 62.4).
+			if ( null === $version || null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] || array() === self::scenes( $provider ) ) {
 				return;
 			}
 
@@ -202,12 +204,37 @@ class ProdigiMockups {
 
 	/**
 	 * Whether a base product's designs can be previewed before they are sent
-	 * (ADR-102): Prodigi only, and only while it is on.
+	 * (ADR-102): Prodigi only, only while it is on, and only with a scene
+	 * chosen (step 62.4).
 	 *
 	 * @param BaseProduct $base Base product.
 	 */
 	public function can_preview( BaseProduct $base ): bool {
-		return ProdigiCatalog::SOURCE === $base->source && $this->api->available();
+		if ( ProdigiCatalog::SOURCE !== $base->source || null === $base->id || ! $this->api->available() ) {
+			return false;
+		}
+
+		try {
+			$provider = $this->bases->provider( $base->id );
+		} catch ( DatabaseException ) {
+			return false;
+		}
+
+		return null !== $provider && array() !== self::scenes( $provider );
+	}
+
+	/**
+	 * The scenes to make of a base product, in their order: the
+	 * administrator's (step 62.4), else Prodigi's default (`''`); none when
+	 * the administrator ticked none.
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @return list<string>
+	 */
+	private static function scenes( array $provider ): array {
+		$chosen = $provider['prodigi_scenes'] ?? null;
+
+		return is_array( $chosen ) ? array_values( array_intersect( ProdigiCatalog::SCENES, $chosen ) ) : array( '' );
 	}
 
 	/**
@@ -463,13 +490,17 @@ class ProdigiMockups {
 		$wanted = array();
 
 		foreach ( is_array( $state['assets'] ?? null ) ? $state['assets'] : array() as $side => $asset ) {
-			$wanted[] = array(
-				'side'  => (string) $side,
-				'color' => (string) ( $state['color'] ?? '' ),
-				'asset' => (string) $asset,
-				'sku'   => $color['sku'],
-				'area'  => $provider['placements'][ (string) $side ] ?? '',
-			);
+			foreach ( self::scenes( $provider ) as $index => $scene ) {
+				$wanted[] = array(
+					'side'  => (string) $side,
+					'color' => (string) ( $state['color'] ?? '' ),
+					'asset' => (string) $asset,
+					'sku'   => $color['sku'],
+					'area'  => $provider['placements'][ (string) $side ] ?? '',
+					'scene' => $scene,
+					'extra' => $index > 0,
+				);
+			}
 		}
 
 		return $this->start_mockups(
@@ -482,15 +513,17 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * Starts the wanted mockups not started yet, one per asset, SKU and print
-	 * area; one Prodigi has no mockup of is kept as `false`. Each started
-	 * mockup is kept at once (`$keep`), so a failure later still deletes it.
+	 * Starts the wanted mockups not started yet, one per asset, SKU, print
+	 * area and scene; one Prodigi has no mockup of is kept as `false`. Each
+	 * started mockup is kept at once (`$keep`), so a failure later still
+	 * deletes it.
 	 *
+	 * @phpstan-param list<array{side: string, color: string, asset: string, sku: string, area: string, scene: string, extra: bool}> $wanted
 	 * @phpstan-param callable(array<string, mixed>): void $keep
 	 *
-	 * @param array<string, mixed>                                                               $map    What the preview or task keeps; `made` holds the mockups by key.
-	 * @param list<array{side: string, color: string, asset: string, sku: string, area: string}> $wanted The mockups wanted.
-	 * @param callable                                                                           $keep   Stores the map.
+	 * @param array<string, mixed> $map    What the preview or task keeps; `made` holds the mockups by key.
+	 * @param array<mixed>         $wanted The mockups wanted; `extra` for a scene after the first (an extra shop image).
+	 * @param callable             $keep   Stores the map.
 	 * @return array<string, mixed> The map, in its `mockups` phase once every one is started.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
@@ -498,14 +531,14 @@ class ProdigiMockups {
 		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
 
 		foreach ( $wanted as $entry ) {
-			$key = self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'] );
+			$key = self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] );
 
 			if ( array_key_exists( $key, $made ) ) {
 				continue;
 			}
 
 			try {
-				$made[ $key ] = $this->api->create_mockup( $entry['asset'], $entry['sku'], $entry['area'] );
+				$made[ $key ] = $this->api->create_mockup( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] );
 			} catch ( ProdigiException $e ) {
 				if ( ProdigiException::NOT_READY === $e->reason() ) {
 					$map['made'] = $made;
@@ -524,6 +557,7 @@ class ProdigiMockups {
 					array(
 						'sku'        => $entry['sku'],
 						'print_area' => $entry['area'],
+						'scene'      => $entry['scene'],
 					)
 				);
 			}
@@ -538,7 +572,8 @@ class ProdigiMockups {
 			static fn( array $entry ): array => array(
 				'side'  => $entry['side'],
 				'color' => $entry['color'],
-				'key'   => self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'] ),
+				'key'   => self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] ),
+				'extra' => $entry['extra'],
 			),
 			$wanted
 		);
@@ -547,28 +582,33 @@ class ProdigiMockups {
 	}
 
 	/**
-	 * The key of a mockup: its asset, SKU and print area.
+	 * The key of a mockup: its asset, SKU, print area and scene (none for
+	 * Prodigi's default).
 	 *
 	 * @param string $asset Asset.
 	 * @param string $sku   Catalogue variant.
 	 * @param string $area  Print area.
+	 * @param string $scene Scene, or empty.
 	 */
-	private static function mockup_key( string $asset, string $sku, string $area ): string {
-		return $asset . '|' . $sku . '|' . $area;
+	private static function mockup_key( string $asset, string $sku, string $area, string $scene = '' ): string {
+		return $asset . '|' . $sku . '|' . $area . ( '' === $scene ? '' : '|' . $scene );
 	}
 
 	/**
-	 * The finished mockups' URLs by side and colour when all are done, else
-	 * null; one look per mockup, and none for a side Prodigi has no mockup of.
+	 * The finished mockups' URLs by slot and colour when all are done, else
+	 * null; one look per mockup, and none for a side Prodigi has no mockup
+	 * of. The first scene's slot is its side; every other scene is an extra
+	 * shop image, `_scene-<n>` numbered per colour (step 62.4).
 	 *
 	 * @param array<string, mixed> $map What the preview or task keeps.
 	 * @return array<string, array<string, string>>|null
 	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed.
 	 */
 	private function finished( array $map ): ?array {
-		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
-		$seen = array();
-		$urls = array();
+		$made   = is_array( $map['made'] ?? null ) ? $map['made'] : array();
+		$seen   = array();
+		$urls   = array();
+		$extras = array();
 
 		foreach ( is_array( $map['mockups'] ?? null ) ? $map['mockups'] : array() as $entry ) {
 			$key = is_array( $entry ) ? (string) ( $entry['key'] ?? '' ) : '';
@@ -593,7 +633,15 @@ class ProdigiMockups {
 				$seen[ $key ] = $url;
 			}
 
-			$urls[ (string) ( $entry['side'] ?? '' ) ][ (string) ( $entry['color'] ?? '' ) ] = $seen[ $key ];
+			$color = (string) ( $entry['color'] ?? '' );
+			$slot  = (string) ( $entry['side'] ?? '' );
+
+			if ( true === ( $entry['extra'] ?? false ) ) {
+				$extras[ $color ] = ( $extras[ $color ] ?? -1 ) + 1;
+				$slot             = SubmissionFiles::SCENE . $extras[ $color ];
+			}
+
+			$urls[ $slot ][ $color ] = $seen[ $key ];
 		}
 
 		return $urls;
@@ -1103,13 +1151,17 @@ class ProdigiMockups {
 				}
 
 				foreach ( $own as $color => $chosen ) {
-					$wanted[] = array(
-						'side'  => $side,
-						'color' => (string) $color,
-						'asset' => (string) $asset,
-						'sku'   => $chosen['sku'],
-						'area'  => $provider['placements'][ $side ] ?? '',
-					);
+					foreach ( self::scenes( $provider ) as $index => $scene ) {
+						$wanted[] = array(
+							'side'  => $side,
+							'color' => (string) $color,
+							'asset' => (string) $asset,
+							'sku'   => $chosen['sku'],
+							'area'  => $provider['placements'][ $side ] ?? '',
+							'scene' => $scene,
+							'extra' => $index > 0,
+						);
+					}
 				}
 			}
 		}

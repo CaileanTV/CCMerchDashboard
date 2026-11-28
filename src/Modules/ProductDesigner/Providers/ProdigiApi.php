@@ -220,20 +220,21 @@ class ProdigiApi {
 	 * @param string $asset      Asset.
 	 * @param string $sku        Catalogue variant.
 	 * @param string $print_area Print area.
+	 * @param string $scene      Prodigi's scene, such as `Angled`; empty for Prodigi's default.
 	 * @return string The mockup's id.
 	 * @throws ProdigiException When the call fails: NOT_READY while the asset's previews are made (try again shortly), UNAVAILABLE when Prodigi has no mockup of it.
 	 */
-	public function create_mockup( string $asset, string $sku, string $print_area ): string {
-		return self::new_id(
-			$this->call(
-				'POST',
-				'/assets/' . self::id( $asset ) . '/mockups:fromConfig',
-				array(
-					'catalogueVariantId' => $sku,
-					'printArea'          => $print_area,
-				)
-			)
+	public function create_mockup( string $asset, string $sku, string $print_area, string $scene = '' ): string {
+		$body = array(
+			'catalogueVariantId' => $sku,
+			'printArea'          => $print_area,
 		);
+
+		if ( '' !== $scene ) {
+			$body['scene'] = $scene;
+		}
+
+		return self::new_id( $this->call( 'POST', '/assets/' . self::id( $asset ) . '/mockups:fromConfig', $body ) );
 	}
 
 	/**

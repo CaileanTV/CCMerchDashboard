@@ -5985,7 +5985,7 @@ Kendt grænse: oversigten læser højst 1.000 produkter (Prodigi har 275).
   - 409 `asset_not_ready` giver et nyt forsøg efter 10 sekunder.
   - 422 `mockup_unavailable` beholder creatorens billede for den side uden fejl og uden mail. Forhåndsvisningen kan derfor blive færdig uden billeder, og dashboardet siger det.
   - En mockup er `completed` med `result.url` 5–26 sekunder før billedet findes. Adressen svarer 404 `BlobNotFound` så længe. Pluginet ser det som "ikke klar endnu" og prøver igen ved næste kig.
-- **Scener på gaming-måtten (afprøvet i sandbox 2026-11-28):** `default` (= `HeadOn`), `Angled`, `HeadOnTech` (med tastatur og mus), `AngledTech` og `CloseUp`. `Tech`, `Close Up`, `Lifestyle`, `Flat` og `Rolled` giver 422. Pluginet bruger `default`. Valg af scene er ikke bygget.
+- **Scener på gaming-måtten (afprøvet i sandbox 2026-11-28):** `default` (= `HeadOn`), `Angled`, `HeadOnTech` (med tastatur og mus), `AngledTech` og `CloseUp`. `Tech`, `Close Up`, `Lifestyle`, `Flat` og `Rolled` giver 422. Admin vælger scenerne på grundproduktet (trin 62.4, projektejerens valg 2026-11-28). Den første valgte scene erstatter sidens billede, og hver af de andre bliver et ekstra butiksbillede (`_scene-<n>` pr. farve). Uden valg bruges Prodigis standard (forfra). Er ingen valgt, sendes intet til Prodigi, og "Se det færdige produkt" vises ikke.
 
 ## Related
 ADR-080, ADR-081, ADR-084, ADR-087

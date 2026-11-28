@@ -207,11 +207,12 @@ class BaseProductRepository {
 	 * for all, ADR-119), and from Printify a thumbnail of each camera by its
 	 * name (`printify_thumbs`) and the names chosen for mockups
 	 * (`printify_photos`; null for all, ADR-122) and a drawing of each view
-	 * of a print around the product (`printify_drawings`, step 57.19); null
-	 * for an own base product.
+	 * of a print around the product (`printify_drawings`, step 57.19), and
+	 * Prodigi's scenes chosen for mockups (`prodigi_scenes`; null for
+	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -264,6 +265,8 @@ class BaseProductRepository {
 			'printify_thumbs'   => self::camera_thumbs( $current && is_array( $decoded['printify_thumbs'] ?? null ) ? $decoded['printify_thumbs'] : array() ),
 			'printify_photos'   => $current && is_array( $decoded['printify_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['printify_photos'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ) : null,
 			'printify_drawings' => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
+			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
+			'prodigi_scenes'    => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_scenes'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( '/^[A-Za-z]{1,40}$/', $name ) ) ) ) : null,
 		);
 	}
 
@@ -329,6 +332,19 @@ class BaseProductRepository {
 	 */
 	public function set_printify_photos( int $id, array $names ): void {
 		$this->set_template_field( $id, 'printify_photos', $names );
+	}
+
+	/**
+	 * Stores Prodigi's scenes the administrator chose for mockups (step 62.4).
+	 *
+	 * @phpstan-param list<string> $scenes
+	 *
+	 * @param int      $id     Id.
+	 * @param string[] $scenes Scene names.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_scenes( int $id, array $scenes ): void {
+		$this->set_template_field( $id, 'prodigi_scenes', $scenes );
 	}
 
 	/**
