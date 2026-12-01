@@ -72,12 +72,14 @@ class DesignerCreatorCleanup implements CreatorDataCleaner {
 		$wpdb    = $this->wpdb;
 		$uploads = $wpdb->get_col( $wpdb->prepare( 'SELECT file FROM %i WHERE creator_id = %d', $assets, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 		$stored  = $wpdb->get_col( $wpdb->prepare( 'SELECT v.files FROM %i v INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL AND v.files IS NOT NULL', $versions, $products, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables.
+		// Phase 65: the small pictures of the drafts go with them.
+		$previews = $wpdb->get_col( $wpdb->prepare( 'SELECT draft_preview FROM %i WHERE creator_id = %d AND wc_product_id IS NULL AND draft_preview IS NOT NULL', $products, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 
 		if ( '' !== $wpdb->last_error ) {
 			throw new DatabaseException( 'Could not read the product designer files of the deleted creator.' );
 		}
 
-		$names = array_filter( $uploads, 'is_string' );
+		$names = array_merge( array_filter( $uploads, 'is_string' ), array_filter( $previews, 'is_string' ) );
 
 		foreach ( $stored as $json ) {
 			$names = array_merge( $names, SubmissionFiles::names( is_string( $json ) ? $json : null ) );

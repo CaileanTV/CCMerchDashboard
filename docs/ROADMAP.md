@@ -1840,7 +1840,7 @@ Trin:
 
 - **65.1 Admins eget katalogbillede (server)** ✅ (7e25458):
   - migration 57 (`catalog_image` på grundproduktet);
-  - admin-sektionen "Katalogbillede" (upload, udskift, fjern; PNG/JPEG højst 4000 px), audit som andre ændringer af grundproduktet;
+  - admin-sektionen "Katalogbillede" (upload, udskift, fjern; PNG/JPEG højst 2000 px), audit som andre ændringer af grundproduktet;
   - creatorens oversigt får `default_color` og `catalog_image`, og creatoren må hente billedet som et af grundproduktets lag.
 - **65.2 Forudlavede blanke billeder** ✅ (43c79db):
   - migration 58 (`blank_images`): et billede pr. side og farve (1000 px) og et kortbillede (480 px), knyttet til grundproduktets version;

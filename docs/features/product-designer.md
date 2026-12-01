@@ -63,7 +63,7 @@ Designer har to faner. "Mine designs" vises først, når creatoren har designs; 
 - Creators henter kun de færdige billeder, og intet tegnes i deres browser. Mangler et billede, vises produktets navn.
 
 **Katalogbillede**
-- Admin kan uploade et eget billede under "Katalogbillede" på grundproduktet (PNG eller JPEG, højst 4000 px). Det vises på kortet og først på produktsiden.
+- Admin kan uploade et eget billede under "Katalogbillede" på grundproduktet (PNG eller JPEG, højst 2000 px). Det vises på kortet og først på produktsiden.
 
 **"Mine designs"**
 - Hvert design er et kort med billede, navn, status og knapperne Rediger/Åbn, "Kopiér design" og slet.

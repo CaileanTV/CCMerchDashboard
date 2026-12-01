@@ -1075,10 +1075,17 @@ class DesignerProductRepository {
 				return $main;
 			}
 
-			$first = $this->preview_file( $product_id );
+			// Only a mockup, never a print file of up to 25 MB (review 65); an environment photo shows the room.
+			foreach ( $mockups as $side => $colors ) {
+				if ( SubmissionFiles::is_scene( (string) $side ) || SubmissionFiles::is_close( (string) $side ) ) {
+					continue;
+				}
 
-			if ( null !== $first ) {
-				return $first;
+				foreach ( $colors as $file ) {
+					if ( is_string( $file['file'] ?? null ) ) {
+						return $file['file'];
+					}
+				}
 			}
 		}
 
@@ -1100,6 +1107,26 @@ class DesignerProductRepository {
 		}
 
 		return is_string( $name ) ? $name : null;
+	}
+
+	/**
+	 * A creator's product (not deleted) locked for a change of its draft's
+	 * small picture, with that picture; null when it is not theirs.
+	 *
+	 * @param int $product_id Designer product.
+	 * @param int $creator_id Owner.
+	 * @return array{preview: string|null}|null
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function locked_draft_preview( int $product_id, int $creator_id ): ?array {
+		$wpdb = $this->wpdb;
+		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT draft_preview FROM %i WHERE id = %d AND creator_id = %d AND status NOT IN ( %s, %s ) FOR UPDATE', $this->table( Tables::DESIGNER_PRODUCTS ), $product_id, $creator_id, self::DELETED, self::PURGED ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table, locked for the change.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the draft preview.' );
+		}
+
+		return is_array( $row ) ? array( 'preview' => is_string( $row['draft_preview'] ?? null ) ? $row['draft_preview'] : null ) : null;
 	}
 
 	/**

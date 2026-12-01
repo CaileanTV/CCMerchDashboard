@@ -201,7 +201,7 @@ class BaseProductRepository {
 	 * change: the row stays locked until the transaction ends (phase 65).
 	 *
 	 * @param int $id Id.
-	 * @return array<string, array{asset: int, version: int}>
+	 * @return array<string, array{asset: int, version: int, stamp: string}>
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function locked_blank_images( int $id ): array {
@@ -219,8 +219,8 @@ class BaseProductRepository {
 	 * Stores the pre-made pictures of a base product's blank product (phase 65).
 	 * Only this method writes the column.
 	 *
-	 * @param int                                            $id     Id.
-	 * @param array<string, array{asset: int, version: int}> $images By key.
+	 * @param int                                                           $id     Id.
+	 * @param array<string, array{asset: int, version: int, stamp: string}> $images By key.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	public function set_blank_images( int $id, array $images ): void {
@@ -247,7 +247,7 @@ class BaseProductRepository {
 	 * The pre-made pictures of a row: valid entries only.
 	 *
 	 * @param mixed $json Stored JSON or null.
-	 * @return array<string, array{asset: int, version: int}>
+	 * @return array<string, array{asset: int, version: int, stamp: string}>
 	 */
 	private static function blank_map( mixed $json ): array {
 		$decoded = is_string( $json ) ? json_decode( $json, true ) : null;
@@ -258,6 +258,7 @@ class BaseProductRepository {
 				$images[ $key ] = array(
 					'asset'   => $entry['asset'],
 					'version' => $entry['version'],
+					'stamp'   => is_string( $entry['stamp'] ?? null ) ? $entry['stamp'] : '',
 				);
 			}
 		}

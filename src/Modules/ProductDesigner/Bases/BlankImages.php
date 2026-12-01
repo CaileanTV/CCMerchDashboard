@@ -121,6 +121,37 @@ final class BlankImages {
 	}
 
 	/**
+	 * What a picture is drawn from: the template version, the colour, the
+	 * side's layers, scene and print area, and the size. A picture whose
+	 * stamp differs is drawn again (review 65: a new colour hex changes no
+	 * version).
+	 *
+	 * @param BaseProduct                                                                            $base Base product.
+	 * @param array{view: BaseView, color: array{key: string, name: string, hex: string}, size: int} $slot The picture.
+	 */
+	public static function stamp( BaseProduct $base, array $slot ): string {
+		return substr( md5( (string) wp_json_encode( array( $base->version, $slot['color']['hex'], $slot['view']->layers, $slot['view']->scene, $slot['view']->area, $slot['size'] ) ) ), 0, 16 );
+	}
+
+	/**
+	 * The pictures that are missing or drawn from something that changed.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return list<string> Their keys.
+	 */
+	public static function stale( BaseProduct $base ): array {
+		$stale = array();
+
+		foreach ( self::slots( $base ) as $key => $slot ) {
+			if ( ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot ) ) {
+				$stale[] = $key;
+			}
+		}
+
+		return $stale;
+	}
+
+	/**
 	 * The pictures creators see: the card's and each side's in each colour,
 	 * by `<side>:<colour>`, as asset ids. Only pictures the base product
 	 * still has a place for.
@@ -199,7 +230,7 @@ final class BlankImages {
 				'color' => $slot['color']['hex'],
 				'size'  => $slot['size'],
 				'view'  => MeDesignerController::view_data( $base, $slot['view'] ),
-				'stale' => ( $base->blank_images[ $key ]['version'] ?? 0 ) !== $base->version,
+				'stale' => ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot ),
 			);
 		}
 
@@ -273,6 +304,7 @@ final class BlankImages {
 					$images[ $key ] = array(
 						'asset'   => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – ' . $key, $file ),
 						'version' => $base->version,
+						'stamp'   => self::stamp( $base, $slot ),
 					);
 
 					$this->bases->set_blank_images( $id, $images );

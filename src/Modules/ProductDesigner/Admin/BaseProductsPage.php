@@ -401,7 +401,7 @@ final class BaseProductsPage {
 		foreach ( $bases as $base ) {
 			$slots = BlankImages::slots( $base );
 
-			if ( BaseProduct::RETIRED !== $base->status && array() !== array_filter( array_keys( $slots ), static fn( string $key ): bool => ( $base->blank_images[ $key ]['version'] ?? 0 ) !== $base->version ) ) {
+			if ( BaseProduct::RETIRED !== $base->status && array() !== array_filter( array_keys( $slots ), static fn( string $key ): bool => in_array( $key, BlankImages::stale( $base ), true ) ) ) {
 				$waiting[] = BlankImagesActions::urls( (int) $base->id );
 			}
 		}
@@ -636,7 +636,7 @@ final class BaseProductsPage {
 		}
 
 		$slots = BlankImages::slots( $base );
-		$made  = count( array_filter( array_keys( $slots ), static fn( string $key ): bool => ( $base->blank_images[ $key ]['version'] ?? 0 ) === $base->version ) );
+		$made  = count( array_filter( array_keys( $slots ), static fn( string $key ): bool => ! in_array( $key, BlankImages::stale( $base ), true ) ) );
 
 		echo '<hr><h2>' . esc_html__( 'Pictures in the catalog', 'merchboard' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Creators see the blank product on every side in every colour before they start a design. Your browser draws the pictures once, as the designer draws the product, when the base product is saved; creators only load the finished pictures.', 'merchboard' ) . '</p>';

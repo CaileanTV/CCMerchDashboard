@@ -507,6 +507,15 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( 404, $this->call( 'GET', $blank )->get_status() );
 	}
 
+	public function test_a_design_starts_in_the_colour_chosen_on_the_product_page(): void {
+		wp_set_current_user( $this->user );
+		$colors = fn( array $body ): mixed => ( (array) $this->call( 'POST', '/merchboard/v1/me/designer/products', $body )->get_data() )['draft']['colors'] ?? null;
+
+		self::assertSame( array( 'sand' ), $colors( array( 'base_id' => $this->base, 'color' => 'sand' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short body.
+		self::assertSame( array( 'black' ), $colors( array( 'base_id' => $this->base, 'color' => 'pink' ) ), 'Not a colour of the base product: the first.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short body.
+		self::assertSame( array( 'black' ), $colors( array( 'base_id' => $this->base ) ), 'Without a choice: the first.' );
+	}
+
 	public function test_a_draft_keeps_a_small_picture_only_its_creator_sees_and_it_goes_with_the_draft(): void {
 		wp_set_current_user( $this->user );
 		$product = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];

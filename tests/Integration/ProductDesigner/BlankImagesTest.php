@@ -120,6 +120,25 @@ final class BlankImagesTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_a_new_colour_hex_makes_its_pictures_older_without_a_new_version(): void {
+		$id   = $this->base();
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+
+		foreach ( $this->images->job( $id )['slots'] as $slot ) {
+			$this->images->store( $id, $slot['key'], $base->version, self::upload( $slot['size'] ) );
+		}
+
+		self::assertSame( array(), BlankImages::stale( $this->bases->find( $id ) ?? $base ) );
+
+		// Sand gets another hex: same key, same version.
+		$this->service->save( $id, array_merge( self::fields(), array( 'colors' => "Black #111111\nSand #c0b090", 'default_color' => 'sand' ) ), array( self::existing( 'front' ), array_merge( self::existing( 'back' ), array( 'colors' => array( 'black' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short change.
+		$changed = $this->bases->find( $id );
+		self::assertNotNull( $changed );
+		self::assertSame( $base->version, $changed->version );
+		self::assertSame( array( 'front:sand', '_card:front:sand' ), BlankImages::stale( $changed ) );
+	}
+
 	public function test_refused_pictures_keep_no_file_and_pictures_without_a_place_go(): void {
 		$id   = $this->base();
 		$base = $this->bases->find( $id );

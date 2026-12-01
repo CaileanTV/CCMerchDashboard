@@ -1354,19 +1354,19 @@ function Editor( props: EditorProps ) {
 			price: result.data.draft?.price ?? null,
 			primaryImage: result.data.draft?.primaryImage ?? null,
 		} );
-		void sendDraftPreview( result.data.draft?.primaryImage ?? null );
-
 		return result.data;
 	};
 
 	/**
 	 * Phase 65: a small picture of the saved draft for its card in "My
-	 * designs" (its product image, else its first one), drawn after the save.
-	 * A picture that cannot be made leaves the one before.
+	 * designs" (its product image, else its first one), drawn after a plain
+	 * save only: a submission draws its own large files (review 65). A
+	 * picture that cannot be made leaves the one before.
 	 *
-	 * @param chosen The saved product image.
+	 * @param stored The saved product.
 	 */
-	const sendDraftPreview = async ( chosen: string | null ) => {
+	const sendDraftPreview = async ( stored: DesignerProduct ) => {
+		const chosen = stored.draft?.primaryImage ?? null;
 		const choice =
 			imageChoices.find( ( item ) => item.value === chosen )?.value ??
 			imageChoices[ 0 ]?.value;
@@ -1375,17 +1375,24 @@ function Editor( props: EditorProps ) {
 			return;
 		}
 
-		const drawn = await drawImage( choice );
-		const small = drawn === null ? null : await smallJpeg( drawn );
+		try {
+			const drawn = await drawImage( choice );
+			const small = drawn === null ? null : await smallJpeg( drawn );
 
-		if ( small !== null ) {
-			await uploadDraftPreview( product.id, small );
+			if ( small !== null ) {
+				await uploadDraftPreview( product.id, small );
+			}
+		} catch {
+			// The card keeps the picture it had.
 		}
 	};
 
 	/** Saves with a name another product has, once the creator confirmed it. */
 	const saveSameName = async () => {
-		if ( ( await persist( true ) ) !== null ) {
+		const stored = await persist( true );
+
+		if ( stored !== null ) {
+			void sendDraftPreview( stored );
 			setSameName( title );
 			setMessage( {
 				tone: 'success',
@@ -1398,7 +1405,10 @@ function Editor( props: EditorProps ) {
 	};
 
 	const save = async () => {
-		if ( ( await persist() ) !== null ) {
+		const stored = await persist();
+
+		if ( stored !== null ) {
+			void sendDraftPreview( stored );
 			setMessage( {
 				tone: 'success',
 				text: __( 'Your design is saved.', 'merchboard' ),

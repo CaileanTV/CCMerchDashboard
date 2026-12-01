@@ -168,9 +168,10 @@ async function jpegOf( image: Blob, maxSide: number ): Promise< Blob | null > {
  */
 export async function drawBlank(
 	job: BlankJob,
-	slot: BlankSlot
+	slot: BlankSlot,
+	url: ( id: number ) => Promise< string | null > = ( id ) =>
+		Promise.resolve( job.urls[ id ] ?? null )
 ): Promise< Blob | null > {
-	const url = ( id: number ) => Promise.resolve( job.urls[ id ] ?? null );
 	// No design: an empty print file.
 	const print = document.createElement( 'canvas' );
 	print.width = 2;
@@ -209,6 +210,62 @@ export async function drawBlank(
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The template layers of a job, each fetched once and kept as an object URL
+ * for all its pictures (review 65: the files are sent `no-store`). Without
+ * object URLs (or when a fetch fails) the admin URL is used as it is.
+ *
+ * @param job The job.
+ */
+function layerCache( job: BlankJob ): {
+	url: ( id: number ) => Promise< string | null >;
+	release: () => void;
+} {
+	const known = new Map< number, Promise< string | null > >();
+	const made: string[] = [];
+
+	const url = ( id: number ): Promise< string | null > => {
+		const source = job.urls[ id ];
+
+		if ( source === undefined ) {
+			return Promise.resolve( null );
+		}
+
+		if ( typeof URL.createObjectURL !== 'function' ) {
+			return Promise.resolve( source );
+		}
+
+		const cached = known.get( id );
+
+		if ( cached !== undefined ) {
+			return cached;
+		}
+
+		const loaded = fetch( source, { credentials: 'same-origin' } )
+			.then( async ( response ) => {
+				if ( ! response.ok ) {
+					return source;
+				}
+
+				const object = URL.createObjectURL( await response.blob() );
+				made.push( object );
+
+				return object;
+			} )
+			.catch( () => source );
+
+		known.set( id, loaded );
+
+		return loaded;
+	};
+
+	return {
+		url,
+		release: () =>
+			made.forEach( ( object ) => URL.revokeObjectURL( object ) ),
+	};
 }
 
 /**
@@ -317,13 +374,14 @@ export async function makeBlanks(
 	}
 
 	const todo = job.slots.filter( ( slot ) => all || slot.stale );
+	const layers = layerCache( job );
 	const reasons: string[] = [];
 	let made = 0;
 
 	for ( const [ index, slot ] of todo.entries() ) {
 		progress( index, todo.length );
 
-		const jpeg = await drawBlank( job, slot );
+		const jpeg = await drawBlank( job, slot, layers.url );
 
 		if ( jpeg === null ) {
 			reasons.push( 'draw' );
@@ -351,6 +409,8 @@ export async function makeBlanks(
 			}
 		}
 	}
+
+	layers.release();
 
 	return { made, reasons };
 }

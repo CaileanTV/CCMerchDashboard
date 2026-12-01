@@ -73,7 +73,7 @@ class BaseProductService {
 	 * The longest side of the administrator's catalog image (phase 65): the
 	 * dashboard loads it whole for every creator who opens the catalog.
 	 */
-	public const CATALOG_PIXELS = 4000;
+	public const CATALOG_PIXELS = 2000;
 
 	/**
 	 * Constructor.
@@ -847,6 +847,10 @@ class BaseProductService {
 		$file = $this->files->store( $upload );
 
 		try {
+			if ( ! in_array( $file['mime'], array( 'image/png', 'image/jpeg' ), true ) ) {
+				self::reject( DesignerException::FILE_TYPE );
+			}
+
 			if ( $file['width'] > self::CATALOG_PIXELS || $file['height'] > self::CATALOG_PIXELS ) {
 				self::reject( DesignerException::FILE_TOO_LARGE );
 			}

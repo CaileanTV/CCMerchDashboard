@@ -7576,7 +7576,7 @@ Det blanke produkt kan kun tegnes præcist i browseren (designerens lag, farvema
 
 ## Decision
 1. **Admins eget katalogbillede (migration 57, `catalog_image`):**
-   - PNG eller JPEG på højst 4000 px, som kan uploades, udskiftes og fjernes på grundproduktet. Ændringer auditeres som `designer_base_changed` med `catalog_image`.
+   - PNG eller JPEG på højst 2000 px, som kan uploades, udskiftes og fjernes på grundproduktet. Ændringer auditeres som `designer_base_changed` med `catalog_image`.
    - Kun `BaseProductRepository::set_catalog_image()` skriver kolonnen, så et grundprodukt, der bygges om andre steder, aldrig taber billedet.
 2. **Forudlavede billeder (migration 58, `blank_images`):**
    - Admins browser tegner hver side i hver farve, den hører til (ADR-115), uden design og som designeren (1000 px), plus kortets billede (480 px) i startfarven.

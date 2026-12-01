@@ -215,6 +215,8 @@ export interface DesignerProductSummary {
 	 * mockup, or its draft's small picture; null without one.
 	 */
 	readonly image: string | null;
+	/** Changes with the picture, so a new one is loaded again (phase 65). */
+	readonly imageKey: string | null;
 	readonly updatedAt: string;
 }
 
@@ -809,6 +811,9 @@ export function parseOverview( body: unknown ): DesignerOverview | null {
 						/^image\/(png|jpeg|webp)$/.test( entry.image )
 							? entry.image
 							: null,
+					imageKey: isString( entry.image_key )
+						? entry.image_key
+						: null,
 					updatedAt: entry.updated_at,
 				}
 			: null
@@ -1113,13 +1118,17 @@ export function deleteDesignerImage(
  * @param baseId Base product.
  */
 export function createDesignerProduct(
-	baseId: number
+	baseId: number,
+	color: string | null = null
 ): Promise< ApiResult< DesignerProduct > > {
 	return request(
 		{
 			path: `${ PATH }/products`,
 			method: 'POST',
-			data: { base_id: baseId },
+			data:
+				color === null
+					? { base_id: baseId }
+					: { base_id: baseId, color },
 		},
 		parseProduct
 	);

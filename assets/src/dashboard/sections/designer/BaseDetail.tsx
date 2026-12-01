@@ -49,6 +49,25 @@ function pictureOf(
 }
 
 /**
+ * What a picture shows: its asset, so a new picture is loaded again.
+ *
+ * @param base     The base product.
+ * @param shown    A side key, or OWN.
+ * @param colorKey The colour.
+ */
+function pictureKey(
+	base: DesignerBase,
+	shown: string,
+	colorKey: string | null
+): string {
+	return shown === OWN
+		? `own:${ base.catalogImage?.id ?? 0 }`
+		: `side:${ shown }:${ colorKey ?? '' }:${
+				base.blankImages.sides[ `${ shown }:${ colorKey ?? '' }` ] ?? 0
+			}`;
+}
+
+/**
  * A thumbnail that shows a picture large.
  *
  * @param props          Props.
@@ -68,9 +87,8 @@ function Thumb( props: {
 	readonly onChoose: () => void;
 } ) {
 	const { base, shown, colorKey } = props;
-	const image = useImage(
-		`${ base.id }:${ base.version }:${ shown }:${ colorKey ?? '' }`,
-		() => pictureOf( base, shown, colorKey )
+	const image = useImage( pictureKey( base, shown, colorKey ), () =>
+		pictureOf( base, shown, colorKey )
 	);
 
 	return (
@@ -119,9 +137,8 @@ export function BaseDetail( props: BaseDetailProps ) {
 		}
 	}, [ shown, shownSide, sides ] );
 
-	const large = useImage(
-		`${ base.id }:${ base.version }:${ shown }:${ colorKey ?? '' }`,
-		() => pictureOf( base, shown, colorKey )
+	const large = useImage( pictureKey( base, shown, colorKey ), () =>
+		pictureOf( base, shown, colorKey )
 	);
 	const alt =
 		shown === OWN || shownSide === undefined

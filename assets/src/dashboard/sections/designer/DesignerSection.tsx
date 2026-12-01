@@ -79,7 +79,7 @@ export function DesignerSection() {
 	const start = async ( baseId: number, colorKey: string | null ) => {
 		setBusy( baseId );
 		setNotice( null );
-		const result = await createDesignerProduct( baseId );
+		const result = await createDesignerProduct( baseId, colorKey );
 		setBusy( null );
 
 		if ( result.ok ) {
@@ -188,7 +188,10 @@ export function DesignerSection() {
 						load();
 					} }
 					onOverview={ setOverview }
-					onProduct={ setOpen }
+					onProduct={ ( next ) => {
+						setStartColor( null );
+						setOpen( next );
+					} }
 					onDelete={ ( title ) =>
 						setDeleting( {
 							id: open.id,
@@ -253,7 +256,7 @@ export function DesignerSection() {
 				role="tablist"
 				aria-label={ __( 'Designer', 'merchboard' ) }
 			>
-				{ tabs.map( ( entry ) => (
+				{ tabs.map( ( entry, index ) => (
 					<button
 						key={ entry.id }
 						type="button"
@@ -261,8 +264,38 @@ export function DesignerSection() {
 						id={ `merchboard-designer-tab-${ entry.id }` }
 						aria-selected={ shownTab === entry.id }
 						aria-controls="merchboard-designer-tabpanel"
+						tabIndex={ shownTab === entry.id ? 0 : -1 }
 						className="merchboard-product-designer__section-tab"
 						onClick={ () => setTab( entry.id ) }
+						onKeyDown={ ( event ) => {
+							// The arrow keys move between the tabs (WAI-ARIA tabs).
+							if (
+								event.key !== 'ArrowRight' &&
+								event.key !== 'ArrowLeft'
+							) {
+								return;
+							}
+
+							event.preventDefault();
+							const next =
+								tabs[
+									( index +
+										( event.key === 'ArrowRight'
+											? 1
+											: -1 ) +
+										tabs.length ) %
+										tabs.length
+								];
+
+							if ( next !== undefined ) {
+								setTab( next.id );
+								event.currentTarget.parentElement
+									?.querySelector< HTMLButtonElement >(
+										`#merchboard-designer-tab-${ next.id }`
+									)
+									?.focus();
+							}
+						} }
 					>
 						{ entry.label }
 						{ entry.id === 'designs' &&

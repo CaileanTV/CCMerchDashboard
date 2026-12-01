@@ -48,6 +48,11 @@ class DesignerDrafts {
 	public const MAX_PROFIT = 100000;
 
 	/**
+	 * The longest side of a draft's small picture (phase 65).
+	 */
+	public const PREVIEW_PIXELS = 480;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DesignerProductRepository $products    Designer products.
@@ -68,19 +73,65 @@ class DesignerDrafts {
 	}
 
 	/**
+	 * Keeps the small picture of one of the creator's drafts their browser
+	 * drew after a save (phase 65): a JPEG of at most PREVIEW_PIXELS. It
+	 * replaces the one before under the product's lock; the new file goes
+	 * when anything fails, the old one after the commit.
+	 *
+	 * @param Creator      $creator The creator.
+	 * @param int          $product Designer product.
+	 * @param array<mixed> $upload  The JPEG (one entry of $_FILES).
+	 * @throws DesignerException When it is not theirs or the file is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_preview( Creator $creator, int $product, array $upload ): void {
+		$file = $this->files->store( $upload );
+
+		try {
+			if ( 'image/jpeg' !== $file['mime'] ) {
+				self::refuse( DesignerException::FILE_TYPE );
+			}
+
+			if ( max( $file['width'], $file['height'] ) > self::PREVIEW_PIXELS ) {
+				self::refuse( DesignerException::BASE_LAYER_SIZE );
+			}
+
+			$old = $this->transaction->run(
+				function () use ( $creator, $product, $file ): ?string {
+					$row = $this->products->locked_draft_preview( $product, $creator->id ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+
+					$this->products->set_draft_preview( $product, $file['file'] );
+
+					return $row['preview'];
+				}
+			);
+		} catch ( DesignerException | DatabaseException $e ) {
+			$this->files->delete( $file['file'] );
+
+			throw $e;
+		}
+
+		if ( null !== $old ) {
+			$this->files->delete( $old );
+		}
+	}
+
+	/**
 	 * Starts a designer product on an active base product.
 	 *
-	 * @param Creator $creator The creator.
-	 * @param int     $base_id Base product.
+	 * @param Creator     $creator The creator.
+	 * @param int         $base_id Base product.
+	 * @param string|null $color   The colour the creator chose on the product page (phase 65); the first colour when it is none of the base product's.
 	 * @return int The designer product's id.
 	 * @throws DesignerException When the base product is not active.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	public function create( Creator $creator, int $base_id ): int {
-		$base = $this->active_base( $base_id );
+	public function create( Creator $creator, int $base_id, ?string $color = null ): int {
+		$base  = $this->active_base( $base_id );
+		$first = in_array( $color, array_column( $base->colors, 'key' ), true ) ? (string) $color : ( $base->colors[0]['key'] ?? '' );
 
 		return $this->transaction->run(
-			function () use ( $creator, $base ): int {
+			function () use ( $creator, $base, $first ): int {
 				[ $product ] = $this->products->create(
 					$creator->id,
 					(int) $base->id,
@@ -88,7 +139,7 @@ class DesignerDrafts {
 						$base,
 						DesignerNames::prefix( $creator->display_name, $base->name ),
 						$base->description,
-						array( $base->colors[0]['key'] ?? '' ),
+						array( $first ),
 						$base->sizes,
 						'fixed',
 						0,

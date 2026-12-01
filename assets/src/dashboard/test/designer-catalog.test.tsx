@@ -114,7 +114,8 @@ const DRAFT = {
 	number: 1,
 	title: 'Organic tee',
 	description: '',
-	colors: [ 'black', 'white' ],
+	// As the server makes it: the colour chosen on the product page.
+	colors: [ 'black' ],
 	sizes: [ 'S' ],
 	design: { version: 1, sides: [] },
 	profit_kind: 'fixed',
@@ -375,8 +376,8 @@ describe( 'the catalog of base products', () => {
 		await flush();
 
 		expect(
-			requests.filter( ( request ) => request.method === 'POST' )
-		).toHaveLength( 1 );
+			requests.find( ( request ) => request.method === 'POST' )?.data
+		).toEqual( { base_id: 3, color: 'black' } );
 		// The editor shows the colour the creator looked at.
 		expect(
 			rendered.container

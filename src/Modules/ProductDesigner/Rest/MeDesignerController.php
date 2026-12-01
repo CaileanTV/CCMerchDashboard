@@ -87,11 +87,6 @@ final class MeDesignerController extends RestController {
 
 	private const ROUTE = '/me/designer';
 
-	/**
-	 * The longest side of a draft's small picture (phase 65).
-	 */
-	public const DRAFT_PREVIEW_PIXELS = 480;
-
 	private const ASSET_ROUTE = '/merchboard/v1/me/designer/assets/(?P<id>[1-9][0-9]{0,18})';
 
 	/**
@@ -401,10 +396,12 @@ final class MeDesignerController extends RestController {
 		return $this->with_creator(
 			self::ROUTE . '/products',
 			function ( Creator $creator ) use ( $request ): WP_REST_Response|WP_Error {
-				$base = $request->get_param( 'base_id' );
+				$base  = $request->get_param( 'base_id' );
+				$color = $request->get_param( 'color' );
 
 				try {
-					$id = $this->drafts->create( $creator, is_int( $base ) ? $base : 0 );
+					// Phase 65: the colour chosen on the product page is the draft's colour.
+					$id = $this->drafts->create( $creator, is_int( $base ) ? $base : 0, is_string( $color ) ? $color : null );
 				} catch ( DesignerException $e ) {
 					return self::refused( $e );
 				}
@@ -584,7 +581,7 @@ final class MeDesignerController extends RestController {
 	/**
 	 * `POST /me/designer/products/{id}/card` (`file`): the small picture of a
 	 * draft the creator's browser drew when it was saved (phase 65), a JPEG
-	 * of at most DRAFT_PREVIEW_PIXELS; it replaces the one before. Only the
+	 * of at most DesignerDrafts::PREVIEW_PIXELS; it replaces the one before. Only the
 	 * creator sees it.
 	 *
 	 * @param WP_REST_Request $request Request.
@@ -598,30 +595,32 @@ final class MeDesignerController extends RestController {
 				$files = $request->get_file_params();
 
 				try {
+					// Only the creator's own product: no file is stored for another's.
 					if ( null === $this->products->find( $creator->id, $id ) ) {
 						throw new DesignerException( DesignerException::DESIGN_UNKNOWN );
 					}
 
-					$file = $this->files->store( is_array( $files['file'] ?? null ) ? $files['file'] : array() );
-
-					if ( 'image/jpeg' !== $file['mime'] || max( $file['width'], $file['height'] ) > self::DRAFT_PREVIEW_PIXELS ) {
-						$this->files->delete( $file['file'] );
-
-						throw new DesignerException( 'image/jpeg' === $file['mime'] ? DesignerException::BASE_LAYER_SIZE : DesignerException::FILE_TYPE );
-					}
-
-					$old = $this->products->draft_preview( $id );
-					$this->products->set_draft_preview( $id, $file['file'] );
-
-					if ( null !== $old ) {
-						$this->files->delete( $old );
-					}
+					$this->drafts->set_preview( $creator, $id, is_array( $files['file'] ?? null ) ? $files['file'] : array() );
 				} catch ( DesignerException $e ) {
 					return self::refused( $e );
 				}
 
 				return new WP_REST_Response( array( 'saved' => true ), 200 );
 			}
+		);
+	}
+
+	/**
+	 * The picture on a design's card in "My designs" (phase 65): its type, or
+	 * null without one, and a key that changes with it.
+	 *
+	 * @param string|null $name File name.
+	 * @return array{image: string|null, image_key: string|null}
+	 */
+	private static function card_fields( ?string $name ): array {
+		return array(
+			'image'     => self::image_type( $name ),
+			'image_key' => null === $name ? null : substr( md5( $name ), 0, 12 ),
 		);
 	}
 
@@ -1058,10 +1057,8 @@ final class MeDesignerController extends RestController {
 					'state'      => $this->state( $row ),
 					'change'     => null !== $this->products->live( (int) $row['id'] ) && DesignerProductRepository::DRAFT === $row['version_status'],
 					'in_shop'    => null !== $row['wc_product_id'],
-					// Phase 65: the type of the picture on its card, or null without one.
-					'image'      => self::image_type( $this->products->card_image( (int) $row['id'] ) ),
 					'updated_at' => mysql_to_rfc3339( (string) $row['updated_at'] ),
-				),
+				) + self::card_fields( $this->products->card_image( (int) $row['id'] ) ),
 				$this->products->for_creator( $creator->id )
 			),
 			'deleted'  => array_map(

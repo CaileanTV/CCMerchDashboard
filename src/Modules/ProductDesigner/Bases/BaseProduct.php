@@ -57,7 +57,7 @@ final readonly class BaseProduct {
 	 * @phpstan-param list<array{key: string, name: string, hex: string}> $colors
 	 * @phpstan-param list<string> $sizes
 	 * @phpstan-param list<BaseView> $views
-	 * @phpstan-param array<string, array{asset: int, version: int}> $blank_images
+	 * @phpstan-param array<string, array{asset: int, version: int, stamp: string}> $blank_images
 	 *
 	 * @param int|null           $id          Id; null before insert.
 	 * @param string             $status      DRAFT, ACTIVE or RETIRED.
