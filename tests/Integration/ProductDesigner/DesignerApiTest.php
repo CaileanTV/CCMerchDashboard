@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
+use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerDashboardSection;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
@@ -506,6 +507,50 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( 404, $this->call( 'GET', $blank )->get_status() );
 	}
 
+	public function test_a_draft_keeps_a_small_picture_only_its_creator_sees_and_it_goes_with_the_draft(): void {
+		wp_set_current_user( $this->user );
+		$product = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];
+		$route   = '/merchboard/v1/me/designer/products/' . $product . '/card';
+		$image   = fn(): ?string => array_column( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['products'], 'image', 'id' )[ $product ] ?? null;
+		$send    = static function ( string $content, bool $png = false ) use ( $route ): WP_REST_Response {
+			$request = new WP_REST_Request( 'POST', $route );
+			$request->set_file_params( array( 'file' => AlertImagesTest::upload( $content, $png ? 'draft.png' : 'draft.jpg' ) ) );
+
+			return rest_do_request( $request );
+		};
+
+		self::assertNull( $image(), 'No picture yet.' );
+		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
+
+		self::assertSame( 200, $send( self::jpeg( 480, 300 ) )->get_status() );
+		self::assertSame( 'image/jpeg', $image() );
+
+		$served = $this->call( 'GET', $route );
+		self::assertSame( array( 200, 'image/jpeg' ), array( $served->get_status(), $served->get_headers()['Content-Type'] ?? null ) );
+
+		// A new picture replaces the old one, whose file goes.
+		$before = $this->stored_files();
+		self::assertSame( 200, $send( self::jpeg( 300, 300 ) )->get_status() );
+		self::assertCount( count( $before ), $this->stored_files() );
+		self::assertNotSame( $before, $this->stored_files() );
+
+		// Too large or not a JPEG: refused, the picture stays.
+		self::assertSame( array( 400, DesignerException::BASE_LAYER_SIZE ), $this->refusal( $send( self::jpeg( 481, 100 ) ) ) );
+		self::assertSame( array( 400, DesignerException::FILE_TYPE ), $this->refusal( $send( AlertImagesTest::png( 100, 100 ), true ) ) );
+		self::assertCount( count( $before ), $this->stored_files() );
+
+		// Another creator neither sees nor sets it.
+		wp_set_current_user( $this->other );
+		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
+		self::assertSame( 404, $send( self::jpeg( 100, 100 ) )->get_status() );
+
+		// Deleted with the draft: its file goes too.
+		wp_set_current_user( $this->user );
+		$this->call( 'DELETE', '/merchboard/v1/me/designer/products/' . $product );
+		$this->call( 'DELETE', '/merchboard/v1/me/designer/deleted/' . $product );
+		self::assertSame( array(), $this->stored_files() );
+	}
+
 	public function test_a_creator_submits_a_draft_with_its_rendered_files_and_can_withdraw_it(): void {
 		$notified = array();
 		$listener = static function ( mixed ...$args ) use ( &$notified ): void {
@@ -551,6 +596,9 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertNull( $submitted['draft'] );
 		self::assertSame( array( 1, 'Designer A Organic tee - Stream tee', '179.9400' ), array( $submitted['pending']['number'], $submitted['pending']['title'], $submitted['pending']['price'] ) );
 		self::assertSame( array( 'pending' ), array_column( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['products'], 'status' ) );
+		// Phase 65: its card in "My designs" shows a mockup of the waiting version.
+		self::assertSame( array( 'image/png' ), array_column( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['products'], 'image' ), 'The test\'s mockups are PNGs.' );
+		self::assertSame( 200, $this->call( 'GET', $route . '/card' )->get_status() );
 		self::assertSame( array( 400, 'design_not_draft' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ) );
 		self::assertSame( array( 400, 'design_not_draft' ), $this->refusal( $this->call( 'PUT', $route, $this->draft( array( self::text() ) ) ) ), 'A waiting design cannot be changed.' );
 
@@ -977,6 +1025,22 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertNotNull( $definition );
 
 		return $assets->insert_artwork( 'Bottle', $stored, $definition );
+	}
+
+	/**
+	 * A JPEG.
+	 *
+	 * @param int $width  Width.
+	 * @param int $height Height.
+	 */
+	private static function jpeg( int $width, int $height ): string {
+		$image = imagecreatetruecolor( max( 1, $width ), max( 1, $height ) );
+
+		self::assertNotFalse( $image );
+		ob_start();
+		imagejpeg( $image );
+
+		return (string) ob_get_clean();
 	}
 
 	/**

@@ -210,6 +210,11 @@ export interface DesignerProductSummary {
 	/** Whether a change of a product in the shop is being made. */
 	readonly change: boolean;
 	readonly inShop: boolean;
+	/**
+	 * The type of the picture on its card in "My designs" (phase 65): its main
+	 * mockup, or its draft's small picture; null without one.
+	 */
+	readonly image: string | null;
 	readonly updatedAt: string;
 }
 
@@ -799,6 +804,11 @@ export function parseOverview( body: unknown ): DesignerOverview | null {
 					state: shopState( entry.state ),
 					change: entry.change === true,
 					inShop: entry.in_shop,
+					image:
+						isString( entry.image ) &&
+						/^image\/(png|jpeg|webp)$/.test( entry.image )
+							? entry.image
+							: null,
 					updatedAt: entry.updated_at,
 				}
 			: null
@@ -1566,6 +1576,42 @@ export function clipartAtlasUrl(
 	signal?: AbortSignal
 ): Promise< string | null > {
 	return fileUrl( `${ PATH }/assets/${ id }?atlas=1`, 'image/png', signal );
+}
+
+/**
+ * The picture of one of the creator's designs on its card (phase 65) as a
+ * `data:` URL, or null.
+ *
+ * @param id     Designer product.
+ * @param type   The picture's type.
+ * @param signal Abort signal.
+ */
+export function designCardUrl(
+	id: number,
+	type: string,
+	signal?: AbortSignal
+): Promise< string | null > {
+	return fileUrl( `${ PATH }/products/${ id }/card`, type, signal );
+}
+
+/**
+ * Keeps the small picture of a draft the browser drew when it was saved
+ * (phase 65).
+ *
+ * @param id   Designer product.
+ * @param file The JPEG.
+ */
+export function uploadDraftPreview(
+	id: number,
+	file: Blob
+): Promise< ApiResult< boolean > > {
+	const body = new FormData();
+	body.append( 'file', file, 'draft.jpg' );
+
+	return request(
+		{ path: `${ PATH }/products/${ id }/card`, method: 'POST', body },
+		( value ) => ( isRecord( value ) && value.saved === true ? true : null )
+	);
 }
 
 /**

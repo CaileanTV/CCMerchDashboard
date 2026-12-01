@@ -518,12 +518,22 @@ describe( 'DesignerSection', () => {
 		await flush();
 
 		const text = rendered.container.textContent ?? '';
+		// Phase 65: "My designs" is the first tab while there are designs.
 		expect( text ).toContain( 'Tee' );
-		expect( text ).toContain( 'Organic tee' );
+		expect( text ).toContain( 'Draft' );
+		expect( text ).not.toContain( 'Organic tee' );
 		// Above "My designs": designs can be collected in one product (the owner's wish 2026-11-03).
 		expect( text ).toContain(
 			'Contact us, and we will put them together in one product.'
 		);
+
+		click(
+			Array.from(
+				rendered.container.querySelectorAll( 'button[role="tab"]' )
+			).find( ( element ) => element.textContent === 'Catalog' ) ?? null
+		);
+		await flush();
+		expect( rendered.container.textContent ).toContain( 'Organic tee' );
 
 		// Phase 65: a card opens the product page; only "Start designing" makes a draft.
 		click(
@@ -637,6 +647,8 @@ describe( 'DesignerSection', () => {
 				rendered?.container.querySelectorAll( 'button' ) ?? []
 			).find( ( element ) => element.textContent === label ) ?? null;
 
+		click( labelled( 'Catalog' ) );
+		await flush();
 		click(
 			rendered.container.querySelector< HTMLButtonElement >(
 				'.merchboard-product-designer__base-card'

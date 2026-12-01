@@ -420,6 +420,97 @@ describe( 'the catalog of base products', () => {
 	} );
 } );
 
+describe( 'my designs', () => {
+	let rendered: Rendered | null = null;
+
+	afterEach( () => {
+		rendered?.unmount();
+		rendered = null;
+		mockDrawn.length = 0;
+		forgetBlankImages();
+	} );
+
+	it( "opens on the creator's designs, each with its picture or its product's", async () => {
+		const requests = mockApi( {
+			'GET /merchboard/v1/me/designer': () =>
+				response( 200, {
+					...OVERVIEW,
+					products: [
+						{
+							id: 5,
+							base_id: 3,
+							title: 'Stream tee',
+							status: 'approved',
+							state: 'in_shop',
+							in_shop: true,
+							image: 'image/jpeg',
+							updated_at: '2026-12-01T10:00:00+00:00',
+						},
+						{
+							id: 6,
+							base_id: 3,
+							title: 'New tee',
+							status: 'draft',
+							state: 'draft',
+							in_shop: false,
+							image: null,
+							updated_at: '2026-12-01T11:00:00+00:00',
+						},
+					],
+				} ),
+			'GET /merchboard/v1/me/designer/products/5/card': () =>
+				file( 'image/jpeg' ),
+			...pictures(),
+		} );
+
+		rendered = render(
+			<ConfigContext.Provider value={ CONFIG }>
+				<DesignerSection />
+			</ConfigContext.Provider>
+		);
+		await settle();
+
+		const cards = Array.from(
+			rendered.container.querySelectorAll(
+				'.merchboard-product-designer__design-card'
+			)
+		);
+
+		expect(
+			rendered.container.querySelector(
+				'button[role="tab"][aria-selected="true"]'
+			)?.textContent
+		).toContain( 'My designs' );
+		expect( cards.map( ( card ) => card.textContent ) ).toEqual( [
+			expect.stringContaining( 'Stream teeIn the shop' ),
+			expect.stringContaining( 'New teeDraft' ),
+		] );
+		expect(
+			cards.map( ( card ) =>
+				card.querySelector( 'img' )?.getAttribute( 'src' )
+			)
+		).toEqual( [
+			expect.stringMatching( /^data:image\/jpeg;base64,/ ),
+			expect.stringMatching( /^data:image\/jpeg;base64,/ ),
+		] );
+		// The draft without a picture of its own shows its product's card picture.
+		expect(
+			requests
+				.map( ( request ) => request.path )
+				.filter(
+					( path ) =>
+						path.includes( '/card' ) || path.includes( '/assets/' )
+				)
+		).toEqual(
+			expect.arrayContaining( [
+				'/merchboard/v1/me/designer/products/5/card',
+				'/merchboard/v1/me/designer/assets/40',
+			] )
+		);
+		expect( mockDrawn ).toEqual( [] );
+	} );
+} );
+
 /**
  * A print file canvas (the mocks run after the module loaded).
  */

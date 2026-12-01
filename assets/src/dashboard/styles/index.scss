@@ -3340,20 +3340,69 @@ input:disabled + .merchboard-sounds__upload {
 	}
 }
 
-.merchboard-product-designer__products {
-	display: grid;
-	gap: var(--merchboard-space-2);
-	padding: 0;
-	margin: 0;
-	list-style: none;
+/* "My designs" and "Catalog" as tabs of the Designer (phase 65). */
+.merchboard-product-designer__section-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-1);
+	border-bottom: 1px solid var(--merchboard-border);
+}
 
-	li {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--merchboard-space-2) var(--merchboard-space-3);
-		align-items: center;
-		justify-content: space-between;
+.merchboard-product-designer__section-tab {
+	display: inline-flex;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+	padding: var(--merchboard-space-2) var(--merchboard-space-3);
+	margin-bottom: -1px;
+	font: inherit;
+	color: var(--merchboard-text-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-bottom: 3px solid transparent;
+
+	&[aria-selected="true"] {
+		font-weight: 600;
+		color: var(--merchboard-text);
+		border-bottom-color: var(--merchboard-primary);
 	}
+}
+
+.merchboard-product-designer__count {
+	padding: 0 var(--merchboard-space-2);
+	font-size: var(--merchboard-text-xs);
+	background: var(--merchboard-surface-muted);
+	border-radius: var(--merchboard-radius-full);
+}
+
+/* A design's card: its picture, name and state; the actions below. */
+.merchboard-product-designer__design-card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-2);
+	height: 100%;
+	padding: var(--merchboard-space-2);
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius);
+
+	.merchboard-product-designer__actions {
+		flex-wrap: wrap;
+		margin-top: auto;
+	}
+}
+
+.merchboard-product-designer__design-open {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-1);
+	padding: 0;
+	font: inherit;
+	color: var(--merchboard-text);
+	text-align: start;
+	cursor: pointer;
+	background: none;
+	border: 0;
 }
 
 .merchboard-product-designer__actions {

@@ -4,7 +4,7 @@
  * editor. Shown only while the administrator has switched the designer on.
  */
 import { useCallback, useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 import {
 	copyDesignerProduct,
@@ -14,11 +14,7 @@ import {
 	getDesignerProduct,
 	purgeDesign,
 } from '../../api/designer';
-import type {
-	DesignerOverview,
-	DesignerProduct,
-	DesignerProductSummary,
-} from '../../api/designer';
+import type { DesignerOverview, DesignerProduct } from '../../api/designer';
 import type { ApiError } from '../../api/client';
 import { useConfig } from '../../app/config-context';
 import { ApiErrorState } from '../../components/ApiErrorState';
@@ -32,36 +28,7 @@ import { BaseDetail } from './BaseDetail';
 import { ConfirmDelete } from './ConfirmDelete';
 import { DeletedDesigns } from './DeletedDesigns';
 import { DesignerEditor } from './DesignerEditor';
-
-/**
- * A design's state in words. A change of a product in the shop does not make
- * it a draft.
- *
- * @param product The design.
- */
-function statusLabel( product: DesignerProductSummary ): string {
-	switch ( product.state ) {
-		case 'in_shop':
-			return product.change
-				? __( 'In the shop · change in progress', 'merchboard' )
-				: __( 'In the shop', 'merchboard' );
-		case 'hidden':
-			return __( 'Not in the shop', 'merchboard' );
-		case 'waiting':
-			return __( 'Waiting for approval', 'merchboard' );
-		case 'approved':
-			return __(
-				'Approved · in the shop when you go live',
-				'merchboard'
-			);
-		case 'rejected':
-			return __( 'Rejected', 'merchboard' );
-		case 'retired':
-			return __( 'Taken out of the shop', 'merchboard' );
-		default:
-			return __( 'Draft', 'merchboard' );
-	}
-}
+import { MyDesigns } from './MyDesigns';
 
 /**
  * The section.
@@ -78,6 +45,8 @@ export function DesignerSection() {
 	// Phase 65: the base product whose page is open, and the colour the editor starts in.
 	const [ viewing, setViewing ] = useState< number | null >( null );
 	const [ startColor, setStartColor ] = useState< string | null >( null );
+	// Phase 65: the tab shown; null until the creator chooses one.
+	const [ tab, setTab ] = useState< 'designs' | 'catalog' | null >( null );
 	const [ deleting, setDeleting ] = useState< {
 		readonly id: number;
 		readonly title: string;
@@ -261,6 +230,14 @@ export function DesignerSection() {
 		);
 	}
 
+	// Phase 65: "My designs" first when there are any, else the catalog.
+	const shownTab =
+		tab ?? ( overview.products.length > 0 ? 'designs' : 'catalog' );
+	const tabs = [
+		{ id: 'designs', label: __( 'My designs', 'merchboard' ) },
+		{ id: 'catalog', label: __( 'Catalog', 'merchboard' ) },
+	] as const;
+
 	return (
 		<div className="merchboard-product-designer__page">
 			{ notice === null ? null : <Alert tone="danger">{ notice }</Alert> }
@@ -271,102 +248,96 @@ export function DesignerSection() {
 					'merchboard'
 				) }
 			</Alert>
-			<Card title={ __( 'My designs', 'merchboard' ) }>
-				{ overview.products.length === 0 ? (
-					<EmptyState
-						title={ __( 'No designs yet.', 'merchboard' ) }
-						description={ __(
-							'Choose a product below and design it.',
-							'merchboard'
-						) }
-					/>
-				) : (
-					<ul className="merchboard-product-designer__products">
-						{ overview.products.map( ( product ) => (
-							<li key={ product.id }>
-								<span>
-									<strong>{ product.title }</strong>
-									{ ' · ' }
-									{ statusLabel( product ) }
-								</span>
-								<span className="merchboard-product-designer__actions">
+			<div
+				className="merchboard-product-designer__section-tabs"
+				role="tablist"
+				aria-label={ __( 'Designer', 'merchboard' ) }
+			>
+				{ tabs.map( ( entry ) => (
+					<button
+						key={ entry.id }
+						type="button"
+						role="tab"
+						id={ `merchboard-designer-tab-${ entry.id }` }
+						aria-selected={ shownTab === entry.id }
+						aria-controls="merchboard-designer-tabpanel"
+						className="merchboard-product-designer__section-tab"
+						onClick={ () => setTab( entry.id ) }
+					>
+						{ entry.label }
+						{ entry.id === 'designs' &&
+						overview.products.length > 0 ? (
+							<span className="merchboard-product-designer__count">
+								{ overview.products.length }
+							</span>
+						) : null }
+					</button>
+				) ) }
+			</div>
+			<div
+				id="merchboard-designer-tabpanel"
+				role="tabpanel"
+				aria-labelledby={ `merchboard-designer-tab-${ shownTab }` }
+			>
+				{ shownTab === 'designs' ? (
+					<Card title={ __( 'My designs', 'merchboard' ) }>
+						{ overview.products.length === 0 ? (
+							<EmptyState
+								title={ __( 'No designs yet.', 'merchboard' ) }
+								description={ __(
+									'Choose a product in the catalog and design it.',
+									'merchboard'
+								) }
+								action={
 									<Button
-										size="sm"
-										onClick={ () =>
-											void edit( product.id )
-										}
-										isBusy={ busy === product.id }
+										onClick={ () => setTab( 'catalog' ) }
 									>
-										{ product.status === 'draft'
-											? __( 'Edit', 'merchboard' )
-											: __( 'Open', 'merchboard' ) }
-									</Button>
-									<Button
-										size="sm"
-										variant="secondary"
-										onClick={ () =>
-											void copy( product.id )
-										}
-										disabled={ busy === product.id }
-										aria-label={ sprintf(
-											/* translators: %s: design title. */ __(
-												'Copy %s as a new design',
-												'merchboard'
-											),
-											product.title
-										) }
-									>
-										{ __( 'Copy design', 'merchboard' ) }
-									</Button>
-									<Button
-										size="sm"
-										variant="ghost"
-										onClick={ () =>
-											setDeleting( {
-												id: product.id,
-												title: product.title,
-												inShop: product.inShop,
-											} )
-										}
-										aria-label={ sprintf(
-											/* translators: %s: design title. */ __(
-												'Delete %s',
-												'merchboard'
-											),
-											product.title
-										) }
-										title={ __(
-											'Delete product',
+										{ __(
+											'Open the catalog',
 											'merchboard'
 										) }
-									>
-										✕
 									</Button>
-								</span>
-							</li>
-						) ) }
-					</ul>
-				) }
-			</Card>
-			<Card title={ __( 'Design a new product', 'merchboard' ) }>
-				{ overview.bases.length === 0 ? (
-					<EmptyState
-						title={ __(
-							'No products to design yet.',
-							'merchboard'
+								}
+							/>
+						) : (
+							<MyDesigns
+								products={ overview.products }
+								bases={ overview.bases }
+								busy={ busy }
+								onOpen={ ( id ) => void edit( id ) }
+								onCopy={ ( id ) => void copy( id ) }
+								onDelete={ ( product ) =>
+									setDeleting( {
+										id: product.id,
+										title: product.title,
+										inShop: product.inShop,
+									} )
+								}
+							/>
 						) }
-					/>
+					</Card>
 				) : (
-					<BaseCatalog
-						bases={ overview.bases }
-						locale={ locale }
-						onOpen={ ( base ) => {
-							setNotice( null );
-							setViewing( base.id );
-						} }
-					/>
+					<Card title={ __( 'Design a new product', 'merchboard' ) }>
+						{ overview.bases.length === 0 ? (
+							<EmptyState
+								title={ __(
+									'No products to design yet.',
+									'merchboard'
+								) }
+							/>
+						) : (
+							<BaseCatalog
+								bases={ overview.bases }
+								locale={ locale }
+								onOpen={ ( base ) => {
+									setNotice( null );
+									setViewing( base.id );
+								} }
+							/>
+						) }
+					</Card>
 				) }
-			</Card>
+			</div>
 			<DeletedDesigns
 				designs={ overview.deleted }
 				onPurge={ ( design ) =>

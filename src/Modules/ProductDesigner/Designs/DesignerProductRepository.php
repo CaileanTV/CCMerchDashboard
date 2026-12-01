@@ -1050,6 +1050,80 @@ class DesignerProductRepository {
 	}
 
 	/**
+	 * The picture of a design on its card in "My designs" (phase 65): the
+	 * main image of its newest version with files (else that version's first
+	 * mockup), or the small picture of its draft; null for none.
+	 *
+	 * @param int $product_id Designer product.
+	 * @return string|null File name.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function card_image( int $product_id ): ?string {
+		$wpdb = $this->wpdb;
+		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT files, primary_image FROM %i WHERE design_product_id = %d AND files IS NOT NULL ORDER BY number DESC LIMIT 1', $this->table( Tables::DESIGNER_VERSIONS ), $product_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the files of the design.' );
+		}
+
+		if ( is_array( $row ) ) {
+			$mockups = SubmissionFiles::decode( is_string( $row['files'] ?? null ) ? $row['files'] : null )['mockups'];
+			$chosen  = is_string( $row['primary_image'] ?? null ) ? explode( ':', $row['primary_image'], 2 ) : array();
+			$main    = 2 === count( $chosen ) ? ( $mockups[ $chosen[0] ][ $chosen[1] ]['file'] ?? null ) : null;
+
+			if ( is_string( $main ) ) {
+				return $main;
+			}
+
+			$first = $this->preview_file( $product_id );
+
+			if ( null !== $first ) {
+				return $first;
+			}
+		}
+
+		return $this->draft_preview( $product_id );
+	}
+
+	/**
+	 * The file of a draft's small picture (phase 65), or null.
+	 *
+	 * @param int $product_id Designer product.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function draft_preview( int $product_id ): ?string {
+		$wpdb = $this->wpdb;
+		$name = $wpdb->get_var( $wpdb->prepare( 'SELECT draft_preview FROM %i WHERE id = %d', $this->table( Tables::DESIGNER_PRODUCTS ), $product_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the draft preview.' );
+		}
+
+		return is_string( $name ) ? $name : null;
+	}
+
+	/**
+	 * Sets the file of a draft's small picture (phase 65).
+	 *
+	 * @param int         $product_id Designer product.
+	 * @param string|null $name       File name; null for none.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_draft_preview( int $product_id, ?string $name ): void {
+		$done = $this->wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+			$this->table( Tables::DESIGNER_PRODUCTS ),
+			array( 'draft_preview' => $name ),
+			array( 'id' => $product_id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		if ( false === $done || '' !== $this->wpdb->last_error ) {
+			throw new DatabaseException( 'Could not store the draft preview.' );
+		}
+	}
+
+	/**
 	 * Marks a product as deleted or purged by its creator.
 	 *
 	 * @param int    $product_id Designer product.
@@ -1301,13 +1375,27 @@ class DesignerProductRepository {
 	}
 
 	/**
-	 * The stored submission files of all versions of a designer product.
+	 * The stored submission files of all versions of a designer product, and
+	 * its draft's small picture (phase 65).
 	 *
 	 * @param int $product_id Designer product.
 	 * @return list<string> File names.
 	 * @throws DatabaseException When they cannot be read.
 	 */
 	public function files_of( int $product_id ): array {
+		$preview = $this->draft_preview( $product_id );
+
+		return null === $preview ? $this->version_files( $product_id ) : array_merge( $this->version_files( $product_id ), array( $preview ) );
+	}
+
+	/**
+	 * The stored submission files of all versions of a designer product.
+	 *
+	 * @param int $product_id Designer product.
+	 * @return list<string> File names.
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	private function version_files( int $product_id ): array {
 		$wpdb  = $this->wpdb;
 		$files = $wpdb->get_col( $wpdb->prepare( 'SELECT files FROM %i WHERE design_product_id = %d AND files IS NOT NULL', $this->table( Tables::DESIGNER_VERSIONS ), $product_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 
