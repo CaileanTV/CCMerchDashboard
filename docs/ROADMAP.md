@@ -1814,14 +1814,23 @@ En import fra Printify gav kun hvide ark, hvor admin selv lagde fotos og tegnede
 - **61.3 Tests og docs** ✅ (3cef108; uafhængigt review: ingen sikkerhedsfund, to fund rettet før commit): integrationstest af omdøbning, sletning, kassering og samme navn, Jest af creatorens bekræftelse, ADR-124 og danske tekster.
 - **61.4 Udgivelse** ✅: versions-bump 8e4ebec, CI grøn, testpakke sha256 `8468752d…` testet af projektejeren ("det virker"). Tagget `v2.6.2` på 8e4ebec 2026-11-27 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken.
 
-## Fase 63 – Prodigis mockups uden baggrund (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0)
+## Fase 64 – Tre hasteopdateringer (projektejerens ønske 2026-12-01; version 2.9.0)
+
+Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST …/mockups:fromConfig` fejlede med `prodigi_failed` og tom detalje. Kaldet fik aldrig et HTTP-svar, og opgaven opgav ved første forsøg.
+
+- **64.1 Prodigi prøver igen** ✅ (281ceaf): WordPress' egen fejlbesked logges (uden nøglen). Et kald uden svar prøves igen efter 30 sekunder, højst 3 gange i træk, og `fromConfig` venter op til 30 sekunder i jobbet.
+- **64.2 "Lav mockups igen"** ✅ (281ceaf): knappen på et ventende design under Forslag, hvis mockups er fejlet. Projektejerens valg: kun når de er fejlet. Printful og Gelato lukker nu deres åbne opgaver ved en fejl (review).
+- **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
+- **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Testpakke 2.9.0 og test på stg venter.
+
+## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 
 Prøve 2026-11-28 (runs/2026-11-28-prodigi-cutout): pluginets udklipning (`ImageProbe::cutout()`) giver pæne PNG'er af HeadOn, Angled, HeadOnTech og AngledTech. CloseUp er ikke et studiefoto og bliver, som den er. Tre mockups af HeadOn har måtten på nøjagtig de samme pixels, så en fast form pr. scene passer på alle designs.
 
 - **63.1 Formen pr. scene** ✅ (283d291): første gang en SKU, printflade og scene bruges, sender opgaven et ensfarvet referencebillede i printfladens størrelse med (direkte upload, `POST /assets` + `PUT`) og laver en mockup af det. Udklipningen af den mockup er formen. Den gemmes på grundproduktet (`prodigi_masks`), så designet aldrig ændrer formen. En scene uden baggrund (CloseUp) gemmes som "ingen form", så den ikke laves igen.
 - **63.2 Udklipning af mockups** ✅ (283d291): hver mockup i en scene med en form får formens gennemsigtighed og gemmes som PNG efter indsendelse. "Se det færdige produkt" beholder baggrunden, så den er hurtig. Har mockuppen en anden størrelse end formen, eller kan formen ikke laves, beholdes billedet med baggrund, og indsendelsen fejler aldrig af den grund.
 - **63.3 Admin** ✅ (283d291): grundproduktets Prodigi-afsnit viser, hvor mange former der er gemt, og kan lave dem forfra.
-- **63.4 Tests, docs og review:** integrationstest ✅ (9 nye), ADR-084-note ✅, danske tekster ✅ og uafhængigt review ✅ (283d291; fund rettet før commit: hvide produkter bevares, en forsvundet form laves igen, en sen eller afvist reference vælter aldrig designet, upload-værten er låst til Prodigis egen, og en form laves kun én gang pr. printflade). Projektejeren afprøver hos Prodigi på stg med testpakke 2.8.0 (valgt 2026-11-29); test og tag venter.
+- **63.4 Tests, docs og review:** integrationstest ✅ (9 nye), ADR-084-note ✅, danske tekster ✅ og uafhængigt review ✅ (283d291; fund rettet før commit: hvide produkter bevares, en forsvundet form laves igen, en sen eller afvist reference vælter aldrig designet, upload-værten er låst til Prodigis egen, og en form laves kun én gang pr. printflade). Projektejeren afprøvede hos Prodigi på stg med testpakke 2.8.0 (sha256 `855e9756…`): "Det virker". Tagget `v2.8.0` på 7481837 2026-12-01 efter grøn CI; draft-releasens ZIP er byte-identisk med testpakken.
 
 ## Fase 62 – Prodigis mockups via `fromConfig` ✅ (projektejerens ønske 2026-11-28: "vi skal have prodigi til at virke"; version 2.7.0, tagget på 25309a1)
 

@@ -509,6 +509,15 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 - [x] `fromConfig` i stedet for det gemte produkt (f0a4a38). Ventetid på billedet efter `completed` (7e19e5f). Admins valg af scener på grundproduktet (5d4a9b0). Review-rettelser i f0a4a38 og 25309a1. Versions-bump 46b2beb, CI grøn, testpakke d sha256 `0285bf52…`, test ✅ (projektejeren 2026-11-28: "det virker"). Tagget `v2.7.0` efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakke d. Projektejeren udgiver draft-releasen.
 
+### Version 2.8.0 – fase 63: Prodigis mockups uden baggrund (tagget 2026-12-01 på 7481837)
+
+- [x] Fast form pr. scene (283d291, docs dc77641) og katalogimporten under cron (47d82c0). Versions-bump 7481837, CI grøn, testpakke sha256 `855e9756…`, test ✅ på stg (projektejeren: "Det virker, tag 2.8.0"). Tagget `v2.8.0` efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-8-0). Live kører 2.8.0.
+
+### Version 2.9.0 – fase 64: tre hasteopdateringer (plan godkendt 2026-12-01)
+
+- [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
+- [ ] 64.4 Versions-bump, testpakke, test på stg og tag efter projektejerens OK.
+
 ### Fase 58 – Creatorens takkebesked på følgesedlen (plan godkendt 2026-11-25; version 2.6.0)
 
 - [x] Trin 58.1–58.4: takkebesked i Profil og filteret `merchboard_packing_slip_notes` til følgeseddel-pluginet (428ba83, ADR-123).
