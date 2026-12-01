@@ -522,7 +522,7 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 - [x] 65.1 admins eget katalogbillede (7e25458) · 65.2 forudlavede blanke billeder fra admins browser og 65.3 katalog og produktside (43c79db) · 65.4 "Mine designs" som fane med billeder (2e93c47).
 - [x] 65.5 Review ✅ (fund rettet i e2ff905), versions-bump a28b031, testpakke sha256 `ff12d40a…` testet på stg. Projektejerens fund: kataloget skal vise udbydernes færdige billeder.
-- [ ] 65.6–65.8 Udbydernes billeder af det blanke produkt i startfarven (migration 60; Printful-stilarter, Gelato-positioner, Prodigi-scener, Printify-kameraer) (f216505). Ny testpakke 2.10.0 b sha256 `b3eb0b00…` til projektejerens test på stg; tag på f216505 efter OK og grøn CI.
+- [ ] 65.6–65.8 Udbydernes billeder af det blanke produkt i startfarven (migration 60; Printful-stilarter, Gelato-positioner, Prodigi-scener, Printify-kameraer) (f216505), review-fund rettet i 02a006f. Ny testpakke 2.10.0 c sha256 `a94a70b9…` til projektejerens test på stg; tag på 02a006f efter OK og grøn CI.
 
 ### Fase 58 – Creatorens takkebesked på følgesedlen (plan godkendt 2026-11-25; version 2.6.0)
 
