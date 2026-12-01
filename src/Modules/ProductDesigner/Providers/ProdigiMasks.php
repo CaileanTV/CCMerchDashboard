@@ -82,11 +82,12 @@ final class ProdigiMasks {
 	 * A PNG of one colour, for the reference: one bit a pixel, written row by
 	 * row, so even a large print area takes little memory and a few KB.
 	 *
-	 * @param int $width  Width.
-	 * @param int $height Height.
+	 * @param int  $width  Width.
+	 * @param int  $height Height.
+	 * @param bool $clear  Fully transparent instead (phase 65: the blank product a provider photographs).
 	 * @return string|null Null for a size out of bounds.
 	 */
-	public static function reference( int $width, int $height ): ?string {
+	public static function reference( int $width, int $height, bool $clear = false ): ?string {
 		if ( $width < 1 || $height < 1 || $width > self::MAX_SIDE || $height > self::MAX_SIDE ) {
 			return null;
 		}
@@ -109,6 +110,8 @@ final class ProdigiMasks {
 		return "\x89PNG\r\n\x1a\n"
 			. self::chunk( 'IHDR', pack( 'NNCCCCC', $width, $height, 1, 3, 0, 0, 0 ) )
 			. self::chunk( 'PLTE', pack( 'CCC', ...self::REFERENCE ) )
+			// Phase 65: palette entry 0 fully transparent.
+			. ( $clear ? self::chunk( 'tRNS', "\0" ) : '' )
 			. self::chunk( 'IDAT', $data )
 			. self::chunk( 'IEND', '' );
 	}

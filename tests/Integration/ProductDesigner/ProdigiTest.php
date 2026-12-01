@@ -38,6 +38,7 @@ use MerchBoard\Modules\ProductDesigner\Files\CreatorUploads;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
@@ -441,6 +442,72 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 'Prodigi refused a call for the mockups of a design.', $warning['message'] ?? null );
 		self::assertSame( 'http_request_failed: Refused for [redacted]', $warning['context']['detail'] ?? null );
 		self::assertStringNotContainsString( self::KEY, (string) wp_json_encode( $log->entries ) );
+	}
+
+	public function test_the_catalog_gets_prodigi_s_photo_of_the_blank_product_and_nothing_stays_at_prodigi(): void {
+		$id     = $this->import();
+		$photos = $this->catalog_photos();
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$base  = $this->bases->find( $id );
+		$shown = null === $base ? null : CatalogPhotos::shown( $base );
+
+		self::assertNotNull( $base );
+		self::assertNotNull( $shown );
+		self::assertSame( 'white', $shown['color'] );
+		self::assertCount( 1, $shown['photos'], 'Prodigi\'s default scene.' );
+		self::assertSame( 'image/jpeg', ( new DesignerAssetRepository( $this->wpdb ) )->find( $shown['photos'][0]['id'] )['mime'] ?? null, 'Kept as a JPEG on white.' );
+		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
+
+		// The design was a transparent file of the print area; the mockup was of the white tee's SKU.
+		$upload = (string) ( $this->call( 'PUT', self::UPLOAD )[2]['body'] ?? '' );
+		$image  = imagecreatefromstring( $upload );
+		self::assertNotFalse( $image );
+		$index = imagecolorat( $image, 5, 5 );
+		self::assertIsInt( $index );
+		self::assertSame( 127, imagecolorsforindex( $image, $index )['alpha'] );
+		self::assertSame( 'TEE-S', json_decode( (string) ( $this->call( 'POST', self::API . '/assets/ref1/mockups:fromConfig' )[2]['body'] ?? '' ), true )['catalogueVariantId'] ?? null );
+
+		// Nothing stays at Prodigi.
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ) );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ) );
+
+		// The photos go with the base product.
+		$asset = $shown['photos'][0]['id'];
+		$this->base_service()->delete( $id );
+		self::assertNull( ( new DesignerAssetRepository( $this->wpdb ) )->find( $asset ) );
+	}
+
+	public function test_failed_catalog_photos_keep_the_drawn_pictures_and_say_why(): void {
+		$id = $this->import();
+		$this->answers[ 'GET ' . self::API . '/assets/ref1/mockups/refmock1' ] = self::answer( array( 'data' => array( 'status' => 'failed' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$photos = $this->catalog_photos();
+
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+		self::assertSame( array( CatalogPhotos::FAILED, ProdigiException::FAILED ), array( $base->provider_photos['state'] ?? null, $base->provider_photos['error'] ?? null ) );
+		self::assertNull( CatalogPhotos::shown( $base ) );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'Removed at Prodigi after a failure too.' );
+		self::assertTrue( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
+
+		// Prodigi switched off: nothing is started.
+		Settings::save( array_merge( Settings::all(), array( Settings::PRODIGI_ENABLED => false ) ) );
+		self::assertFalse( $photos->start( $id ) );
 	}
 
 	public function test_the_administrator_has_failed_mockups_made_again(): void {
@@ -1231,6 +1298,13 @@ final class ProdigiTest extends IntegrationTestCase {
 		foreach ( $this->calls as $call ) {
 			self::assertDoesNotMatchRegularExpression( '#/v5/(orders|quotes|sales-channels|billing|merchant)#', $call[1] );
 		}
+	}
+
+	/**
+	 * The provider photos of the blank product with the fake Prodigi (phase 65).
+	 */
+	private function catalog_photos(): CatalogPhotos {
+		return new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), 'https://shop.example/assets/', null, null, $this->api );
 	}
 
 	/**

@@ -173,6 +173,17 @@ export interface DesignerBase {
 		readonly mime: string;
 	} | null;
 	/**
+	 * The provider's finished photos of the blank product in the start colour
+	 * (phase 65, JPEG assets with labels); null without them.
+	 */
+	readonly providerPhotos: {
+		readonly color: string;
+		readonly photos: readonly {
+			readonly id: number;
+			readonly label: string;
+		}[];
+	} | null;
+	/**
 	 * The pictures of the blank product the administrator's browser made
 	 * (phase 65, JPEG assets): the card's, and each side's in each colour by
 	 * `<side>:<colour>`.
@@ -686,6 +697,39 @@ function parseBlankImages( value: unknown ): DesignerBase[ 'blankImages' ] {
 }
 
 /**
+ * The provider's photos of a blank product (phase 65); null when anything is
+ * off or the colour is not the base product's.
+ *
+ * @param value  Value.
+ * @param colors The base product's colours.
+ */
+function parseProviderPhotos(
+	value: unknown,
+	colors: readonly DesignerColor[]
+): DesignerBase[ 'providerPhotos' ] {
+	if (
+		! isRecord( value ) ||
+		! isString( value.color ) ||
+		! colors.some( ( color ) => color.key === value.color )
+	) {
+		return null;
+	}
+
+	const photos = list( value.photos, ( entry ) =>
+		isRecord( entry ) && isInt( entry.id, 1 )
+			? {
+					id: entry.id,
+					label: isString( entry.label ) ? entry.label : '',
+				}
+			: null
+	);
+
+	return photos === null || photos.length === 0
+		? null
+		: { color: value.color, photos };
+}
+
+/**
  * A base product.
  *
  * @param value Value.
@@ -757,6 +801,10 @@ function parseBase( value: unknown ): DesignerBase | null {
 							}
 						: null,
 				blankImages: parseBlankImages( value.blank_images ),
+				providerPhotos: parseProviderPhotos(
+					value.provider_photos,
+					colors
+				),
 				preview: value.preview === true,
 				previewChoice: value.preview_choice === true,
 				stitches: strings( value.stitches ) ?? [],

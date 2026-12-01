@@ -39,7 +39,7 @@ class BaseProductRepository {
 	 */
 	private const MASK_FILE = '/^[a-f0-9]{32}\.png$/D';
 
-	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images';
+	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images, provider_photos';
 
 	/**
 	 * The integer columns; every other column is a string or NULL.
@@ -241,6 +241,66 @@ class BaseProductRepository {
 		if ( false === $done || '' !== $this->wpdb->last_error ) {
 			throw new DatabaseException( 'Could not store the blank images of the base product.' );
 		}
+	}
+
+	/**
+	 * The provider's photos of a base product's blank product and their job,
+	 * read for a change: the row stays locked until the transaction ends
+	 * (phase 65).
+	 *
+	 * @param int $id Id.
+	 * @return array<string, mixed> Empty without a job yet.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function locked_provider_photos( int $id ): array {
+		$wpdb = $this->wpdb;
+		$json = $wpdb->get_var( $wpdb->prepare( 'SELECT provider_photos FROM %i WHERE id = %d FOR UPDATE', $this->table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table, locked for the change.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the provider photos of the base product.' );
+		}
+
+		return self::photos_map( $json );
+	}
+
+	/**
+	 * Stores the provider's photos of a base product's blank product and
+	 * their job (phase 65). Only this method writes the column.
+	 *
+	 * @param int                  $id     Id.
+	 * @param array<string, mixed> $photos The state.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_provider_photos( int $id, array $photos ): void {
+		$json = array() === $photos ? null : wp_json_encode( $photos );
+
+		if ( false === $json ) {
+			throw new DatabaseException( 'Could not encode the provider photos of the base product.' );
+		}
+
+		$done = $this->wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+			$this->table(),
+			array( 'provider_photos' => $json ),
+			array( 'id' => $id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		if ( false === $done || '' !== $this->wpdb->last_error ) {
+			throw new DatabaseException( 'Could not store the provider photos of the base product.' );
+		}
+	}
+
+	/**
+	 * The provider's photos of a row and their job; empty without one.
+	 *
+	 * @param mixed $json Stored JSON or null.
+	 * @return array<string, mixed>
+	 */
+	private static function photos_map( mixed $json ): array {
+		$decoded = is_string( $json ) ? json_decode( $json, true ) : null;
+
+		return is_array( $decoded ) ? $decoded : array();
 	}
 
 	/**
@@ -819,7 +879,8 @@ class BaseProductRepository {
 				(string) ( $row['default_color'] ?? '' ),
 				(string) ( $row['default_size'] ?? '' ),
 				is_numeric( $row['catalog_image'] ?? null ) ? (int) $row['catalog_image'] : 0,
-				self::blank_map( $row['blank_images'] ?? null )
+				self::blank_map( $row['blank_images'] ?? null ),
+				self::photos_map( $row['provider_photos'] ?? null )
 			);
 		} catch ( InvalidArgumentException ) {
 			throw new DatabaseException( 'Invalid base product row.' );

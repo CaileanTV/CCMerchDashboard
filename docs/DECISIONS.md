@@ -7600,3 +7600,25 @@ Det blanke produkt kan kun tegnes præcist i browseren (designerens lag, farvema
 
 ## Related
 ADR-080, ADR-096, ADR-114, ADR-115
+
+**Status note 2026-12-01 (ADR-125, the owner's stg test of 2.10.0):**
+
+The catalog must show the providers' finished product photos, not the designer's flat surface:
+- AOP products as a mockup;
+- posters with an environment photo;
+- mouse mats with Prodigi's scenes.
+
+The owner's choice: order mockups of the blank product from the provider, and only in the start colour.
+
+**How it works:**
+- `CatalogPhotos` (migration 60, `provider_photos`) orders them in a background job:
+  - **Printful:** v2 with the administrator's mockup styles. A transparent file of the print area's shape comes from the signed route `designer-blank/{w}x{h}`, with its own HMAC domain.
+  - **Gelato:** a hidden product with `blank.png` and the chosen positions.
+  - **Prodigi:** a transparent asset and the chosen scenes; deleted afterwards.
+  - **Printify:** a temporary product and the chosen cameras; deleted afterwards.
+- At most 6 photos are stored, as JPEG of at most 1000 px. The job starts when an import is ready, and the admin can start it on the base product and for all base products from the list.
+- On a failure the drawn pictures stay, the cause is shown, and nothing remains at Prodigi or Printify.
+
+**What creators see:**
+- The card shows the admin's own image, then the provider's first photo, then the drawn picture.
+- In the start colour, the product page shows the provider's photos instead of the drawn sides. The other colours and our own base products are unchanged.

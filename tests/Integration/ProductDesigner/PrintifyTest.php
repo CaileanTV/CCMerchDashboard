@@ -30,6 +30,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
@@ -168,6 +169,42 @@ final class PrintifyTest extends IntegrationTestCase {
 		$this->account->clear();
 
 		self::assertFalse( $this->account->configured() );
+	}
+
+	public function test_the_catalog_gets_printify_s_photos_of_the_blank_product_and_nothing_stays_at_printify(): void {
+		$this->printify_shop();
+		$this->account->set_shop( self::SHOP );
+		$id     = $this->import( '77-26', array( 'S', 'M', 'L' ), array( 'front', 'back' ), '', array( 'Ash', 'Black' ), true );
+		$before = count( $this->calls );
+		$photos = new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), 'https://shop.example/assets/', null, null, null, $this->api, $this->account, new PrintifyCatalog( $this->api, null, null, 3.0, $this->account ) );
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$calls   = array_slice( $this->calls, $before );
+		$create  = array_values( array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/shops/' . self::SHOP . '/products.json' === $call[1] ) );
+		$product = (array) json_decode( (string) ( $create[0][2]['body'] ?? '' ), true );
+		$uploads = array_values( array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/uploads/images.json' === $call[1] ) );
+		$upload  = (array) json_decode( (string) ( $uploads[0][2]['body'] ?? '' ), true );
+
+		self::assertCount( 1, $create, 'One temporary product.' );
+		self::assertCount( 1, $product['print_areas'][0]['variant_ids'] ?? array(), 'The start colour only.' );
+		self::assertSame( array( 'front', 'back' ), array_column( $product['print_areas'][0]['placeholders'] ?? array(), 'position' ) );
+		self::assertArrayHasKey( 'contents', $upload, 'A transparent file sent as bytes, never a URL.' );
+
+		$base  = $this->bases->find( $id );
+		$shown = null === $base ? null : CatalogPhotos::shown( $base );
+
+		self::assertNotNull( $shown );
+		self::assertSame( 'ash', $shown['color'] );
+		self::assertNotSame( array(), $shown['photos'] );
+		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'DELETE' === $call[0] && str_contains( $call[1], '/shops/' . self::SHOP . '/products/' ) ), 'The temporary product is deleted.' );
+		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ), 'The transparent file is archived.' );
 	}
 
 	public function test_nothing_is_called_while_printify_is_off(): void {

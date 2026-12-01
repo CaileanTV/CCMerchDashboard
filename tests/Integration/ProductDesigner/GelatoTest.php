@@ -31,6 +31,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoApi;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
@@ -492,6 +493,36 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertSame( 'ready', $this->bases->import( $id )['state'] ?? null, (string) wp_json_encode( $this->bases->import( $id ) ) );
 		self::assertSame( array( '0', '1' ), array_map( 'strval', array_keys( $provider['gelato_thumbs'] ) ), 'The thumbnails are stored as the administrator who started the import.' );
 		self::assertSame( 0, get_current_user_id(), 'The job is left without a user.' );
+	}
+
+	public function test_the_catalog_gets_gelato_s_images_of_the_blank_product_in_the_start_colour(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$id     = $this->import();
+		$before = count( $this->calls );
+		$photos = new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), self::ASSETS, null, $this->api );
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$creates = array_values( array_filter( array_slice( $this->calls, $before ), static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], 'products:create-from-template' ) ) );
+		$body    = (array) json_decode( (string) ( $creates[0][2]['body'] ?? '' ), true );
+
+		self::assertCount( 1, $creates, 'One hidden product.' );
+		self::assertFalse( $body['isVisibleInTheOnlineStore'] ?? true );
+		self::assertSame( 'tv-b-s', $body['variants'][0]['templateVariantId'] ?? null, 'The start colour (the first) and its first size.' );
+		self::assertSame( array( array( 'ImageFront', self::ASSETS . 'blank.png', 'slice' ) ), array_map( static fn( array $image ): array => array_values( $image ), $body['variants'][0]['imagePlaceholders'] ?? array() ), 'Every side of the base product (the import kept the front) with the transparent file.' );
+
+		$base  = $this->bases->find( $id );
+		$shown = null === $base ? null : CatalogPhotos::shown( $base );
+
+		self::assertNotNull( $shown );
+		self::assertSame( 'black', $shown['color'] );
+		self::assertNotSame( array(), $shown['photos'] );
 	}
 
 	public function test_each_poster_side_gets_gelato_s_environment_photos_beside_the_browser_s(): void {

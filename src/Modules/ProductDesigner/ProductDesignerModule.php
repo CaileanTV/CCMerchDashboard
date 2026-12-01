@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use MerchBoard\Core\Audit\AuditTrail;
 use MerchBoard\Core\Container;
 use MerchBoard\Modules\Admin\Approvals\ApprovalsPage;
+use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Database\NamedLock;
 use MerchBoard\Core\Logging\Logger;
@@ -91,6 +92,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\BlankPrintFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerMedia;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerOrderFiles;
@@ -208,6 +211,25 @@ final class ProductDesignerModule implements Module {
 			)
 		);
 		$container->set(
+			CatalogPhotos::class,
+			static fn( Container $c ): CatalogPhotos => new CatalogPhotos(
+				$c->get( wpdb::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( DesignerAssetRepository::class ),
+				self::downloads(),
+				$c->get( Transaction::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class ),
+				plugin_dir_url( dirname( __DIR__, 3 ) . '/merchboard.php' ) . 'assets/designer/',
+				$c->get( PrintfulApi::class ),
+				$c->get( GelatoApi::class ),
+				$c->get( ProdigiApi::class ),
+				$c->get( PrintifyApi::class ),
+				$c->get( PrintifyAccount::class ),
+				$c->get( PrintifyCatalog::class )
+			)
+		);
+		$container->set(
 			GelatoMockups::class,
 			static fn( Container $c ): GelatoMockups => new GelatoMockups(
 				$c->get( wpdb::class ),
@@ -290,7 +312,7 @@ final class ProductDesignerModule implements Module {
 		// Phase 65: the pictures of the blank products, made by the administrator's browser.
 		$container->set( BlankImages::class, static fn( Container $c ): BlankImages => new BlankImages( $c->get( BaseProductRepository::class ), $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ), $c->get( Transaction::class ) ) );
 		$container->set( BlankImagesActions::class, static fn( Container $c ): BlankImagesActions => new BlankImagesActions( $c->get( BlankImages::class ), $c->get( Logger::class ) ) );
-		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ) ) );
+		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ) ) );
 		$container->set( DesignerAssetDownload::class, static fn( Container $c ): DesignerAssetDownload => new DesignerAssetDownload( $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ) ) );
 		// The creator's designer: drafts, uploads and `/me/designer` (step 30.8).
 		$container->set( DesignerProductRepository::class, static fn( Container $c ): DesignerProductRepository => new DesignerProductRepository( $c->get( wpdb::class ) ) );
@@ -542,6 +564,24 @@ final class ProductDesignerModule implements Module {
 				$container->get( CatalogImport::class )->run( $base );
 			}
 		);
+		// Phase 65: the provider's photos of the blank product, made when an import is ready and on the administrator's request.
+		add_action(
+			CatalogPhotos::HOOK,
+			static function ( mixed $base ) use ( $container ): void {
+				$container->get( CatalogPhotos::class )->run( $base );
+			}
+		);
+		add_action(
+			CatalogImport::READY_ACTION,
+			static function ( mixed $base ) use ( $container ): void {
+				try {
+					$container->get( CatalogPhotos::class )->start( is_numeric( $base ) ? (int) $base : 0 );
+				} catch ( DatabaseException ) {
+					// The administrator can start them on the base product.
+					return;
+				}
+			}
+		);
 		add_action(
 			'wp_ajax_' . BaseProductsPage::STATUS_ACTION,
 			static function () use ( $container ): void {
@@ -661,6 +701,7 @@ final class ProductDesignerModule implements Module {
 			static function () use ( $container ): void {
 				$container->get( MeDesignerController::class )->register_routes();
 				$container->get( SignedPrintFiles::class )->register_routes();
+				( new BlankPrintFiles() )->register_routes();
 			}
 		);
 		add_action(

@@ -6,7 +6,7 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [2.10.0] - 2026-12-01
 
-Fase 65 (ADR-125). Schemaændring: migration 57–59. Reviewet (fund rettet før testpakken).
+Fase 65 (ADR-125). Schemaændring: migration 57–60. Reviewet (fund rettet før testpakken).
 
 ### Fase 65: katalog og "Mine designs" med billeder (ADR-125)
 
@@ -17,7 +17,14 @@ Fase 65 (ADR-125). Schemaændring: migration 57–59. Reviewet (fund rettet før
   - Creators henter kun de færdige billeder. Intet tegnes i creatorens browser.
 - **Tilføjet, katalogbillede:** admin kan uploade, udskifte og fjerne et eget billede på grundproduktet (PNG eller JPEG, højst 2000 px, auditeret).
 - **Ændret, "Mine designs":** "Mine designs" og "Katalog" er nu faner. Hvert design er et kort med hovedbillede, eller for en kladde et lille billede, der gemmes ved hver gemning og kun ses af creatoren.
-- **Database:** migration 57 (`catalog_image`) og 58 (`blank_images`) på grundprodukter, og 59 (`draft_preview`) på designerprodukter.
+- **Tilføjet, udbydernes billeder (projektejerens test på stg 2026-12-01):** kataloget viser udbyderens færdige produktbilleder af det blanke produkt i startfarven:
+  - Printful (fx AOP) med de valgte mockup-stilarter;
+  - Gelato (fx plakater) med miljøbilleder;
+  - Prodigi (fx musemåtter) med scenerne;
+  - Printify med de valgte kameraer.
+
+  Billederne bestilles i baggrunden, når en import er færdig, og med "Hent billederne fra udbyderen" eller "Hent billederne til alle". Det, der laves hos Prodigi og Printify, slettes bagefter. De andre farver og egne grundprodukter viser de tegnede billeder.
+- **Database:** migration 57 (`catalog_image`), 58 (`blank_images`) og 60 (`provider_photos`) på grundprodukter, og 59 (`draft_preview`) på designerprodukter.
 
 ## [2.9.0] - 2026-12-01
 

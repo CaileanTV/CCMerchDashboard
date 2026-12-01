@@ -66,6 +66,12 @@ class CatalogImport {
 
 	public const HOOK = 'merchboard_designer_import';
 
+	/**
+	 * Fired when a base product's import is ready: `( int $base_id )`
+	 * (phase 65: the provider's photos of the blank product are made then).
+	 */
+	public const READY_ACTION = 'merchboard_designer_import_ready';
+
 	public const NONE = 'none';
 
 	public const RUNNING = 'running';
@@ -1435,6 +1441,8 @@ class CatalogImport {
 				)
 			)
 		);
+
+		do_action( self::READY_ACTION, $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The constant is prefixed.
 	}
 
 	/**

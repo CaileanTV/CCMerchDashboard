@@ -18,6 +18,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
@@ -53,8 +54,9 @@ final class BaseProductActions {
 	 * @param CatalogImport|null     $catalog  The catalog import (review 30.15).
 	 * @param BasePriceSchedule|null $schedule Planned price increases (ADR-094).
 	 * @param GelatoBleed|null       $bleed    Fetches a Gelato base product's bleed (ADR-115).
+	 * @param CatalogPhotos|null     $photos   The provider's photos of the blank product (phase 65).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null ) {
 	}
 
 	/**
@@ -200,6 +202,11 @@ final class BaseProductActions {
 					$this->bases->remove_catalog_image( $id );
 
 					return BaseProductsPage::edit_url( $id, 'catalog_image_removed' );
+				case 'catalog_photos':
+					// Phase 65: the provider's photos of the blank product in the start colour.
+					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id ) ? 'catalog_photos_started' : 'catalog_photos_unavailable' );
+				case 'catalog_photos_all':
+					return add_query_arg( 'started', $this->photos?->start_stale() ?? 0, BaseProductsPage::url( 'catalog_photos_all_started' ) );
 				case 'price_cancel':
 					$this->schedule?->cancel( $id );
 

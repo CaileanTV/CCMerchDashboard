@@ -40,6 +40,7 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PreviewQuota;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
@@ -378,7 +379,7 @@ final class MeDesignerController extends RestController {
 		$own = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
 
 		foreach ( $this->bases->all() as $base ) {
-			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1414,6 +1415,8 @@ final class MeDesignerController extends RestController {
 			'catalog_image'    => $this->catalog_image( $base ),
 			// The pictures of the blank product the administrator's browser made (JPEG asset ids).
 			'blank_images'     => self::blank_images( $base ),
+			// The provider's photos of the blank product in the start colour (phase 65), else null.
+			'provider_photos'  => CatalogPhotos::shown( $base ),
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,

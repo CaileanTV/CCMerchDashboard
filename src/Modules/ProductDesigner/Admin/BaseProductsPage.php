@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Files\Clipart;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogRenderer;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
@@ -246,6 +247,9 @@ final class BaseProductsPage {
 			'price_cancelled'                       => array( __( 'The planned price increase was cancelled.', 'merchboard' ), 'success' ),
 			'price_applied'                         => array( __( 'The new prices are set; products in the shop follow.', 'merchboard' ), 'success' ),
 			'price_not_planned'                     => array( __( 'Nothing was changed: no price increase is planned.', 'merchboard' ), 'warning' ),
+			'catalog_photos_started'                => array( __( 'The provider makes the photos of the blank product now. Reload the page in a minute.', 'merchboard' ), 'success' ),
+			'catalog_photos_unavailable'            => array( __( 'The photos cannot be fetched: the provider is not set up, or the base product is retired or has no colours.', 'merchboard' ), 'warning' ),
+			'catalog_photos_all_started'            => array( __( 'The providers make the photos of the base products that lacked them. It takes a few minutes.', 'merchboard' ), 'success' ),
 			'catalog_image_saved'                   => array( __( 'The catalog image was saved. Creators see it in the catalog instead of the drawn product.', 'merchboard' ), 'success' ),
 			'catalog_image_removed'                 => array( __( 'The catalog image was removed. Creators see the product drawn in its default colour again.', 'merchboard' ), 'success' ),
 			'photo_moved'                           => array( __( 'The order of the mockups was saved. It is used for designs sent from now on.', 'merchboard' ), 'success' ),
@@ -394,6 +398,19 @@ final class BaseProductsPage {
 		}
 
 		echo '</tbody></table>';
+
+		// Phase 65: the provider's photos of the blank products, for every base product that lacks them.
+		$lacking = count( array_filter( $bases, fn( BaseProduct $base ): bool => null !== $base->id && CatalogPhotos::stale( $base, $this->bases->provider( $base->id ) ) ) );
+
+		if ( $lacking > 0 ) {
+			echo '<h2>' . esc_html__( 'Photos from the providers', 'merchboard' ) . '</h2>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>';
+			/* translators: %d: number of base products. */
+			echo esc_html( sprintf( _n( '%d imported base product lacks the provider\'s photos of the blank product.', '%d imported base products lack the provider\'s photos of the blank product.', $lacking, 'merchboard' ), $lacking ) ) . ' ';
+			echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos_all"><input type="hidden" name="base_id" value="0">';
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<button type="submit" class="button button-primary">' . esc_html__( 'Fetch the photos for all', 'merchboard' ) . '</button></p></form>';
+		}
 
 		// Phase 65: the pictures of the blank products that are missing or of an older template, for every base product at once.
 		$waiting = array();
@@ -625,6 +642,42 @@ final class BaseProductsPage {
 	}
 
 	/**
+	 * The provider's photos of the blank product in the start colour
+	 * (phase 65): their state and a button to fetch them (again).
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @throws DatabaseException When its provider data cannot be read.
+	 */
+	private function render_provider_photos( BaseProduct $base ): void {
+		if ( ! CatalogPhotos::offered( $base ) ) {
+			return;
+		}
+
+		$state  = $base->provider_photos;
+		$shown  = CatalogPhotos::shown( $base );
+		$count  = count( $shown['photos'] ?? array() );
+		$status = match ( $state['state'] ?? '' ) {
+			CatalogPhotos::RUNNING => __( 'The provider is making the photos. Reload the page in a minute.', 'merchboard' ),
+			/* translators: %d: number of photos. */
+			CatalogPhotos::READY => sprintf( _n( '%d photo from the provider is shown in the catalog.', '%d photos from the provider are shown in the catalog.', $count, 'merchboard' ), $count ),
+			/* translators: %s: reason code. */
+			CatalogPhotos::FAILED => sprintf( __( 'The photos could not be made (%s). The drawn pictures are shown until they are.', 'merchboard' ), (string) ( $state['error'] ?? '' ) ),
+			default => __( 'No photos from the provider yet: the drawn pictures are shown.', 'merchboard' ),
+		};
+
+		if ( CatalogPhotos::READY === ( $state['state'] ?? '' ) && CatalogPhotos::stale( $base, $this->bases->provider( (int) $base->id ) ) ) {
+			$status .= ' ' . __( 'The start colour or the choice of photos changed since: fetch them again.', 'merchboard' );
+		}
+
+		echo '<h3>' . esc_html__( 'Photos from the provider', 'merchboard' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'The finished product as the provider photographs it (the mockups, a poster\'s environment photos, a mouse mat\'s scenes) in the start colour, without a design. Creators see them first in the catalog; the other colours show the drawn pictures.', 'merchboard' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>' . esc_html( $status ) . ' ';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
 	 * The administrator's own image for the creators' catalog (phase 65):
 	 * without one, the dashboard draws the blank product in its default colour.
 	 *
@@ -644,6 +697,8 @@ final class BaseProductsPage {
 		/* translators: 1: pictures made, 2: pictures needed. */
 		echo '<div data-merchboard-blank-images data-auto="1" data-job="' . esc_url( $urls['job'] ) . '" data-upload="' . esc_url( $urls['upload'] ) . '"><p data-merchboard-blank-status role="status">' . esc_html( sprintf( __( '%1$d of %2$d pictures are made.', 'merchboard' ), $made, count( $slots ) ) ) . '</p>';
 		echo '<p><button type="button" class="button" data-merchboard-blank-redo>' . esc_html__( 'Make all pictures again', 'merchboard' ) . '</button></p></div>';
+
+		$this->render_provider_photos( $base );
 
 		echo '<h3>' . esc_html__( 'Catalog image', 'merchboard' ) . '</h3>';
 		echo '<p class="description">' . esc_html__( 'What creators see of this product in their catalog before they start a design. Without an own image the product is drawn automatically from its sides in the default colour.', 'merchboard' ) . '</p>';

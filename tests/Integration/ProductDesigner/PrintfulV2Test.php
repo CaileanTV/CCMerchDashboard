@@ -29,7 +29,9 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\BlankPrintFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
@@ -169,6 +171,64 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		);
 
 		self::assertSame( array( 'dtg' ), ( new PrintfulCatalog( $this->api ) )->browse( '' )['products'][0]['techniques'] );
+	}
+
+	public function test_the_catalog_gets_printful_s_mockups_of_the_blank_all_over_product_in_the_chosen_styles(): void {
+		$id     = $this->import_flat( array( '15710', '15711' ) );
+		$photos = new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), 'https://shop.example/assets/', $this->api );
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$tasks   = $this->calls_starting( 'POST' );
+		$catalog = array_values( array_filter( $tasks, static fn( array $call ): bool => self::API . '/v2/mockup-tasks' === $call[1] ) );
+		$body    = json_decode( (string) ( end( $catalog )[2]['body'] ?? '' ), true );
+		$product = $body['products'][0] ?? array();
+
+		self::assertSame( array( 15710, 15711 ), $product['mockup_style_ids'] ?? null, 'The administrator\'s styles: model and flat photos.' );
+		self::assertSame( array( 501 ), $product['catalog_variant_ids'] ?? null );
+		self::assertCount( 2, $product['placements'] ?? array(), 'Every part of the all-over product.' );
+
+		// Each part gets a transparent file of its print area, signed.
+		$url = rawurldecode( (string) ( $product['placements'][0]['layers'][0]['url'] ?? '' ) );
+		self::assertMatchesRegularExpression( '#/designer-blank/\d+x\d+[?&]#', $url );
+		parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		unset( $query['rest_route'] );
+		if ( 1 !== preg_match( '#/designer-blank/(\d+)x(\d+)#', $url, $size ) ) {
+			self::fail( 'No size in the URL.' );
+		}
+
+		[ , $width, $height ] = $size;
+		$request              = new WP_REST_Request( 'GET', '/merchboard/v1/designer-blank/' . $width . 'x' . $height );
+		$request->set_url_params(
+			array(
+				'width'  => $width,
+				'height' => $height,
+			)
+		);
+		$request->set_query_params( $query );
+		$served = ( new BlankPrintFiles() )->serve( $request );
+		$png    = imagecreatefromstring( (string) $served->get_data() );
+
+		self::assertSame( array( 200, 'image/png' ), array( $served->get_status(), $served->get_headers()['Content-Type'] ?? null ) );
+		self::assertNotFalse( $png );
+		$index = imagecolorat( $png, 1, 1 );
+		self::assertIsInt( $index );
+		self::assertSame( array( (int) $width, (int) $height, 127 ), array( imagesx( $png ), imagesy( $png ), imagecolorsforindex( $png, $index )['alpha'] ) );
+
+		$request->set_query_params( array_merge( $query, array( 'signature' => str_repeat( 'a', 64 ) ) ) );
+		self::assertSame( 404, ( new BlankPrintFiles() )->serve( $request )->get_status(), 'Only a signed URL.' );
+
+		// Kept in the styles' order.
+		$base  = $this->bases->find( $id );
+		$shown = null === $base ? null : CatalogPhotos::shown( $base );
+		self::assertNotNull( $shown );
+		self::assertCount( 2, $shown['photos'] );
 	}
 
 	public function test_v1_takes_over_when_v2_fails_and_says_so(): void {

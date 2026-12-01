@@ -499,12 +499,37 @@ final class DesignerApiTest extends IntegrationTestCase {
 		$blank = '/merchboard/v1/me/designer/assets/' . (int) $sides['front:black'];
 		self::assertSame( array( 200, 'image/jpeg' ), array( $this->call( 'GET', $blank )->get_status(), $this->call( 'GET', $blank )->get_headers()['Content-Type'] ?? null ) );
 
+		// The provider's photos in the start colour (phase 65), shown only once ready.
+		$assets = new DesignerAssetRepository( $this->wpdb );
+		$jpeg   = imagecreatetruecolor( 300, 300 );
+		self::assertNotFalse( $jpeg );
+		ob_start();
+		imagejpeg( $jpeg );
+		$stored = $files->store( AlertImagesTest::upload( (string) ob_get_clean(), 'photo.jpg' ) );
+		$photo  = $assets->insert( DesignerAssetRepository::LAYER, 'Organic tee – catalog photo', $stored );
+		$bases->set_provider_photos(
+			$this->base,
+			array(
+				'state'  => 'running',
+				'color'  => 'black',
+				'photos' => array(
+					array(
+						'asset' => $photo,
+						'label' => 'Angled',
+					),
+				),
+			)
+		);
+		self::assertSame( array( 'color' => 'black', 'photos' => array( array( 'id' => $photo, 'label' => 'Angled' ) ) ), $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0]['provider_photos'] ?? null, 'The photos before stay shown while new ones are made.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( 200, $this->call( 'GET', '/merchboard/v1/me/designer/assets/' . $photo )->get_status() );
+
 		// A draft base product nobody designs on: its pictures are no one's.
 		wp_set_current_user( 1 );
 		$service->set_active( $this->base, false );
 		wp_set_current_user( $this->user );
 		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
 		self::assertSame( 404, $this->call( 'GET', $blank )->get_status() );
+		self::assertSame( 404, $this->call( 'GET', '/merchboard/v1/me/designer/assets/' . $photo )->get_status() );
 	}
 
 	public function test_a_design_starts_in_the_colour_chosen_on_the_product_page(): void {

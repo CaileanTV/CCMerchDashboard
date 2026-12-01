@@ -1859,6 +1859,16 @@ Trin:
   - uafhængigt review ✅ (fund rettet i e2ff905), versions-bump a28b031;
   - testpakke 2.10.0 (sha256 `ff12d40a…`) til projektejerens test på stg. Projektejeren 2026-12-01: der testes ikke længere på Local. Tag først efter projektejerens OK og grøn CI.
 
+**Projektejerens test på stg 2026-12-01:** kataloget skal vise udbydernes færdige produktbilleder, ikke designfladen: AOP som mockup, plakater med miljøbillede og musemåtter med Prodigis scener. Projektejerens valg: bestil mockups af det blanke produkt hos udbyderen og kun i startfarven. Egne grundprodukter og de andre farver beholder de tegnede billeder.
+
+- **65.6 Udbyderens billeder af det blanke produkt (server)** ✅:
+  - migration 60 (`provider_photos`);
+  - et job pr. grundprodukt, der bestiller mockups af et tomt design i startfarven hos Printful (v2 med de valgte mockup-stilarter), Gelato (de valgte positioner incl. miljøbilleder), Prodigi (de valgte scener) og Printify (de valgte kameraer) og gemmer højst 6 billeder;
+  - en signeret rute til et gennemsigtigt PNG i printfladens form (Printful v2);
+  - jobbet starter, når importen er færdig, med "Hent produktbilleder fra udbyderen" og for alle fra listen.
+- **65.7 Dashboard** ✅: kortet viser udbyderens første billede (efter admins eget katalogbillede), og produktsiden viser udbyderens billeder i startfarven.
+- **65.8 Tests, docs og ny testpakke 2.10.0 til stg:** integrationstest for alle fire udbydere ✅ (Printful AOP-stilarter, Gelato skjult produkt, Prodigi scener og oprydning ved fejl, Printify midlertidigt produkt), danske tekster ✅ og docs ✅.
+
 ## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 
 Prøve 2026-11-28 (runs/2026-11-28-prodigi-cutout): pluginets udklipning (`ImageProbe::cutout()`) giver pæne PNG'er af HeadOn, Angled, HeadOnTech og AngledTech. CloseUp er ikke et studiefoto og bliver, som den er. Tre mockups af HeadOn har måtten på nøjagtig de samme pixels, så en fast form pr. scene passer på alle designs.

@@ -11,11 +11,20 @@ import { Alert } from '../../components/Alert';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { moneyText } from '../sales/format';
-import { catalogImage, sideImage, sidesFor, startColor } from './blank';
+import {
+	catalogImage,
+	photoImage,
+	sideImage,
+	sidesFor,
+	startColor,
+} from './blank';
 import { ProductImage, useImage } from './BaseCatalog';
 
 /** The administrator's catalog image among the pictures. */
 const OWN = '_catalog';
+
+/** The start of a provider photo's key among the pictures (phase 65). */
+const PHOTO = 'photo:';
 
 export interface BaseDetailProps {
 	readonly base: DesignerBase;
@@ -43,6 +52,10 @@ function pictureOf(
 		return catalogImage( base );
 	}
 
+	if ( shown.startsWith( PHOTO ) ) {
+		return photoImage( Number( shown.slice( PHOTO.length ) ) );
+	}
+
 	return colorKey === null
 		? Promise.resolve( null )
 		: sideImage( base, shown, colorKey );
@@ -60,6 +73,10 @@ function pictureKey(
 	shown: string,
 	colorKey: string | null
 ): string {
+	if ( shown.startsWith( PHOTO ) ) {
+		return shown;
+	}
+
 	return shown === OWN
 		? `own:${ base.catalogImage?.id ?? 0 }`
 		: `side:${ shown }:${ colorKey ?? '' }:${
@@ -121,34 +138,63 @@ export function BaseDetail( props: BaseDetailProps ) {
 		page.current?.focus();
 	}, [] );
 	const sides = colorKey === null ? base.views : sidesFor( base, colorKey );
-	const [ shown, setShown ] = useState< string >(
-		() =>
-			( base.catalogImage === null ? undefined : OWN ) ??
-			sides[ 0 ]?.key ??
-			OWN
-	);
 	const color = base.colors.find( ( item ) => item.key === colorKey );
-	const shownSide = sides.find( ( view ) => view.key === shown );
+	// Phase 65: in the start colour the provider's photos show the finished product; else the drawn sides.
+	const photos =
+		base.providerPhotos !== null && base.providerPhotos.color === colorKey
+			? base.providerPhotos.photos
+			: [];
+	const pictures: readonly { key: string; label: string }[] = [
+		...( base.catalogImage === null
+			? []
+			: [
+					{
+						key: OWN,
+						label: __( 'Product picture', 'merchboard' ),
+					},
+				] ),
+		...( photos.length > 0
+			? photos.map( ( photo, index ) => ( {
+					key: `${ PHOTO }${ photo.id }`,
+					label:
+						photo.label === ''
+							? sprintf(
+									/* translators: %d: number of the photo. */
+									__( 'Photo %d', 'merchboard' ),
+									index + 1
+								)
+							: photo.label,
+				} ) )
+			: sides.map( ( view ) => ( {
+					key: view.key,
+					label: view.name,
+				} ) ) ),
+	];
+	const [ shown, setShown ] = useState< string >(
+		() => pictures[ 0 ]?.key ?? OWN
+	);
+	const current = pictures.find( ( picture ) => picture.key === shown );
+	const first = pictures[ 0 ]?.key;
 
-	// A side the new colour does not have gives way to its first side.
+	// A picture the new colour does not have gives way to its first picture.
 	useEffect( () => {
-		if ( shown !== OWN && shownSide === undefined && sides[ 0 ] ) {
-			setShown( sides[ 0 ].key );
+		if ( current === undefined && first !== undefined ) {
+			setShown( first );
 		}
-	}, [ shown, shownSide, sides ] );
+	}, [ current, first ] );
 
 	const large = useImage( pictureKey( base, shown, colorKey ), () =>
 		pictureOf( base, shown, colorKey )
 	);
 	const alt =
-		shown === OWN || shownSide === undefined
+		shown === OWN || current === undefined
 			? base.name
 			: sprintf(
-					/* translators: 1: product, 2: colour, 3: side. */
+					/* translators: 1: product, 2: colour, 3: side or photo. */
 					__( '%1$s in %2$s – %3$s', 'merchboard' ),
 					base.name,
 					color?.name ?? '',
-					shownSide.name
+					current.label
 				);
 	const money = ( amount: string ) =>
 		moneyText( amount, base.currency, locale );
@@ -182,28 +228,15 @@ export function BaseDetail( props: BaseDetailProps ) {
 							role="group"
 							aria-label={ __( 'Pictures', 'merchboard' ) }
 						>
-							{ base.catalogImage === null ? null : (
+							{ pictures.map( ( picture ) => (
 								<Thumb
+									key={ picture.key }
 									base={ base }
-									shown={ OWN }
+									shown={ picture.key }
 									colorKey={ colorKey }
-									label={ __(
-										'Product picture',
-										'merchboard'
-									) }
-									current={ shown === OWN }
-									onChoose={ () => setShown( OWN ) }
-								/>
-							) }
-							{ sides.map( ( view ) => (
-								<Thumb
-									key={ view.key }
-									base={ base }
-									shown={ view.key }
-									colorKey={ colorKey }
-									label={ view.name }
-									current={ shown === view.key }
-									onChoose={ () => setShown( view.key ) }
+									label={ picture.label }
+									current={ shown === picture.key }
+									onChoose={ () => setShown( picture.key ) }
 								/>
 							) ) }
 						</div>

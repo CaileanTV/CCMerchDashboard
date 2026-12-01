@@ -386,6 +386,80 @@ describe( 'the catalog of base products', () => {
 		).toBe( 'true' );
 	} );
 
+	it( "shows the provider's photos in the start colour and the drawn sides in the others", async () => {
+		const requests = mockApi( {
+			'GET /merchboard/v1/me/designer': () =>
+				response( 200, {
+					...OVERVIEW,
+					bases: [
+						{
+							...BASE,
+							provider_photos: {
+								color: 'white',
+								photos: [
+									{ id: 50, label: 'Angled' },
+									{ id: 51, label: '' },
+								],
+							},
+						},
+					],
+				} ),
+			...pictures(),
+			'GET /merchboard/v1/me/designer/assets/50': () =>
+				file( 'image/jpeg' ),
+			'GET /merchboard/v1/me/designer/assets/51': () =>
+				file( 'image/jpeg' ),
+		} );
+
+		rendered = render(
+			<ConfigContext.Provider value={ CONFIG }>
+				<DesignerSection />
+			</ConfigContext.Provider>
+		);
+		await settle();
+
+		// The card shows the provider's first photo, not the drawn card picture.
+		const loaded = () =>
+			requests
+				.map( ( request ) => request.path )
+				.filter( ( path ) => path.includes( '/assets/' ) );
+
+		expect( loaded() ).toEqual( [
+			'/merchboard/v1/me/designer/assets/50',
+		] );
+
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-card'
+			)
+		);
+		await settle();
+
+		const thumbs = () =>
+			Array.from(
+				rendered?.container.querySelectorAll(
+					'.merchboard-product-designer__base-thumb'
+				) ?? []
+			).map( ( thumb ) => thumb.getAttribute( 'aria-label' ) );
+
+		expect( thumbs() ).toEqual( [ 'Angled', 'Photo 2' ] );
+		expect(
+			rendered.container
+				.querySelector( '.merchboard-product-designer__base-large img' )
+				?.getAttribute( 'alt' )
+		).toBe( 'Organic tee in White – Angled' );
+
+		click(
+			rendered.container.querySelector< HTMLInputElement >(
+				'input[type="radio"][value="black"]'
+			)
+		);
+		await settle();
+
+		expect( thumbs() ).toEqual( [ 'Front', 'Back' ] );
+		expect( mockDrawn ).toEqual( [] );
+	} );
+
 	it( 'goes back to the catalog without starting anything', async () => {
 		const requests = mockApi( {
 			'GET /merchboard/v1/me/designer': () => response( 200, OVERVIEW ),

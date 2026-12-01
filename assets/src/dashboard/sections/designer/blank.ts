@@ -101,8 +101,19 @@ export function sideImage(
 }
 
 /**
+ * One of the provider's photos of the blank product as a `data:` URL, or
+ * null (phase 65).
+ *
+ * @param id The photo's asset.
+ */
+export function photoImage( id: number ): Promise< string | null > {
+	return loaded( `photo:${ id }`, { id, mime: 'image/jpeg' } );
+}
+
+/**
  * The image of a base product's card: the administrator's catalog image,
- * else the card's picture of the blank product; null when there is none.
+ * else the provider's first photo, else the card's picture of the blank
+ * product; null when there is none.
  *
  * @param base The base product.
  */
@@ -110,10 +121,15 @@ export async function cardImage(
 	base: DesignerBase
 ): Promise< string | null > {
 	const own = await catalogImage( base );
+	const photo = base.providerPhotos?.photos[ 0 ];
+	const fromProvider =
+		own === null && photo !== undefined
+			? await photoImage( photo.id )
+			: null;
 	const card = base.blankImages.card;
 
-	if ( own !== null || card === null ) {
-		return own;
+	if ( own !== null || fromProvider !== null || card === null ) {
+		return own ?? fromProvider;
 	}
 
 	return loaded( `blank:${ card }`, { id: card, mime: 'image/jpeg' } );
