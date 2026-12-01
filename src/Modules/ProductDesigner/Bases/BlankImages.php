@@ -1,0 +1,332 @@
+<?php
+/**
+ * The pictures of a base product's blank product for the creators' catalog
+ * (phase 65).
+ *
+ * @package MerchBoard
+ */
+
+declare( strict_types=1 );
+
+namespace MerchBoard\Modules\ProductDesigner\Bases;
+
+use MerchBoard\Core\Database\DatabaseException;
+use MerchBoard\Core\Database\Transaction;
+use MerchBoard\Core\Security\Capabilities;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerAssetDownload;
+use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
+use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The administrator's browser draws the blank product (no design) on every
+ * side in every colour, as the editor draws it, and sends each picture here;
+ * creators only fetch them. A picture is never drawn by a creator's browser
+ * for others: its content could not be checked.
+ *
+ * A picture is kept per `<side>:<colour>` with the template version it was
+ * drawn from; the card's is kept under `_card:<side>:<colour>`, so a new
+ * default colour asks for a new one. A picture of an older version stays
+ * shown until a new one replaces it.
+ */
+final class BlankImages {
+
+	/**
+	 * The start of a card's key.
+	 */
+	public const CARD = '_card';
+
+	/**
+	 * The longest side of a card's picture.
+	 */
+	public const CARD_PIXELS = 480;
+
+	/**
+	 * The longest side of a picture on the product page.
+	 */
+	public const SIDE_PIXELS = 1000;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param BaseProductRepository   $bases       Base products.
+	 * @param DesignerAssetRepository $assets      Asset records.
+	 * @param DesignerFiles           $files       Private files.
+	 * @param Transaction             $transaction Transactions.
+	 */
+	public function __construct(
+		private BaseProductRepository $bases,
+		private DesignerAssetRepository $assets,
+		private DesignerFiles $files,
+		private Transaction $transaction
+	) {
+	}
+
+	/**
+	 * The colour the catalog shows a base product in: its default, else its
+	 * first colour; null without colours.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array{key: string, name: string, hex: string}|null
+	 */
+	public static function start_color( BaseProduct $base ): ?array {
+		foreach ( $base->colors as $color ) {
+			if ( $color['key'] === $base->default_color ) {
+				return $color;
+			}
+		}
+
+		return $base->colors[0] ?? null;
+	}
+
+	/**
+	 * The pictures a base product needs: every side in every colour it
+	 * belongs to (ADR-115), and the card.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array<string, array{view: BaseView, color: array{key: string, name: string, hex: string}, size: int}>
+	 */
+	public static function slots( BaseProduct $base ): array {
+		$slots = array();
+
+		foreach ( $base->colors as $color ) {
+			foreach ( $base->views as $view ) {
+				if ( array() === $view->colors || in_array( $color['key'], $view->colors, true ) ) {
+					$slots[ $view->key . ':' . $color['key'] ] = array(
+						'view'  => $view,
+						'color' => $color,
+						'size'  => self::SIDE_PIXELS,
+					);
+				}
+			}
+		}
+
+		$start = self::start_color( $base );
+
+		foreach ( null === $start ? array() : $base->views as $view ) {
+			if ( null !== $start && isset( $slots[ $view->key . ':' . $start['key'] ] ) ) {
+				$slots[ self::CARD . ':' . $view->key . ':' . $start['key'] ] = array(
+					'view'  => $view,
+					'color' => $start,
+					'size'  => self::CARD_PIXELS,
+				);
+				break;
+			}
+		}
+
+		return $slots;
+	}
+
+	/**
+	 * The pictures creators see: the card's and each side's in each colour,
+	 * by `<side>:<colour>`, as asset ids. Only pictures the base product
+	 * still has a place for.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array{card: int|null, sides: array<string, int>}
+	 */
+	public static function shown( BaseProduct $base ): array {
+		$card  = null;
+		$sides = array();
+
+		foreach ( array_keys( self::slots( $base ) ) as $key ) {
+			$asset = $base->blank_images[ $key ]['asset'] ?? null;
+
+			if ( null === $asset ) {
+				continue;
+			}
+
+			if ( str_starts_with( $key, self::CARD . ':' ) ) {
+				$card = $asset;
+			} else {
+				$sides[ $key ] = $asset;
+			}
+		}
+
+		return array(
+			'card'  => $card,
+			'sides' => $sides,
+		);
+	}
+
+	/**
+	 * Every asset of a base product's pictures.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return list<int>
+	 */
+	public static function assets( BaseProduct $base ): array {
+		return array_values( array_map( static fn( array $entry ): int => $entry['asset'], $base->blank_images ) );
+	}
+
+	/**
+	 * What the administrator's browser draws: the base product's version, its
+	 * template files (URL by asset id) and every picture with its side, colour
+	 * and size, and whether it is missing or of an older version.
+	 *
+	 * @param int $id Base product.
+	 * @return array{version: int, urls: array<int, string>, slots: list<array{key: string, color: string, size: int, view: array<string, mixed>, stale: bool}>}
+	 * @throws DesignerException When the user may not, or it is unknown or retired.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function job( int $id ): array {
+		self::authorize();
+
+		$base = $this->bases->find( $id );
+
+		if ( null === $base ) {
+			self::refuse( DesignerException::BASE_UNKNOWN );
+		}
+
+		if ( BaseProduct::RETIRED === $base->status ) {
+			self::refuse( DesignerException::BASE_RETIRED );
+		}
+
+		$urls = array();
+
+		foreach ( $base->layer_assets() as $asset ) {
+			$urls[ $asset ] = DesignerAssetDownload::url( $asset );
+		}
+
+		$slots = array();
+
+		foreach ( self::slots( $base ) as $key => $slot ) {
+			$slots[] = array(
+				'key'   => $key,
+				'color' => $slot['color']['hex'],
+				'size'  => $slot['size'],
+				'view'  => MeDesignerController::view_data( $base, $slot['view'] ),
+				'stale' => ( $base->blank_images[ $key ]['version'] ?? 0 ) !== $base->version,
+			);
+		}
+
+		return array(
+			'version' => $base->version,
+			'urls'    => $urls,
+			'slots'   => $slots,
+		);
+	}
+
+	/**
+	 * Keeps a picture the administrator's browser drew: a JPEG of at most the
+	 * slot's size, of the base product's current version. It replaces the
+	 * slot's picture, and pictures without a place any more go.
+	 *
+	 * @param int          $id      Base product.
+	 * @param string       $key     The slot.
+	 * @param int          $version The version it was drawn from.
+	 * @param array<mixed> $upload  The JPEG (one entry of $_FILES).
+	 * @throws DesignerException When the user may not, the base product changed or is retired, or the slot or file is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function store( int $id, string $key, int $version, array $upload ): void {
+		self::authorize();
+
+		$file = $this->files->store( $upload );
+
+		try {
+			if ( 'image/jpeg' !== $file['mime'] ) {
+				throw new DesignerException( DesignerException::FILE_TYPE );
+			}
+
+			$gone = $this->transaction->run(
+				function () use ( $id, $key, $version, $file ): array {
+					$images = $this->bases->locked_blank_images( $id );
+					$base   = $this->bases->find( $id );
+
+					if ( null === $base ) {
+						throw new DesignerException( DesignerException::BASE_UNKNOWN );
+					}
+
+					if ( BaseProduct::RETIRED === $base->status ) {
+						throw new DesignerException( DesignerException::BASE_RETIRED );
+					}
+
+					// Drawn from an older template: the browser fetches the job again.
+					if ( $version !== $base->version ) {
+						throw new DesignerException( DesignerException::DESIGN_STALE );
+					}
+
+					$slots = self::slots( $base );
+					$slot  = $slots[ $key ] ?? null;
+
+					if ( null === $slot ) {
+						throw new DesignerException( DesignerException::BASE_VIEW );
+					}
+
+					if ( max( $file['width'], $file['height'] ) > $slot['size'] ) {
+						throw new DesignerException( DesignerException::BASE_LAYER_SIZE );
+					}
+
+					$gone = array();
+
+					foreach ( $images as $old => $entry ) {
+						if ( $old === $key || ! isset( $slots[ $old ] ) ) {
+							$gone[] = $entry['asset'];
+							unset( $images[ $old ] );
+						}
+					}
+
+					$images[ $key ] = array(
+						'asset'   => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – ' . $key, $file ),
+						'version' => $base->version,
+					);
+
+					$this->bases->set_blank_images( $id, $images );
+
+					return $gone;
+				}
+			);
+		} catch ( DesignerException | DatabaseException $e ) {
+			$this->files->delete( $file['file'] );
+
+			throw $e;
+		}
+
+		$this->forget( $gone );
+	}
+
+	/**
+	 * Deletes pictures that are no longer used, with their files.
+	 *
+	 * @param array<int> $ids Asset ids.
+	 */
+	private function forget( array $ids ): void {
+		foreach ( $ids as $id ) {
+			try {
+				$asset = $this->assets->find( $id );
+
+				if ( null !== $asset && DesignerAssetRepository::LAYER === $asset['kind'] ) {
+					$this->assets->delete( $id );
+					$this->files->delete( $asset['file'] );
+				}
+			} catch ( DatabaseException ) {
+				continue;
+			}
+		}
+	}
+
+	/**
+	 * Refuses with a reason.
+	 *
+	 * @param string $reason The reason.
+	 * @throws DesignerException Always.
+	 */
+	private static function refuse( string $reason ): never {
+		throw new DesignerException( $reason );
+	}
+
+	/**
+	 * Refuses a user without the designer's capability.
+	 *
+	 * @throws DesignerException When the user may not.
+	 */
+	private static function authorize(): void {
+		if ( ! current_user_can( Capabilities::MANAGE_DESIGNER ) ) {
+			throw new DesignerException( DesignerException::NOT_AUTHORIZED );
+		}
+	}
+}

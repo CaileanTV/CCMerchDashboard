@@ -19,6 +19,7 @@ use MerchBoard\Modules\Alerts\Fonts\AlertFonts;
 use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
@@ -373,7 +374,7 @@ final class MeDesignerController extends RestController {
 		$own = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
 
 		foreach ( $this->bases->all() as $base ) {
-			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1324,6 +1325,8 @@ final class MeDesignerController extends RestController {
 			// Phase 65: the colour the catalog shows the blank product in, and the administrator's own image.
 			'default_color'    => $base->default_color,
 			'catalog_image'    => $this->catalog_image( $base ),
+			// The pictures of the blank product the administrator's browser made (JPEG asset ids).
+			'blank_images'     => self::blank_images( $base ),
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
@@ -1345,6 +1348,22 @@ final class MeDesignerController extends RestController {
 		return null === $asset || DesignerAssetRepository::LAYER !== $asset['kind'] ? null : array(
 			'id'   => $asset['id'],
 			'mime' => $asset['mime'],
+		);
+	}
+
+	/**
+	 * The pictures of a base product's blank product (phase 65): the card's
+	 * and each side's in each colour, by `<side>:<colour>`.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array{card: int|null, sides: object}
+	 */
+	private static function blank_images( BaseProduct $base ): array {
+		$shown = BlankImages::shown( $base );
+
+		return array(
+			'card'  => $shown['card'],
+			'sides' => (object) $shown['sides'],
 		);
 	}
 

@@ -57,6 +57,7 @@ final readonly class BaseProduct {
 	 * @phpstan-param list<array{key: string, name: string, hex: string}> $colors
 	 * @phpstan-param list<string> $sizes
 	 * @phpstan-param list<BaseView> $views
+	 * @phpstan-param array<string, array{asset: int, version: int}> $blank_images
 	 *
 	 * @param int|null           $id          Id; null before insert.
 	 * @param string             $status      DRAFT, ACTIVE or RETIRED.
@@ -79,6 +80,7 @@ final readonly class BaseProduct {
 	 * @param string             $default_color    The colour key its designer products show first in the shop; '' to follow the main image (phase 59).
 	 * @param string             $default_size     The size they show first; '' for none unless there is one (phase 59).
 	 * @param int                $catalog_image    The asset of the administrator's image for the creators' catalog; 0 for none (phase 65). Stored only by BaseProductRepository::set_catalog_image().
+	 * @param array[]            $blank_images     The pre-made pictures of the blank product by `<side>:<colour>` or BlankImages::CARD key (phase 65). Stored only by BaseProductRepository::set_blank_images().
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
 	public function __construct(
@@ -102,7 +104,8 @@ final readonly class BaseProduct {
 		public array $tag_ids = array(),
 		public string $default_color = '',
 		public string $default_size = '',
-		public int $catalog_image = 0
+		public int $catalog_image = 0,
+		public array $blank_images = array()
 	) {
 		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 || $catalog_image < 0 ) {
 			throw new InvalidArgumentException( 'Invalid base product.' );

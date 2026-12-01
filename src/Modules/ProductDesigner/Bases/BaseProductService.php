@@ -985,8 +985,8 @@ class BaseProductService {
 			}
 		);
 
-		// Phase 65: the administrator's catalog image goes with it.
-		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ) ) );
+		// Phase 65: the administrator's catalog image and the pictures of the blank product go with it.
+		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ) ) );
 
 		// Phase 63: the shapes of Prodigi's scenes go with it.
 		foreach ( array_filter( $provider['prodigi_masks'] ?? array() ) as $file ) {

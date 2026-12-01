@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Files\Clipart;
@@ -393,6 +394,25 @@ final class BaseProductsPage {
 		}
 
 		echo '</tbody></table>';
+
+		// Phase 65: the pictures of the blank products that are missing or of an older template, for every base product at once.
+		$waiting = array();
+
+		foreach ( $bases as $base ) {
+			$slots = BlankImages::slots( $base );
+
+			if ( BaseProduct::RETIRED !== $base->status && array() !== array_filter( array_keys( $slots ), static fn( string $key ): bool => ( $base->blank_images[ $key ]['version'] ?? 0 ) !== $base->version ) ) {
+				$waiting[] = BlankImagesActions::urls( (int) $base->id );
+			}
+		}
+
+		if ( array() !== $waiting && $this->enqueue_psd_import() ) {
+			echo '<h2>' . esc_html__( 'Pictures in the catalog', 'merchboard' ) . '</h2>';
+			echo '<div data-merchboard-blank-images data-bases="' . esc_attr( (string) wp_json_encode( $waiting ) ) . '">';
+			/* translators: %d: number of base products. */
+			echo '<p data-merchboard-blank-status role="status">' . esc_html( sprintf( _n( '%d base product lacks pictures of the blank product for the creators\' catalog.', '%d base products lack pictures of the blank product for the creators\' catalog.', count( $waiting ), 'merchboard' ), count( $waiting ) ) ) . '</p>';
+			echo '<p><button type="button" class="button button-primary" data-merchboard-blank-redo>' . esc_html__( 'Make the missing pictures', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Keep this page open until it is done.', 'merchboard' ) . '</span></p></div>';
+		}
 	}
 
 	/**
@@ -615,7 +635,17 @@ final class BaseProductsPage {
 			return;
 		}
 
-		echo '<hr><h2>' . esc_html__( 'Catalog image', 'merchboard' ) . '</h2>';
+		$slots = BlankImages::slots( $base );
+		$made  = count( array_filter( array_keys( $slots ), static fn( string $key ): bool => ( $base->blank_images[ $key ]['version'] ?? 0 ) === $base->version ) );
+
+		echo '<hr><h2>' . esc_html__( 'Pictures in the catalog', 'merchboard' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'Creators see the blank product on every side in every colour before they start a design. Your browser draws the pictures once, as the designer draws the product, when the base product is saved; creators only load the finished pictures.', 'merchboard' ) . '</p>';
+		$urls = BlankImagesActions::urls( (int) $base->id );
+		/* translators: 1: pictures made, 2: pictures needed. */
+		echo '<div data-merchboard-blank-images data-auto="1" data-job="' . esc_url( $urls['job'] ) . '" data-upload="' . esc_url( $urls['upload'] ) . '"><p data-merchboard-blank-status role="status">' . esc_html( sprintf( __( '%1$d of %2$d pictures are made.', 'merchboard' ), $made, count( $slots ) ) ) . '</p>';
+		echo '<p><button type="button" class="button" data-merchboard-blank-redo>' . esc_html__( 'Make all pictures again', 'merchboard' ) . '</button></p></div>';
+
+		echo '<h3>' . esc_html__( 'Catalog image', 'merchboard' ) . '</h3>';
 		echo '<p class="description">' . esc_html__( 'What creators see of this product in their catalog before they start a design. Without an own image the product is drawn automatically from its sides in the default colour.', 'merchboard' ) . '</p>';
 
 		if ( $base->catalog_image > 0 ) {

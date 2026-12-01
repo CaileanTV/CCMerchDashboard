@@ -160,6 +160,27 @@ export interface DesignerBase {
 	/** Whether a poster's formats can share one design (ADR-118). */
 	readonly shareFormats: boolean;
 	readonly currency: string;
+	/** The template's version: a new one may change how the product looks. */
+	readonly version: number;
+	/**
+	 * The colour key the catalog shows the blank product in (phase 65); empty
+	 * when the administrator fixed none.
+	 */
+	readonly defaultColor: string;
+	/** The administrator's own image for the catalog (phase 65); null for none. */
+	readonly catalogImage: {
+		readonly id: number;
+		readonly mime: string;
+	} | null;
+	/**
+	 * The pictures of the blank product the administrator's browser made
+	 * (phase 65, JPEG assets): the card's, and each side's in each colour by
+	 * `<side>:<colour>`.
+	 */
+	readonly blankImages: {
+		readonly card: number | null;
+		readonly sides: Readonly< Record< string, number > >;
+	};
 	readonly colors: readonly DesignerColor[];
 	readonly sizes: readonly string[];
 	readonly views: readonly DesignerView[];
@@ -636,6 +657,28 @@ function parseTrims( value: unknown ): Record< string, DesignerTrim > {
 }
 
 /**
+ * The pictures of a blank product (phase 65); none when anything is off.
+ *
+ * @param value Value.
+ */
+function parseBlankImages( value: unknown ): DesignerBase[ 'blankImages' ] {
+	if ( ! isRecord( value ) || ! isRecord( value.sides ) ) {
+		return { card: null, sides: {} };
+	}
+
+	return {
+		card: isInt( value.card, 1 ) ? value.card : null,
+		sides: Object.fromEntries(
+			Object.entries( value.sides ).filter(
+				( entry ): entry is [ string, number ] =>
+					/^[a-z0-9-]+:[a-z0-9-]+$/.test( entry[ 0 ] ) &&
+					isInt( entry[ 1 ], 1 )
+			)
+		),
+	};
+}
+
+/**
  * A base product.
  *
  * @param value Value.
@@ -688,6 +731,25 @@ function parseBase( value: unknown ): DesignerBase | null {
 					: '',
 				shareFormats: value.share_formats === true,
 				currency: value.currency,
+				version: isInt( value.version, 1 ) ? value.version : 1,
+				defaultColor:
+					isString( value.default_color ) &&
+					colors.some(
+						( color ) => color.key === value.default_color
+					)
+						? value.default_color
+						: '',
+				catalogImage:
+					isRecord( value.catalog_image ) &&
+					isInt( value.catalog_image.id, 1 ) &&
+					isString( value.catalog_image.mime ) &&
+					/^image\/(png|jpeg)$/.test( value.catalog_image.mime )
+						? {
+								id: value.catalog_image.id,
+								mime: value.catalog_image.mime,
+							}
+						: null,
+				blankImages: parseBlankImages( value.blank_images ),
 				preview: value.preview === true,
 				previewChoice: value.preview_choice === true,
 				stitches: strings( value.stitches ) ?? [],

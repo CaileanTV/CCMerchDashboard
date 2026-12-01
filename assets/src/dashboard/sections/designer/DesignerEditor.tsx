@@ -167,6 +167,8 @@ export interface DesignerEditorProps {
 	readonly onProduct: ( product: DesignerProduct ) => void;
 	/** Asks whether the product with this title is to be deleted. */
 	readonly onDelete: ( title: string ) => void;
+	/** The colour the creator looked at in the catalog (phase 65). */
+	readonly startColor?: string;
 }
 
 /**
@@ -256,6 +258,9 @@ export function DesignerEditor( props: DesignerEditorProps ) {
 			onOverview={ onOverview }
 			onProduct={ props.onProduct }
 			onDelete={ props.onDelete }
+			{ ...( props.startColor === undefined
+				? {}
+				: { startColor: props.startColor } ) }
 		/>
 	);
 }
@@ -319,8 +324,14 @@ function Editor( props: EditorProps ) {
 		Number( draft.profitValue ).toString()
 	);
 	const [ side, setSide ] = useState( base.views[ 0 ]?.key ?? '' );
+	// Phase 65: the colour chosen in the catalog, when the draft offers it.
 	const [ previewColor, setPreviewColor ] = useState(
-		draft.colors[ 0 ] ?? base.colors[ 0 ]?.key ?? ''
+		props.startColor !== undefined &&
+			base.colors.some( ( color ) => color.key === props.startColor ) &&
+			( draft.colors.length === 0 ||
+				draft.colors.includes( props.startColor ) )
+			? props.startColor
+			: ( draft.colors[ 0 ] ?? base.colors[ 0 ]?.key ?? '' )
 	);
 	const [ selected, setSelected ] = useState< string | null >( null );
 	const [ measure, setMeasure ] = useState< StageMeasure | null >( null );

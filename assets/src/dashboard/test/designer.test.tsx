@@ -525,9 +525,19 @@ describe( 'DesignerSection', () => {
 			'Contact us, and we will put them together in one product.'
 		);
 
+		// Phase 65: a card opens the product page; only "Start designing" makes a draft.
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-card'
+			)
+		);
+		await flush();
+		expect(
+			requests.filter( ( request ) => request.method === 'POST' )
+		).toHaveLength( 0 );
 		click(
 			Array.from( rendered.container.querySelectorAll( 'button' ) ).find(
-				( element ) => element.textContent === 'Design'
+				( element ) => element.textContent === 'Start designing'
 			) ?? null
 		);
 		await flush();
@@ -627,7 +637,13 @@ describe( 'DesignerSection', () => {
 				rendered?.container.querySelectorAll( 'button' ) ?? []
 			).find( ( element ) => element.textContent === label ) ?? null;
 
-		click( labelled( 'Design' ) );
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-card'
+			)
+		);
+		await flush();
+		click( labelled( 'Start designing' ) );
 		await flush();
 
 		const title = rendered.container.querySelector< HTMLInputElement >(

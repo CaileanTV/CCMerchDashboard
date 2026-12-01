@@ -18,6 +18,7 @@ use MerchBoard\Core\Database\Migrations\AddDesignerBaseNote;
 use MerchBoard\Core\Database\Migrations\AddDesignerExtraSidePrice;
 use MerchBoard\Core\Database\Migrations\AddDesignerSizePrices;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseBackgroundColor;
+use MerchBoard\Core\Database\Migrations\AddDesignerBaseBlankImages;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseCatalogImage;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseDefaults;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseTags;
@@ -141,6 +142,7 @@ final class Schema {
 			55 => new AddDesignerClipartDefinition(),
 			56 => new AddDesignerBaseDefaults(),
 			57 => new AddDesignerBaseCatalogImage(),
+			58 => new AddDesignerBaseBlankImages(),
 		);
 	}
 }

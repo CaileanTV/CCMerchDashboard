@@ -14,7 +14,6 @@ import type {
 	DesignerPreview,
 	DesignerProduct,
 	DesignerView,
-	LayerKind,
 } from '../../api/designer';
 import {
 	backgroundOf,
@@ -38,6 +37,7 @@ import {
 import type { AssetLookup, ClipartPictures } from './clipart-objects';
 import { ruledObjects } from './clipart-objects';
 import { withDpi } from './dpi';
+import { colorLayersOf, layersOf } from './side-layers';
 import { clipartThreads, threadCanvas, threadSide } from './threads';
 
 export interface SubmissionInput {
@@ -118,67 +118,6 @@ export function hasStitches( view: DesignerView ): boolean {
  */
 function closeKey( side: string ): string {
 	return `_close-${ side }`;
-}
-
-/**
- * The template layers of a side, or null when one cannot be read.
- *
- * @param input The draft.
- * @param view  The side.
- */
-async function layersOf(
-	input: SubmissionInput,
-	view: DesignerView
-): Promise< Partial< Record< LayerKind, string > > | null > {
-	const layers: Partial< Record< LayerKind, string > > = {};
-
-	for ( const [ kind, id ] of Object.entries( view.layers ) as [
-		LayerKind,
-		number,
-	][] ) {
-		const url = await input.image( id );
-
-		if ( url === null ) {
-			return null;
-		}
-
-		layers[ kind ] = url;
-	}
-
-	return layers;
-}
-
-/**
- * A side's layers in a colour: its own background replaces the background
- * and the tinted mask. Null when that background cannot be read.
- *
- * @param input    The draft.
- * @param view     The side.
- * @param layers   The side's layers.
- * @param colorKey The colour.
- */
-async function colorLayersOf(
-	input: SubmissionInput,
-	view: DesignerView,
-	layers: Partial< Record< LayerKind, string > >,
-	colorKey: string
-): Promise< Partial< Record< LayerKind, string > > | null > {
-	const own = view.backgrounds[ colorKey ];
-	const ownUrl = own === undefined ? null : await input.image( own );
-
-	if ( own !== undefined && ownUrl === null ) {
-		return null;
-	}
-
-	if ( ownUrl === null ) {
-		return layers;
-	}
-
-	const colorLayers = { ...layers, background: ownUrl };
-
-	delete colorLayers.color;
-
-	return colorLayers;
 }
 
 /**
@@ -332,11 +271,11 @@ async function stitchedImages(
 	const color = input.base.colors.find(
 		( candidate ) => candidate.key === colorKey
 	);
-	const layers = await layersOf( input, view );
+	const layers = await layersOf( input.image, view );
 	const own =
 		layers === null
 			? null
-			: await colorLayersOf( input, view, layers, colorKey );
+			: await colorLayersOf( input.image, view, layers, colorKey );
 
 	if ( color === undefined || own === null ) {
 		return null;
@@ -585,7 +524,7 @@ async function uploadPart(
 			return { ok: false, reason: 'render' };
 		}
 
-		const layers = await layersOf( input, view );
+		const layers = await layersOf( input.image, view );
 
 		if ( layers === null ) {
 			return { ok: false, reason: 'render' };
@@ -635,7 +574,7 @@ async function uploadPart(
 				( candidate ) => candidate.key === colorKey
 			);
 			const colorLayers = await colorLayersOf(
-				input,
+				input.image,
 				view,
 				layers,
 				colorKey
@@ -758,11 +697,11 @@ export async function mockupPreview(
 		return scene === null ? null : dataUrl( scene );
 	}
 
-	const layers = await layersOf( part, view );
+	const layers = await layersOf( part.image, view );
 	const own =
 		layers === null
 			? null
-			: await colorLayersOf( part, view, layers, colorKey );
+			: await colorLayersOf( part.image, view, layers, colorKey );
 	const mockup =
 		own === null
 			? null

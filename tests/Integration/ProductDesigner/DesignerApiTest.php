@@ -23,6 +23,7 @@ use MerchBoard\Modules\Dashboard\DashboardSections;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
+use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\DesignerDashboardSection;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
@@ -480,11 +481,29 @@ final class DesignerApiTest extends IntegrationTestCase {
 		$served = $this->call( 'GET', $route );
 		self::assertSame( array( 200, 'image/png' ), array( $served->get_status(), $served->get_headers()['Content-Type'] ?? null ) );
 
-		// A draft base product nobody designs on: its image is no one's.
+		// The pictures of the blank product the administrator's browser made.
+		self::assertSame( array( null, array() ), array( $base['blank_images']['card'], (array) $base['blank_images']['sides'] ) );
+		wp_set_current_user( 1 );
+		$bases = new BaseProductRepository( $this->wpdb );
+		$jpeg  = imagecreatetruecolor( 400, 400 );
+		self::assertNotFalse( $jpeg );
+		ob_start();
+		imagejpeg( $jpeg );
+		( new BlankImages( $bases, new DesignerAssetRepository( $this->wpdb ), $files, $this->service( Transaction::class ) ) )->store( $this->base, 'front:black', $bases->find( $this->base )->version ?? 0, AlertImagesTest::upload( (string) ob_get_clean(), 'blank.jpg' ) );
+
+		wp_set_current_user( $this->user );
+		$sides = (array) $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0]['blank_images']['sides'];
+		self::assertSame( array( 'front:black' ), array_keys( $sides ) );
+
+		$blank = '/merchboard/v1/me/designer/assets/' . (int) $sides['front:black'];
+		self::assertSame( array( 200, 'image/jpeg' ), array( $this->call( 'GET', $blank )->get_status(), $this->call( 'GET', $blank )->get_headers()['Content-Type'] ?? null ) );
+
+		// A draft base product nobody designs on: its pictures are no one's.
 		wp_set_current_user( 1 );
 		$service->set_active( $this->base, false );
 		wp_set_current_user( $this->user );
 		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
+		self::assertSame( 404, $this->call( 'GET', $blank )->get_status() );
 	}
 
 	public function test_a_creator_submits_a_draft_with_its_rendered_files_and_can_withdraw_it(): void {

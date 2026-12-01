@@ -9,6 +9,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 
 import { attachAreaPicker } from './area-picker';
+import { attachBlankImages } from './blank-images';
 import { attachClipartUpload } from './clipart-upload';
 import { attachColorPhotos } from './color-photos';
 import { readScene } from './psd-scene';
@@ -743,3 +744,8 @@ document
 			attachAreaPicker( holder, form );
 		}
 	} );
+
+// Phase 65: the pictures of the blank products for the creators' catalog.
+document
+	.querySelectorAll< HTMLElement >( '[data-merchboard-blank-images]' )
+	.forEach( attachBlankImages );

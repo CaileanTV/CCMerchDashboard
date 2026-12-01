@@ -27,7 +27,8 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { Skeleton } from '../../components/Skeleton';
-import { moneyText } from '../sales/format';
+import { BaseCatalog } from './BaseCatalog';
+import { BaseDetail } from './BaseDetail';
 import { ConfirmDelete } from './ConfirmDelete';
 import { DeletedDesigns } from './DeletedDesigns';
 import { DesignerEditor } from './DesignerEditor';
@@ -74,6 +75,9 @@ export function DesignerSection() {
 	const [ open, setOpen ] = useState< DesignerProduct | null >( null );
 	const [ busy, setBusy ] = useState< number | null >( null );
 	const [ notice, setNotice ] = useState< string | null >( null );
+	// Phase 65: the base product whose page is open, and the colour the editor starts in.
+	const [ viewing, setViewing ] = useState< number | null >( null );
+	const [ startColor, setStartColor ] = useState< string | null >( null );
 	const [ deleting, setDeleting ] = useState< {
 		readonly id: number;
 		readonly title: string;
@@ -103,13 +107,15 @@ export function DesignerSection() {
 		return () => controller.abort();
 	}, [ load ] );
 
-	const start = async ( baseId: number ) => {
+	const start = async ( baseId: number, colorKey: string | null ) => {
 		setBusy( baseId );
 		setNotice( null );
 		const result = await createDesignerProduct( baseId );
 		setBusy( null );
 
 		if ( result.ok ) {
+			setViewing( null );
+			setStartColor( colorKey );
 			setOpen( result.data );
 			load();
 		} else {
@@ -123,6 +129,7 @@ export function DesignerSection() {
 	};
 
 	const copy = async ( id: number ) => {
+		setStartColor( null );
 		setBusy( id );
 		setNotice( null );
 		const result = await copyDesignerProduct( id );
@@ -142,6 +149,7 @@ export function DesignerSection() {
 	};
 
 	const edit = async ( id: number ) => {
+		setStartColor( null );
 		setBusy( id );
 		const result = await getDesignerProduct( id );
 		setBusy( null );
@@ -219,8 +227,36 @@ export function DesignerSection() {
 							inShop: open.inShop,
 						} )
 					}
+					{ ...( startColor === null ? {} : { startColor } ) }
 				/>
 				{ confirm }
+			</div>
+		);
+	}
+
+	const shownBase =
+		viewing === null
+			? undefined
+			: overview.bases.find( ( base ) => base.id === viewing );
+
+	if ( shownBase !== undefined ) {
+		return (
+			<div className="merchboard-product-designer__page">
+				{ notice === null ? null : (
+					<Alert tone="danger">{ notice }</Alert>
+				) }
+				<BaseDetail
+					base={ shownBase }
+					locale={ locale }
+					busy={ busy === shownBase.id }
+					onBack={ () => {
+						setNotice( null );
+						setViewing( null );
+					} }
+					onStart={ ( colorKey ) =>
+						void start( shownBase.id, colorKey )
+					}
+				/>
 			</div>
 		);
 	}
@@ -321,36 +357,14 @@ export function DesignerSection() {
 						) }
 					/>
 				) : (
-					<ul className="merchboard-product-designer__bases">
-						{ overview.bases.map( ( base ) => (
-							<li key={ base.id }>
-								<strong>{ base.name }</strong>
-								<span>
-									{ sprintf(
-										/* translators: 1: base price, 2: number of colours, 3: sizes. */
-										__(
-											'Base price %1$s · %2$d colours · %3$s',
-											'merchboard'
-										),
-										moneyText(
-											base.basePrice,
-											base.currency,
-											locale
-										),
-										base.colors.length,
-										base.sizes.join( ', ' )
-									) }
-								</span>
-								<Button
-									size="sm"
-									onClick={ () => void start( base.id ) }
-									isBusy={ busy === base.id }
-								>
-									{ __( 'Design', 'merchboard' ) }
-								</Button>
-							</li>
-						) ) }
-					</ul>
+					<BaseCatalog
+						bases={ overview.bases }
+						locale={ locale }
+						onOpen={ ( base ) => {
+							setNotice( null );
+							setViewing( base.id );
+						} }
+					/>
 				) }
 			</Card>
 			<DeletedDesigns
