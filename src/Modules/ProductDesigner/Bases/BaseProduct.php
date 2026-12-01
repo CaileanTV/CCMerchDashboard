@@ -78,6 +78,7 @@ final readonly class BaseProduct {
 	 * @param int[]              $tag_ids          The `product_tag` terms its designer products get (ADR-100).
 	 * @param string             $default_color    The colour key its designer products show first in the shop; '' to follow the main image (phase 59).
 	 * @param string             $default_size     The size they show first; '' for none unless there is one (phase 59).
+	 * @param int                $catalog_image    The asset of the administrator's image for the creators' catalog; 0 for none (phase 65). Stored only by BaseProductRepository::set_catalog_image().
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
 	public function __construct(
@@ -100,9 +101,10 @@ final readonly class BaseProduct {
 		public bool $background_color = false,
 		public array $tag_ids = array(),
 		public string $default_color = '',
-		public string $default_size = ''
+		public string $default_size = '',
+		public int $catalog_image = 0
 	) {
-		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 ) {
+		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 || $catalog_image < 0 ) {
 			throw new InvalidArgumentException( 'Invalid base product.' );
 		}
 

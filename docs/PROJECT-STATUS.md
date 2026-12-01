@@ -516,7 +516,11 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 ### Version 2.9.0 – fase 64: tre hasteopdateringer (plan godkendt 2026-12-01)
 
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
-- [ ] 64.4 Versions-bump, testpakke, test på stg og tag efter projektejerens OK.
+- [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
+
+### Version 2.10.0 – fase 65: katalog og "Mine designs" med billeder (plan godkendt 2026-12-01, udvidet samme dag)
+
+- [ ] 65.1 Admins eget katalogbillede (migration 57) · 65.2 forudlavede blanke billeder fra admins browser · 65.3 katalog og produktside · 65.4 "Mine designs" som fane med billeder · 65.5 afslutning og testpakke.
 
 ### Fase 58 – Creatorens takkebesked på følgesedlen (plan godkendt 2026-11-25; version 2.6.0)
 

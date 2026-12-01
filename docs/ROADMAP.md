@@ -1814,14 +1814,51 @@ En import fra Printify gav kun hvide ark, hvor admin selv lagde fotos og tegnede
 - **61.3 Tests og docs** ✅ (3cef108; uafhængigt review: ingen sikkerhedsfund, to fund rettet før commit): integrationstest af omdøbning, sletning, kassering og samme navn, Jest af creatorens bekræftelse, ADR-124 og danske tekster.
 - **61.4 Udgivelse** ✅: versions-bump 8e4ebec, CI grøn, testpakke sha256 `8468752d…` testet af projektejeren ("det virker"). Tagget `v2.6.2` på 8e4ebec 2026-11-27 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken.
 
-## Fase 64 – Tre hasteopdateringer (projektejerens ønske 2026-12-01; version 2.9.0)
+## Fase 64 – Tre hasteopdateringer ✅ (projektejerens ønske 2026-12-01; version 2.9.0, tagget på 9faace8)
 
 Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST …/mockups:fromConfig` fejlede med `prodigi_failed` og tom detalje. Kaldet fik aldrig et HTTP-svar, og opgaven opgav ved første forsøg.
 
 - **64.1 Prodigi prøver igen** ✅ (281ceaf): WordPress' egen fejlbesked logges (uden nøglen). Et kald uden svar prøves igen efter 30 sekunder, højst 3 gange i træk, og `fromConfig` venter op til 30 sekunder i jobbet.
 - **64.2 "Lav mockups igen"** ✅ (281ceaf): knappen på et ventende design under Forslag, hvis mockups er fejlet. Projektejerens valg: kun når de er fejlet. Printful og Gelato lukker nu deres åbne opgaver ved en fejl (review).
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
-- **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Testpakke 2.9.0 og test på stg venter.
+- **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
+
+## Fase 65 – Katalog og "Mine designs" med billeder (projektejerens ønske 2026-12-01; planlagt som version 2.10.0)
+
+Creatorens katalog under "Designer" var en tekstliste, og "Design" oprettede straks en kladde. Nu ser creatoren det blanke produkt som produktbillede, før designet begynder.
+
+Projektejerens valg (2026-12-01):
+
+- **Billede:** det blanke produkt i standardfarven. Admin kan vælge et eget billede.
+- **Klik:** åbner først en produktside.
+- **Billederne laves på forhånd (tilføjet samme dag):** de laves ikke ved hver indlæsning. Admins browser tegner dem præcis som editoren, også PSD-scener. Det sker, når et grundprodukt gemmes eller importeres, og én gang for de eksisterende. Creators henter kun færdige billeder. Et billede fra en creators browser vises aldrig for andre.
+- **"Mine designs":** en fane i Designer ved siden af "Katalog", vist som kort med billede.
+  - Et design med mockups viser sit hovedbillede.
+  - En kladde viser et lille preview, som browseren gemmer, hver gang kladden gemmes.
+
+Trin:
+
+- **65.1 Admins eget katalogbillede (server):**
+  - migration 57 (`catalog_image` på grundproduktet);
+  - admin-sektionen "Katalogbillede" (upload, udskift, fjern; PNG/JPEG højst 4000 px), audit som andre ændringer af grundproduktet;
+  - creatorens oversigt får `default_color` og `catalog_image`, og creatoren må hente billedet som et af grundproduktets lag;
+  - integrationstest ✅;
+  - commit venter.
+- **65.2 Forudlavede blanke billeder:**
+  - lagring pr. side og farve (og et kortbillede), knyttet til grundproduktets version;
+  - admin-upload, og admins browser tegner det, der mangler eller er forældet, med en statuslinje;
+  - en knap til alle eksisterende grundprodukter;
+  - creatoren henter kun færdige billeder.
+- **65.3 Katalog og produktside:**
+  - kort med billede, navn, "Fra"-pris og farveprikker;
+  - produktsiden viser sider pr. farve, farvevalg, størrelser, priser, beskrivelse og admins note;
+  - "Begynd at designe" opretter kladden, og editoren åbner i den valgte farve.
+  - Bygget med tegning i browseren som mellemtrin, så det skal over på de forudlavede billeder.
+- **65.4 "Mine designs" som fane med billeder:** hovedbillede for designs med mockups, og et gemt preview for kladder.
+- **65.5 Afslutning:**
+  - danske tekster, docs (ADR, API, product-designer) og CHANGELOG;
+  - uafhængigt review, runtime-test på Local og CI;
+  - testpakke 2.10.0 til stg. Tag først efter projektejerens OK.
 
 ## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 

@@ -357,8 +357,9 @@ final class MeDesignerController extends RestController {
 
 	/**
 	 * Whether a template layer belongs to a base product the creator may see:
-	 * an active one, or one the creator has a design on (review 30.15). Any
-	 * other asset is not a layer and passes.
+	 * an active one, or one the creator has a design on (review 30.15). The
+	 * administrator's catalog image counts as one of its layers (phase 65).
+	 * Any other asset is not a layer and passes.
 	 *
 	 * @param Creator                                            $creator The creator.
 	 * @param array{id: int, kind: string, creator_id: int|null} $asset   Asset record.
@@ -372,7 +373,7 @@ final class MeDesignerController extends RestController {
 		$own = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
 
 		foreach ( $this->bases->all() as $base ) {
-			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && in_array( $asset['id'], array_merge( $base->layer_assets(), array_values( $this->guide_figures( $base ) ) ), true ) ) {
+			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1320,10 +1321,30 @@ final class MeDesignerController extends RestController {
 			// ADR-118: whether the formats of a poster can share one design.
 			'share_formats'    => null !== $base->id && array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats ) && ( $this->bases->provider( $base->id )['share_formats'] ?? false ),
 			'currency'         => $base->currency,
+			// Phase 65: the colour the catalog shows the blank product in, and the administrator's own image.
+			'default_color'    => $base->default_color,
+			'catalog_image'    => $this->catalog_image( $base ),
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
 			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures ), $base->views ),
+		);
+	}
+
+	/**
+	 * The administrator's catalog image of a base product (phase 65), or null
+	 * without one (also when its file is gone).
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array{id: int, mime: string}|null
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	private function catalog_image( BaseProduct $base ): ?array {
+		$asset = $base->catalog_image > 0 ? $this->assets->find( $base->catalog_image ) : null;
+
+		return null === $asset || DesignerAssetRepository::LAYER !== $asset['kind'] ? null : array(
+			'id'   => $asset['id'],
+			'mime' => $asset['mime'],
 		);
 	}
 

@@ -39,7 +39,7 @@ class BaseProductRepository {
 	 */
 	private const MASK_FILE = '/^[a-f0-9]{32}\.png$/D';
 
-	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size';
+	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image';
 
 	/**
 	 * The integer columns; every other column is a string or NULL.
@@ -165,6 +165,34 @@ class BaseProductRepository {
 
 		if ( false === $done || '' !== $this->wpdb->last_error ) {
 			throw new DatabaseException( 'Could not delete the base product.' );
+		}
+	}
+
+	/**
+	 * Sets the administrator's catalog image of a base product (phase 65).
+	 * Only this method writes the column, so a base product rebuilt from its
+	 * values elsewhere never drops the image.
+	 *
+	 * @param int $id    Id.
+	 * @param int $asset Asset id; 0 for none.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_catalog_image( int $id, int $asset ): void {
+		$user = get_current_user_id();
+		$done = $this->wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+			$this->table(),
+			array(
+				'catalog_image' => max( 0, $asset ),
+				'updated_at'    => gmdate( 'Y-m-d H:i:s' ),
+				'updated_by'    => $user > 0 ? $user : null,
+			),
+			array( 'id' => $id ),
+			array( '%d', '%s', '%d' ),
+			array( '%d' )
+		);
+
+		if ( false === $done || '' !== $this->wpdb->last_error ) {
+			throw new DatabaseException( 'Could not change the catalog image of the base product.' );
 		}
 	}
 
@@ -719,7 +747,8 @@ class BaseProductRepository {
 				1 === (int) ( $row['background_color'] ?? 0 ),
 				self::tag_ids( $row['tag_ids'] ?? null ),
 				(string) ( $row['default_color'] ?? '' ),
-				(string) ( $row['default_size'] ?? '' )
+				(string) ( $row['default_size'] ?? '' ),
+				is_numeric( $row['catalog_image'] ?? null ) ? (int) $row['catalog_image'] : 0
 			);
 		} catch ( InvalidArgumentException ) {
 			throw new DatabaseException( 'Invalid base product row.' );

@@ -827,6 +827,96 @@ final class BaseProductsTest extends IntegrationTestCase {
 		self::assertSame( array( '', '' ), array( $this->bases->find( $id )?->default_color, $this->bases->find( $id )?->default_size ) );
 	}
 
+	public function test_the_catalog_image_is_kept_through_changes_replaced_removed_and_audited(): void {
+		$id    = $this->service->save( null, self::fields(), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$image = static fn( int $width = 800 ): array => AlertImagesTest::upload( AlertImagesTest::png( $width, 600 ), 'catalog.png' );
+
+		$this->service->set_catalog_image( $id, $image() );
+		$first = $this->bases->find( $id )->catalog_image ?? 0;
+
+		self::assertGreaterThan( 0, $first );
+		self::assertSame( DesignerAssetRepository::LAYER, $this->assets->find( $first )['kind'] ?? null );
+		self::assertSame( 1, $this->bases->find( $id )?->version, 'No design is stale.' );
+		self::assertNotContains( $first, $this->bases->find( $id )?->layer_assets() ?? array() );
+
+		// Other changes rebuild the base product: the image stays.
+		$this->service->save( $id, array_merge( self::fields(), array( 'base_price' => '159,95' ) ), array( self::existing( 'front', array( 'color' => 1000 ) ) ) );
+		$this->service->set_active( $id, true );
+		self::assertSame( $first, $this->bases->find( $id )?->catalog_image );
+
+		// A new image replaces it, and the old file goes.
+		$file = $this->assets->find( $first )['file'] ?? '';
+		$this->service->set_catalog_image( $id, $image() );
+		$second = $this->bases->find( $id )->catalog_image ?? 0;
+
+		self::assertNotSame( $first, $second );
+		self::assertNull( $this->assets->find( $first ) );
+		self::assertNull( $this->files->path( $file ) );
+
+		// Too large or not an image: refused, nothing kept, the image stays.
+		$count = count( (array) glob( DesignerFiles::directory() . '/*.png' ) );
+		$cases = array(
+			DesignerException::FILE_TOO_LARGE => $image( BaseProductService::CATALOG_PIXELS + 1 ),
+			DesignerException::FILE_TYPE      => AlertImagesTest::upload( 'GIF89a', 'catalog.png' ),
+			DesignerException::FILE_MISSING   => array(),
+		);
+
+		foreach ( $cases as $reason => $upload ) {
+			try {
+				$this->service->set_catalog_image( $id, $upload );
+				self::fail( 'Refused: ' . $reason );
+			} catch ( DesignerException $e ) {
+				self::assertSame( $reason, $e->reason() );
+			}
+		}
+
+		self::assertSame( $count, count( (array) glob( DesignerFiles::directory() . '/*.png' ) ) );
+		self::assertSame( $second, $this->bases->find( $id )?->catalog_image );
+
+		// Removed: the file goes, and removing nothing is no change.
+		$this->service->remove_catalog_image( $id );
+		$this->service->remove_catalog_image( $id );
+		self::assertSame( 0, $this->bases->find( $id )?->catalog_image );
+		self::assertNull( $this->assets->find( $second ) );
+
+		$changes = array_map(
+			static fn( ?string $context ): mixed => null === $context ? null : ( json_decode( $context, true )['changed_fields'] ?? null ),
+			$this->wpdb->get_col( $this->wpdb->prepare( 'SELECT context FROM %i WHERE action = %s ORDER BY id', $this->table( Tables::AUDIT_LOG ), 'designer_base_changed' ) )
+		);
+		self::assertSame( 3, count( array_filter( $changes, static fn( mixed $fields ): bool => array( 'catalog_image' ) === $fields ) ) );
+
+		// A retired base product gets none; only the administrator may set one.
+		$this->service->retire( $id );
+
+		try {
+			$this->service->set_catalog_image( $id, $image() );
+			self::fail( 'Retired.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::BASE_RETIRED, $e->reason() );
+		}
+
+		wp_set_current_user( 0 );
+
+		try {
+			$this->service->remove_catalog_image( $id );
+			self::fail( 'Only users with merchboard_manage_designer.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::NOT_AUTHORIZED, $e->reason() );
+		}
+	}
+
+	public function test_a_deleted_base_product_takes_its_catalog_image_along(): void {
+		$id = $this->service->save( null, self::fields(), array() );
+		$this->service->set_catalog_image( $id, AlertImagesTest::upload( AlertImagesTest::png( 400, 400 ), 'catalog.png' ) );
+		$asset = $this->bases->find( $id )->catalog_image ?? 0;
+		$file  = $this->assets->find( $asset )['file'] ?? '';
+
+		$this->service->delete( $id );
+
+		self::assertNull( $this->assets->find( $asset ) );
+		self::assertNull( $this->files->path( $file ) );
+	}
+
 	/**
 	 * General fields.
 	 *

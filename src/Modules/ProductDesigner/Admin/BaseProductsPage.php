@@ -15,6 +15,7 @@ use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
@@ -244,6 +245,8 @@ final class BaseProductsPage {
 			'price_cancelled'                       => array( __( 'The planned price increase was cancelled.', 'merchboard' ), 'success' ),
 			'price_applied'                         => array( __( 'The new prices are set; products in the shop follow.', 'merchboard' ), 'success' ),
 			'price_not_planned'                     => array( __( 'Nothing was changed: no price increase is planned.', 'merchboard' ), 'warning' ),
+			'catalog_image_saved'                   => array( __( 'The catalog image was saved. Creators see it in the catalog instead of the drawn product.', 'merchboard' ), 'success' ),
+			'catalog_image_removed'                 => array( __( 'The catalog image was removed. Creators see the product drawn in its default colour again.', 'merchboard' ), 'success' ),
 			'photo_moved'                           => array( __( 'The order of the mockups was saved. It is used for designs sent from now on.', 'merchboard' ), 'success' ),
 			'bleed_fetched'                         => array( __( 'The bleed was fetched from Gelato. Creators see where each size can be cut off.', 'merchboard' ), 'success' ),
 			'activated'                             => array( __( 'The base product is active: creators can design on it.', 'merchboard' ), 'success' ),
@@ -596,7 +599,43 @@ final class BaseProductsPage {
 		echo '</form>';
 
 		if ( null !== $base ) {
+			$this->render_catalog_image( $base );
 			$this->render_status( $base, $designs );
+		}
+	}
+
+	/**
+	 * The administrator's own image for the creators' catalog (phase 65):
+	 * without one, the dashboard draws the blank product in its default colour.
+	 *
+	 * @param BaseProduct $base Base product.
+	 */
+	private function render_catalog_image( BaseProduct $base ): void {
+		if ( BaseProduct::RETIRED === $base->status ) {
+			return;
+		}
+
+		echo '<hr><h2>' . esc_html__( 'Catalog image', 'merchboard' ) . '</h2>';
+		echo '<p class="description">' . esc_html__( 'What creators see of this product in their catalog before they start a design. Without an own image the product is drawn automatically from its sides in the default colour.', 'merchboard' ) . '</p>';
+
+		if ( $base->catalog_image > 0 ) {
+			echo '<p><img src="' . esc_url( DesignerAssetDownload::url( $base->catalog_image ) ) . '" alt="" style="display:block;max-width:12rem;max-height:12rem;object-fit:contain"></p>';
+		}
+
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		/* translators: %d: the longest side in pixels. */
+		echo '<p><label for="merchboard-base-catalog-image">' . esc_html( sprintf( __( 'PNG or JPEG, at most %d pixels on each side', 'merchboard' ), BaseProductService::CATALOG_PIXELS ) ) . '</label><br><input type="file" id="merchboard-base-catalog-image" name="catalog_image" accept="image/png,image/jpeg" required></p>';
+		echo '<p><button type="submit" name="do" value="catalog_image" class="button">' . esc_html( $base->catalog_image > 0 ? __( 'Replace catalog image', 'merchboard' ) : __( 'Upload catalog image', 'merchboard' ) ) . '</button></p>';
+		echo '</form>';
+
+		if ( $base->catalog_image > 0 ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+			echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_image_remove"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<p><button type="submit" class="button-link button-link-delete">' . esc_html__( 'Remove catalog image', 'merchboard' ) . '</button></p>';
+			echo '</form>';
 		}
 	}
 

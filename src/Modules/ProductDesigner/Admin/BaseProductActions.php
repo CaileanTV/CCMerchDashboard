@@ -123,7 +123,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -191,6 +191,15 @@ final class BaseProductActions {
 					$this->bases->add_color_photos( $id, $text( 'side' ), $photos );
 
 					return BaseProductsPage::edit_url( $id, 'saved' );
+				case 'catalog_image':
+					// Phase 65: the administrator's own image in the creators' catalog.
+					$this->bases->set_catalog_image( $id, is_array( $files['catalog_image'] ?? null ) ? $files['catalog_image'] : array() );
+
+					return BaseProductsPage::edit_url( $id, 'catalog_image_saved' );
+				case 'catalog_image_remove':
+					$this->bases->remove_catalog_image( $id );
+
+					return BaseProductsPage::edit_url( $id, 'catalog_image_removed' );
 				case 'price_cancel':
 					$this->schedule?->cancel( $id );
 

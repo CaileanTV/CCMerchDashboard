@@ -70,6 +70,12 @@ class BaseProductService {
 	public const RETIRED = 'merchboard_designer_base_retired';
 
 	/**
+	 * The longest side of the administrator's catalog image (phase 65): the
+	 * dashboard loads it whole for every creator who opens the catalog.
+	 */
+	public const CATALOG_PIXELS = 4000;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param BaseProductRepository   $bases       Base products.
@@ -818,6 +824,98 @@ class BaseProductService {
 	}
 
 	/**
+	 * Gives a base product the administrator's own image for the creators'
+	 * catalog (phase 65): a PNG or JPEG of at most CATALOG_PIXELS on each side,
+	 * shown instead of the blank product the dashboard draws. It changes
+	 * nothing a design was made on, so the version stays. The image it
+	 * replaces is deleted.
+	 *
+	 * @param int          $id     Base product.
+	 * @param array<mixed> $upload The image (one entry of $_FILES).
+	 * @throws DesignerException When the user may not, the base product is retired or the file is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_catalog_image( int $id, array $upload ): void {
+		self::authorize();
+
+		$base = $this->existing( $id );
+
+		if ( BaseProduct::RETIRED === $base->status ) {
+			self::reject( DesignerException::BASE_RETIRED );
+		}
+
+		$file = $this->files->store( $upload );
+
+		try {
+			if ( $file['width'] > self::CATALOG_PIXELS || $file['height'] > self::CATALOG_PIXELS ) {
+				self::reject( DesignerException::FILE_TOO_LARGE );
+			}
+
+			$this->transaction->run(
+				function () use ( $id, $base, $file ): void {
+					$this->bases->set_catalog_image( $id, $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – catalog', $file ) );
+					$this->audit_catalog_image( $base );
+				}
+			);
+		} catch ( DesignerException | DatabaseException $e ) {
+			$this->files->delete( $file['file'] );
+
+			throw $e;
+		}
+
+		if ( $base->catalog_image > 0 ) {
+			$this->forget_layers( array( $base->catalog_image ) );
+		}
+	}
+
+	/**
+	 * Removes the administrator's catalog image of a base product (phase 65):
+	 * the dashboard draws the blank product again.
+	 *
+	 * @param int $id Base product.
+	 * @throws DesignerException When the user may not or it is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function remove_catalog_image( int $id ): void {
+		self::authorize();
+
+		$base = $this->existing( $id );
+
+		if ( 0 === $base->catalog_image ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $base ): void {
+				$this->bases->set_catalog_image( $id, 0 );
+				$this->audit_catalog_image( $base );
+			}
+		);
+
+		$this->forget_layers( array( $base->catalog_image ) );
+	}
+
+	/**
+	 * Records a change of a base product's catalog image.
+	 *
+	 * @param BaseProduct $base The base product before.
+	 * @throws DatabaseException When it cannot be recorded.
+	 */
+	private function audit_catalog_image( BaseProduct $base ): void {
+		$this->audit->record(
+			AuditAction::DesignerBaseChanged,
+			null,
+			array(
+				'base_id'        => (int) $base->id,
+				'base_name'      => $base->name,
+				'version'        => $base->version,
+				'changed_fields' => array( 'catalog_image' ),
+				'status'         => $base->status,
+			)
+		);
+	}
+
+	/**
 	 * Retires a base product for good: no new designs, its products are
 	 * taken out of the shop and its waiting designs rejected (after the
 	 * commit, `merchboard_designer_base_retired`).
@@ -887,7 +985,8 @@ class BaseProductService {
 			}
 		);
 
-		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs ) );
+		// Phase 65: the administrator's catalog image goes with it.
+		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ) ) );
 
 		// Phase 63: the shapes of Prodigi's scenes go with it.
 		foreach ( array_filter( $provider['prodigi_masks'] ?? array() ) as $file ) {

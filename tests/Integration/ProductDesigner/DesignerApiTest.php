@@ -459,6 +459,34 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( 404, $this->call( 'GET', $route )->get_status(), 'Another creator.' );
 	}
 
+	public function test_the_catalog_shows_the_start_colour_and_the_administrator_s_image_like_a_layer(): void {
+		wp_set_current_user( 1 );
+		$files   = new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test upload move.
+		$service = new BaseProductService( new BaseProductRepository( $this->wpdb ), new DesignerAssetRepository( $this->wpdb ), $files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, 'DKK' );
+
+		wp_set_current_user( $this->user );
+		$base = $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0];
+		self::assertSame( array( '', null ), array( $base['default_color'], $base['catalog_image'] ), 'No default colour and no image of its own.' );
+
+		wp_set_current_user( 1 );
+		$service->set_catalog_image( $this->base, AlertImagesTest::upload( AlertImagesTest::png( 300, 300 ), 'catalog.png' ) );
+
+		wp_set_current_user( $this->user );
+		$image = $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0]['catalog_image'];
+		self::assertIsArray( $image );
+		self::assertSame( 'image/png', $image['mime'] );
+
+		$route  = '/merchboard/v1/me/designer/assets/' . (int) $image['id'];
+		$served = $this->call( 'GET', $route );
+		self::assertSame( array( 200, 'image/png' ), array( $served->get_status(), $served->get_headers()['Content-Type'] ?? null ) );
+
+		// A draft base product nobody designs on: its image is no one's.
+		wp_set_current_user( 1 );
+		$service->set_active( $this->base, false );
+		wp_set_current_user( $this->user );
+		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
+	}
+
 	public function test_a_creator_submits_a_draft_with_its_rendered_files_and_can_withdraw_it(): void {
 		$notified = array();
 		$listener = static function ( mixed ...$args ) use ( &$notified ): void {
