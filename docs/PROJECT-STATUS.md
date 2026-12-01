@@ -520,7 +520,8 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 ### Version 2.10.0 – fase 65: katalog og "Mine designs" med billeder (plan godkendt 2026-12-01, udvidet samme dag)
 
-- [ ] 65.1 Admins eget katalogbillede (migration 57) · 65.2 forudlavede blanke billeder fra admins browser · 65.3 katalog og produktside · 65.4 "Mine designs" som fane med billeder · 65.5 afslutning og testpakke.
+- [x] 65.1 admins eget katalogbillede (7e25458) · 65.2 forudlavede blanke billeder fra admins browser og 65.3 katalog og produktside (43c79db) · 65.4 "Mine designs" som fane med billeder (2e93c47).
+- [ ] 65.5 Review, grøn CI, testpakke 2.10.0 og projektejerens test på stg (ikke længere på Local).
 
 ### Fase 58 – Creatorens takkebesked på følgesedlen (plan godkendt 2026-11-25; version 2.6.0)
 

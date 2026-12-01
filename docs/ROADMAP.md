@@ -1838,28 +1838,26 @@ Projektejerens valg (2026-12-01):
 
 Trin:
 
-- **65.1 Admins eget katalogbillede (server):**
+- **65.1 Admins eget katalogbillede (server)** ✅ (7e25458):
   - migration 57 (`catalog_image` på grundproduktet);
   - admin-sektionen "Katalogbillede" (upload, udskift, fjern; PNG/JPEG højst 4000 px), audit som andre ændringer af grundproduktet;
-  - creatorens oversigt får `default_color` og `catalog_image`, og creatoren må hente billedet som et af grundproduktets lag;
-  - integrationstest ✅;
-  - commit venter.
-- **65.2 Forudlavede blanke billeder:**
-  - lagring pr. side og farve (og et kortbillede), knyttet til grundproduktets version;
-  - admin-upload, og admins browser tegner det, der mangler eller er forældet, med en statuslinje;
-  - en knap til alle eksisterende grundprodukter;
-  - creatoren henter kun færdige billeder.
-- **65.3 Katalog og produktside:**
+  - creatorens oversigt får `default_color` og `catalog_image`, og creatoren må hente billedet som et af grundproduktets lag.
+- **65.2 Forudlavede blanke billeder** ✅ (43c79db):
+  - migration 58 (`blank_images`): et billede pr. side og farve (1000 px) og et kortbillede (480 px), knyttet til grundproduktets version;
+  - admins browser tegner det, der mangler eller er forældet, når siden åbnes efter en gemning, og viser status. "Lav alle billeder igen" findes på siden, og "Lav de manglende billeder" for alle grundprodukter på listen;
+  - creatoren henter kun færdige billeder, og intet tegnes i creatorens browser.
+- **65.3 Katalog og produktside** ✅ (43c79db):
   - kort med billede, navn, "Fra"-pris og farveprikker;
   - produktsiden viser sider pr. farve, farvevalg, størrelser, priser, beskrivelse og admins note;
   - "Begynd at designe" opretter kladden, og editoren åbner i den valgte farve.
-  - Bygget med tegning i browseren som mellemtrin, så det skal over på de forudlavede billeder.
-- **65.4 "Mine designs" som fane med billeder:** hovedbillede for designs med mockups, og et gemt preview for kladder.
+- **65.4 "Mine designs" som fane med billeder** ✅ (2e93c47):
+  - fanerne "Mine designs" og "Katalog";
+  - designs med mockups viser hovedbilledet;
+  - kladder viser et lille billede, som browseren gemmer ved hver gemning (migration 59, `draft_preview`), og som kun creatoren ser.
 - **65.5 Afslutning:**
-  - danske tekster, docs (ADR, API, product-designer) og CHANGELOG;
-  - uafhængigt review, runtime-test på Local og CI;
-  - testpakke 2.10.0 til stg. Tag først efter projektejerens OK.
-
+  - danske tekster ✅, docs (ADR-125, API, DATABASE, product-designer, CHANGELOG) ✅;
+  - uafhængigt review og grøn CI;
+  - testpakke 2.10.0 til projektejerens test på stg. Projektejeren 2026-12-01: der testes ikke længere på Local. Tag først efter projektejerens OK.
 ## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 
 Prøve 2026-11-28 (runs/2026-11-28-prodigi-cutout): pluginets udklipning (`ImageProbe::cutout()`) giver pæne PNG'er af HeadOn, Angled, HeadOnTech og AngledTech. CloseUp er ikke et studiefoto og bliver, som den er. Tre mockups af HeadOn har måtten på nøjagtig de samme pixels, så en fast form pr. scene passer på alle designs.

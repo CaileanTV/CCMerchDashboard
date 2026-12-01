@@ -7555,3 +7555,48 @@ Projektejeren skal kunne hjælpe creators med deres produkter uden at bruge "Se 
 
 ## Related
 ADR-075, ADR-080, ADR-102
+
+# ADR-125: Katalog og "Mine designs" med billeder; billederne af det blanke produkt laves af admins browser
+
+## Date
+2026-12-01
+
+## Status
+Accepteret af projektejeren 2026-12-01 (fase 65). Projektejerens valg:
+- **Billede:** det blanke produkt i standardfarven, og admin kan vælge et eget billede.
+- **Klik:** først en produktside.
+- **Billederne laves på forhånd** og aldrig ved hver indlæsning, af admins browser.
+- **"Mine designs":** en fane i Designer.
+- **Billede på et design:** hovedbillede for designs med mockups, og et gemt lille billede for kladder.
+
+## Context
+Creatorens katalog var en tekstliste, og "Design" oprettede straks en kladde. Creators skal se produktet, før de begynder.
+
+Det blanke produkt kan kun tegnes præcist i browseren (designerens lag, farvemaske og PSD-scener; ADR-080, ADR-114). Første udgave tegnede det i creatorens browser ved hver indlæsning, og det ville projektejeren ikke have. Et billede, som en creators browser laver, må heller aldrig vises for andre creators, for dets indhold kan ikke kontrolleres.
+
+## Decision
+1. **Admins eget katalogbillede (migration 57, `catalog_image`):**
+   - PNG eller JPEG på højst 4000 px, som kan uploades, udskiftes og fjernes på grundproduktet. Ændringer auditeres som `designer_base_changed` med `catalog_image`.
+   - Kun `BaseProductRepository::set_catalog_image()` skriver kolonnen, så et grundprodukt, der bygges om andre steder, aldrig taber billedet.
+2. **Forudlavede billeder (migration 58, `blank_images`):**
+   - Admins browser tegner hver side i hver farve, den hører til (ADR-115), uden design og som designeren (1000 px), plus kortets billede (480 px) i startfarven.
+   - Det sker, når grundproduktets side åbnes efter en gemning, med "Lav alle billeder igen", og for alle grundprodukter fra listen.
+   - Hvert billede gemmes med den skabelonversion, det er tegnet ud fra. Et billede af en ældre version afvises (`design_stale`) og vises, til et nyt erstatter det. Billeder uden plads slettes med det næste.
+   - Ingen audit pr. billede, for de er afledte filer.
+3. **Creators henter kun:**
+   - `GET /me/designer` sender `default_color`, `catalog_image` og `blank_images`.
+   - Filerne hentes som grundproduktets lag, kun for et aktivt grundprodukt eller et, creatoren har et design på.
+   - Mangler et billede, vises navnet.
+4. **Produktsiden** viser siderne i den valgte farve, farver, størrelser, priser og admins note. Først "Begynd at designe" opretter kladden, og editoren åbner i den valgte farve.
+5. **"Mine designs" (migration 59, `draft_preview`):**
+   - Et design med mockups viser hovedbilledet af sin nyeste version med filer.
+   - En kladde viser et lille JPEG (højst 480 px), som creatorens browser tegner efter hver gemning (`POST /me/designer/products/{id}/card`). Kun creatoren ser det, og det slettes med kladden.
+   - Uden billede vises grundproduktets kortbillede.
+
+## Consequences
+- Et nyt eller ændret grundprodukt har først billeder, når admin har haft dets side åben, til de er lavet. Listen viser, hvor mange grundprodukter der mangler billeder.
+- Mange farver giver mange billeder (farver × sider). De laves ét ad gangen og tager tid første gang.
+- Kladdens lille billede tegnes i creatorens browser efter hver gemning. Kan det ikke laves, beholdes det forrige.
+
+## Related
+ADR-080, ADR-096, ADR-114, ADR-115

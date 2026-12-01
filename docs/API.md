@@ -603,6 +603,33 @@ Grundprodukter i `GET /me/designer` har `note` (tekst til creators, kan være to
 
 Grundprodukter i `GET /me/designer` har også `size_prices` (grundpris pr. størrelse, tomt objekt med én pris for alle).
 
+### Fase 65: katalog og "Mine designs" med billeder
+
+Grundprodukter i `GET /me/designer` har:
+
+- `version`, `default_color` og `catalog_image`:
+  - `default_color` er farvenøglen, kataloget viser produktet i; tom uden fast standardfarve.
+  - `catalog_image` er admins eget katalogbillede, `{ id, mime }` (PNG/JPEG), ellers `null`.
+- `blank_images`, de forudlavede billeder af det blanke produkt: `{ card: <asset-id> | null, sides: { "<side>:<farve>": <asset-id> } }`.
+  - Alle er JPEG og lavet af admins browser.
+  - Creators henter dem med `GET /me/designer/assets/{id}` på samme vilkår som skabelonlagene: kun for et aktivt grundprodukt eller et, creatoren har et design på.
+
+Produkter i `GET /me/designer` har `image`: typen af billedet på designets kort (`image/jpeg`, `image/png` eller `image/webp`), ellers `null`.
+
+| Route | Svar |
+|---|---|
+| `GET /me/designer/products/{id}/card` | Kortets billede (`no-store`, `nosniff`). Det er hovedbilledet blandt mockups af den nyeste version med filer (ellers dens første mockup), ellers kladdens lille billede. Andres og slettede produkter: 404 |
+| `POST /me/designer/products/{id}/card` (multipart `file`) | `{ saved: true }`. Kladdens lille billede, som browseren tegner efter hver gemning: JPEG på højst 480 px. Det erstatter det forrige, og den gamle fil slettes. Kun creatoren ser det, og det slettes med kladden. Ikke JPEG: 400 `file_type`; for stort: 400 `base_layer_size`; andres: 404 |
+
+Admin (`admin-post.php`, `merchboard_manage_designer` og et nonce pr. grundprodukt):
+
+- `action=merchboard_blank_job&base=<id>` svarer med JSON `{ version, urls, slots }`:
+  - `urls` er skabelonlagenes admin-URL'er pr. asset-id.
+  - `slots` har `key` (`<side>:<farve>` eller `_card:<side>:<farve>`), `color`, `size` (1000 eller 480 px), `view` og `stale` (mangler, eller er tegnet ud fra en ældre skabelon).
+- `action=merchboard_blank_upload&base=<id>` (POST `key`, `version`, `file`) gemmer ét billede:
+  - Billedet skal være JPEG på højst slottets størrelse og af grundproduktets nuværende version, ellers `design_stale`.
+  - Det erstatter slottets billede, og billeder uden plads slettes.
+
 Offentlig (ingen login): `GET /merchboard/v1/designer-print/{version}/{side}?expires=…&signature=…` giver printfilen (PNG, på en flad side JPEG, `no-store`, `nosniff`) til Printfuls mockup-generator, Gelatos skabelonprodukter (fra trin 30.13) og Prodigi (ADR-084), når HMAC-signaturen er gyldig og ikke udløbet (højst 1 time), og versionen venter eller er godkendt. Ellers 404 uden begrundelse.
 
 ## Test-krav

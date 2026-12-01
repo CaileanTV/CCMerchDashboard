@@ -41,6 +41,34 @@ Planlagt (fase 30, version 1.5.0; plan godkendt 2026-10-28). 30.1 (ADR'er og pla
 - Over lærredet: sider, forhåndsvisningsfarve, zoom, fortryd/gentag og "Gem kladde". Delete sletter det valgte element; Ctrl+Z/Ctrl+Y fortryder og gentager.
 - Indsendelse: se nedenfor (trin 30.9).
 
+## Katalog, produktside og "Mine designs" (fase 65, ADR-125, 2026-12-01)
+
+Designer har to faner. "Mine designs" vises først, når creatoren har designs; ellers "Katalog".
+
+**Katalog**
+- Et kort pr. aktivt grundprodukt med billede, navn, "Fra"-pris (laveste grundpris, også en størrelses) og farveprikker.
+- Billedet er admins eget katalogbillede eller det blanke produkt i standardfarven.
+
+**Produktside**
+- Et kort åbner en produktside med siderne i den valgte farve (en side, der kun hører til nogle farver, vises kun i dem), farvevalg, størrelser, priser (grundpris, størrelsernes priser og ekstra trykområder) og admins note.
+- Først "Begynd at designe" opretter kladden, og editoren åbner i den valgte farve.
+
+**Billederne af det blanke produkt laves på forhånd af admins browser**
+- Admins browser tegner hver side i hver farve (1000 px) og kortets billede (480 px), som designeren tegner, også PSD-scener. Det sker:
+  - når grundproduktets side åbnes efter en gemning;
+  - med "Lav alle billeder igen";
+  - for alle grundprodukter med "Lav de manglende billeder" på listen.
+- Status står under "Billeder i kataloget" ("12 af 12 billeder er lavet").
+- Et billede er knyttet til skabelonversionen. Efter en ny skabelon vises det gamle, til det nye er lavet.
+- Creators henter kun de færdige billeder, og intet tegnes i deres browser. Mangler et billede, vises produktets navn.
+
+**Katalogbillede**
+- Admin kan uploade et eget billede under "Katalogbillede" på grundproduktet (PNG eller JPEG, højst 4000 px). Det vises på kortet og først på produktsiden.
+
+**"Mine designs"**
+- Hvert design er et kort med billede, navn, status og knapperne Rediger/Åbn, "Kopiér design" og slet.
+- Et design med mockups viser hovedbilledet. En kladde viser et lille billede af sit produktbillede, som browseren tegner efter hver gemning og kun creatoren ser. Uden billede vises grundproduktets kortbillede.
+
 ## Indsendelse (trin 30.9)
 - **"Send til godkendelse"** i designeren (fra fase 64 også under "Se som creator", hvor admin sender i creatorens navn) åbner en popup (ADR-098): farvernes rækkefølge, det primære produktbillede i shoppen, antallet af billeder og kundens højeste pris. Creatoren trykker "Send". Er fortjenesten 0, spørger popuppen først: "Vil du lægge produktet op uden fortjeneste?" ("Ja, send uden fortjeneste" eller "Tilbage og sæt fortjeneste").
 - Designet gemmes, og browseren laver filerne: en printfil (transparent PNG) pr. side med mindst ét synligt element i sidens printstørrelse og et produktbillede (JPEG) pr. side og valgt farve. De sendes én ad gangen med fremdrift ("3 af 9 filer sendt").

@@ -100,7 +100,7 @@ export function ProductImage( props: {
 			role="img"
 			aria-label={
 				state.status === 'loading'
-					? __( 'The picture is being drawn…', 'merchboard' )
+					? __( 'The picture is loading…', 'merchboard' )
 					: props.alt
 			}
 		>

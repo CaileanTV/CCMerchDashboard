@@ -4,6 +4,17 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 65: katalog og "Mine designs" med billeder (ADR-125)
+
+- **Tilføjet, katalog:** "Design et nyt produkt" er nu et gitter af kort. Hvert kort har et billede af det blanke produkt i standardfarven (eller admins eget katalogbillede), navn, laveste pris og farver.
+- **Tilføjet, produktside:** et kort åbner en produktside med siderne i den valgte farve, farver, størrelser, priser og admins note. Først "Begynd at designe" opretter kladden, og editoren åbner i den valgte farve.
+- **Tilføjet, forudlavede billeder:**
+  - Admins browser tegner billederne af det blanke produkt én gang, når grundproduktet gemmes, og fra listen for alle grundprodukter, der mangler billeder.
+  - Creators henter kun de færdige billeder. Intet tegnes i creatorens browser.
+- **Tilføjet, katalogbillede:** admin kan uploade, udskifte og fjerne et eget billede på grundproduktet (auditeret).
+- **Ændret, "Mine designs":** "Mine designs" og "Katalog" er nu faner. Hvert design er et kort med hovedbillede, eller for en kladde et lille billede, der gemmes ved hver gemning og kun ses af creatoren.
+- **Database:** migration 57 (`catalog_image`) og 58 (`blank_images`) på grundprodukter, og 59 (`draft_preview`) på designerprodukter.
+
 ## [2.9.0] - 2026-12-01
 
 Fase 64: tre hasteopdateringer (ADR-075, ADR-080 og ADR-084). Ingen schemaændring. Reviewet (fund rettet før commit).

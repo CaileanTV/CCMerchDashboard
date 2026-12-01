@@ -56,7 +56,10 @@ Det gælder også, selvom et andet projekt ser relateret eller nyttigt ud. Antag
 **Automatisk review og runtime-test (projektejerens beslutning 2026-10-27, foreløbig, fra fase 29):** review og runtime-test udføres af AI-agenten selv, uden at projektejeren først skal godkende en tjekliste eller teste. Det gælder fasernes review- og testtrin og testen før en release.
 
 - **Review:** uafhængige reviews af fasens ændringer. Fundene rettes efter projektejerens valg, når de ændrer adfærd eller omfang.
-- **Runtime-test:** kun på Merch Dashboard Local. Før skrivende tests tages før-status og en verificeret backup, og bagefter en efter-status. Kørslen dokumenteres i `C:\Users\jnn\MerchBoard-r2-runtime\runs\<dato>-<navn>\` (README og MANIFEST), som tidligere kørsler.
+- **Runtime-test (ændret 2026-12-01 af projektejeren: "Vi skal ikke teste på Local mere - vi bruger stg"):**
+  - Der testes ikke længere på Merch Dashboard Local.
+  - Fasens runtime-test er projektejerens test af testpakken på stg. Agenten skriver teststegene i testpakkens README i `C:\Users\jnn\MerchBoard-r2-runtime\runs\<dato>-<navn>\` (README og MANIFEST).
+  - Før testpakken laver agenten review, lint, `npm test`, de relevante integrationstests og grøn CI.
 - **Testdata:** testskrivninger må laves og bruge testdata (testordrer, forslag, koder), men ingen bilag eller payouts uden særskilt godkendelse. Reglerne ovenfor gælder fortsat: intet repareres automatisk, ordre 428 og projektejerens egne data røres ikke, og der bruges ingen rollback omkring WooCommerce' ordre-gem.
 - **Rapport:** resultatet, inkl. fund og eventuelle uheld, rapporteres til projektejeren. Projektejeren tester fortsat selv på staging og i produktion og afgør, hvornår en release udgives.
 
