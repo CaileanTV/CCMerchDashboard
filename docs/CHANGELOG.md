@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-01
+
+Fase 64: tre hasteopdateringer (ADR-075, ADR-080 og ADR-084). Ingen schemaændring. Reviewet (fund rettet før commit).
+
 ### Fase 64: tre hasteopdateringer (version 2.9.0)
 
 - **Rettet, Prodigi:** et kald, der aldrig får svar (timeout eller afbrudt forbindelse), fik før designets mockups til at fejle med det samme og uden årsag i loggen (set på live 2026-12-01, version 56, 59 og 60). Nu logges årsagen (uden nøglen), kaldet prøves igen efter 30 sekunder, højst 3 gange i træk, og `fromConfig` venter op til 30 sekunder.
