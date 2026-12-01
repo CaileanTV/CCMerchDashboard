@@ -10,7 +10,7 @@ Alle tre migrationer er idempotente:
 | --- | --- | --- | --- |
 | 57 `AddDesignerBaseCatalogImage` | `merchboard_designer_bases.catalog_image` | `bigint(20) unsigned NOT NULL DEFAULT 0` | Asset-id for admins eget katalogbillede (et skabelonlag); 0 uden. Skrives kun af `BaseProductRepository::set_catalog_image()` |
 | 58 `AddDesignerBaseBlankImages` | `merchboard_designer_bases.blank_images` | `longtext NULL` | JSON `{ "<side>:<farve>" eller "_card:<side>:<farve>": { asset, version } }`: billederne af det blanke produkt, som admins browser har lavet, med den skabelonversion, de er tegnet ud fra. Skrives kun af `set_blank_images()` under rækkelås |
-| 60 `AddDesignerBaseProviderPhotos` | `merchboard_designer_bases.provider_photos` | `longtext NULL` | JSON med udbyderens billeder af det blanke produkt i startfarven og deres job: `state` (`running`/`ready`/`failed`), `color`, `stamp`, `started`, `attempts`, `task` (hos udbyderen), `error` og `photos` (`asset`, `label`). Skrives kun af `set_provider_photos()` under rækkelås |
+| 60 `AddDesignerBaseProviderPhotos` | `merchboard_designer_bases.provider_photos` | `longtext NULL` | JSON med udbyderens billeder af det blanke produkt i startfarven og deres job: `state` (`running`/`ready`/`failed`), `color`, `stamp`, `started`, `job` (jobbets tilfældige nummer; et skridt fra et tidligere job stopper), `attempts`, `task` (hos udbyderen), `error` og `photos` (`asset`, `label`). Skrives kun af `set_provider_photos()` under rækkelås |
 | 59 `AddDesignerDraftPreview` | `merchboard_designer_products.draft_preview` | `varchar(64) NULL` | Filnavnet på kladdens lille billede i den private mappe; det slettes med designets øvrige filer |
 
 ## Forudvalgt variant på grundprodukter (schema-version 56, fase 59)

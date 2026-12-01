@@ -72,7 +72,7 @@ function DesignCard( props: {
 } ) {
 	const { product, base } = props;
 	const image = useImage(
-		`${ product.id }:${ product.imageKey ?? '' }:${ base?.catalogImage?.id ?? 0 }:${ base?.blankImages.card ?? 0 }`,
+		`${ product.id }:${ product.imageKey ?? '' }:${ base?.catalogImage?.id ?? 0 }:${ base?.providerPhotos?.photos[ 0 ]?.id ?? 0 }:${ base?.blankImages.card ?? 0 }`,
 		async () => {
 			const own =
 				product.image === null

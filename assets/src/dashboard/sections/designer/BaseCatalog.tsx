@@ -137,7 +137,7 @@ function BaseCard( props: {
 } ) {
 	const { base, locale } = props;
 	const image = useImage(
-		`${ base.id }:${ base.catalogImage?.id ?? 0 }:${ base.blankImages.card ?? 0 }`,
+		`${ base.id }:${ base.catalogImage?.id ?? 0 }:${ base.providerPhotos?.photos[ 0 ]?.id ?? 0 }:${ base.blankImages.card ?? 0 }`,
 		() => cardImage( base )
 	);
 	const more = base.colors.length - CARD_COLORS;

@@ -181,7 +181,7 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertTrue( $photos->start( $id ) );
 		$this->queue->drain(
 			static function ( string $hook, array $args ) use ( $photos ): void {
-				$photos->run( $args[0] ?? 0 );
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
 			},
 			20
 		);
@@ -205,6 +205,35 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertNotSame( array(), $shown['photos'] );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'DELETE' === $call[0] && str_contains( $call[1], '/shops/' . self::SHOP . '/products/' ) ), 'The temporary product is deleted.' );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ), 'The transparent file is archived.' );
+	}
+
+	public function test_the_catalog_s_uploads_are_archived_when_printify_refuses_the_temporary_product(): void {
+		$this->printify_shop();
+		$this->account->set_shop( self::SHOP );
+		$id       = $this->import( '77-26', array( 'S', 'M', 'L' ), array( 'front', 'back' ), '', array( 'Ash', 'Black' ), true );
+		$products = self::API . '/shops/' . self::SHOP . '/products.json';
+		$working  = $this->answers[ $products ] ?? null;
+		$before   = count( $this->calls );
+		$photos   = new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), 'https://shop.example/assets/', null, null, null, $this->api, $this->account, new PrintifyCatalog( $this->api, null, null, 3.0, $this->account ) );
+
+		// Review of f216505: both sides are uploaded before the product is refused.
+		$this->answers[ $products ] = static fn( string $method, array $args ): mixed => 'POST' === $method ? self::answer( array( 'message' => 'Down' ), 500 ) : ( is_callable( $working ) ? $working( $method, $args ) : $working );
+
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			20
+		);
+
+		$calls    = array_slice( $this->calls, $before );
+		$uploaded = count( array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/uploads/images.json' === $call[1] ) );
+		$archived = count( array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ) );
+
+		self::assertSame( CatalogPhotos::FAILED, $this->bases->find( $id )?->provider_photos['state'] ?? null );
+		self::assertSame( 2, $uploaded, 'Front and back.' );
+		self::assertSame( $uploaded, $archived, 'Every upload is archived.' );
 	}
 
 	public function test_nothing_is_called_while_printify_is_off(): void {

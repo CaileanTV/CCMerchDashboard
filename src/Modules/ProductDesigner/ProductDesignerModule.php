@@ -567,9 +567,11 @@ final class ProductDesignerModule implements Module {
 		// Phase 65: the provider's photos of the blank product, made when an import is ready and on the administrator's request.
 		add_action(
 			CatalogPhotos::HOOK,
-			static function ( mixed $base ) use ( $container ): void {
-				$container->get( CatalogPhotos::class )->run( $base );
-			}
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( CatalogPhotos::class )->run( $base, $token );
+			},
+			10,
+			2
 		);
 		add_action(
 			CatalogImport::READY_ACTION,

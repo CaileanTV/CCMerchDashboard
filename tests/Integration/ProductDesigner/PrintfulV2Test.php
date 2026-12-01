@@ -180,7 +180,7 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		self::assertTrue( $photos->start( $id ) );
 		$this->queue->drain(
 			static function ( string $hook, array $args ) use ( $photos ): void {
-				$photos->run( $args[0] ?? 0 );
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
 			},
 			20
 		);

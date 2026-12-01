@@ -193,7 +193,16 @@ final class CatalogPhotos {
 	 * @return list<int>
 	 */
 	public static function assets( BaseProduct $base ): array {
-		return array_column( self::shown( $base )['photos'] ?? array(), 'id' );
+		$ids = array();
+
+		// Also when their colour is gone (not shown): they still go with the base product.
+		foreach ( is_array( $base->provider_photos['photos'] ?? null ) ? $base->provider_photos['photos'] : array() as $photo ) {
+			if ( is_array( $photo ) && is_int( $photo['asset'] ?? null ) && $photo['asset'] > 0 ) {
+				$ids[] = $photo['asset'];
+			}
+		}
+
+		return $ids;
 	}
 
 	/**
@@ -213,14 +222,17 @@ final class CatalogPhotos {
 			return false;
 		}
 
-		$started = $this->transaction->run(
-			function () use ( $id, $base, $provider, $color ): bool {
+		$token = 0;
+		$left  = $this->transaction->run(
+			function () use ( $id, $base, $provider, $color, &$token ): ?array {
 				$state = $this->bases->locked_provider_photos( $id );
 
 				if ( self::RUNNING === ( $state['state'] ?? '' ) && time() - (int) ( $state['started'] ?? 0 ) < self::STALE_AFTER ) {
-					return false;
+					return null;
 				}
 
+				// A new token per job: a step of the job before ends at once.
+				$token = random_int( 1, PHP_INT_MAX );
 				$this->bases->set_provider_photos(
 					$id,
 					array(
@@ -228,6 +240,7 @@ final class CatalogPhotos {
 						'color'    => $color['key'],
 						'stamp'    => self::stamp( $base, $provider ),
 						'started'  => time(),
+						'job'      => $token,
 						'attempts' => 0,
 						'task'     => array(),
 						'error'    => '',
@@ -235,12 +248,17 @@ final class CatalogPhotos {
 					)
 				);
 
-				return true;
+				// What a job that stopped answering left at the provider.
+				return is_array( $state['task'] ?? null ) ? $state['task'] : array();
 			}
 		);
 
-		if ( $started ) {
-			$this->schedule( $id, 0 );
+		if ( null !== $left ) {
+			if ( array() !== $left ) {
+				$this->clean( $base->source, $left );
+			}
+
+			$this->schedule( $id, $token, 0 );
 		}
 
 		return true;
@@ -269,30 +287,34 @@ final class CatalogPhotos {
 	 * The job: one step, under a lock per base product; never throws.
 	 *
 	 * @param mixed $base_id Base product.
+	 * @param mixed $token   The job's token (`job` in the state); a step of a job before ends at once.
 	 */
-	public function run( mixed $base_id ): void {
-		$id = is_numeric( $base_id ) ? (int) $base_id : 0;
+	public function run( mixed $base_id, mixed $token = 0 ): void {
+		$id    = is_numeric( $base_id ) ? (int) $base_id : 0;
+		$token = is_numeric( $token ) ? (int) $token : 0;
 
-		if ( $id < 1 ) {
+		if ( $id < 1 || ! $this->current( $id, $token ) ) {
 			return;
 		}
 
 		$wpdb     = $this->wpdb;
 		$acquired = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, %d)', self::LOCK . $id, 0 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A named lock; never cached.
 
-		if ( ! is_numeric( $acquired ) || 1 !== (int) $acquired ) {
-			$this->schedule( $id, self::POLL_DELAY );
+		// Busy: asked again. A database without named locks (null) is not waited for: the token keeps one job per base product.
+		if ( null !== $acquired && ( ! is_numeric( $acquired ) || 1 !== (int) $acquired ) ) {
+			$this->schedule( $id, $token, self::POLL_DELAY );
 
 			return;
 		}
 
 		try {
-			$this->step( $id );
+			$this->step( $id, $token );
 		} catch ( PrintfulException | GelatoException | ProdigiException | PrintifyException $e ) {
 			if ( in_array( $e->reason(), array( PrintfulException::RATE_LIMITED, GelatoException::RATE_LIMITED, ProdigiException::RATE_LIMITED, PrintifyException::RATE_LIMITED, ProdigiException::NOT_READY ), true ) ) {
-				$this->schedule( $id, max( self::POLL_DELAY, $e->retry_after ) );
+				// The step was counted already, so this ends at MAX_POLLS too.
+				$this->schedule( $id, $token, max( self::POLL_DELAY, $e->retry_after ) );
 			} else {
-				$this->fail( $id, $e->reason(), $e->call . ( '' === $e->detail ? '' : ': ' . $e->detail ) );
+				$this->fail( $id, $token, $e->reason(), $e->call . ( '' === $e->detail ? '' : ': ' . $e->detail ) );
 			}
 		} catch ( Throwable $e ) {
 			$this->logger->error(
@@ -303,27 +325,46 @@ final class CatalogPhotos {
 					'message'   => $e->getMessage(),
 				)
 			);
-			$this->fail( $id, 'error', '' );
+			$this->fail( $id, $token, 'error', '' );
 		} finally {
-			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::LOCK . $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Releases the named lock.
+			if ( null !== $acquired ) {
+				$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', self::LOCK . $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Releases the named lock.
+			}
 		}
+	}
+
+	/**
+	 * Whether a job's token is the running job's.
+	 *
+	 * @param int $id    Base product.
+	 * @param int $token The job's token.
+	 */
+	private function current( int $id, int $token ): bool {
+		try {
+			$state = $this->bases->find( $id )->provider_photos ?? array();
+		} catch ( DatabaseException ) {
+			return false;
+		}
+
+		return $token > 0 && self::RUNNING === ( $state['state'] ?? '' ) && (int) ( $state['job'] ?? 0 ) === $token;
 	}
 
 	/**
 	 * Starts the provider's work, or asks how far it got and keeps the photos
 	 * once they are there.
 	 *
-	 * @param int $id Base product.
+	 * @param int $id    Base product.
+	 * @param int $token The job's token.
 	 * @throws PrintfulException|GelatoException|ProdigiException|PrintifyException When the provider refuses or fails.
 	 * @throws DatabaseException When it cannot be read or stored.
 	 * @throws DesignerException When a photo is refused.
 	 */
-	private function step( int $id ): void {
+	private function step( int $id, int $token ): void {
 		$base     = $this->bases->find( $id );
 		$provider = $this->bases->provider( $id );
 		$state    = null === $base ? array() : $base->provider_photos;
 
-		if ( null === $base || null === $provider || self::RUNNING !== ( $state['state'] ?? '' ) ) {
+		if ( null === $base || null === $provider || self::RUNNING !== ( $state['state'] ?? '' ) || (int) ( $state['job'] ?? 0 ) !== $token ) {
 			return;
 		}
 
@@ -332,15 +373,18 @@ final class CatalogPhotos {
 		$task              = is_array( $state['task'] ?? null ) ? $state['task'] : array();
 
 		if ( $state['attempts'] > self::MAX_POLLS ) {
-			$this->fail( $id, 'timeout', '' );
+			$this->fail( $id, $token, 'timeout', '' );
 
 			return;
 		}
 
+		// Counted before the provider is asked: a step that is only asked again (rate limit) counts too.
+		$this->save( $id, $state );
+
 		if ( array() === $task ) {
 			$state['task'] = $this->begin( $base, $provider, $color );
 			$this->save( $id, $state );
-			$this->schedule( $id, self::POLL_DELAY );
+			$this->schedule( $id, $token, self::POLL_DELAY );
 
 			return;
 		}
@@ -350,20 +394,18 @@ final class CatalogPhotos {
 
 		if ( null === $photos ) {
 			$this->save( $id, $state );
-			$this->schedule( $id, self::POLL_DELAY );
+			$this->schedule( $id, $token, self::POLL_DELAY );
+
+			return;
+		}
+
+		if ( ! $this->keep( $id, $token, $base, $photos ) ) {
+			$this->fail( $id, $token, 'no_photos', '' );
 
 			return;
 		}
 
 		$this->clean( $base->source, $task );
-
-		if ( array() === $photos ) {
-			$this->fail( $id, 'no_photos', '' );
-
-			return;
-		}
-
-		$this->keep( $id, $base, $photos );
 	}
 
 	/**
@@ -646,9 +688,11 @@ final class CatalogPhotos {
 
 		foreach ( array_slice( is_array( $task['scenes'] ?? null ) ? $task['scenes'] : array(), 0, self::MAX_PHOTOS ) as $scene ) {
 			if ( ! isset( $mockups[ (string) $scene ] ) ) {
-				// Kept at once: a NOT_READY on the next scene must not start this one again.
+				// One per step, stored before Prodigi is asked again: a refusal of a later call must not lose its id (a mockup outlives its asset).
 				$mockups[ (string) $scene ] = $api->create_mockup( $asset, (string) ( $task['sku'] ?? '' ), (string) ( $task['area'] ?? '' ), (string) $scene );
 				$task['mockups']            = $mockups;
+
+				return array( $task, null );
 			}
 		}
 
@@ -696,52 +740,59 @@ final class CatalogPhotos {
 		$uploads = array();
 		$places  = array();
 
-		foreach ( $sides as $index => $view ) {
-			[ $width, $height ] = $view->print_pixels();
-			$factor             = min( 1, self::UPLOAD_PIXELS / max( $width, $height ) );
-			$png                = ProdigiMasks::reference( max( 1, (int) round( $width * $factor ) ), max( 1, (int) round( $height * $factor ) ), true );
+		try {
+			foreach ( $sides as $index => $view ) {
+				[ $width, $height ] = $view->print_pixels();
+				$factor             = min( 1, self::UPLOAD_PIXELS / max( $width, $height ) );
+				$png                = ProdigiMasks::reference( max( 1, (int) round( $width * $factor ) ), max( 1, (int) round( $height * $factor ) ), true );
 
-			if ( null === $png ) {
-				throw new PrintifyException( PrintifyException::INVALID );
+				if ( null === $png ) {
+					throw new PrintifyException( PrintifyException::INVALID );
+				}
+
+				$uploads[] = $api->upload( 'merch-catalog-' . ( $index + 1 ) . '.png', $png );
+				$places[]  = array(
+					'position' => (string) ( $provider['placements'][ $view->key ] ?? '' ),
+					'images'   => array(
+						array(
+							'id'    => (string) end( $uploads ),
+							'x'     => 0.5,
+							'y'     => 0.5,
+							'scale' => 1,
+							'angle' => 0,
+						),
+					),
+				);
 			}
 
-			$uploads[] = $api->upload( 'merch-catalog-' . ( $index + 1 ) . '.png', $png );
-			$places[]  = array(
-				'position' => (string) ( $provider['placements'][ $view->key ] ?? '' ),
-				'images'   => array(
-					array(
-						'id'    => (string) end( $uploads ),
-						'x'     => 0.5,
-						'y'     => 0.5,
-						'scale' => 1,
-						'angle' => 0,
+			$product = $api->create_product(
+				$shop,
+				array(
+					'title'             => 'Merch Dashboard catalog (temporary)',
+					'description'       => 'Made for the photos of a blank product and deleted soon after. Never published.',
+					'blueprint_id'      => (int) $ref[1],
+					'print_provider_id' => (int) $ref[2],
+					'variants'          => array(
+						array(
+							'id'         => (int) $variant,
+							'price'      => 10000,
+							'is_enabled' => true,
+						),
 					),
-				),
+					'print_areas'       => array(
+						array(
+							'variant_ids'  => array( (int) $variant ),
+							'placeholders' => $places,
+						),
+					),
+				)
 			);
-		}
+		} catch ( PrintifyException $e ) {
+			// Not stored as a task yet: the uploads go here (a retry uploads again).
+			$this->clean( PrintifyCatalog::SOURCE, array( 'uploads' => $uploads ) );
 
-		$product = $api->create_product(
-			$shop,
-			array(
-				'title'             => 'Merch Dashboard catalog (temporary)',
-				'description'       => 'Made for the photos of a blank product and deleted soon after. Never published.',
-				'blueprint_id'      => (int) $ref[1],
-				'print_provider_id' => (int) $ref[2],
-				'variants'          => array(
-					array(
-						'id'         => (int) $variant,
-						'price'      => 10000,
-						'is_enabled' => true,
-					),
-				),
-				'print_areas'       => array(
-					array(
-						'variant_ids'  => array( (int) $variant ),
-						'placeholders' => $places,
-					),
-				),
-			)
-		);
+			throw $e;
+		}
 
 		return array(
 			'key'     => $shop . ':' . ( is_scalar( $product['id'] ?? null ) ? (string) $product['id'] : '' ),
@@ -790,32 +841,45 @@ final class CatalogPhotos {
 	 * @param array<string, mixed> $task   What was started.
 	 */
 	private function clean( string $source, array $task ): void {
-		try {
-			if ( ProdigiCatalog::SOURCE === $source && null !== $this->prodigi && is_string( $task['asset'] ?? null ) ) {
-				foreach ( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array() as $mockup ) {
-					$this->prodigi->delete_mockup( $task['asset'], (string) $mockup );
-				}
+		$calls    = array();
+		$prodigi  = $this->prodigi;
+		$printify = $this->printify;
+		$catalog  = $this->catalog;
 
-				$this->prodigi->delete_asset( $task['asset'] );
+		if ( ProdigiCatalog::SOURCE === $source && null !== $prodigi && is_string( $task['asset'] ?? null ) ) {
+			$asset = $task['asset'];
+
+			foreach ( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array() as $mockup ) {
+				$calls[] = static fn() => $prodigi->delete_mockup( $asset, (string) $mockup );
 			}
 
-			if ( PrintifyCatalog::SOURCE === $source && null !== $this->printify ) {
-				if ( null !== $this->catalog && is_string( $task['key'] ?? null ) ) {
-					$this->catalog->forget( array( 'renders' => array( 'mockups' => array( 'key' => $task['key'] ) ) ) );
-				}
+			$calls[] = static fn() => $prodigi->delete_asset( $asset );
+		}
 
-				foreach ( is_array( $task['uploads'] ?? null ) ? $task['uploads'] : array() as $upload ) {
-					$this->printify->archive_upload( (string) $upload );
-				}
+		if ( PrintifyCatalog::SOURCE === $source && null !== $printify ) {
+			if ( null !== $catalog && is_string( $task['key'] ?? null ) ) {
+				$key     = $task['key'];
+				$calls[] = static fn() => $catalog->forget( array( 'renders' => array( 'mockups' => array( 'key' => $key ) ) ) );
 			}
-		} catch ( Throwable $e ) {
-			$this->logger->warning(
-				'What the provider photos of a base product left at the provider could not be removed.',
-				array(
-					'source'    => $source,
-					'exception' => $e::class,
-				)
-			);
+
+			foreach ( is_array( $task['uploads'] ?? null ) ? $task['uploads'] : array() as $upload ) {
+				$calls[] = static fn() => $printify->archive_upload( (string) $upload );
+			}
+		}
+
+		// Each on its own: one refusal must not leave the rest behind.
+		foreach ( $calls as $call ) {
+			try {
+				$call();
+			} catch ( Throwable $e ) {
+				$this->logger->warning(
+					'What the provider photos of a base product left at the provider could not be removed.',
+					array(
+						'source'    => $source,
+						'exception' => $e::class,
+					)
+				);
+			}
 		}
 	}
 
@@ -824,27 +888,43 @@ final class CatalogPhotos {
 	 * replaces the ones before, whose files go after the commit.
 	 *
 	 * @param int                                       $id     Base product.
+	 * @param int                                       $token  The job's token.
 	 * @param BaseProduct                               $base   Base product.
 	 * @param list<array{label: string, bytes: string}> $photos Photos.
+	 * @return bool False when no photo could be read.
 	 * @throws DatabaseException When they cannot be stored.
 	 * @throws DesignerException When a photo is refused.
 	 */
-	private function keep( int $id, BaseProduct $base, array $photos ): void {
+	private function keep( int $id, int $token, BaseProduct $base, array $photos ): bool {
 		$stored = array();
 
 		try {
 			foreach ( $photos as $photo ) {
-				$stored[] = array(
-					'label' => $photo['label'],
-					'file'  => $this->store( $photo['bytes'] ),
-				);
+				$file = $this->store( $photo['bytes'] );
+
+				if ( null !== $file ) {
+					$stored[] = array(
+						'label' => $photo['label'],
+						'file'  => $file,
+					);
+				}
+			}
+
+			if ( array() === $stored ) {
+				return false;
 			}
 
 			$gone = $this->transaction->run(
-				function () use ( $id, $base, $stored ): array {
+				function () use ( $id, $token, $base, $stored ): ?array {
 					$state = $this->bases->locked_provider_photos( $id );
-					$old   = array_column( is_array( $state['photos'] ?? null ) ? $state['photos'] : array(), 'asset' );
-					$kept  = array();
+
+					// Deleted or started again meanwhile: nothing is kept.
+					if ( self::RUNNING !== ( $state['state'] ?? '' ) || (int) ( $state['job'] ?? 0 ) !== $token ) {
+						return null;
+					}
+
+					$old  = array_column( is_array( $state['photos'] ?? null ) ? $state['photos'] : array(), 'asset' );
+					$kept = array();
 
 					foreach ( $stored as $photo ) {
 						$kept[] = array(
@@ -870,18 +950,28 @@ final class CatalogPhotos {
 			throw $e;
 		}
 
+		if ( null === $gone ) {
+			foreach ( $stored as $photo ) {
+				$this->files->delete( $photo['file']['file'] );
+			}
+
+			return true;
+		}
+
 		$this->forget( $gone );
+
+		return true;
 	}
 
 	/**
-	 * A photo as a stored file: a JPEG on white of at most PIXELS, or the
-	 * photo as it is where GD cannot read it.
+	 * A photo as a stored file: a JPEG on white of at most PIXELS; null where
+	 * GD cannot read it (creators are sent JPEGs only).
 	 *
 	 * @param string $bytes The provider's image.
-	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
+	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}|null
 	 * @throws DesignerException When it is no image the designer takes.
 	 */
-	private function store( string $bytes ): array {
+	private function store( string $bytes ): ?array {
 		$image = function_exists( 'imagecreatefromstring' ) ? @imagecreatefromstring( $bytes ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A provider's image; failure is checked.
 		$jpeg  = null;
 
@@ -900,7 +990,11 @@ final class CatalogPhotos {
 			}
 		}
 
-		$body = null === $jpeg || '' === $jpeg ? $bytes : $jpeg;
+		if ( null === $jpeg || '' === $jpeg ) {
+			return null;
+		}
+
+		$body = $jpeg;
 		$path = DesignerFiles::temporary_path( 'merchboard-catalog' );
 
 		if ( false === file_put_contents( $path, $body ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file of the photo.
@@ -910,7 +1004,7 @@ final class CatalogPhotos {
 		try {
 			return $this->files->store(
 				array(
-					'name'     => null === $jpeg ? 'photo.png' : 'photo.jpg',
+					'name'     => 'photo.jpg',
 					'tmp_name' => $path,
 					'error'    => UPLOAD_ERR_OK,
 					'size'     => strlen( $body ),
@@ -927,10 +1021,11 @@ final class CatalogPhotos {
 	 * Marks the job failed with its cause; the photos before stay shown.
 	 *
 	 * @param int    $id     Base product.
+	 * @param int    $token  The job's token (a job started again meanwhile is left alone).
 	 * @param string $reason Reason code.
 	 * @param string $detail What the provider said (no key).
 	 */
-	private function fail( int $id, string $reason, string $detail ): void {
+	private function fail( int $id, int $token, string $reason, string $detail ): void {
 		$this->logger->warning(
 			'The provider photos of a base product could not be made; the drawn pictures stay.',
 			array(
@@ -942,22 +1037,30 @@ final class CatalogPhotos {
 
 		try {
 			// What the work left at the provider goes after a failure too.
-			$base = $this->bases->find( $id );
-			$task = $base?->provider_photos['task'] ?? null;
+			$task = $this->transaction->run(
+				function () use ( $id, $token, $reason ): array {
+					$state = $this->bases->locked_provider_photos( $id );
 
-			if ( null !== $base && is_array( $task ) && array() !== $task ) {
-				$this->clean( $base->source, $task );
-			}
+					// Started again meanwhile: that job and its task go on.
+					if ( (int) ( $state['job'] ?? 0 ) !== $token ) {
+						return array();
+					}
 
-			$this->transaction->run(
-				function () use ( $id, $reason ): void {
-					$state          = $this->bases->locked_provider_photos( $id );
+					$task           = is_array( $state['task'] ?? null ) ? $state['task'] : array();
 					$state['state'] = self::FAILED;
 					$state['error'] = $reason;
 					$state['task']  = array();
 					$this->bases->set_provider_photos( $id, $state );
+
+					return $task;
 				}
 			);
+			$base = array() === $task ? null : $this->bases->find( $id );
+
+			// What the work left at the provider goes after a failure too.
+			if ( null !== $base ) {
+				$this->clean( $base->source, $task );
+			}
 		} catch ( Throwable ) {
 			// Logged above; the job ends.
 			return;
@@ -977,7 +1080,7 @@ final class CatalogPhotos {
 				$now = $this->bases->locked_provider_photos( $id );
 
 				// Started again meanwhile: that job goes on.
-				if ( (int) ( $now['started'] ?? 0 ) === (int) ( $state['started'] ?? 0 ) ) {
+				if ( (int) ( $now['job'] ?? 0 ) === (int) ( $state['job'] ?? 0 ) ) {
 					$this->bases->set_provider_photos( $id, $state );
 				}
 			}
@@ -1008,10 +1111,11 @@ final class CatalogPhotos {
 	 * Queues the next step.
 	 *
 	 * @param int $id    Base product.
+	 * @param int $token The job's token.
 	 * @param int $delay Seconds.
 	 */
-	private function schedule( int $id, int $delay ): void {
-		if ( ! $this->queue->enqueue( self::HOOK, array( $id ), $delay ) ) {
+	private function schedule( int $id, int $token, int $delay ): void {
+		if ( ! $this->queue->enqueue( self::HOOK, array( $id, $token ), $delay ) ) {
 			$this->logger->warning( 'The provider photos of a base product could not be queued.', array( 'base_id' => $id ) );
 		}
 	}

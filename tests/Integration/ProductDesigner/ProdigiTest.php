@@ -451,7 +451,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertTrue( $photos->start( $id ) );
 		$this->queue->drain(
 			static function ( string $hook, array $args ) use ( $photos ): void {
-				$photos->run( $args[0] ?? 0 );
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
 			},
 			20
 		);
@@ -493,7 +493,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$photos->start( $id );
 		$this->queue->drain(
 			static function ( string $hook, array $args ) use ( $photos ): void {
-				$photos->run( $args[0] ?? 0 );
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
 			},
 			20
 		);
@@ -508,6 +508,65 @@ final class ProdigiTest extends IntegrationTestCase {
 		// Prodigi switched off: nothing is started.
 		Settings::save( array_merge( Settings::all(), array( Settings::PRODIGI_ENABLED => false ) ) );
 		self::assertFalse( $photos->start( $id ) );
+	}
+
+	public function test_a_refused_later_scene_still_removes_the_mockups_made_before_it(): void {
+		$id = $this->import();
+		$this->base_service()->set_prodigi_scenes( $id, array( 'HeadOn', 'Angled' ) );
+
+		// HeadOn is made; Angled is refused (review of f216505).
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = function (): array {
+			$last = end( $this->calls );
+
+			return 'Angled' === ( json_decode( (string) ( $last[2]['body'] ?? '' ), true )['scene'] ?? '' )
+				? self::answer( array( 'type' => 'mockup_unavailable' ), 422 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				: self::answer( array( 'data' => array( 'id' => 'refmock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$photos = $this->catalog_photos();
+
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			20
+		);
+
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::FAILED, $base->provider_photos['state'] ?? null );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'The scene made before the refusal is removed.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ) );
+	}
+
+	public function test_starting_a_job_that_stopped_answering_again_removes_what_it_left_and_ends_its_steps(): void {
+		$id      = $this->import();
+		$uploads = $this->calls_of( 'POST', self::API . '/assets' );
+		$photos  = $this->catalog_photos();
+		$runner  = static function ( string $hook, array $args ) use ( $photos ): void {
+			$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+		};
+
+		self::assertTrue( $photos->start( $id ) );
+		self::assertTrue( $this->queue->run_next( $runner ), 'The asset is uploaded.' );
+
+		// The job says nothing for half an hour; its next step is still queued.
+		$state            = $this->bases->find( $id )->provider_photos ?? array();
+		$state['started'] = (int) ( $state['started'] ?? 0 ) - CatalogPhotos::STALE_AFTER;
+		$this->bases->set_provider_photos( $id, $state );
+		self::assertSame( 'ref1', $state['task']['asset'] ?? null );
+
+		self::assertTrue( $photos->start( $id ) );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'The stopped job\'s asset is removed at Prodigi.' );
+
+		$this->queue->drain( $runner, 20 );
+
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
+		self::assertCount( 1, CatalogPhotos::shown( $base )['photos'] ?? array(), 'One job made the photos; the stopped one\'s steps ended.' );
+		self::assertSame( $uploads + 2, $this->calls_of( 'POST', self::API . '/assets' ), 'Two uploads: the stopped job\'s and the new one\'s.' );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/ref1/mockups:fromConfig' ), 'The stopped job\'s queued step did nothing.' );
 	}
 
 	public function test_the_administrator_has_failed_mockups_made_again(): void {
