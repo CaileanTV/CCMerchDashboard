@@ -1865,9 +1865,9 @@ Trin:
   - migration 60 (`provider_photos`);
   - et job pr. grundprodukt, der bestiller mockups af et tomt design i startfarven hos Printful (v2 med de valgte mockup-stilarter), Gelato (de valgte positioner incl. miljøbilleder), Prodigi (de valgte scener) og Printify (de valgte kameraer) og gemmer højst 6 billeder;
   - en signeret rute til et gennemsigtigt PNG i printfladens form (Printful v2);
-  - jobbet starter, når importen er færdig, med "Hent produktbilleder fra udbyderen" og for alle fra listen.
+  - jobbet starter, når importen er færdig, med "Hent billederne fra udbyderen" på grundproduktet og med "Hent billederne til alle" fra listen.
 - **65.7 Dashboard** ✅: kortet viser udbyderens første billede (efter admins eget katalogbillede), og produktsiden viser udbyderens billeder i startfarven.
-- **65.8 Tests, docs og ny testpakke 2.10.0 til stg:** integrationstest for alle fire udbydere ✅ (Printful AOP-stilarter, Gelato skjult produkt, Prodigi scener og oprydning ved fejl, Printify midlertidigt produkt), danske tekster ✅ og docs ✅.
+- **65.8 Tests, docs og ny testpakke 2.10.0 til stg:** integrationstest for alle fire udbydere ✅ (Printful AOP-stilarter, Gelato skjult produkt, Prodigi scener og oprydning ved fejl, Printify midlertidigt produkt), danske tekster ✅ og docs ✅ (f216505); ny testpakke 2.10.0 b (sha256 `b3eb0b00…`) til projektejerens test på stg. Tag på f216505 først efter projektejerens OK og grøn CI.
 
 ## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 
