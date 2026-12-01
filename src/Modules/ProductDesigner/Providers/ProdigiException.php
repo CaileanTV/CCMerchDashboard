@@ -50,8 +50,9 @@ final class ProdigiException extends RuntimeException {
 	 * @param int    $retry_after Seconds to wait (rate limited).
 	 * @param string $call        The refused call, for the administrator.
 	 * @param string $detail      Prodigi's own error message, shortened (never holds the key).
+	 * @param bool   $unreachable No answer came at all (a timeout or a dropped connection, with FAILED): worth trying again (phase 64).
 	 */
-	public function __construct( private string $reason, public readonly int $retry_after = 0, public readonly string $call = '', public readonly string $detail = '' ) {
+	public function __construct( private string $reason, public readonly int $retry_after = 0, public readonly string $call = '', public readonly string $detail = '', public readonly bool $unreachable = false ) {
 		parent::__construct( 'Prodigi call failed: ' . $reason );
 	}
 

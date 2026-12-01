@@ -244,6 +244,7 @@ final class AuditLogFormatter {
 			AuditAction::DesignerProductRenamed => __( 'Administrator renamed a designer product', 'merchboard' ),
 			AuditAction::DesignerDraftDeletedByAdmin => __( 'Administrator deleted a designer draft', 'merchboard' ),
 			AuditAction::DesignerChangeDiscardedByAdmin => __( 'Administrator discarded a change of a designer product', 'merchboard' ),
+			AuditAction::DesignerMockupsRestarted => __( 'Administrator had the mockups of a design made again', 'merchboard' ),
 		};
 	}
 

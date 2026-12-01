@@ -29,6 +29,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
@@ -130,6 +131,10 @@ final class ProdigiTest extends IntegrationTestCase {
 				$this->calls[] = array( $method, $url, $args );
 				$answer        = $this->answers[ $method . ' ' . $url ] ?? null;
 				$answer        = is_callable( $answer ) ? $answer() : $answer;
+
+				if ( $answer instanceof WP_Error ) {
+					return $answer;
+				}
 
 				return is_array( $answer ) ? $answer : new WP_Error( 'http_request_failed', 'No route.' );
 			}
@@ -374,6 +379,139 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'The file sent in the same round is deleted.' );
+	}
+
+	public function test_a_call_without_an_answer_is_asked_again_and_the_mockups_are_made(): void {
+		$version = $this->submit();
+		$log     = new RecordingLogger();
+		$mockups = $this->mockups( $log );
+		$url     = 'POST ' . self::API . '/assets/asset1/mockups:fromConfig';
+		$answer  = $this->answers[ $url ];
+		$first   = true;
+
+		// As on live, 2026-12-01: the call got no answer at all (phase 64).
+		$this->answers[ $url ] = static function () use ( &$first, $answer ): mixed {
+			if ( $first ) {
+				$first = false;
+
+				return new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received' );
+			}
+
+			return $answer;
+		};
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 2, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ) );
+		self::assertSame( 30, $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['timeout'] ?? null, 'Making a mockup may take longer.' );
+		self::assertSame( 15, $this->call( 'GET', self::API . '/assets/asset1/mockups/mock1' )[2]['timeout'] ?? null );
+		self::assertSame( array(), $log->at( 'warning' ) );
+		self::assertSame( 'http_request_failed: cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received', $log->at( 'info' )[0]['context']['detail'] ?? null );
+	}
+
+	public function test_three_calls_in_a_row_without_an_answer_fail_with_the_cause_in_the_log_and_never_the_key(): void {
+		$version = $this->submit();
+		$log     = new RecordingLogger();
+		$mockups = $this->mockups( $log );
+		$notices = 0;
+		$count   = static function () use ( &$notices ): void {
+			++$notices;
+		};
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = new WP_Error( 'http_request_failed', 'Refused for ' . self::KEY );
+
+		add_action( 'merchboard_notify', $count );
+
+		try {
+			$mockups->submitted( $version );
+			$this->drain( $mockups );
+		} finally {
+			remove_action( 'merchboard_notify', $count );
+		}
+
+		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 3, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ) );
+		self::assertSame( 1, $notices, 'The administrator is told once.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'What was sent is deleted.' );
+
+		$warning = $log->at( 'warning' )[0] ?? array();
+
+		self::assertSame( 'Prodigi refused a call for the mockups of a design.', $warning['message'] ?? null );
+		self::assertSame( 'http_request_failed: Refused for [redacted]', $warning['context']['detail'] ?? null );
+		self::assertStringNotContainsString( self::KEY, (string) wp_json_encode( $log->entries ) );
+	}
+
+	public function test_the_administrator_has_failed_mockups_made_again(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+		$review  = new DesignerReview( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->queue, 2, static function (): void {} );
+		$status  = 'GET ' . self::API . '/assets/asset1/mockups/mock1';
+		$done    = $this->answers[ $status ];
+		$restart = static function ( mixed $id ) use ( $mockups ): void {
+			$mockups->submitted( $id );
+		};
+
+		$this->answers[ $status ] = self::answer( array( 'data' => array( 'status' => 'failed' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
+
+		$this->answers[ $status ] = $done;
+
+		add_action( DesignerReview::MOCKUPS_RESTART, $restart );
+
+		try {
+			$review->restart_mockups( $version );
+		} finally {
+			remove_action( DesignerReview::MOCKUPS_RESTART, $restart );
+		}
+
+		self::assertSame( PrintfulMockups::RUNNING, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertCount( 1, ( new ProviderTaskRepository( $this->wpdb ) )->for_version( $version ), 'The failed task is gone; one new task.' );
+
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 1, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', $this->table( Tables::AUDIT_LOG ), 'designer_mockups_restarted' ) ) );
+
+		try {
+			$review->restart_mockups( $version );
+			self::fail( 'Mockups that are in are not made again.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::NOT_PENDING, $e->reason() );
+		}
+	}
+
+	public function test_mockups_are_not_made_again_while_a_task_is_still_at_work(): void {
+		$version = $this->submit();
+		$review  = new DesignerReview( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->queue, 2, static function (): void {} );
+		$tasks   = new ProviderTaskRepository( $this->wpdb );
+
+		// A task still at work, e.g. a provider job that has not stopped yet.
+		$tasks->create( $version, 'printful', 'back', '{}' );
+		$this->products->set_mockup_state( $version, PrintfulMockups::FAILED );
+
+		try {
+			$review->restart_mockups( $version );
+			self::fail( 'A task at work is never thrown away.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::MOCKUPS_PENDING, $e->reason() );
+		}
+
+		self::assertCount( 1, $tasks->for_version( $version ) );
+
+		wp_set_current_user( $this->creator_user );
+
+		try {
+			$review->restart_mockups( $version );
+			self::fail( 'Only an administrator.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::NOT_AUTHORIZED, $e->reason() );
+		}
 	}
 
 	public function test_the_administrator_s_scenes_give_the_side_s_image_and_extra_shop_images(): void {
@@ -1240,9 +1378,11 @@ final class ProdigiTest extends IntegrationTestCase {
 
 	/**
 	 * The mockup service.
+	 *
+	 * @param Logger|null $logger The log; the plugin's own when null.
 	 */
-	private function mockups(): ProdigiMockups {
-		return new ProdigiMockups( $this->wpdb, $this->products, $this->bases, $this->api, new ProviderTaskRepository( $this->wpdb ), $this->files, $this->queue, $this->service( Logger::class ) );
+	private function mockups( ?Logger $logger = null ): ProdigiMockups {
+		return new ProdigiMockups( $this->wpdb, $this->products, $this->bases, $this->api, new ProviderTaskRepository( $this->wpdb ), $this->files, $this->queue, $logger ?? $this->service( Logger::class ) );
 	}
 
 	/**

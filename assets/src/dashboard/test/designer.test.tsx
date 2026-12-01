@@ -1019,7 +1019,7 @@ describe( 'DesignerSection', () => {
 		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
 	} );
 
-	it( 'never offers sending while the administrator views as the creator', async () => {
+	it( "lets the administrator send in the creator's name while viewing as the creator", async () => {
 		mockApi( {
 			'GET /merchboard/v1/me/designer': () => response( 200, OVERVIEW ),
 			'GET /merchboard/v1/me/designer/products/5': () =>
@@ -1054,9 +1054,10 @@ describe( 'DesignerSection', () => {
 		click( button( rendered, 'Edit' ) );
 		await flush();
 
-		expect( button( rendered, 'Send for approval' ) ).toBeNull();
+		// Phase 64 (owner's decision 2026-12-01): sending is allowed and logged with the administrator.
+		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
 		expect( rendered.container.textContent ).toContain(
-			'only the creator can send it'
+			"sent in the creator's name and logged as sent by you"
 		);
 	} );
 } );

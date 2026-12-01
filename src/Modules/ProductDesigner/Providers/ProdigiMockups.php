@@ -84,6 +84,9 @@ class ProdigiMockups {
 
 	private const MAX_POLLS = 40;
 
+	// Calls in a row without any answer (a timeout or a dropped connection) before the task gives up (phase 64).
+	private const UNREACHABLE_TRIES = 3;
+
 	/**
 	 * Seconds before asking again while an asset's previews are made.
 	 */
@@ -975,7 +978,7 @@ class ProdigiMockups {
 		} catch ( ProdigiException $e ) {
 			if ( ProdigiException::RATE_LIMITED === $e->reason() ) {
 				$this->schedule( $id, $e->retry_after );
-			} else {
+			} elseif ( ! $e->unreachable || ! $this->retried( $id, $e ) ) {
 				$this->logger->warning( 'Prodigi refused a call for the mockups of a design.', self::refusal( $id, $e ) );
 				$this->failed( $id, $e->reason() );
 			}
@@ -1050,6 +1053,9 @@ class ProdigiMockups {
 
 		$attempts = (int) $task['attempts'] + 1;
 
+		// A round that got its answers starts the count of calls without an answer over (phase 64).
+		unset( $map['unreachable'] );
+
 		if ( self::MAX_POLLS <= $attempts ) {
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'attempts' => $attempts, 'error' => 'timeout', 'result' => (string) wp_json_encode( $map ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			$this->failed( $id, 'task' );
@@ -1070,6 +1076,61 @@ class ProdigiMockups {
 		$waiting = 'assets' === $now && isset( $map['made'] );
 
 		$this->schedule( $id, $waiting ? self::NOT_READY_DELAY : self::POLL_DELAY );
+	}
+
+	/**
+	 * Runs try_again() without ever throwing, as run() must not (phase 64 review).
+	 *
+	 * @param int              $id Version.
+	 * @param ProdigiException $e  The call without an answer.
+	 */
+	private function retried( int $id, ProdigiException $e ): bool {
+		try {
+			return $this->try_again( $id, $e );
+		} catch ( Throwable ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Asks again later after a call that got no answer at all (a timeout or
+	 * a dropped connection), at most UNREACHABLE_TRIES times in a row; three
+	 * designs failed on the first such call on live, 2026-12-01 (phase 64).
+	 * The round's count goes up too, so MAX_POLLS still ends the task.
+	 *
+	 * @param int              $id Version.
+	 * @param ProdigiException $e  The call without an answer.
+	 * @return bool False when it is time to give up.
+	 * @throws DatabaseException When the task cannot be read or stored.
+	 */
+	private function try_again( int $id, ProdigiException $e ): bool {
+		$task = $this->task( $id );
+
+		if ( null === $task ) {
+			return false;
+		}
+
+		$map      = json_decode( (string) $task['result'], true );
+		$map      = is_array( $map ) ? $map : array();
+		$tries    = (int) ( $map['unreachable'] ?? 0 ) + 1;
+		$attempts = (int) $task['attempts'] + 1;
+
+		if ( self::UNREACHABLE_TRIES <= $tries || self::MAX_POLLS <= $attempts ) {
+			return false;
+		}
+
+		$map['unreachable'] = $tries;
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'attempts' => $attempts,
+				'result'   => (string) wp_json_encode( $map ),
+			)
+		);
+		$this->logger->info( 'Prodigi did not answer a call for the mockups of a design; it is asked again.', self::refusal( $id, $e ) );
+		$this->schedule( $id, self::POLL_DELAY );
+
+		return true;
 	}
 
 	/**

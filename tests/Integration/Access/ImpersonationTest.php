@@ -80,6 +80,8 @@ final class ImpersonationTest extends IntegrationTestCase {
 				array( '/me/alerts/api/webhooks', 'POST' ),
 				array( '/me/alerts/api/webhooks/(?P<id>\d+)/secret', 'POST' ),
 				array( '/me/alerts/api/webhooks/(?P<id>\d+)', 'PATCH' ),
+				array( '/me/designer/products/(?P<id>\d+)/submit', 'POST' ),
+				array( '/me/designer/products/(?P<id>\d+)/files', 'POST' ),
 			);
 
 			register_rest_route(
@@ -246,6 +248,9 @@ final class ImpersonationTest extends IntegrationTestCase {
 			array( 'PATCH', '/merchboard/v1/me/alerts/api/webhooks/3', array() ),
 			array( 'POST', '/merchboard/v1/me/alerts/api/webhooks', array( 'format' => 'json', 'secret' => 'from-sparkybot' ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			array( 'POST', '/merchboard/v1/me/alerts/api/webhooks', array( 'format' => 'discord' ) ),
+			// The administrator sends a design in the creator's name (owner's decision 2026-12-01, phase 64).
+			array( 'POST', '/merchboard/v1/me/designer/products/5/submit', array() ),
+			array( 'POST', '/merchboard/v1/me/designer/products/5/Files', array() ),
 		);
 
 		foreach ( $routes as [ $method, $route, $body ] ) {

@@ -46,6 +46,9 @@ class ProdigiApi {
 
 	private const TIMEOUT = 15;
 
+	// Making a mockup may take longer than other calls; three such calls ended without an answer on live, 2026-12-01 (phase 64).
+	private const TIMEOUT_MOCKUP = 30;
+
 	/**
 	 * Rows of a page (Prodigi's largest).
 	 */
@@ -220,7 +223,7 @@ class ProdigiApi {
 			)
 		);
 
-		return self::new_id( self::answer( $response, 'PUT /assets/uploads' ) );
+		return self::new_id( self::answer( $response, 'PUT /assets/uploads', (string) $this->account->key() ) );
 	}
 
 	/**
@@ -283,7 +286,10 @@ class ProdigiApi {
 			$body['scene'] = $scene;
 		}
 
-		return self::new_id( $this->call( 'POST', '/assets/' . self::id( $asset ) . '/mockups:fromConfig', $body ) );
+		// The longer wait only in the background job: the creator's preview runs in a REST request (phase 64 review).
+		$timeout = wp_is_serving_rest_request() ? self::TIMEOUT : self::TIMEOUT_MOCKUP;
+
+		return self::new_id( $this->call( 'POST', '/assets/' . self::id( $asset ) . '/mockups:fromConfig', $body, $timeout ) );
 	}
 
 	/**
@@ -340,7 +346,11 @@ class ProdigiApi {
 			self::fail( ProdigiException::NOT_READY );
 		}
 
-		if ( $response instanceof WP_Error || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+		if ( $response instanceof WP_Error ) {
+			self::unreachable( $response, 'GET mockup image', (string) $this->account->key() );
+		}
+
+		if ( 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
 			self::fail( ProdigiException::FAILED );
 		}
 
@@ -381,17 +391,18 @@ class ProdigiApi {
 	/**
 	 * Calls the API and returns its JSON object.
 	 *
-	 * @param string                    $method Method.
-	 * @param string                    $path   Path (one of the approved endpoints).
-	 * @param array<string, mixed>|null $body   JSON body.
+	 * @param string                    $method  Method.
+	 * @param string                    $path    Path (one of the approved endpoints).
+	 * @param array<string, mixed>|null $body    JSON body.
+	 * @param int                       $timeout Seconds to wait for the answer.
 	 * @return array<mixed>
 	 * @throws ProdigiException When the call fails.
 	 */
-	private function call( string $method, string $path, ?array $body = null ): array {
+	private function call( string $method, string $path, ?array $body = null, int $timeout = self::TIMEOUT ): array {
 		$this->require_available();
 
 		$args = array(
-			'timeout'     => self::TIMEOUT,
+			'timeout'     => $timeout,
 			'redirection' => 0,
 			'headers'     => array(
 				'X-API-Key' => (string) $this->account->key(),
@@ -404,7 +415,7 @@ class ProdigiApi {
 			$args['body']                    = (string) wp_json_encode( $body );
 		}
 
-		return self::answer( ( $this->http )( $method, self::BASE . $path, $args ), $method . ' ' . (string) strtok( $path, '?' ) );
+		return self::answer( ( $this->http )( $method, self::BASE . $path, $args ), $method . ' ' . (string) strtok( $path, '?' ), (string) $this->account->key() );
 	}
 
 	/**
@@ -412,12 +423,13 @@ class ProdigiApi {
 	 *
 	 * @param array<string, mixed>|WP_Error $response The response.
 	 * @param string                        $call     The call, for the log.
+	 * @param string                        $key      The key, kept out of the log.
 	 * @return array<mixed>
 	 * @throws ProdigiException When the call failed.
 	 */
-	private static function answer( array|WP_Error $response, string $call ): array {
+	private static function answer( array|WP_Error $response, string $call, string $key ): array {
 		if ( $response instanceof WP_Error ) {
-			self::fail( ProdigiException::FAILED, $call );
+			self::unreachable( $response, $call, $key );
 		}
 
 		$status  = (int) wp_remote_retrieve_response_code( $response );
@@ -516,5 +528,26 @@ class ProdigiApi {
 	 */
 	private static function fail( string $reason, string $call = '', string $detail = '' ): never {
 		throw new ProdigiException( $reason, 0, $call, $detail );
+	}
+
+	/**
+	 * Fails a call that got no answer at all (a timeout or a dropped
+	 * connection): FAILED, marked as worth trying again, with WordPress' own
+	 * message as plain text so the log shows the cause (phase 64; before, the
+	 * detail was empty).
+	 *
+	 * @param WP_Error $error The transport error.
+	 * @param string   $call  The call.
+	 * @param string   $key   The key, never let into the log.
+	 * @throws ProdigiException Always.
+	 */
+	private static function unreachable( WP_Error $error, string $call, string $key ): never {
+		$detail = sanitize_text_field( $error->get_error_code() . ': ' . $error->get_error_message() );
+
+		if ( '' !== $key ) {
+			$detail = str_replace( $key, '[redacted]', $detail );
+		}
+
+		throw new ProdigiException( ProdigiException::FAILED, 0, $call, mb_substr( $detail, 0, 300 ), true );
 	}
 }

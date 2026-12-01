@@ -38,6 +38,8 @@ defined( 'ABSPATH' ) || exit;
  * - reject(): with a note to the creator; a new draft with the same content
  *   and files continues it, so the creator can change it and send again.
  * - retry(): an approved version that failed is queued again.
+ * - restart_mockups(): a pending version whose provider mockups failed
+ *   gets them made again from the start (phase 64).
  *
  * Each in one transaction with its audit record; the notification and the
  * job follow after the commit. The creator's change of a live product
@@ -60,6 +62,11 @@ class DesignerReview {
 	 * Seconds after which a provider's mockups that never finished no longer hold up an approval.
 	 */
 	public const STALE_MOCKUPS = 1800;
+
+	/**
+	 * Fired after the commit when a version's provider mockups are made again (phase 64).
+	 */
+	public const MOCKUPS_RESTART = 'merchboard_designer_mockups_restart';
 
 	/**
 	 * Versions to apply at the end of this request (no queue).
@@ -220,6 +227,53 @@ class DesignerReview {
 			)
 		);
 		$this->schedule( $version_id );
+	}
+
+	/**
+	 * Makes the provider mockups of a pending version again, after they
+	 * failed (phase 64): the old tasks go, the state starts over and the
+	 * providers start as on a submission. The creator's mockups stay until
+	 * the new ones are in.
+	 *
+	 * @param int $version_id Version.
+	 * @throws DesignerException When it may not, is not pending with failed mockups, or a task is still at work.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function restart_mockups( int $version_id ): void {
+		self::authorize();
+
+		$this->transaction->run(
+			function () use ( $version_id ): void {
+				$version = $this->pending( $version_id );
+
+				// Already started again (e.g. a second click): still at work.
+				if ( 'running' === ( $version['mockup_state'] ?? '' ) ) {
+					self::refuse( DesignerException::MOCKUPS_PENDING );
+				}
+
+				if ( 'failed' !== ( $version['mockup_state'] ?? '' ) ) {
+					self::refuse( DesignerException::NOT_PENDING );
+				}
+
+				// A job that has not stopped yet keeps its tasks open; never throw them away.
+				if ( $this->products->mockups_busy( $version_id, self::STALE_MOCKUPS ) ) {
+					self::refuse( DesignerException::MOCKUPS_PENDING );
+				}
+
+				$this->products->forget_mockup_tasks( $version_id );
+				$this->products->set_mockup_state( $version_id, 'none' );
+				$this->audit->record(
+					AuditAction::DesignerMockupsRestarted,
+					(int) $version['creator_id'],
+					array(
+						'design_product_id' => (int) $version['design_product_id'],
+						'version_id'        => $version_id,
+					)
+				);
+			}
+		);
+
+		do_action( self::MOCKUPS_RESTART, $version_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The constant is prefixed.
 	}
 
 	/**

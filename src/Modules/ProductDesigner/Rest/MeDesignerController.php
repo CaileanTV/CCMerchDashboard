@@ -76,7 +76,8 @@ defined( 'ABSPATH' ) || exit;
  * - `POST …/products/{id}/files` (multipart `file` and `slot`), `POST
  *   …/submit`, `POST …/withdraw` (step 30.9): the submission's files, the
  *   submission and its withdrawal (DesignerSubmissions); each answers the
- *   product. Files and submission are refused during "view as creator".
+ *   product. During "view as creator" the administrator may send them in the
+ *   creator's name (phase 64); the audit trail names the administrator.
  * - `POST …/products/{id}/change` (step 30.10): a new draft of a live
  *   product. The product answers its live version and the note of a
  *   rejection that a draft continues.

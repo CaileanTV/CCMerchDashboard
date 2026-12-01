@@ -1650,8 +1650,7 @@ function Editor( props: EditorProps ) {
 							? __( 'Save draft', 'merchboard' )
 							: __( 'Saved', 'merchboard' ) }
 					</Button>
-					{ ( impersonating || ! base.preview ) &&
-					! scenePreview ? null : (
+					{ ! base.preview && ! scenePreview ? null : (
 						<Button
 							variant="ghost"
 							onClick={ () => setFinished( true ) }
@@ -1660,15 +1659,13 @@ function Editor( props: EditorProps ) {
 							{ __( 'See the finished product', 'merchboard' ) }
 						</Button>
 					) }
-					{ impersonating ? null : (
-						<Button
-							onClick={ () => setConfirming( true ) }
-							isBusy={ sending }
-							disabled={ sending || saving }
-						>
-							{ __( 'Send for approval', 'merchboard' ) }
-						</Button>
-					) }
+					<Button
+						onClick={ () => setConfirming( true ) }
+						isBusy={ sending }
+						disabled={ sending || saving }
+					>
+						{ __( 'Send for approval', 'merchboard' ) }
+					</Button>
 				</div>
 			</div>
 
@@ -1697,7 +1694,7 @@ function Editor( props: EditorProps ) {
 			{ impersonating ? (
 				<Alert tone="info">
 					{ __(
-						'You view the dashboard as the creator: you can edit the draft, but only the creator can send it for approval.',
+						"You view the dashboard as the creator. What you send for approval is sent in the creator's name and logged as sent by you.",
 						'merchboard'
 					) }
 				</Alert>

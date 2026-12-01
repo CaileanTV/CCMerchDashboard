@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 64: tre hasteopdateringer (version 2.9.0)
+
+- **Rettet, Prodigi:** et kald, der aldrig får svar (timeout eller afbrudt forbindelse), fik før designets mockups til at fejle med det samme og uden årsag i loggen (set på live 2026-12-01, version 56, 59 og 60). Nu logges årsagen (uden nøglen), kaldet prøves igen efter 30 sekunder, højst 3 gange i træk, og `fromConfig` venter op til 30 sekunder.
+- **Tilføjet, "Lav mockups igen":** et ventende design, hvis mockups er fejlet, kan få dem lavet forfra fra Forslag. Det auditeres som `designer_mockups_restarted`. Printful og Gelato lukker nu deres åbne opgaver, når de fejler, så knappen virker med det samme (review). Teksterne siger nu "printudbyderen" i stedet for "Printful eller Gelato".
+- **Ændret, "Se som creator":** admin kan sende et design til godkendelse i creatorens navn (før var det afvist). Designet lander i den normale kø, og audit-loggen nævner admin.
+
 ## [2.8.0] - 2026-11-29
 
 Fase 63 (ADR-084) og en rettelse af katalogimporten under cron. Ingen schemaændring. Reviewet (fund rettet før commit).

@@ -1112,6 +1112,8 @@ class PrintfulMockups {
 	private function failed( int $id, string $reason ): void {
 		try {
 			$this->products->set_mockup_state( $id, self::FAILED );
+			// The job stops here: its open tasks are closed, so the mockups can be made again at once (phase 64 review).
+			$this->tasks->fail_open( $id );
 			$version = $this->products->version( $id );
 		} catch ( Throwable ) {
 			return;

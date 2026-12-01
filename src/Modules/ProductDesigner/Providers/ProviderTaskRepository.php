@@ -113,6 +113,29 @@ class ProviderTaskRepository {
 	}
 
 	/**
+	 * Marks a version's tasks that are still queued or waiting as failed:
+	 * their job stopped on a failure and asks no more (phase 64 review), so
+	 * the administrator can have the mockups made again at once.
+	 *
+	 * @param int $version_id Version.
+	 * @throws DatabaseException When they cannot be stored.
+	 */
+	public function fail_open( int $version_id ): void {
+		$wpdb = $this->wpdb;
+		$sql  = $wpdb->prepare( 'UPDATE %i SET status = %s, error = %s, updated_at = %s WHERE version_id = %d AND status IN ( %s, %s )', $this->table(), self::FAILED, 'stopped', gmdate( 'Y-m-d H:i:s' ), $version_id, self::QUEUED, self::PENDING );
+
+		if ( null === $sql ) {
+			throw new DatabaseException( 'Could not change the mockup tasks.' );
+		}
+
+		$done = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $sql is the result of $wpdb->prepare(); the designer's own table.
+
+		if ( false === $done ) {
+			throw new DatabaseException( 'Could not change the mockup tasks.' );
+		}
+	}
+
+	/**
 	 * Full table name.
 	 */
 	private function table(): string {

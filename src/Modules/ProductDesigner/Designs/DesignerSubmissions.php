@@ -35,7 +35,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The creator's submission (step 30.9, ADR-080 pkt. 3 and 5), for the
  * creator CreatorContext resolved (ADR-007); during "view as creator" the
- * routes are refused before they run (ImpersonationGuard).
+ * administrator sends in the creator's name (phase 64; the audit trail
+ * names the administrator).
  *
  * 1. attach(): the creator's browser renders the files of the saved draft and
  *    sends them one by one: a transparent PNG per used side in the side's

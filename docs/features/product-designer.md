@@ -42,7 +42,7 @@ Planlagt (fase 30, version 1.5.0; plan godkendt 2026-10-28). 30.1 (ADR'er og pla
 - Indsendelse: se nedenfor (trin 30.9).
 
 ## Indsendelse (trin 30.9)
-- **"Send til godkendelse"** i designeren (ikke under "Se som creator") åbner en popup (ADR-098): farvernes rækkefølge, det primære produktbillede i shoppen, antallet af billeder og kundens højeste pris. Creatoren trykker "Send". Er fortjenesten 0, spørger popuppen først: "Vil du lægge produktet op uden fortjeneste?" ("Ja, send uden fortjeneste" eller "Tilbage og sæt fortjeneste").
+- **"Send til godkendelse"** i designeren (fra fase 64 også under "Se som creator", hvor admin sender i creatorens navn) åbner en popup (ADR-098): farvernes rækkefølge, det primære produktbillede i shoppen, antallet af billeder og kundens højeste pris. Creatoren trykker "Send". Er fortjenesten 0, spørger popuppen først: "Vil du lægge produktet op uden fortjeneste?" ("Ja, send uden fortjeneste" eller "Tilbage og sæt fortjeneste").
 - Designet gemmes, og browseren laver filerne: en printfil (transparent PNG) pr. side med mindst ét synligt element i sidens printstørrelse og et produktbillede (JPEG) pr. side og valgt farve. De sendes én ad gangen med fremdrift ("3 af 9 filer sendt").
 - Serveren tjekker mål og plads og at filerne hører til den gemte kladde. Har vi ændret grundproduktet i mellemtiden, skal designet åbnes og sendes igen.
 - Designet **venter** derefter og kan ikke ændres. Creatoren kan **trække det tilbage**; så bliver det en kladde igen med samme indhold.
@@ -445,7 +445,7 @@ Funktionen bygger på projektejerens Lumise-snippet (31658), men er bygget direk
 - **v1 som reserve:** bruges, når v2 fejler, ikke ved 429. En all-over-import kræver v2. Importens egne markør-kørsler bliver på v1, for v2 afviser en fil, hvis form afviger mere end 2 % fra printområdet.
 - **Strik** (`knitwear`) tilbydes ikke endnu.
 - **Tekster på mønsteret:** kommer fra Printfuls ældre skabeloner (`GET /mockup-generator/templates/{id}`) og er en del af billedet. De er på engelsk på alle sprog, og Printfuls API har ikke dansk (`da_DK` giver 400), så en dansk forklaring står under designfladen. Mønstre hentet før 2026-10-31 har ingen tekster og kræver en ny import.
-- **Se det færdige produkt:** på Printful-produkter sender creatoren kladdens filer og får rigtige billeder i første farve, før designet sendes til godkendelse. Dialogen viser en ventemarkør, mens billederne laves, og nævner ingen leverandør. Der gemmes intet hos Printful, og kladden ændres ikke. Printfuls grænse er 2 opgaver i minuttet for en butik uden ordrer. Knappen vises ikke under "Se som creator", fordi filer ikke kan sendes dér.
+- **Se det færdige produkt:** på Printful-produkter sender creatoren kladdens filer og får rigtige billeder i første farve, før designet sendes til godkendelse. Dialogen viser en ventemarkør, mens billederne laves, og nævner ingen leverandør. Der gemmes intet hos Printful, og kladden ændres ikke. Printfuls grænse er 2 opgaver i minuttet for en butik uden ordrer. Fra fase 64 vises knappen også under "Se som creator".
 - **Valgte fotos:** når admin opretter et Printful-grundprodukt, vælges de mockups (fx "Men's", "Flat", "Ghost"), Printful laver af hvert design, grupperet efter stil og højst 8. De bliver produktets billeder i butikken pr. farve, og browserens mockups for den farve fjernes. Printful viser ingen billeder af stilene på forhånd, så valget sker ud fra navnet. Hvilke fotos der laves, kan ikke ændres på et eksisterende grundprodukt, men det kan deres rækkefølge. Leverandøren nævnes aldrig for creators og kunder.
 - **Rækkefølge:** creatoren vælger kun farvernes rækkefølge, med pile i popuppen ved "Send til godkendelse" (ADR-098), og butikken viser dem sådan: den første farve giver produktets første billede. Fotoenes rækkefølge sætter admin under "Mockuppernes rækkefølge" på grundproduktet, og den kan ændres når som helst. Det første foto er hovedbilledet, rækkefølgen gælder for hver farve, og den bruges til designs, der sendes bagefter, og til "Se det færdige produkt".
 - **Syninger:** på all-over-produkter med flere syningsfarver vælger creatoren under Produkt mellem de farver, Printful tilbyder (hvid, sort, klar). Uden valg bruges den første. Valget følger med mockups og "Se det færdige produkt", og admin ser det under Designs, på ordrelinjen og i produktets boks, for produktionen er manuel. Et ældre all-over-grundprodukt henter sine syningsfarver hos Printful, første gang designeren åbnes.
@@ -584,7 +584,7 @@ Planen (ADR-080–082):
 ## Permissions
 - Admin: `merchboard_manage_designer`.
 - Creator: `CreatorContext` (ADR-007); kun egne produkter og filer.
-- Under "Se som creator" kan kladder redigeres, men ikke indsendes.
+- Under "Se som creator" kan kladder redigeres og (fra fase 64, projektejerens beslutning 2026-12-01) indsendes i creatorens navn. Audit-loggen har admin som aktør og `impersonating` i konteksten.
 
 ## Known limitations
 - Kopper vises fladt (ingen perspektiv eller kurve).

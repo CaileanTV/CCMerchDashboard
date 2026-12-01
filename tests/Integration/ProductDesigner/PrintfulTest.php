@@ -555,6 +555,9 @@ final class PrintfulTest extends IntegrationTestCase {
 
 		self::assertSame( 'failed', $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertContains( DesignerNotifications::MOCKUPS_FAILED, $this->notified );
+		// Phase 64 review: no task is left open, so "Make the mockups again" works at once.
+		self::assertSame( array( 'failed' ), array_values( array_unique( array_column( ( new ProviderTaskRepository( $this->wpdb ) )->for_version( $version ), 'status' ) ) ) );
+		self::assertFalse( $this->products->mockups_busy( $version, 1800 ) );
 	}
 
 	public function test_nothing_is_sent_to_printful_while_it_is_switched_off(): void {

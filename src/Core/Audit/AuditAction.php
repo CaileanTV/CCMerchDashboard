@@ -1024,4 +1024,11 @@ enum AuditAction: string {
 	 * the shop (ADR-124). Context: design_product_id.
 	 */
 	case DesignerChangeDiscardedByAdmin = 'designer_change_discarded_by_admin';
+
+	/**
+	 * An administrator had the provider mockups of a pending designer version
+	 * made again after they failed (phase 64). Context: design_product_id,
+	 * version_id.
+	 */
+	case DesignerMockupsRestarted = 'designer_mockups_restarted';
 }

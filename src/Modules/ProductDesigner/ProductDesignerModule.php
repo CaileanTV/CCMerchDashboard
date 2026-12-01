@@ -475,15 +475,16 @@ final class ProductDesignerModule implements Module {
 			40
 		);
 
-		add_action(
-			'merchboard_designer_submitted',
-			static function ( mixed $version ) use ( $container ): void {
-				$container->get( PrintfulMockups::class )->submitted( $version );
-				$container->get( GelatoMockups::class )->submitted( $version );
-				$container->get( ProdigiMockups::class )->submitted( $version );
-				$container->get( PrintifyMockups::class )->submitted( $version );
-			}
-		);
+		$mockups = static function ( mixed $version ) use ( $container ): void {
+			$container->get( PrintfulMockups::class )->submitted( $version );
+			$container->get( GelatoMockups::class )->submitted( $version );
+			$container->get( ProdigiMockups::class )->submitted( $version );
+			$container->get( PrintifyMockups::class )->submitted( $version );
+		};
+
+		add_action( 'merchboard_designer_submitted', $mockups );
+		// The administrator had failed mockups made again (phase 64): the providers start as on a submission.
+		add_action( DesignerReview::MOCKUPS_RESTART, $mockups );
 		add_action(
 			PrintifyMockups::PREVIEW_HOOK,
 			static function ( mixed $version = 0, mixed $started = 0 ) use ( $container ): void {

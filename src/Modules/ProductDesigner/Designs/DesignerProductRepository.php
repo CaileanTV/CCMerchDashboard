@@ -1177,6 +1177,43 @@ class DesignerProductRepository {
 	}
 
 	/**
+	 * Whether a provider's task of a version is still at work: queued or
+	 * waiting, and touched within the given seconds (phase 64).
+	 *
+	 * @param int $version_id Version.
+	 * @param int $seconds    Seconds.
+	 * @throws DatabaseException When the tasks cannot be read.
+	 */
+	public function mockups_busy( int $version_id, int $seconds ): bool {
+		$wpdb  = $this->wpdb;
+		$since = gmdate( 'Y-m-d H:i:s', time() - $seconds );
+		// ProviderTaskRepository::QUEUED and ::PENDING.
+		$busy = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE version_id = %d AND status IN ( %s, %s ) AND updated_at >= %s', $this->table( Tables::DESIGNER_PROVIDER_TASKS ), $version_id, 'queued', 'pending', $since ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; read live.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the mockup tasks.' );
+		}
+
+		return (int) $busy > 0;
+	}
+
+	/**
+	 * Deletes a version's provider tasks, so its mockups can be made again
+	 * from the start (phase 64): a provider would otherwise go on with the
+	 * old, failed task.
+	 *
+	 * @param int $version_id Version.
+	 * @throws DatabaseException When they cannot be deleted.
+	 */
+	public function forget_mockup_tasks( int $version_id ): void {
+		$done = $this->wpdb->delete( $this->table( Tables::DESIGNER_PROVIDER_TASKS ), array( 'version_id' => $version_id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+
+		if ( false === $done ) {
+			throw new DatabaseException( 'Could not delete the mockup tasks.' );
+		}
+	}
+
+	/**
 	 * The provider's product made for a version's mockups (Gelato, step 30.13).
 	 *
 	 * @param int    $version_id Version.

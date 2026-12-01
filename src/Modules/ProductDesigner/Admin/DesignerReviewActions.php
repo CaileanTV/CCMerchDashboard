@@ -93,6 +93,10 @@ final class DesignerReviewActions {
 					$this->review->retry( $version );
 
 					return DesignsPage::url( 'retried' );
+				case 'mockups':
+					$this->review->restart_mockups( $version );
+
+					return DesignsPage::url( 'mockups_restarted' );
 				default:
 					return DesignsPage::url( 'error' );
 			}

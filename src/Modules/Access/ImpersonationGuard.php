@@ -25,8 +25,11 @@ defined( 'ABSPATH' ) || exit;
  * - connecting a chatbot platform and accepting YouTube's terms (OAuth and
  *   the acceptance are bound to the logged-in user);
  * - new secrets shown once: an alert API key, a webhook signing secret
- *   (also a JSON webhook created without the receiver's secret);
- * - submitting a design for approval and its files (ADR-080 pkt. 1).
+ *   (also a JSON webhook created without the receiver's secret).
+ *
+ * The administrator may submit a design and its files for approval in the
+ * creator's name (owner's decision 2026-12-01, phase 64; refused from step
+ * 30.9 until then); the audit trail names the administrator.
  *
  * Routes match without regard to case, like WordPress' own routing (27.4
  * review). A creator-facing request (`/merchboard/v1/me…`) is marked for the
@@ -57,8 +60,6 @@ final class ImpersonationGuard {
 		array( 'POST', '#^/merchboard/v1/me/alerts/api/webhooks/\d+/secret$#i' ),
 		// The creator's own e-mail choices (ADR-079 pkt. 8).
 		array( 'PATCH', '#^/merchboard/v1/me/notification-preferences$#i' ),
-		// Submitting a design and its files (ADR-080 pkt. 1, step 30.9); drafts stay editable.
-		array( 'POST', '#^/merchboard/v1/me/designer/products/\d+/(submit|files)$#i' ),
 		// The creator's Twitch subscriber discount is paid from the creator's profit (ADR-106).
 		array( 'PUT', '#^/merchboard/v1/me/community/twitch-sub-discount$#i' ),
 		array( 'PATCH', '#^/merchboard/v1/me/community/twitch-sub-discount$#i' ),

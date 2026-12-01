@@ -4155,6 +4155,8 @@ Ingen schema-migration. User meta `merchboard_impersonating`; slettes ved opt-in
 - Statusnoter: ARCHITECTURE.md afsnit 15, USER-ROLES.md og features/creator-access.md.
 - Admin: knappen og række-handlingen "Se som creator".
 
+**Statusnote 2026-12-01 (fase 64, version 2.9.0, projektejerens beslutning):** under "Se som creator" må admin sende et design og dets filer til godkendelse i creatorens navn (tidligere afvist fra trin 30.9, ADR-080). Designet lander i den normale kø under Forslag. Audit-loggen har admin som aktør og `impersonating` i konteksten (pkt. 7), og creatoren får den sædvanlige kvittering. Slet, "Annullér ændringen", butik til/fra og hovedbillede er fortsat afvist, ligesom pkt. 5.
+
 ## Related
 ADR-007, ADR-022, ADR-023, ADR-026, ADR-073.
 
@@ -4720,6 +4722,8 @@ Creators kan selv lave produkter, mens admin styrer kvaliteten. Virksomhedens gr
 - Pluginet ejer prisen på designer-produkter. Admin skal ikke rette dem direkte i WooCommerce, fordi writeren overskriver dem ved næste anvendelse eller genprisning.
 - Afregningen har to modeller: andel for legacy og sikret grundpris for designer.
 - Kopper vises fladt med skygger fra PSD'en; perspektiv og kurve kommer senere.
+
+**Statusnote 2026-12-01 (fase 64, version 2.9.0):** et ventende design, hvis mockups fra en printudbyder er fejlet, har knappen "Lav mockups igen" under Forslag (`merchboard_manage_designer`, nonce pr. version). Versionens udbyderopgaver slettes, `mockup_state` starter forfra, og udbyderne starter som ved indsendelse (handlingen `merchboard_designer_mockups_restart`). Det afvises, mens en opgave stadig arbejder (rørt inden for 30 minutter). Audit `designer_mockups_restarted`. Creatorens egne mockups bruges, til de nye er klar. En ny fejl giver ikke en ny notifikation (samme dedupe-nøgle); siden viser tilstanden. Under "Se som creator" må admin nu indsende i creatorens navn (ADR-075, statusnote 2026-12-01).
 
 ## Related
 ADR-049, ADR-050, ADR-062, ADR-064, ADR-067, ADR-068, ADR-077, ADR-078, ADR-079, ADR-081, ADR-082. Se [features/product-designer.md](features/product-designer.md).
@@ -5993,6 +5997,12 @@ Kendt grænse: oversigten læser højst 1.000 produkter (Prodigi har 275).
 - **Aldrig en fejl:** en reference, Prodigi afviser, en mislykket reference-mockup eller en form, der ikke kan gemmes, efterlader blot billederne med baggrund. En scene uden baggrund (CloseUp) gemmes som "ingen form" og prøves ikke igen.
 - **Lyse produkter:** en pixel mere end 16 lysere end baggrunden hører altid til produktet (baggrunden er højst 12 lysere, hvid 23), så et hvidt produkt ikke skæres væk (review 63).
 - **Forhåndsvisningen** beholder baggrunden (hurtig JPEG). Admin kan lave formerne forfra på grundproduktet (auditeret som `designer_base_changed` med `prodigi_masks`).
+
+**Beslutning 2026-12-01 (fase 64, version 2.9.0):** tre designs på live fik `prodigi_failed` med tom detalje på `POST …/mockups:fromConfig`, fordi kaldet aldrig fik et HTTP-svar (timeout eller afbrudt forbindelse), og opgaven opgav ved første forsøg. Nu:
+- WordPress' egen fejlbesked logges som detalje (højst 300 tegn, nøglen erstattes af `[redacted]`).
+- Et kald uden svar prøves igen efter 30 sekunder, højst 3 gange i træk pr. opgave. En runde med svar nulstiller tællingen, og `MAX_POLLS` begrænser stadig hele opgaven.
+- `fromConfig` får 30 sekunders timeout (andre kald 15).
+- Fik Prodigi et kald, hvis svar gik tabt, kan en ekstra mockup blive liggende hos Prodigi. Det accepteres.
 
 ## Related
 ADR-080, ADR-081, ADR-084, ADR-087
