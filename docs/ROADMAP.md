@@ -1856,8 +1856,9 @@ Trin:
   - kladder viser et lille billede, som browseren gemmer ved hver gemning (migration 59, `draft_preview`), og som kun creatoren ser.
 - **65.5 Afslutning:**
   - danske tekster ✅, docs (ADR-125, API, DATABASE, product-designer, CHANGELOG) ✅;
-  - uafhængigt review og grøn CI;
-  - testpakke 2.10.0 til projektejerens test på stg. Projektejeren 2026-12-01: der testes ikke længere på Local. Tag først efter projektejerens OK.
+  - uafhængigt review ✅ (fund rettet i e2ff905), versions-bump a28b031;
+  - testpakke 2.10.0 (sha256 `ff12d40a…`) til projektejerens test på stg. Projektejeren 2026-12-01: der testes ikke længere på Local. Tag først efter projektejerens OK og grøn CI.
+
 ## Fase 63 – Prodigis mockups uden baggrund ✅ (projektejerens ønske 2026-11-28: klippes automatisk ud fra en fast form pr. scene; version 2.8.0, tagget på 7481837)
 
 Prøve 2026-11-28 (runs/2026-11-28-prodigi-cutout): pluginets udklipning (`ImageProbe::cutout()`) giver pæne PNG'er af HeadOn, Angled, HeadOnTech og AngledTech. CloseUp er ikke et studiefoto og bliver, som den er. Tre mockups af HeadOn har måtten på nøjagtig de samme pixels, så en fast form pr. scene passer på alle designs.
