@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-05
+
+Fase 66 (ADR-126) og rettelsen af kategoriforslag. Ingen schemaændring. Reviewet (fund rettet før testpakken).
+
 ### Fase 66: digitaliseringsgebyret ved kassen (ADR-126)
 
 - **Tilføjet:** køber en creator sit eget produkt med sin egen rabatkode, lægges et ventende digitaliseringsgebyr på ordren ved kassen som linjen "Digitaliseringsgebyr", med beløbet inklusive moms. Indtil ordren er betalt, er gebyret reserveret til den, så en anden kurv ikke også får linjen. Gebyret står derefter som betalt på ordren og trækkes ikke i saldoen. Var det trukket i saldoen i mellemtiden af en anden ordre, betales trækket tilbage. Annulleres eller refunderes ordren, venter gebyret igen. Uden koden virker alt som før.
