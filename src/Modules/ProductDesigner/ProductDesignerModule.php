@@ -40,6 +40,7 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerNotificationActions;
 use MerchBoard\Modules\ProductDesigner\Admin\CreatorDesignsActions;
 use MerchBoard\Modules\ProductDesigner\Admin\CreatorDesignsSection;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerReviewActions;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerCutoutsPage;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
@@ -62,6 +63,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRetirement;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartLibrary;
 use MerchBoard\Modules\ProductDesigner\Files\CreatorUploads;
@@ -468,6 +470,9 @@ final class ProductDesignerModule implements Module {
 		$container->set( CreatorDesignsSection::class, static fn( Container $c ): CreatorDesignsSection => new CreatorDesignsSection( $c->get( DesignerAdminProducts::class ), $c->get( Logger::class ) ) );
 		$container->set( CreatorDesignsActions::class, static fn( Container $c ): CreatorDesignsActions => new CreatorDesignsActions( $c->get( DesignerAdminProducts::class ), $c->get( CreatorRepository::class ), $c->get( Logger::class ) ) );
 		$container->set( DesignerReviewActions::class, static fn( Container $c ): DesignerReviewActions => new DesignerReviewActions( $c->get( DesignerReview::class ), $c->get( Logger::class ) ) );
+		// ADR-127: the print provider's stitched image of an embroidered side, put in by hand.
+		$container->set( DesignerStitchedPhotos::class, static fn( Container $c ): DesignerStitchedPhotos => new DesignerStitchedPhotos( $c->get( DesignerProductRepository::class ), $c->get( BaseProductRepository::class ), $c->get( DesignerFiles::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
+		$container->set( DesignerStitchedPhotoActions::class, static fn( Container $c ): DesignerStitchedPhotoActions => new DesignerStitchedPhotoActions( $c->get( DesignerStitchedPhotos::class ), $c->get( Logger::class ) ) );
 		// A creator who signed up went live (ADR-091): their approved designs that waited go to the shop.
 		add_action(
 			GoLiveRequests::WENT_LIVE,
@@ -735,6 +740,7 @@ final class ProductDesignerModule implements Module {
 				$container->get( PrintifyThumbnails::class )->register();
 				$container->get( DesignerNotificationActions::class )->register();
 				$container->get( DesignerReviewActions::class )->register();
+				$container->get( DesignerStitchedPhotoActions::class )->register();
 				$container->get( CreatorDesignsActions::class )->register();
 				$container->get( CreatorDesignsSection::class )->register();
 				$container->get( DesignerVersionFiles::class )->register();

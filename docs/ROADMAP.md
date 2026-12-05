@@ -1823,6 +1823,15 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 67 – Mere retvisende broderibilleder (projektejerens ønske 2026-12-05; plan godkendt samme dag)
+
+Vores tegnede broderi bevarer al fotodetalje. Gelatos syede resultat er digitaliseret: fine detaljer forsvinder, tynde streger bliver tykke satinsøjler, og hvert farvefelt ligger hævet for sig med sin egen stingretning. Gelatos support bekræfter, at det syede preview kun laves i Design Maker, og at intet API giver det. Projektejerens valg: admin kan uploade Gelatos billede ved godkendelsen, ét pr. broderet side og farve, og det erstatter hovedbilledet. Vores eget tegnede broderi efterligner et digitaliseret design. Et fotoagtigt billede på en broderet side giver en advarsel, ikke en blokering. Printfilen ændres ikke (gebyret følger filens SHA-256, ADR-086). Forenklingen sker kun i billedet (ADR-127).
+
+- **67.1 Gelatos billede ved godkendelsen:** en upload pr. broderet side og farve på det ventende design under Forslag. Billedet erstatter hovedbilledet for den farve, og vores tegnede nærbillede af den farve fjernes.
+- **67.2 Advarsel ved fotoagtige billeder:** i trådpanelet og ved indsendelse, med en note om at broderibilledet er vejledende.
+- **67.3 Tegnet broderi som et digitaliseret design:** små felter forsvinder, tynde streger bliver mindst 1 mm, hvert felt hæves for sig, tatami med retning pr. felt og satin på smalle felter. Først en visuel prøve, som projektejeren godkender.
+- **67.4 Tests, docs, review og testpakke.**
+
 ## Fase 66 – Digitaliseringsgebyret ved kassen med creatorens egen kode (projektejerens ønske 2026-12-05; version 2.11.0)
 
 Med creatorens egen rabatkode tæller creatorens linjer ikke som salg (ADR-068), så et gebyr trukket i saldoen (ADR-086) blev i praksis aldrig betalt af en creator, der kun køber selv. Projektejerens valg: gebyret lægges på ordren ved kassen, beløbet er inklusive moms, en annulleret eller refunderet ordre gør det ventende igen, og kun med creatorens egen kode (ADR-126). Version 2.11.0 rummer også rettelsen af kategoriforslag, der ikke blev vist på grund af sitets object cache (ff8a641).

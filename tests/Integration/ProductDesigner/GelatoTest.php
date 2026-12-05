@@ -17,6 +17,7 @@ use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
@@ -25,6 +26,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
@@ -1048,6 +1050,120 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertSame( array(), $this->queue->pending );
 		self::assertCount( $calls, $this->calls, 'Nothing is left in the store at Gelato.' );
 		self::assertSame( $before, SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'] );
+	}
+
+	public function test_the_administrator_s_stitched_image_replaces_the_main_image_of_one_colour(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$version = $this->submitted( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$before  = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'];
+		$row     = $this->products->version( $version ) ?? self::fail( 'No version.' );
+
+		self::assertSame( array( 'front' => array( 'black', 'white' ) ), DesignerStitchedPhotos::slots( $row, $this->bases->find( (int) $row['base_id'] ) ) );
+
+		// Gelato's image has its own size; it is cut from the middle to the mockup's.
+		$this->stitched_photos()->replace( $version, 'front', 'black', AlertImagesTest::upload( AlertImagesTest::png( 300, 150 ), 'gelato.png' ) );
+
+		$after = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'];
+		$photo = $after['front']['black'];
+
+		self::assertTrue( DesignerStitchedPhotos::by_admin( $photo ) );
+		self::assertSame( array( 200, 200 ), array( $photo['width'], $photo['height'] ), 'The mockup\'s size.' );
+		self::assertSame( array( 200, 200 ), array_slice( (array) wp_getimagesize( (string) $this->files->path( (string) $photo['file'] ) ), 0, 2 ) );
+		self::assertSame( $before['front']['white'], $after['front']['white'], 'The other colour keeps its image.' );
+		self::assertSame( array( 'white' ), array_keys( $after['_close-front'] ), 'The drawn close-up of that colour goes.' );
+		self::assertNull( $this->files->path( (string) $before['front']['black']['file'] ), 'The replaced files are deleted.' );
+		self::assertNull( $this->files->path( (string) $before['_close-front']['black']['file'] ) );
+		self::assertSame( 1, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', Tables::name( $this->wpdb, Tables::AUDIT_LOG ), 'designer_stitched_photo_replaced' ) ) );
+
+		// A second image replaces the first; the last close-up goes with the key.
+		$this->stitched_photos()->replace( $version, 'front', 'white', AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'gelato.png' ) );
+		$this->stitched_photos()->replace( $version, 'front', 'black', AlertImagesTest::upload( AlertImagesTest::png( 100, 400 ), 'gelato.png' ) );
+
+		$last = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'];
+
+		self::assertSame( array( 'front' ), array_keys( $last ) );
+		self::assertNull( $this->files->path( (string) $photo['file'] ) );
+		self::assertTrue( DesignerStitchedPhotos::by_admin( $last['front']['white'] ) );
+
+		// The approval takes the images as they are.
+		( new DesignerReview( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->queue, 2, static function (): void {} ) )->approve( $version );
+
+		self::assertSame( $last, SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'] );
+
+		try {
+			$this->stitched_photos()->replace( $version, 'front', 'black', AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'gelato.png' ) );
+			self::fail( 'Not after the approval.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::NOT_PENDING, $e->reason() );
+		}
+	}
+
+	public function test_a_stitched_image_goes_only_on_an_embroidered_side_in_a_chosen_colour(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$stitched = $this->submitted( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$before   = (string) ( $this->products->version( $stitched )['files'] ?? '' );
+		$photos   = $this->stitched_photos();
+		$refused  = static function ( callable $call ): string {
+			try {
+				$call();
+			} catch ( DesignerException $e ) {
+				return $e->reason();
+			}
+
+			return '';
+		};
+		$upload   = static fn(): array => AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'gelato.png' );
+
+		self::assertSame( DesignerException::SUBMISSION_FILE, $refused( fn() => $photos->replace( $stitched, 'back', 'black', $upload() ) ), 'No such side.' );
+		self::assertSame( DesignerException::SUBMISSION_FILE, $refused( fn() => $photos->replace( $stitched, 'front', 'red', $upload() ) ), 'A colour not chosen.' );
+		self::assertSame( DesignerException::FILE_TYPE, $refused( fn() => $photos->replace( $stitched, 'front', 'black', AlertImagesTest::upload( 'not an image', 'gelato.png' ) ) ) );
+		self::assertSame( DesignerException::NOT_PENDING, $refused( fn() => $photos->replace( 999999, 'front', 'black', $upload() ) ) );
+		self::assertSame( $before, (string) ( $this->products->version( $stitched )['files'] ?? '' ), 'Nothing changed.' );
+
+		wp_set_current_user( 0 );
+		self::assertSame( DesignerException::NOT_AUTHORIZED, $refused( fn() => $photos->replace( $stitched, 'front', 'black', $upload() ) ) );
+		wp_set_current_user( 1 );
+	}
+
+	public function test_a_printed_side_takes_no_stitched_image(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$printed = $this->submitted();
+		$row     = $this->products->version( $printed ) ?? self::fail( 'No version.' );
+
+		self::assertSame( array(), DesignerStitchedPhotos::slots( $row, $this->bases->find( (int) $row['base_id'] ) ) );
+
+		try {
+			$this->stitched_photos()->replace( $printed, 'front', 'black', AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'gelato.png' ) );
+			self::fail( 'A printed side.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::SUBMISSION_FILE, $e->reason() );
+		}
+	}
+
+	public function test_the_stitched_image_form_answers_with_a_result_code(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$version = $this->submitted( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$actions = new DesignerStitchedPhotoActions( $this->stitched_photos(), $this->service( Logger::class ) );
+		$query   = array(
+			'version'  => (string) $version,
+			'_wpnonce' => wp_create_nonce( DesignerStitchedPhotoActions::nonce_action( $version ) ),
+		);
+		$input   = array(
+			'side'  => 'front',
+			'color' => 'black',
+		);
+
+		self::assertStringContainsString( 'merchboard_designs_result=' . DesignerException::FILE_TOO_LARGE, $actions->handle( $query, array(), array(), 50000000 ), 'A request PHP dropped.' );
+		self::assertStringContainsString( 'merchboard_designs_result=' . DesignerException::FILE_MISSING, $actions->handle( $query, $input, array() ) );
+		self::assertStringContainsString( 'merchboard_designs_result=' . DesignerStitchedPhotoActions::DONE, $actions->handle( $query, $input, AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'gelato.png' ) ) );
+		self::assertTrue( DesignerStitchedPhotos::by_admin( SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups']['front']['black'] ) );
+	}
+
+	/**
+	 * The administrator's stitched images (ADR-127).
+	 */
+	private function stitched_photos(): DesignerStitchedPhotos {
+		return new DesignerStitchedPhotos( $this->products, $this->bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ) );
 	}
 
 	public function test_a_close_up_has_its_exact_size(): void {

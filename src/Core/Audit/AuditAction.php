@@ -1044,4 +1044,11 @@ enum AuditAction: string {
 	 * cancelled or refunded (phase 66, ADR-126). Context: fee_id, order_id.
 	 */
 	case DesignerFeeReopened = 'designer_fee_reopened';
+
+	/**
+	 * An administrator put the print provider's stitched image on an
+	 * embroidered side of a pending designer version (phase 67, ADR-127).
+	 * Context: design_product_id, version_id, side, color.
+	 */
+	case DesignerStitchedPhotoReplaced = 'designer_stitched_photo_replaced';
 }

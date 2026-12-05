@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartRules;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
@@ -103,6 +104,11 @@ final class DesignsPage {
 			'rejected'                             => array( __( 'The design is rejected. The creator gets your note and can change it.', 'merchboard' ), 'success' ),
 			'retried'                              => array( __( 'The design is being put in the shop again.', 'merchboard' ), 'success' ),
 			'mockups_restarted'                    => array( __( 'The mockups are being made again. The creator\'s mockups are shown until they are ready.', 'merchboard' ), 'success' ),
+			DesignerStitchedPhotoActions::DONE     => array( __( 'Gelato\'s stitched image is now the main image of that colour. It goes to the shop when you approve the design.', 'merchboard' ), 'success' ),
+			DesignerException::FILE_TOO_LARGE      => array( __( 'The image is too large. Upload a smaller PNG or JPEG.', 'merchboard' ), 'error' ),
+			DesignerException::FILE_TYPE           => array( __( 'The file is not a PNG, JPEG or WebP image that can be read.', 'merchboard' ), 'error' ),
+			DesignerException::FILE_MISSING        => array( __( 'No image arrived. Choose the file and try again.', 'merchboard' ), 'error' ),
+			DesignerException::SUBMISSION_FILE     => array( __( 'That side is not an embroidered side of the design in that colour.', 'merchboard' ), 'error' ),
 			DesignerException::MOCKUPS_PENDING     => array( __( 'The print provider is still making the mockups of this design. Try again in a minute.', 'merchboard' ), 'error' ),
 			DesignerException::DESIGN_STALE        => array( __( 'The base product changed after the design was sent. Reject it with a note so the creator sends it again.', 'merchboard' ), 'error' ),
 			DesignerException::DESIGN_PROFIT       => array( __( 'The price of the design could not be computed.', 'merchboard' ), 'error' ),
@@ -276,6 +282,14 @@ final class DesignsPage {
 			echo '<p class="description">' . esc_html__( 'Mockups from the print provider.', 'merchboard' ) . '</p>';
 		}
 
+		// ADR-127: an embroidered side's image can be the print provider's stitched image, put in by hand.
+		$stitched = DesignerStitchedPhotos::slots( $row, $base );
+		$stored   = SubmissionFiles::decode( is_string( $row['files'] ) ? $row['files'] : null )['mockups'];
+
+		if ( array() !== $stitched ) {
+			echo '<p class="description">' . esc_html__( 'Embroidery: the images of an embroidered side are drawn by the creator\'s browser. For a truer image, open the design in Gelato\'s Design Maker and upload its stitched image below the colour; it becomes that colour\'s main image, and the drawn close-up of that colour is removed.', 'merchboard' ) . '</p>';
+		}
+
 		echo '<div style="display:flex;flex-wrap:wrap;gap:8px">';
 
 		foreach ( $slots['mockups'] as $label => $slot ) {
@@ -286,7 +300,13 @@ final class DesignsPage {
 				$label = sprintf( __( 'Environment %1$d (%2$s)', 'merchboard' ), (int) substr( $key, strlen( SubmissionFiles::SCENE ) ) + 1, $names[ $color ] ?? $color );
 			}
 
-			echo '<figure style="margin:0;text-align:center"><a href="' . esc_url( DesignerVersionFiles::url( $id, $slot ) ) . '" target="_blank" rel="noopener"><img src="' . esc_url( DesignerVersionFiles::url( $id, $slot ) ) . '" alt="" style="width:160px;height:160px;object-fit:contain;border:1px solid #dcdcde;background:#fff"></a><figcaption>' . esc_html( $label ) . '</figcaption></figure>';
+			echo '<figure style="margin:0;text-align:center;max-width:180px"><a href="' . esc_url( DesignerVersionFiles::url( $id, $slot ) ) . '" target="_blank" rel="noopener"><img src="' . esc_url( DesignerVersionFiles::url( $id, $slot ) ) . '" alt="" style="width:160px;height:160px;object-fit:contain;border:1px solid #dcdcde;background:#fff"></a><figcaption>' . esc_html( $label );
+
+			if ( in_array( $color, $stitched[ $key ] ?? array(), true ) ) {
+				$this->stitched_form( $id, $key, $color, DesignerStitchedPhotos::by_admin( $stored[ $key ][ $color ] ?? array() ) );
+			}
+
+			echo '</figcaption></figure>';
 		}
 
 		echo '</div><p><strong>' . esc_html__( 'Print files:', 'merchboard' ) . '</strong> ';
@@ -368,6 +388,27 @@ final class DesignsPage {
 		if ( array() !== $items ) {
 			echo '<p><strong>' . esc_html__( 'Cliparts:', 'merchboard' ) . '</strong></p><ul style="list-style:disc;margin-left:2em">' . implode( '', $items ) . '</ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 		}
+	}
+
+	/**
+	 * The upload of the print provider's stitched image of a side in a colour (ADR-127).
+	 *
+	 * @param int    $version Version.
+	 * @param string $side    Embroidered side.
+	 * @param string $color   Colour key.
+	 * @param bool   $done    Whether the image shown is already the administrator's.
+	 */
+	private function stitched_form( int $version, string $side, string $color, bool $done ): void {
+		$field = 'merchboard-stitched-' . $version . '-' . $side . '-' . $color;
+
+		echo '<br>' . ( $done ? '<strong>' . esc_html__( 'Gelato\'s stitched image', 'merchboard' ) . '</strong><br>' : '' );
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( DesignerStitchedPhotoActions::url( $version ) ) . '" style="text-align:left">';
+		echo '<input type="hidden" name="side" value="' . esc_attr( $side ) . '">';
+		echo '<input type="hidden" name="color" value="' . esc_attr( $color ) . '">';
+		echo '<label for="' . esc_attr( $field ) . '">' . esc_html( $done ? __( 'Replace Gelato\'s image', 'merchboard' ) : __( 'Gelato\'s stitched image', 'merchboard' ) ) . '</label><br>';
+		echo '<input type="file" id="' . esc_attr( $field ) . '" name="photo" accept="image/png,image/jpeg,image/webp" required style="max-width:176px"><br>';
+		submit_button( __( 'Upload', 'merchboard' ), 'secondary small', 'submit', false );
+		echo '</form>';
 	}
 
 	/**

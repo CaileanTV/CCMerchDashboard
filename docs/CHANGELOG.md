@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 67: mere retvisende broderibilleder (ADR-127)
+
+- **Tilføjet:** på et ventende design under Forslag kan admin uploade Gelatos syede billede fra Design Maker for hver broderet side og farve. Billedet bliver farvens hovedbillede og skaleres og beskæres fra midten til mockuppens størrelse. Vores tegnede nærbillede af den farve fjernes, og godkendelsen tager billedet med i butikken. Gelatos API giver ikke det syede billede.
+
 ## [2.11.0] - 2026-12-05
 
 Fase 66 (ADR-126) og rettelsen af kategoriforslag. Ingen schemaændring. Reviewet (fund rettet før testpakken).
