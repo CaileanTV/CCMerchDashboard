@@ -25,6 +25,8 @@ export interface FinishedProductProps {
 	/** Draws the photos here instead; null when they cannot be drawn. */
 	readonly draw:
 		( () => Promise< DesignerPreview[ 'images' ] | null > ) | undefined;
+	/** Whether an embroidered side is drawn by the browser (ADR-085, ADR-127). */
+	readonly stitched?: boolean;
 	readonly onClose: () => void;
 }
 
@@ -193,6 +195,14 @@ export function FinishedProduct( props: FinishedProductProps ) {
 							'merchboard'
 						) }
 					</p>
+					{ props.stitched === true ? (
+						<p className="merchboard-product-designer__hint">
+							{ __(
+								'The embroidery is drawn and only a guide: before it is stitched, the design is turned into an embroidery file, so the finished embroidery is simpler, with fewer details and thicker lines.',
+								'merchboard'
+							) }
+						</p>
+					) : null }
 					<div className="merchboard-product-designer__finished">
 						{ images.map( ( image, index ) => (
 							<figure

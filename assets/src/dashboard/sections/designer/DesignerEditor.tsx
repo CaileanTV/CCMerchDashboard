@@ -145,7 +145,7 @@ import type { AssetLookup } from './clipart-objects';
 import { guideLines } from './guides';
 import { GuideViews } from './GuideViews';
 import { TemplateLayers } from './TemplateLayers';
-import { threadObject, threadSide } from './threads';
+import { photoAssets, threadObject, threadSide } from './threads';
 import type { ThreadedSide, ThreadPlan } from './threads';
 
 type Tab =
@@ -894,6 +894,73 @@ function Editor( props: EditorProps ) {
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- objects and swaps are derived from design and side.
 	}, [ design, side, images, embroidery, clipartResolver ] );
+
+	// ADR-127: the images on embroidered sides that look like photos.
+	const stitchedImages = useMemo( () => {
+		const found: { side: string; asset: number }[] = [];
+
+		for ( const part of effectiveParts( whole, colors ) ) {
+			const doc = partDoc( whole, part.id );
+
+			for ( const key of usedSides( doc ) ) {
+				const target = base.views.find(
+					( candidate ) => candidate.key === key
+				);
+
+				if ( target === undefined || target.embroidery === null ) {
+					continue;
+				}
+
+				for ( const object of doc.sides[ key ] ?? [] ) {
+					// A clipart with parts is drawn in its own threads.
+					if (
+						object.type === 'image' &&
+						! object.hidden &&
+						object.paints === undefined
+					) {
+						found.push( { side: key, asset: object.asset } );
+					}
+				}
+			}
+		}
+
+		return found;
+	}, [ whole, colors, base.views ] );
+	const [ photos, setPhotos ] = useState< ReadonlySet< number > >(
+		new Set()
+	);
+
+	useEffect( () => {
+		let cancelled = false;
+
+		void photoAssets(
+			stitchedImages.map( ( found ) => found.asset ),
+			images
+		).then( ( result ) => {
+			if ( ! cancelled ) {
+				setPhotos( result );
+			}
+		} );
+
+		return () => {
+			cancelled = true;
+		};
+	}, [ stitchedImages, images ] );
+
+	const photoOnSide = stitchedImages.some(
+		( found ) => found.side === view?.key && photos.has( found.asset )
+	);
+	const photoAnywhere = stitchedImages.some( ( found ) =>
+		photos.has( found.asset )
+	);
+	// A used side whose embroidery the browser draws (ADR-085).
+	const stitchedSides = effectiveParts( whole, colors ).some( ( part ) =>
+		usedSides( partDoc( whole, part.id ) ).some(
+			( key ) =>
+				base.views.find( ( candidate ) => candidate.key === key )
+					?.embroidery?.stitched === true
+		)
+	);
 
 	useEffect( () => {
 		if (
@@ -1803,6 +1870,9 @@ function Editor( props: EditorProps ) {
 									{ feeNotice( feeText ) }
 								</Alert>
 							) : null }
+							{ photoAnywhere ? (
+								<Alert tone="warning">{ photoNotice() }</Alert>
+							) : null }
 							<p>
 								{ sprintf(
 									/* translators: 1: number of files, 2: the customer's price. */ __(
@@ -1879,6 +1949,7 @@ function Editor( props: EditorProps ) {
 					views={ base.views }
 					prepare={ showFinished }
 					draw={ scenePreview ? showScenes : undefined }
+					stitched={ stitchedSides }
 					onClose={ () => setFinished( false ) }
 				/>
 			) : null }
@@ -2514,6 +2585,7 @@ function Editor( props: EditorProps ) {
 					) }
 					{ embroidery === null ? null : (
 						<ThreadPanel
+							photo={ photoOnSide }
 							fee={ feeText }
 							threads={ embroidery.threads }
 							max={ embroidery.max }
@@ -2835,6 +2907,16 @@ function ThreadSwatches( props: {
 }
 
 /**
+ * The warning of an image that looks like a photo on an embroidered side (ADR-127).
+ */
+function photoNotice(): string {
+	return __(
+		'This image looks like a photo. Embroidery cannot show shading or fine detail: the image becomes a few flat fields and thick lines, and the finished embroidery can look very different from the image. A design with a few flat colours works best.',
+		'merchboard'
+	);
+}
+
+/**
  * What a new embroidery file costs the creator, and when.
  *
  * @param fee The fee as text.
@@ -2859,8 +2941,10 @@ function feeNotice( fee: string ): string {
  * @param props.plan    The side's threads; null while they are worked out.
  * @param props.onSwap  Called with the thread found and the one to use (null: back to the one found).
  * @param props.fee     The price of a new embroidery file as text; null without one.
+ * @param props.photo   Whether an image on the side looks like a photo (ADR-127).
  */
 function ThreadPanel( props: {
+	readonly photo: boolean;
 	readonly fee: string | null;
 	readonly threads: readonly DesignerThread[];
 	readonly max: number;
@@ -2894,6 +2978,9 @@ function ThreadPanel( props: {
 					'merchboard'
 				) }
 			</p>
+			{ props.photo ? (
+				<Alert tone="warning">{ photoNotice() }</Alert>
+			) : null }
 			{ ( plan?.merged ?? 0 ) > 0 ? (
 				<Alert tone="info">
 					{ __(

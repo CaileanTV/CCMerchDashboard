@@ -13,6 +13,7 @@ import type {
 } from '../sections/designer/design-model';
 import {
 	histogramOf,
+	photoLike,
 	nearestThread,
 	paintPixels,
 	threadObject,
@@ -256,5 +257,47 @@ describe( 'the choice of threads in the design', () => {
 				{ key: 'back', embroidery: null },
 			] ).threads
 		).toEqual( { front: { 1838: '1624' } } );
+	} );
+} );
+
+describe( 'photoLike (ADR-127)', () => {
+	/**
+	 * RGBA pixels of a size, coloured by position.
+	 *
+	 * @param size  Width and height.
+	 * @param color The colour of a pixel.
+	 */
+	const pixels = (
+		size: number,
+		color: ( x: number, y: number ) => readonly number[]
+	): Uint8ClampedArray => {
+		const data = new Uint8ClampedArray( size * size * 4 );
+
+		for ( let y = 0; y < size; y++ ) {
+			for ( let x = 0; x < size; x++ ) {
+				data.set( [ ...color( x, y ), 255 ], ( y * size + x ) * 4 );
+			}
+		}
+
+		return data;
+	};
+
+	it( 'finds the shading of a photo', () => {
+		const photo = pixels( 100, ( x, y ) => [ x * 2.5, y * 2.5, 128 ] );
+
+		expect( photoLike( histogramOf( photo ) ) ).toBe( true );
+	} );
+
+	it( 'leaves a flat logo with soft edges alone', () => {
+		// Three flat colours, with a band of blended pixels between them.
+		const logo = pixels( 200, ( x, y ) => {
+			if ( x === 99 || x === 100 ) {
+				return [ ( y * 255 ) / 200, 40, 40 ];
+			}
+
+			return x < 99 ? [ 255, 255, 255 ] : [ y < 100 ? 200 : 0, 0, 0 ];
+		} );
+
+		expect( photoLike( histogramOf( logo ) ) ).toBe( false );
 	} );
 } );

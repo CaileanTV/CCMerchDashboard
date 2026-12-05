@@ -153,6 +153,58 @@ export function histogramOf( data: ArrayLike< number > ): Histogram {
 	);
 }
 
+/** The share of an image a colour fills before it counts for a photo. */
+const PHOTO_SHARE = 0.0005;
+
+/**
+ * More colours than this (each filling PHOTO_SHARE) and an image looks like
+ * a photo (ADR-127): embroidery turns it into a few flat fields, so the
+ * creator is warned. A flat logo's soft edges fill far less.
+ */
+export const PHOTO_COLORS = 48;
+
+/**
+ * Whether an image's colours look like a photo or a painting.
+ *
+ * @param histogram The image's colours (histogramOf()).
+ */
+export function photoLike( histogram: Histogram ): boolean {
+	let count = 0;
+
+	for ( const share of histogram.values() ) {
+		if ( share >= PHOTO_SHARE ) {
+			count++;
+		}
+	}
+
+	return count > PHOTO_COLORS;
+}
+
+/**
+ * The images among some assets that look like photos.
+ *
+ * @param assets The assets.
+ * @param images `data:` URL by asset id; an asset not loaded yet counts as no photo.
+ */
+export async function photoAssets(
+	assets: Iterable< number >,
+	images: ReadonlyMap< number, string >
+): Promise< ReadonlySet< number > > {
+	const photos = new Set< number >();
+
+	for ( const asset of new Set( assets ) ) {
+		const url = images.get( asset );
+		const histogram =
+			url === undefined ? null : await colorsOf( asset, url );
+
+		if ( histogram !== null && photoLike( histogram ) ) {
+			photos.add( asset );
+		}
+	}
+
+	return photos;
+}
+
 /**
  * The colours of an object with the area each fills.
  *
