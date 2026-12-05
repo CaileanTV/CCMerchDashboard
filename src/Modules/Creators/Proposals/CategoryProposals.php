@@ -376,6 +376,11 @@ final class CategoryProposals {
 			}
 		}
 
+		// After the commit: a request during the transaction may have cached the old values.
+		if ( null !== $category ) {
+			$this->target()?->refresh( $category->term_id );
+		}
+
 		if ( null !== $file ) {
 			$this->files->delete( $file );
 		}
@@ -572,6 +577,9 @@ final class CategoryProposals {
 				wp_delete_attachment( $media, true );
 			}
 		}
+
+		// After the commit, as approve().
+		$this->target()?->refresh( $category->term_id );
 
 		if ( null !== $file ) {
 			$this->files->delete( $file );

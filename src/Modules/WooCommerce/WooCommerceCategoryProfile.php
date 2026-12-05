@@ -143,6 +143,17 @@ final class WooCommerceCategoryProfile implements CategoryProfileTarget {
 	}
 
 	/**
+	 * Forgets the cached category and its term meta (clean_term_cache() leaves
+	 * the meta), so the next read gets the committed values.
+	 *
+	 * @param int $term_id The category written.
+	 */
+	public function refresh( int $term_id ): void {
+		wp_cache_delete( $term_id, 'term_meta' );
+		clean_term_cache( $term_id, CreatorCategoryService::TAXONOMY );
+	}
+
+	/**
 	 * The creator's category term, or null.
 	 *
 	 * @param int $creator_id Creator.

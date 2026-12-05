@@ -48,4 +48,14 @@ interface CategoryProfileTarget {
 	 * @throws DatabaseException When it cannot be written.
 	 */
 	public function apply( int $creator_id, ProposalField $field, string $value ): int;
+
+	/**
+	 * Forgets the cached category after the approval's commit. While its
+	 * transaction was open, another request may have cached the values
+	 * committed before, and a persistent object cache keeps them (live,
+	 * 2026-12-05: an approved logo did not show anywhere).
+	 *
+	 * @param int $term_id The category written.
+	 */
+	public function refresh( int $term_id ): void;
 }

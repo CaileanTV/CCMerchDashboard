@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Rettet
+
+- **Godkendte kategoriforslag blev ikke vist (projektejeren på live 2026-12-05):** et godkendt logo blev gemt på kategorien, men admin, shop og dashboard viste stadig det gamle. Godkendelsen skriver i en transaktion, og en anden forespørgsel kunne i mellemtiden lægge de gamle værdier i sitets vedvarende object cache, hvor de blev liggende. Efter hver godkendelse glemmes kategoriens cache nu, så de nye værdier vises. Det gælder alle felter og også godkendelser fra før go-live.
+
 ## [2.10.0] - 2026-12-01
 
 Fase 65 (ADR-125). Schemaændring: migration 57–60. Reviewet (fund rettet før testpakken).

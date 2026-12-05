@@ -279,6 +279,79 @@ final class CategoryProposalsTest extends IntegrationTestCase {
 		self::assertTrue( $this->proposals()->category( $this->nova )?->default_banner(), 'The default banner shows again.' );
 	}
 
+	public function test_an_approved_logo_replaces_the_category_image(): void {
+		// The category has a logo already (the administrator's own).
+		wp_set_current_user( 1 );
+		$bits = wp_upload_bits( 'admin-logo.png', null, AlertImagesTest::png( 400, 400 ) );
+		$old  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'Admin logo', 'post_status' => 'inherit' ), $bits['file'], 0, true ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short.
+		self::assertIsInt( $old );
+		update_term_meta( $this->term, 'thumbnail_id', (string) $old );
+		self::assertSame( $old, $this->proposals()->category( $this->nova )?->image_id );
+
+		wp_set_current_user( $this->nova_user );
+		$proposal = $this->proposals()->propose_image( $this->creator(), ProposalField::Image, AlertImagesTest::upload( AlertImagesTest::png( 500, 500 ), 'logo.png' ) );
+
+		wp_set_current_user( 1 );
+		self::assertSame( ProposalStatus::Approved, $this->proposals()->approve( $proposal->id )->status );
+
+		$logo     = (int) get_term_meta( $this->term, 'thumbnail_id', true );
+		$category = $this->proposals()->category( $this->nova );
+
+		self::assertNotSame( $old, $logo, 'The new logo is the category image.' );
+		self::assertSame( (string) $this->nova, get_post_meta( $logo, ProposalFiles::MEDIA_META, true ) );
+		self::assertSame( $logo, $category?->image_id );
+		self::assertNotNull( get_post( $old ), 'The administrator\'s own image is kept.' );
+	}
+
+	public function test_a_visitor_reading_the_category_during_an_approval_leaves_no_old_values_in_the_cache(): void {
+		wp_set_current_user( 1 );
+		$bits = wp_upload_bits( 'admin-logo.png', null, AlertImagesTest::png( 400, 400 ) );
+		$old  = wp_insert_attachment( array( 'post_mime_type' => 'image/png', 'post_title' => 'Admin logo', 'post_status' => 'inherit' ), $bits['file'], 0, true ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short.
+		self::assertIsInt( $old );
+		update_term_meta( $this->term, 'thumbnail_id', (string) $old );
+
+		wp_set_current_user( $this->nova_user );
+		$logo        = $this->proposals()->propose_image( $this->creator(), ProposalField::Image, AlertImagesTest::upload( AlertImagesTest::png( 500, 500 ), 'logo.png' ) );
+		$description = $this->proposals()->propose( $this->creator(), array( 'description' => 'New story' ) )[0];
+
+		// Live (2026-12-05): another request reads the category while the approval's transaction is open, and a
+		// persistent object cache keeps the committed, old values it saw after the approval's commit.
+		$other    = new \wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+		$termmeta = $this->wpdb->termmeta;
+		$visitor  = static function ( int $term_id ) use ( $other, $termmeta ): void {
+			$cache = array();
+
+			foreach ( (array) $other->get_results( $other->prepare( 'SELECT meta_key, meta_value FROM %i WHERE term_id = %d', $termmeta, $term_id ), ARRAY_A ) as $row ) {
+				$cache[ (string) $row['meta_key'] ][] = (string) $row['meta_value'];
+			}
+
+			wp_cache_set( $term_id, $cache, 'term_meta' );
+			wp_cache_delete( $term_id, 'terms' );
+			$term = $other->get_row( $other->prepare( 'SELECT t.*, tt.* FROM %i t JOIN %i tt ON tt.term_id = t.term_id WHERE t.term_id = %d', $other->prefix . 'terms', $other->prefix . 'term_taxonomy', $term_id ) );
+			wp_cache_add( $term_id, $term, 'terms' );
+		};
+		$other->set_prefix( $this->wpdb->prefix );
+		add_action( 'edited_product_cat', $visitor, 99 );
+
+		try {
+			wp_set_current_user( 1 );
+			$this->proposals()->approve( $logo->id );
+
+			$stored = (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT meta_value FROM %i WHERE term_id = %d AND meta_key = %s', $termmeta, $this->term, 'thumbnail_id' ) );
+
+			self::assertNotSame( $old, $stored, 'The new logo is stored.' );
+			self::assertSame( $stored, (int) get_term_meta( $this->term, 'thumbnail_id', true ), 'The cache has the new logo, not the one the visitor saw.' );
+			self::assertSame( $stored, $this->proposals()->category( $this->nova )?->image_id );
+
+			$this->proposals()->approve( $description->id );
+
+			self::assertSame( 'New story', $this->proposals()->category( $this->nova )->description, 'Also the category itself.' );
+		} finally {
+			remove_action( 'edited_product_cat', $visitor, 99 );
+			$other->close();
+		}
+	}
+
 	public function test_an_image_of_the_wrong_size_or_type_is_refused_and_deleted(): void {
 		$small = AlertImagesTest::upload( AlertImagesTest::png( 800, 200 ), 'small.png' );
 		self::assertSame( CategoryProposalException::TOO_SMALL, $this->refusal( fn() => $this->proposals()->propose_image( $this->creator(), ProposalField::Banner, $small ) ) );
