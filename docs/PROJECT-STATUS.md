@@ -521,7 +521,8 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 ### Version 2.11.0 – rettelse af kategoriforslag og fase 66: digitaliseringsgebyret ved kassen (projektejerens ønsker 2026-12-05)
 
 - [x] Godkendte kategoriforslag blev ikke vist på live (sitets object cache under godkendelsens transaktion): kategoriens cache glemmes efter commit (ff8a641).
-- [ ] 66.1–66.3 gebyret ved kassen med creatorens egen kode, betalt på ordren, ventende igen ved annullering (ADR-126); 66.4 review, versions-bump og testpakke til stg.
+- [x] 66.1–66.3 gebyret ved kassen med creatorens egen kode, reserveret til en ubetalt ordre, betalt på ordren, ventende igen ved annullering (ADR-126) (55af4be, review-fund rettet før commit).
+- [ ] 66.4 Versions-bump 5cc056b, testpakke sha256 `5918d3db…` til projektejerens test på stg; tag på 609bae0 efter OK og grøn CI.
 
 ### Version 2.10.0 – fase 65: katalog og "Mine designs" med billeder (plan godkendt 2026-12-01, udvidet samme dag)
 

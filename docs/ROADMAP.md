@@ -1830,7 +1830,7 @@ Med creatorens egen rabatkode tæller creatorens linjer ikke som salg (ADR-068),
 - **66.1 Gebyret i kurven** ✅: linjen "Digitaliseringsgebyr" for de ventende gebyrer på creatorens produkter, når creatorens egen kode er anvendt (`DesignerFeeCheckout`); ordrens gebyrlinje gemmer gebyrerne.
 - **66.2 Opkrævningen** ✅: gebyret markeres betalt på ordren (`paid`) i stedet for at blive trukket i saldoen; et træk fra en anden ordre betales tilbage; annulleret eller refunderet ordre gør det ventende igen.
 - **66.3 Visning, tekster og docs** ✅: status og ordrelink på fanen Gebyrer, teksten i designeren, ADR-126, danske tekster.
-- **66.4 Tests, review og testpakke 2.11.0:** integrationstest ✅; uafhængigt review ✅ (to fund rettet før commit: gebyret reserveres til en ubetalt ordre, og gebyrlinjens gebyrer trækkes aldrig i saldoen i samme job); versions-bump og testpakke til projektejerens test på stg.
+- **66.4 Tests, review og testpakke 2.11.0:** integrationstest ✅; uafhængigt review ✅ (to fund rettet før commit: gebyret reserveres til en ubetalt ordre, og gebyrlinjens gebyrer trækkes aldrig i saldoen i samme job); versions-bump 5cc056b og testpakke 2.11.0 (sha256 `5918d3db…`) til projektejerens test på stg. Tag på 609bae0 (kun en testrettelse efter bumpet, samme pakkeindhold) efter projektejerens OK og grøn CI.
 
 ## Fase 65 – Katalog og "Mine designs" med billeder (projektejerens ønske 2026-12-01; planlagt som version 2.10.0)
 
