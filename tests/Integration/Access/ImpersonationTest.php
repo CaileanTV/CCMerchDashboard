@@ -120,6 +120,8 @@ final class ImpersonationTest extends IntegrationTestCase {
 			remove_action( 'rest_api_init', $this->register );
 		}
 
+		// Its stand-in routes (e.g. /me/designer/products/{id}/submit) must not stay for later tests (CI seed 1796474002).
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Fresh REST server after the test.
 		delete_user_meta( 1, ImpersonationSession::META );
 		ImpersonationSession::act( false );
 		parent::tearDown();
