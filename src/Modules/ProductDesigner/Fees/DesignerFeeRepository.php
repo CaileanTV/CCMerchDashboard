@@ -28,6 +28,19 @@ class DesignerFeeRepository {
 	public const CHARGED = 'charged';
 
 	/**
+	 * Paid by the creator on an order with their own code (phase 66): never
+	 * charged from the balance. A cancelled or refunded order makes it wait again.
+	 */
+	public const PAID = 'paid';
+
+	/**
+	 * On an order with the creator's own code that does not count yet (phase
+	 * 66): no other cart gets the fee line, and no sale charges it. A
+	 * cancelled, failed or refunded order makes it wait again.
+	 */
+	public const RESERVED = 'reserved';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param wpdb $wpdb Database.
@@ -72,6 +85,58 @@ class DesignerFeeRepository {
 	public function waiting_of_version( int $version_id ): array {
 		$wpdb = $this->wpdb;
 		$rows = $wpdb->get_col( $wpdb->prepare( 'SELECT f.id FROM %i f JOIN %i l ON l.fee_id = f.id WHERE l.version_id = %d AND f.status = %s ORDER BY f.id', $this->table( Tables::DESIGNER_FEES ), $this->table( Tables::DESIGNER_FEE_VERSIONS ), $version_id, self::WAITING ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables; never cached.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the digitization fees.' );
+		}
+
+		return array_map( 'intval', $rows );
+	}
+
+	/**
+	 * The waiting fees of some versions, each once (a file shared by two
+	 * versions has one fee), oldest first.
+	 *
+	 * @param int[] $version_ids Versions.
+	 * @return list<array{id: int, creator_id: int, amount: string, currency: string}>
+	 * @throws DatabaseException When the read fails.
+	 */
+	public function waiting_of_versions( array $version_ids ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $version_ids ), static fn( int $id ): bool => $id > 0 ) ) );
+
+		if ( array() === $ids ) {
+			return array();
+		}
+
+		$wpdb = $this->wpdb;
+		$in   = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT DISTINCT f.id, f.creator_id, f.amount, f.currency FROM %i f JOIN %i l ON l.fee_id = f.id WHERE l.version_id IN ({$in}) AND f.status = %s ORDER BY f.id", $this->table( Tables::DESIGNER_FEES ), $this->table( Tables::DESIGNER_FEE_VERSIONS ), ...array_merge( $ids, array( self::WAITING ) ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Placeholders only; the designer's own tables, read at checkout.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the digitization fees.' );
+		}
+
+		return array_map(
+			static fn( array $row ): array => array(
+				'id'         => (int) $row['id'],
+				'creator_id' => (int) $row['creator_id'],
+				'amount'     => (string) $row['amount'],
+				'currency'   => (string) $row['currency'],
+			),
+			$rows
+		);
+	}
+
+	/**
+	 * The ids of the fees paid on or reserved by an order.
+	 *
+	 * @param int $order_id Order.
+	 * @return list<int>
+	 * @throws DatabaseException When the read fails.
+	 */
+	public function held_by_order( int $order_id ): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d AND status IN (%s, %s) ORDER BY id', $this->table( Tables::DESIGNER_FEES ), $order_id, self::PAID, self::RESERVED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; never cached.
 
 		if ( '' !== $wpdb->last_error ) {
 			throw new DatabaseException( 'Could not read the digitization fees.' );
@@ -128,6 +193,58 @@ class DesignerFeeRepository {
 		$wpdb = $this->wpdb;
 
 		return 1 === $this->write( $wpdb->prepare( 'UPDATE %i SET status = %s, adjustment_id = NULL, charged_at = NULL WHERE id = %d AND status = %s AND CONNECTION_ID() = %d', $this->table( Tables::DESIGNER_FEES ), self::WAITING, $id, self::CHARGED, $connection ) );
+	}
+
+	/**
+	 * Reserves a waiting fee for an order that does not count yet, on the
+	 * lock's connection.
+	 *
+	 * @param int $id         Fee.
+	 * @param int $order_id   The order with the fee line.
+	 * @param int $connection The lock's connection.
+	 * @return bool False when it was not waiting.
+	 * @throws DatabaseException When the write fails.
+	 */
+	public function mark_reserved( int $id, int $order_id, int $connection ): bool {
+		$wpdb = $this->wpdb;
+
+		return 1 === $this->write( $wpdb->prepare( 'UPDATE %i SET status = %s, order_id = %d WHERE id = %d AND status = %s AND CONNECTION_ID() = %d', $this->table( Tables::DESIGNER_FEES ), self::RESERVED, $order_id, $id, self::WAITING, $connection ) );
+	}
+
+	/**
+	 * Moves a waiting, reserved or charged fee to paid on an order, on the
+	 * lock's connection. A charged one loses its adjustment (the caller pays
+	 * it back).
+	 *
+	 * @param int    $id         Fee.
+	 * @param string $from       WAITING, RESERVED or CHARGED.
+	 * @param int    $order_id   The order it was paid on.
+	 * @param string $at         Time (UTC).
+	 * @param int    $connection The lock's connection.
+	 * @return bool False when it was not in that status.
+	 * @throws DatabaseException When the write fails.
+	 */
+	public function mark_paid( int $id, string $from, int $order_id, string $at, int $connection ): bool {
+		$wpdb = $this->wpdb;
+
+		return 1 === $this->write( $wpdb->prepare( 'UPDATE %i SET status = %s, adjustment_id = NULL, order_id = %d, charged_at = %s WHERE id = %d AND status = %s AND CONNECTION_ID() = %d', $this->table( Tables::DESIGNER_FEES ), self::PAID, $order_id, $at, $id, $from, $connection ) );
+	}
+
+	/**
+	 * Moves a fee paid on or reserved by an order back to waiting on the
+	 * lock's connection (the order was cancelled, failed or refunded). It
+	 * keeps the order, so only a later order charges it from the balance.
+	 *
+	 * @param int $id         Fee.
+	 * @param int $order_id   The order.
+	 * @param int $connection The lock's connection.
+	 * @return bool False when it was not paid on or reserved by that order.
+	 * @throws DatabaseException When the write fails.
+	 */
+	public function reopen( int $id, int $order_id, int $connection ): bool {
+		$wpdb = $this->wpdb;
+
+		return 1 === $this->write( $wpdb->prepare( 'UPDATE %i SET status = %s, charged_at = NULL WHERE id = %d AND status IN (%s, %s) AND order_id = %d AND CONNECTION_ID() = %d', $this->table( Tables::DESIGNER_FEES ), self::WAITING, $id, self::PAID, self::RESERVED, $order_id, $connection ) );
 	}
 
 	/**

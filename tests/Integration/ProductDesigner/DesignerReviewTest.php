@@ -12,8 +12,10 @@ namespace MerchBoard\Tests\Integration\ProductDesigner;
 
 use DateTimeImmutable;
 use MerchBoard\Core\Audit\AuditTrail;
+use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeCheckout;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeRepository;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFees;
+use MerchBoard\Modules\WooCommerce\CreatorCodes\CreatorCodeRepository;
 use MerchBoard\Modules\WooCommerce\Payouts\PayoutRepository;
 use MerchBoard\Modules\WooCommerce\Payouts\Recalculation\PayoutAdjustmentRepository;
 use MerchBoard\Modules\WooCommerce\Sales\CountedOrderStatuses;
@@ -1214,6 +1216,148 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( $fee, $adjustments->unsettled_for_update( $this->creator->id, 'DKK' )[0]['fee_id'] );
 	}
 
+	public function test_with_the_creator_s_own_code_the_fee_is_a_line_at_checkout_and_paid_on_that_order(): void {
+		$this->fees->set_amount( '149,50' );
+
+		$views                   = $this->base_views();
+		$views[0]['thread_pack'] = 'gelato';
+
+		$this->bases->save( $this->base, $this->base_fields( '149,95' ), $views );
+
+		$product = $this->submitted();
+		$version = $this->pending_id( $product );
+
+		$this->review->approve( $version );
+		$this->drain();
+
+		$shop     = (int) ( $this->products->find( $this->creator->id, $product )['wc_product_id'] ?? 0 );
+		$codes    = new CreatorCodeRepository( $this->wpdb );
+		$checkout = new DesignerFeeCheckout( new DesignerFeeRepository( $this->wpdb ), $this->products, $this->guard, $codes, new RecordingLogger() );
+		$fee      = (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT id FROM %i', Tables::name( $this->wpdb, Tables::DESIGNER_FEES ) ) );
+
+		self::assertGreaterThan( 0, $shop );
+		self::assertSame( array(), $checkout->fees_for( array( $shop ), array() ), 'Without the code the balance pays, as before.' );
+
+		$codes->insert( $this->creator->id, 'nova-own', 555, 1, new DateTimeImmutable( '2026-10-01' ) );
+		$other = $this->service( CreatorService::class )->create( 'Other', CreatorStatus::Active, null );
+		$codes->insert( $other->id, 'other-own', 556, 1, new DateTimeImmutable( '2026-10-01' ) );
+
+		self::assertSame( array(), $checkout->fees_for( array( $shop ), array( 'other-own' => 556 ) ), 'Another creator\'s code pays nothing of this creator.' );
+		self::assertSame( array(), $checkout->fees_for( array( $shop ), array( 'nova-own' => 999 ) ), 'Only the coupon the code was registered with.' );
+		self::assertSame(
+			array(
+				array(
+					'id'         => $fee,
+					'creator_id' => $this->creator->id,
+					'amount'     => '149.5000',
+					'currency'   => 'DKK',
+				),
+			),
+			$checkout->fees_for( array( $shop, $shop ), array( 'NOVA-OWN' => 555 ) ),
+			'The creator\'s own code: the waiting fee, once.'
+		);
+
+		// The amount includes VAT: WooCommerce adds 25 % to the line.
+		self::assertSame( 119.6, DesignerFeeCheckout::without_vat( 1495000, array( array( 'rate' => '25.0000' ) ) ) );
+		self::assertSame( 149.5, DesignerFeeCheckout::without_vat( 1495000, array() ) );
+		self::assertSame( array( 3, 4 ), DesignerFeeCheckout::fee_ids( '3,4,3' ) );
+		self::assertSame( array(), DesignerFeeCheckout::fee_ids( '3;DROP' ) );
+
+		// The order's fee line keeps the fees it pays.
+		$item = new class() {
+			/**
+			 * Meta.
+			 *
+			 * @var array<string, mixed>
+			 */
+			public array $meta = array();
+
+			/**
+			 * Adds meta.
+			 *
+			 * @param string $key    Key.
+			 * @param mixed  $value  Value.
+			 * @param bool   $unique Unique.
+			 */
+			public function add_meta_data( string $key, mixed $value, bool $unique = false ): void {
+				$this->meta[ $key ] = $value;
+			}
+		};
+		$checkout->remember(
+			$item,
+			'merchboard-digitization-fee',
+			(object) array(
+				'id'              => 'merchboard-digitization-fee',
+				'merchboard_fees' => (string) $fee,
+			)
+		);
+		$checkout->remember(
+			$item,
+			'shipping-credit',
+			(object) array(
+				'id'              => 'shipping-credit',
+				'merchboard_fees' => '99',
+			)
+		);
+		self::assertSame( array( DesignerFeeCheckout::ITEM_META => (string) $fee ), $item->meta, 'Only the digitization fee line.' );
+
+		// The order counts: paid on it, nothing drawn, and a later sale charges nothing.
+		$adjustments = new PayoutAdjustmentRepository( $this->wpdb );
+
+		// Placed but not paid yet: reserved, so another cart gets no line and a customer's sale charges nothing (review 66.4).
+		$this->fees->reserve_on_order( $fee, 90 );
+		self::assertSame( array( array( 'reserved', '149.5000', '90' ) ), $this->fee_rows() );
+		self::assertSame( array(), $checkout->fees_for( array( $shop ), array( 'nova-own' => 555 ) ), 'No second fee line.' );
+		$this->fees->charge_version( $version, 95 );
+		self::assertSame( array(), $adjustments->totals( $this->creator->id ) );
+
+		$this->fees->settle_on_order( $fee, 90 );
+		$this->fees->charge_version( $version, 91 );
+
+		self::assertSame( array( array( 'paid', '149.5000', '90' ) ), $this->fee_rows() );
+		self::assertSame( array(), $adjustments->totals( $this->creator->id ) );
+		self::assertSame( array(), $checkout->fees_for( array( $shop ), array( 'nova-own' => 555 ) ), 'Paid: no fee line any more.' );
+
+		// Cancelled: it waits again, and only a later order charges it.
+		$this->fees->reopen_order( 90 );
+		self::assertSame( array( array( 'waiting', '149.5000', '90' ) ), $this->fee_rows() );
+
+		$this->fees->charge_version( $version, 90 );
+		self::assertSame( array( array( 'waiting', '149.5000', '90' ) ), $this->fee_rows(), 'Not the cancelled order.' );
+
+		// A customer's order charged it before the creator's own order was paid: that charge is paid back.
+		$this->fees->charge_version( $version, 92 );
+		self::assertSame( array( 'DKK' => -1495000 ), $adjustments->totals( $this->creator->id ) );
+
+		$this->fees->settle_on_order( $fee, 93 );
+		$this->fees->settle_on_order( $fee, 93 );
+
+		self::assertSame( array( array( 'paid', '149.5000', '93' ) ), $this->fee_rows() );
+		self::assertSame( array( 'DKK' => 0 ), $adjustments->totals( $this->creator->id ), 'The creator never pays twice.' );
+
+		// Another order paid it as well (a race at checkout): logged for the administrator, nothing changes.
+		$this->fees->settle_on_order( $fee, 96 );
+		self::assertSame( array( array( 'paid', '149.5000', '93' ) ), $this->fee_rows() );
+
+		// The fee line's fees are never charged from the balance in the same job, also when marking them paid failed.
+		$this->fees->reopen_order( 93 );
+		$this->fees->charge_version( $version, 97, array( $fee ) );
+		self::assertSame( array( array( 'waiting', '149.5000', '93' ) ), $this->fee_rows() );
+		self::assertSame( array( 'DKK' => 0 ), $adjustments->totals( $this->creator->id ) );
+		self::assertSame( 2, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', Tables::name( $this->wpdb, Tables::AUDIT_LOG ), 'designer_fee_paid_on_order' ) ) );
+		self::assertSame( 2, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', Tables::name( $this->wpdb, Tables::AUDIT_LOG ), 'designer_fee_reopened' ) ) );
+	}
+
+	public function test_leaving_a_counted_status_queues_the_fee_job(): void {
+		$this->fees->status_changed( 6, 'processing', 'cancelled' );
+		$this->fees->status_changed( 7, 'completed', 'refunded' );
+		$this->fees->status_changed( 8, 'pending', 'failed' );
+
+		$this->fees->status_changed( 9, 'pending', 'on-hold' );
+
+		self::assertSame( array( array( 6 ), array( 7 ), array( 8 ) ), array_map( static fn( array $job ): array => $job['args'], $this->queue->pending ), 'A fee paid on or reserved by an ended order waits again; on-hold keeps its reservation.' );
+	}
+
 	public function test_a_changed_file_costs_a_new_fee_and_a_printed_side_costs_none(): void {
 		$this->fees->set_amount( '100' );
 
@@ -1247,7 +1391,7 @@ final class DesignerReviewTest extends IntegrationTestCase {
 	}
 
 	public function test_only_a_sale_queues_the_charge_and_only_who_handles_payouts_sets_the_fee(): void {
-		$this->fees->status_changed( 5, 'pending', 'cancelled' );
+		$this->fees->status_changed( 5, 'pending', 'on-hold' );
 		self::assertSame( array(), $this->queue->pending );
 
 		$this->fees->status_changed( 5, 'pending', 'processing' );

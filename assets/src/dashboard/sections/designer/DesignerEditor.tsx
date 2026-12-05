@@ -2842,7 +2842,7 @@ function ThreadSwatches( props: {
 function feeNotice( fee: string ): string {
 	return sprintf(
 		/* translators: %s: the digitization fee. */ __(
-			'A new embroidery file costs %s for digitization. It is drawn from your account at the first purchase of the product, whichever variant it is. If that is your own order, it is drawn from your account too, so your account can go below zero, and the amount is offset against your coming profit. A file you have used before costs nothing.',
+			'A new embroidery file costs %s for digitization, paid once at the first purchase of the product, whichever variant it is. If you buy it with your own discount code, the fee is added to that order at checkout. Otherwise it is drawn from your account, which can go below zero, and the amount is offset against your coming profit. A file you have used before costs nothing.',
 			'merchboard'
 		),
 		fee

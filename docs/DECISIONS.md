@@ -5048,6 +5048,8 @@ Accepteret af projektejeren 2026-10-31. Eksperimentel: dækket af automatiske te
 
 **Statusnote 2026-11-11 (ADR-110):** giveaway-links trækker også fra saldoen som en negativ payout-adjustment (`adr110-giveaway`, reference `GIV-…`), på samme måde som digitaliseringsgebyret.
 
+**Statusnote 2026-12-05 (ADR-126):** købes en ny broderifil med creatorens egen kode, lægges gebyret på ordren ved kassen og trækkes ikke i saldoen.
+
 ## Context
 Partneren tager et gebyr for at digitalisere hver helt ny broderifil. Det går ud over virksomhedens indtjening, så creatoren skal betale det. Gebyret skal fremgå af designeren.
 
@@ -7622,3 +7624,39 @@ The owner's choice: order mockups of the blank product from the provider, and on
 **What creators see:**
 - The card shows the admin's own image, then the provider's first photo, then the drawn picture.
 - In the start colour, the product page shows the provider's photos instead of the drawn sides. The other colours and our own base products are unchanged.
+
+# ADR-126: Digitaliseringsgebyret lægges på ordren, når creatoren køber med sin egen kode
+
+## Date
+2026-12-05
+
+## Status
+Accepteret af projektejeren 2026-12-05 (fase 66, version 2.11.0). Supplerer ADR-086 (digitaliseringsgebyr) og ADR-068 (creatorens egen rabatkode). Projektejerens valg:
+- **Beløbet er inklusive moms:** står der 300 kr., betaler creatoren 300 kr. ved kassen.
+- **Annulleres eller refunderes ordren**, venter gebyret igen.
+- **Kun med creatorens egen kode.** Uden koden virker alt som før.
+
+## Context
+En ny broderifil koster et digitaliseringsgebyr, som trækkes i creatorens saldo ved første salg (ADR-086), også på creatorens egen ordre. Med creatorens egen kode tæller creatorens linjer ikke som salg (ADR-068), så en creator, der kun køber sine egne varer, tjener intet, som trækket kan modregnes i. Gebyret bliver i praksis aldrig betalt.
+
+## Decision
+1. **Kurven:** når en anvendt kupon er en aktiv creator-kode med den kupon, den er registreret med, får kurven gebyrlinjen "Digitaliseringsgebyr".
+   - Linjen dækker hvert ventende gebyr på den creators produkter i kurven, én gang pr. fil.
+   - Linjen er momspligtig. Beløbet sendes uden moms (divideret med 1 + standardsatsen), så creatoren betaler præcis beløbet inklusive moms, som ved gavekodens fragtkredit. Uden momssatser lægges beløbet på uden moms.
+   - Gebyrer i en anden valuta end butikkens bliver i saldoen.
+2. **Ordren:** gebyrlinjen gemmer de gebyrer, den betaler (`_merchboard_designer_fees`).
+   - Så snart ordren er oprettet og endnu ikke tæller, reserveres gebyrerne til den (status `reserved`). En anden kurv får så ikke linjen, og et salg imens trækker intet i saldoen (review 66.4).
+3. **Når ordren tæller:** jobbet markerer først de gebyrer betalt på ordren (status `paid`) og trækker intet i saldoen.
+   - Er gebyret trukket i saldoen i mellemtiden af en anden ordre, betaler en positiv regulering trækket tilbage, så creatoren aldrig betaler to gange.
+   - Gebyrlinjens gebyrer trækkes aldrig i saldoen i samme job, heller ikke hvis markeringen fejler.
+   - Er gebyret allerede betalt på en anden ordre (et kapløb ved kassen), logges det som en fejl, så admin kan refundere gebyrlinjen.
+   - Derefter opkræver jobbet ordrens øvrige ventende gebyrer som før.
+4. **Annulleret, fejlet eller refunderet:** gebyrer, der er betalt på eller reserveret til ordren, venter igen. Ordren huskes, så kun en senere ordre opkræver dem.
+5. **Audit:** `designer_fee_paid_on_order` (fee_id, order_id, beløb, valuta og eventuelt reguleringen) og `designer_fee_reopened` (fee_id, order_id).
+6. **Admin:** fanen Gebyrer viser "Betalt på ordren (creatorens egen kode)" med et link til ordren.
+7. **Ingen schemaændring:** status er allerede fri tekst.
+
+## Consequences
+- Creatoren ser gebyret ved kassen, første gang en ny broderifil købes med koden. Teksten i designeren siger det.
+- En delvis refundering ændrer intet. Kun en ordre, der forlader en tællende status (fx annulleret eller refunderet), gør gebyret ventende igen.
+- Ordren har en momspligtig gebyrlinje, som er virksomhedens omsætning, ikke creatorens.

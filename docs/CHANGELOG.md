@@ -4,6 +4,11 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+### Fase 66: digitaliseringsgebyret ved kassen (ADR-126)
+
+- **Tilføjet:** køber en creator sit eget produkt med sin egen rabatkode, lægges et ventende digitaliseringsgebyr på ordren ved kassen som linjen "Digitaliseringsgebyr", med beløbet inklusive moms. Indtil ordren er betalt, er gebyret reserveret til den, så en anden kurv ikke også får linjen. Gebyret står derefter som betalt på ordren og trækkes ikke i saldoen. Var det trukket i saldoen i mellemtiden af en anden ordre, betales trækket tilbage. Annulleres eller refunderes ordren, venter gebyret igen. Uden koden virker alt som før.
+- **Ændret:** fanen Gebyrer viser "Betalt på ordren (creatorens egen kode)" og linker til ordren, og teksten i designeren forklarer reglen.
+
 ### Rettet
 
 - **Godkendte kategoriforslag blev ikke vist (projektejeren på live 2026-12-05):** et godkendt logo blev gemt på kategorien, men admin, shop og dashboard viste stadig det gamle. Godkendelsen skriver i en transaktion, og en anden forespørgsel kunne i mellemtiden lægge de gamle værdier i sitets vedvarende object cache, hvor de blev liggende. Efter hver godkendelse glemmes kategoriens cache nu, så de nye værdier vises. Det gælder alle felter og også godkendelser fra før go-live.

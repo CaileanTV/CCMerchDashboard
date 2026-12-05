@@ -122,13 +122,28 @@ final class DesignerFeesSection {
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Creator', 'merchboard' ) . '</th><th>' . esc_html__( 'Product', 'merchboard' ) . '</th><th>' . esc_html__( 'Side', 'merchboard' ) . '</th><th>' . esc_html__( 'Amount', 'merchboard' ) . '</th><th>' . esc_html__( 'Status', 'merchboard' ) . '</th><th>' . esc_html__( 'Order', 'merchboard' ) . '</th><th></th></tr></thead><tbody>';
 
 		foreach ( $rows as $row ) {
-			$charged = DesignerFeeRepository::CHARGED === $row['status'];
+			$charged  = DesignerFeeRepository::CHARGED === $row['status'];
+			$paid     = DesignerFeeRepository::PAID === $row['status'];
+			$reserved = DesignerFeeRepository::RESERVED === $row['status'];
+			$status   = match ( true ) {
+				$charged  => __( 'Charged from the balance', 'merchboard' ),
+				$paid     => __( 'Paid on the order (the creator\'s own code)', 'merchboard' ),
+				$reserved => __( 'On an unpaid order (the creator\'s own code)', 'merchboard' ),
+				default   => __( 'Waiting for the first sale', 'merchboard' ),
+			};
+			$order = $charged || $paid || $reserved ? (int) $row['order_id'] : 0;
+			$link  = $order > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $order ) : false;
 
 			echo '<tr><td>' . esc_html( (string) ( $row['display_name'] ?? '' ) ) . '</td><td>' . esc_html( (string) $row['title'] ) . '</td><td>' . esc_html( (string) $row['side'] ) . '</td>';
 			echo '<td>' . esc_html( rtrim( rtrim( (string) $row['amount'], '0' ), '.' ) . ' ' . (string) $row['currency'] ) . '</td>';
-			echo '<td>' . esc_html( $charged ? __( 'Charged', 'merchboard' ) : __( 'Waiting for the first sale', 'merchboard' ) ) . '</td>';
-			// A waiting fee may remember the order it was charged on before it was cancelled; only a charged fee shows one.
-			echo '<td>' . esc_html( null === $row['order_id'] || DesignerFeeRepository::CHARGED !== $row['status'] ? '' : '#' . (string) $row['order_id'] ) . '</td><td>';
+			echo '<td>' . esc_html( $status ) . '</td>';
+
+			// A waiting fee may remember the order it was charged on before it was cancelled; only a charged or paid fee shows one.
+			if ( is_object( $link ) && method_exists( $link, 'get_edit_order_url' ) ) {
+				echo '<td><a href="' . esc_url( (string) $link->get_edit_order_url() ) . '">#' . esc_html( (string) $order ) . '</a></td><td>';
+			} else {
+				echo '<td>' . esc_html( $order > 0 ? '#' . (string) $order : '' ) . '</td><td>';
+			}
 
 			if ( $charged ) {
 				$id = (int) $row['id'];

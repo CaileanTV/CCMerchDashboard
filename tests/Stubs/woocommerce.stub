@@ -243,6 +243,16 @@ class WC_Cart {
 	public function get_applied_coupons() {}
 
 	/**
+	 * @return array<string, WC_Coupon> Applied coupons by code.
+	 */
+	public function get_coupons() {}
+
+	/**
+	 * @return WC_Cart_Fees
+	 */
+	public function fees_api() {}
+
+	/**
 	 * @param string $coupon_code Coupon code.
 	 * @return bool
 	 */
@@ -615,9 +625,32 @@ class WC_Order_Item_Product extends WC_Order_Item {
 }
 
 /**
+ * The cart's fees (class-wc-cart-fees.php).
+ */
+class WC_Cart_Fees {
+
+	/**
+	 * Adds a fee; extra keys stay on the fee object.
+	 *
+	 * @param array<string, mixed> $args id, name, amount, taxable, tax_class and more.
+	 * @return object|WP_Error
+	 */
+	public function add_fee( $args = array() ) {}
+}
+
+/**
  * Tax rates (class-wc-tax.php).
  */
 class WC_Tax {
+
+	/**
+	 * The tax rates of a tax class at the customer's location.
+	 *
+	 * @param string           $tax_class Tax class ('' standard).
+	 * @param object|null      $customer  Customer (WC_Customer).
+	 * @return array<int|string, array<string, mixed>>
+	 */
+	public static function get_rates( $tax_class = '', $customer = null ) {}
 
 	/**
 	 * The shipping tax rates of the customer's location.

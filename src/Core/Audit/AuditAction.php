@@ -1031,4 +1031,17 @@ enum AuditAction: string {
 	 * version_id.
 	 */
 	case DesignerMockupsRestarted = 'designer_mockups_restarted';
+
+	/**
+	 * A creator paid a digitization fee on an order with their own code
+	 * (phase 66, ADR-126). Context: fee_id, order_id, amount, currency, and
+	 * adjustment_id when a charge from the balance was paid back.
+	 */
+	case DesignerFeePaidOnOrder = 'designer_fee_paid_on_order';
+
+	/**
+	 * A digitization fee paid on an order waits again, because the order was
+	 * cancelled or refunded (phase 66, ADR-126). Context: fee_id, order_id.
+	 */
+	case DesignerFeeReopened = 'designer_fee_reopened';
 }

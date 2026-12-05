@@ -1823,6 +1823,15 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 66 – Digitaliseringsgebyret ved kassen med creatorens egen kode (projektejerens ønske 2026-12-05; version 2.11.0)
+
+Med creatorens egen rabatkode tæller creatorens linjer ikke som salg (ADR-068), så et gebyr trukket i saldoen (ADR-086) blev i praksis aldrig betalt af en creator, der kun køber selv. Projektejerens valg: gebyret lægges på ordren ved kassen, beløbet er inklusive moms, en annulleret eller refunderet ordre gør det ventende igen, og kun med creatorens egen kode (ADR-126). Version 2.11.0 rummer også rettelsen af kategoriforslag, der ikke blev vist på grund af sitets object cache (ff8a641).
+
+- **66.1 Gebyret i kurven** ✅: linjen "Digitaliseringsgebyr" for de ventende gebyrer på creatorens produkter, når creatorens egen kode er anvendt (`DesignerFeeCheckout`); ordrens gebyrlinje gemmer gebyrerne.
+- **66.2 Opkrævningen** ✅: gebyret markeres betalt på ordren (`paid`) i stedet for at blive trukket i saldoen; et træk fra en anden ordre betales tilbage; annulleret eller refunderet ordre gør det ventende igen.
+- **66.3 Visning, tekster og docs** ✅: status og ordrelink på fanen Gebyrer, teksten i designeren, ADR-126, danske tekster.
+- **66.4 Tests, review og testpakke 2.11.0:** integrationstest ✅; uafhængigt review ✅ (to fund rettet før commit: gebyret reserveres til en ubetalt ordre, og gebyrlinjens gebyrer trækkes aldrig i saldoen i samme job); versions-bump og testpakke til projektejerens test på stg.
+
 ## Fase 65 – Katalog og "Mine designs" med billeder (projektejerens ønske 2026-12-01; planlagt som version 2.10.0)
 
 Creatorens katalog under "Designer" var en tekstliste, og "Design" oprettede straks en kladde. Nu ser creatoren det blanke produkt som produktbillede, før designet begynder.

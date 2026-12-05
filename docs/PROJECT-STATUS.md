@@ -518,6 +518,11 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.11.0 – rettelse af kategoriforslag og fase 66: digitaliseringsgebyret ved kassen (projektejerens ønsker 2026-12-05)
+
+- [x] Godkendte kategoriforslag blev ikke vist på live (sitets object cache under godkendelsens transaktion): kategoriens cache glemmes efter commit (ff8a641).
+- [ ] 66.1–66.3 gebyret ved kassen med creatorens egen kode, betalt på ordren, ventende igen ved annullering (ADR-126); 66.4 review, versions-bump og testpakke til stg.
+
 ### Version 2.10.0 – fase 65: katalog og "Mine designs" med billeder (plan godkendt 2026-12-01, udvidet samme dag)
 
 - [x] 65.1 admins eget katalogbillede (7e25458) · 65.2 forudlavede blanke billeder fra admins browser og 65.3 katalog og produktside (43c79db) · 65.4 "Mine designs" som fane med billeder (2e93c47).

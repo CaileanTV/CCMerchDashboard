@@ -49,6 +49,10 @@ defined( 'ABSPATH' ) || exit;
  *    below zero and is offset against coming earnings (ADR-054).
  * 4. An administrator can cancel a charged fee: a positive adjustment undoes
  *    it, and the next sale charges it again. Adjustments are never changed.
+ * 5. Phase 66 (ADR-126): bought with the creator's own code, the fee is a fee
+ *    line at checkout (DesignerFeeCheckout) and is marked paid on that order
+ *    instead of charged; a charge from the balance meanwhile is paid back. A
+ *    cancelled or refunded order makes it wait again.
  *
  * An order is looked at by a job, because a WooCommerce order save must never
  * sit around a transaction of ours. A failed job leaves the fee waiting, so
@@ -57,6 +61,12 @@ defined( 'ABSPATH' ) || exit;
 class DesignerFees {
 
 	public const HOOK = 'merchboard_designer_fee_charge';
+
+	/**
+	 * Order statuses that end an order: a fee paid on or reserved by it waits
+	 * again (phase 66).
+	 */
+	private const RELEASING = array( 'cancelled', 'failed', 'refunded' );
 
 	/**
 	 * The most fees the administrator sees.
@@ -146,7 +156,10 @@ class DesignerFees {
 	 * @param mixed $to       New status.
 	 */
 	public function status_changed( mixed $order_id, mixed $from, mixed $to ): void {
-		if ( is_numeric( $order_id ) && is_string( $to ) && in_array( $to, $this->statuses->statuses(), true ) ) {
+		$counted = $this->statuses->statuses();
+
+		// Also leaving a counted status and ending: a fee paid on or reserved by such an order waits again (phase 66).
+		if ( is_numeric( $order_id ) && ( ( is_string( $to ) && ( in_array( $to, $counted, true ) || in_array( $to, self::RELEASING, true ) ) ) || ( is_string( $from ) && in_array( $from, $counted, true ) ) ) ) {
 			$this->enqueue( (int) $order_id );
 		}
 	}
@@ -172,15 +185,42 @@ class DesignerFees {
 		$id    = is_numeric( $order_id ) ? (int) $order_id : 0;
 		$order = $id > 0 && function_exists( 'wc_get_order' ) ? wc_get_order( $id ) : null;
 
-		if ( ! is_object( $order ) || ! in_array( $order->get_status(), $this->statuses->statuses(), true ) ) {
+		if ( ! is_object( $order ) ) {
 			return;
+		}
+
+		// The fees the order's fee line pays (the creator's own code, phase 66).
+		$paid = array();
+
+		foreach ( $order->get_items( 'fee' ) as $fee_item ) {
+			$paid = array_merge( $paid, DesignerFeeCheckout::fee_ids( $fee_item->get_meta( DesignerFeeCheckout::ITEM_META, true ) ) );
+		}
+
+		$status = $order->get_status();
+
+		if ( ! in_array( $status, $this->statuses->statuses(), true ) ) {
+			if ( in_array( $status, self::RELEASING, true ) ) {
+				$this->reopen_order( $id );
+			} else {
+				// Not paid yet: reserved, so no other cart gets the fee line and no sale charges it.
+				foreach ( $paid as $fee ) {
+					$this->reserve_on_order( $fee, $id );
+				}
+			}
+
+			return;
+		}
+
+		foreach ( $paid as $fee ) {
+			$this->settle_on_order( $fee, $id );
 		}
 
 		foreach ( $order->get_items() as $item ) {
 			$version = (int) $item->get_meta( DesignerOrderFiles::ITEM_META, true );
 
 			if ( $version > 0 ) {
-				$this->charge_version( $version, $id );
+				// Never the fees of the fee line, also when marking them paid failed (review 66.4).
+				$this->charge_version( $version, $id, $paid );
 			}
 		}
 	}
@@ -188,13 +228,16 @@ class DesignerFees {
 	/**
 	 * Charges the waiting fees of a sold version; never throws.
 	 *
-	 * @param int $version_id Version.
-	 * @param int $order_id   The order.
+	 * @param int   $version_id Version.
+	 * @param int   $order_id   The order.
+	 * @param int[] $skip       Fees the order pays on its fee line.
 	 */
-	public function charge_version( int $version_id, int $order_id ): void {
+	public function charge_version( int $version_id, int $order_id, array $skip = array() ): void {
 		try {
 			foreach ( $this->fees->waiting_of_version( $version_id ) as $fee ) {
-				$this->charge( $fee, $order_id );
+				if ( ! in_array( $fee, $skip, true ) ) {
+					$this->charge( $fee, $order_id );
+				}
 			}
 		} catch ( Throwable $e ) {
 			$this->logger->error(
@@ -203,6 +246,173 @@ class DesignerFees {
 					'version_id' => $version_id,
 					'order_id'   => $order_id,
 					'exception'  => $e::class,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Reserves a waiting fee for an order with its fee line that does not
+	 * count yet (phase 66); never throws. No other cart gets the line, and no
+	 * sale charges the fee meanwhile.
+	 *
+	 * @param int $fee_id   Fee.
+	 * @param int $order_id The order with the fee line.
+	 */
+	public function reserve_on_order( int $fee_id, int $order_id ): void {
+		try {
+			$fee = $this->fees->find( $fee_id );
+
+			if ( null === $fee || DesignerFeeRepository::WAITING !== $fee['status'] ) {
+				return;
+			}
+
+			$this->payouts->with_creator_lock(
+				(int) $fee['creator_id'],
+				fn() => $this->transaction->run(
+					fn() => $this->fees->mark_reserved( $fee_id, $order_id, $this->payouts->lock_connection( (int) $fee['creator_id'] ) )
+				)
+			);
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'A digitization fee could not be reserved for an order.',
+				array(
+					'fee_id'    => $fee_id,
+					'order_id'  => $order_id,
+					'exception' => $e::class,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Marks a fee paid on an order with the creator's code (phase 66); never
+	 * throws. Waiting or reserved: paid, no charge. Charged from the balance
+	 * meanwhile (a customer's order came first): that charge is paid back, so
+	 * the creator never pays twice. Paid on this order already: nothing. Paid
+	 * on another order: the creator paid twice, which is logged for the
+	 * administrator to refund.
+	 *
+	 * @param int $fee_id   Fee.
+	 * @param int $order_id The order with the fee line.
+	 */
+	public function settle_on_order( int $fee_id, int $order_id ): void {
+		try {
+			$fee = $this->fees->find( $fee_id );
+
+			if ( null === $fee || ( DesignerFeeRepository::PAID === $fee['status'] && (int) $fee['order_id'] === $order_id ) ) {
+				return;
+			}
+
+			$this->payouts->with_creator_lock(
+				(int) $fee['creator_id'],
+				fn() => $this->transaction->run(
+					function () use ( $fee_id, $fee, $order_id ): void {
+						$creator    = (int) $fee['creator_id'];
+						$connection = $this->payouts->lock_connection( $creator );
+						$now        = ( $this->clock )();
+						$current    = $this->fees->find( $fee_id );
+						$status     = (string) ( $current['status'] ?? '' );
+						$back       = null;
+
+						if ( DesignerFeeRepository::PAID === $status ) {
+							if ( (int) ( $current['order_id'] ?? 0 ) !== $order_id ) {
+								$this->logger->error(
+									'A digitization fee was paid on two orders; refund the fee line of the second one.',
+									array(
+										'fee_id'     => $fee_id,
+										'order_id'   => $order_id,
+										'paid_on'    => (int) ( $current['order_id'] ?? 0 ),
+										'creator_id' => $creator,
+									)
+								);
+							}
+
+							return;
+						}
+
+						if ( DesignerFeeRepository::CHARGED === $status ) {
+							$back = $this->adjustments->insert_fee( $creator, (string) $fee['currency'], SalesAmount::parse( (string) $fee['amount'] ), $fee_id, null, $now, $connection );
+						} elseif ( DesignerFeeRepository::WAITING !== $status && DesignerFeeRepository::RESERVED !== $status ) {
+							return;
+						}
+
+						if ( ! $this->fees->mark_paid( $fee_id, $status, $order_id, $now->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' ), $connection ) ) {
+							throw new DatabaseException( 'The digitization fee changed while it was paid.' );
+						}
+
+						$this->audit->record(
+							AuditAction::DesignerFeePaidOnOrder,
+							$creator,
+							array_filter(
+								array(
+									'fee_id'        => $fee_id,
+									'order_id'      => $order_id,
+									'amount'        => (string) $fee['amount'],
+									'currency'      => (string) $fee['currency'],
+									'adjustment_id' => $back,
+								),
+								static fn( mixed $value ): bool => null !== $value
+							)
+						);
+					}
+				)
+			);
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'A digitization fee paid on an order could not be stored.',
+				array(
+					'fee_id'    => $fee_id,
+					'order_id'  => $order_id,
+					'exception' => $e::class,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Makes the fees paid on or reserved by a cancelled, failed or refunded
+	 * order wait again (phase 66); never throws. The next order charges them.
+	 *
+	 * @param int $order_id Order.
+	 */
+	public function reopen_order( int $order_id ): void {
+		try {
+			foreach ( $this->fees->held_by_order( $order_id ) as $fee_id ) {
+				$fee = $this->fees->find( $fee_id );
+
+				if ( null === $fee ) {
+					continue;
+				}
+
+				$this->payouts->with_creator_lock(
+					(int) $fee['creator_id'],
+					fn() => $this->transaction->run(
+						function () use ( $fee_id, $fee, $order_id ): void {
+							$creator = (int) $fee['creator_id'];
+
+							if ( ! $this->fees->reopen( $fee_id, $order_id, $this->payouts->lock_connection( $creator ) ) ) {
+								return;
+							}
+
+							$this->audit->record(
+								AuditAction::DesignerFeeReopened,
+								$creator,
+								array(
+									'fee_id'   => $fee_id,
+									'order_id' => $order_id,
+								)
+							);
+						}
+					)
+				);
+			}
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'A digitization fee of a cancelled order could not wait again.',
+				array(
+					'order_id'  => $order_id,
+					'exception' => $e::class,
 				)
 			);
 		}

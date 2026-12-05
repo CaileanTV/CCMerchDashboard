@@ -194,6 +194,8 @@ final class AuditLogFormatter {
 			AuditAction::DesignerFeeChanged => __( 'Digitization fee changed', 'merchboard' ),
 			AuditAction::DesignerFeeCharged => __( 'Digitization fee charged', 'merchboard' ),
 			AuditAction::DesignerFeeCancelled => __( 'Digitization fee cancelled', 'merchboard' ),
+			AuditAction::DesignerFeePaidOnOrder => __( 'Digitization fee paid on the order', 'merchboard' ),
+			AuditAction::DesignerFeeReopened => __( 'Digitization fee waits again (order cancelled)', 'merchboard' ),
 			AuditAction::SalesLinePricingBackfilled => __( 'Missing pricing snapshots filled in', 'merchboard' ),
 			AuditAction::AgreementPublished => __( 'Agreement published', 'merchboard' ),
 			AuditAction::AgreementAccepted => __( 'Agreement accepted', 'merchboard' ),

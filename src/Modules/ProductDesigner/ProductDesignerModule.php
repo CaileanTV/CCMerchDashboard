@@ -66,6 +66,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartLibrary;
 use MerchBoard\Modules\ProductDesigner\Files\CreatorUploads;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
+use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeCheckout;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeRepository;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFees;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
@@ -476,6 +477,7 @@ final class ProductDesignerModule implements Module {
 		);
 		$container->set( DesignerVersionFiles::class, static fn( Container $c ): DesignerVersionFiles => new DesignerVersionFiles( $c->get( DesignerProductRepository::class ), $c->get( DesignerFiles::class ), new PrintFileDpi( $c->get( BaseProductRepository::class ) ), new PrintFileCrop( $c->get( DesignerFiles::class ) ) ) );
 		$container->set( DesignerOrderFiles::class, static fn( Container $c ): DesignerOrderFiles => new DesignerOrderFiles( $c->get( DesignerProductRepository::class ), $c->get( DesignerProductGuard::class ), $c->get( Logger::class ), $c->get( BaseProductRepository::class ) ) );
+		$container->set( DesignerFeeCheckout::class, static fn( Container $c ): DesignerFeeCheckout => new DesignerFeeCheckout( $c->get( DesignerFeeRepository::class ), $c->get( DesignerProductRepository::class ), $c->get( DesignerProductGuard::class ), $c->get( CreatorCodeRepository::class ), $c->get( Logger::class ) ) );
 		$container->set(
 			DesignerCreatorCleanup::class,
 			static fn( Container $c ): DesignerCreatorCleanup => new DesignerCreatorCleanup(
@@ -593,6 +595,8 @@ final class ProductDesignerModule implements Module {
 		DesignerNotifications::register();
 		( new DesignerDashboardSection() )->register();
 		$container->get( DesignerOrderFiles::class )->register();
+		// Phase 66: the digitization fee at checkout with the creator's own code.
+		$container->get( DesignerFeeCheckout::class )->register();
 		add_action(
 			'woocommerce_order_status_changed',
 			static function ( mixed $order, mixed $from, mixed $to ) use ( $container ): void {
