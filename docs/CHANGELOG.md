@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.13.1] - 2026-12-07
+
+Fase 73 (ADR-132). Ingen schemaændring.
+
+- **Rettet:** en broderet Gelato-skabelon med flere sider, fx kasketten med front, bag og to sider, mistede sider ved importen. Gelato syr markørerne i sine egne trådfarver, så bagsidens markør kom tilbage hvid og højre sides blev læst som venstre. Hver side får nu sit eget markør-produkt og findes uanset trådfarven. Trykte skabeloner importeres som før.
+
 ## [2.13.0] - 2026-12-07
 
 Fase 70 (ADR-129), 71 (ADR-130) og 72 (ADR-131): katalogfotos i alle farver, vægt pr. basisprodukt og opdaterede produktnavne. Schema-version 61.

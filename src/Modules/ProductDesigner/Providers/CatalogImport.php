@@ -751,7 +751,8 @@ class CatalogImport {
 			}
 
 			if ( 'done' === $state['status'] ) {
-				$group = str_starts_with( (string) $kind, 'marker' ) ? 'marker' : ( 'stripes' === $kind ? 'stripes' : 'blank' );
+				// Phase 73: a render that marks one side (`marker#<index>`) keeps its own photos.
+				$group = str_starts_with( (string) $kind, 'marker#' ) ? (string) $kind : ( str_starts_with( (string) $kind, 'marker' ) ? 'marker' : ( 'stripes' === $kind ? 'stripes' : 'blank' ) );
 
 				$renders[ $kind ]['status'] = 'done';
 
@@ -806,6 +807,34 @@ class CatalogImport {
 		// Each format group (ADR-115) has its own renders; measured as `<group>@<slot>`.
 		$groups = array_map( 'strval', array_keys( is_array( $data['groups'] ?? null ) ? $data['groups'] : array() ) );
 
+		// Phase 73: a render per side (`marker#<index>`), measured as `<slot>#<index>`: whatever differs is that side.
+		foreach ( is_array( $data['images'] ?? null ) ? $data['images'] : array() as $kind => $own ) {
+			if ( ! str_starts_with( (string) $kind, 'marker#' ) || ! is_array( $own ) ) {
+				continue;
+			}
+
+			$index = (int) substr( (string) $kind, 7 );
+
+			foreach ( $own as $slot => $urls ) {
+				$at = $slot . '#' . $index;
+
+				if ( isset( $measured[ $at ] ) || ! is_array( $urls ) || ! is_string( $urls[ $first ] ?? null ) || ! is_string( $blank[ $slot ][ $first ] ?? null ) ) {
+					continue;
+				}
+
+				if ( $done >= self::MEASURES_PER_RUN ) {
+					$data['measured'] = $measured;
+
+					return 0;
+				}
+
+				$found           = ImageProbe::markers( $renderer->download( $blank[ $slot ][ $first ] ), $renderer->download( $urls[ $first ] ), 1, true );
+				$found['found']  = isset( $found['found'][0] ) ? array( $index => $found['found'][0] ) : array();
+				$measured[ $at ] = $found;
+				++$done;
+			}
+		}
+
 		foreach ( $marker as $slot => $urls ) {
 			foreach ( array() === $groups ? array( $first ) : $groups as $group ) {
 				$at = array() === $groups ? (string) $slot : $group . '@' . $slot;
@@ -841,7 +870,8 @@ class CatalogImport {
 
 			foreach ( $measured as $at => $found ) {
 				$parts = explode( '@', (string) $at, 2 );
-				$slot  = $parts[1] ?? $parts[0];
+				// A render per side is measured as `<slot>#<index>` (phase 73).
+				$slot = explode( '#', $parts[1] ?? $parts[0], 2 )[0];
 
 				if ( ( isset( $parts[1] ) ? $parts[0] : '' ) !== $group ) {
 					continue;

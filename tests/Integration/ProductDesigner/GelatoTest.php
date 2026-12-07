@@ -951,6 +951,103 @@ final class GelatoTest extends IntegrationTestCase {
 		);
 	}
 
+	public function test_embroidered_sides_get_a_marker_render_each_and_are_found_whatever_thread_gelato_sews(): void {
+		$this->account->set( self::KEY, self::STORE );
+		// The 5-panel cap (2026-12-07): both areas embroidered.
+		$template = (array) json_decode( (string) $this->answers[ self::API . '/templates/tpl-1' ]['body'], true );
+
+		foreach ( $template['variants'] as $at => $variant ) {
+			$template['variants'][ $at ]['imagePlaceholders'][0]['printArea'] = 'front-embroidery';
+			$template['variants'][ $at ]['imagePlaceholders'][1]['printArea'] = 'back-embroidery';
+		}
+
+		$this->answers[ self::API . '/templates/tpl-1' ] = self::answer( 200, $template );
+		$this->answers[ self::API . '/stores/' . self::STORE . '/products:create-from-template' ] = static function ( array $args ): array {
+			$title = (string) ( json_decode( (string) ( $args['body'] ?? '' ), true )['title'] ?? '' );
+
+			return self::answer(
+				200,
+				array(
+					'id'     => 1 === preg_match( '/\((marker)#(\d)\)$|\((blank):([a-z]+)\)$/', $title, $match ) ? 'gp-' . implode( '-', array_values( array_filter( array_slice( $match, 1 ), static fn( string $part ): bool => '' !== $part ) ) ) : 'gp-1',
+					'status' => 'created',
+				)
+			);
+		};
+
+		$black = array( 35, 35, 35 );
+		$label = array( 90, 40, 10, 10, array( 200, 200, 200 ) );
+
+		foreach ( array( 'gp-blank-black' => 'blank-b', 'gp-blank-white' => 'blank-w', 'gp-marker-0' => 'marker0', 'gp-marker-1' => 'marker1' ) as $product => $file ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			$this->answers[ self::STORE_API . '/products/' . $product ] = self::images( $product, array( 'https://cdn.example/' . $file . '-front.png', 'https://cdn.example/' . $file . '-back.png' ) );
+		}
+
+		$this->answers['https://cdn.example/blank-b-back.png'] = self::shirt( $black, array( $label ) );
+		// Gelato's threads: the front's marker comes back olive, the back's cyan white; each photo shows only its own side.
+		$this->answers['https://cdn.example/marker0-front.png'] = self::shirt( $black, array( array( 70, 50, 60, 80, array( 80, 115, 57 ) ) ) );
+		$this->answers['https://cdn.example/marker0-back.png']  = $this->answers['https://cdn.example/blank-b-back.png'];
+		$this->answers['https://cdn.example/marker1-front.png'] = $this->answers['https://cdn.example/blank-b-front.png'];
+		$this->answers['https://cdn.example/marker1-back.png']  = self::shirt( $black, array( $label, array( 80, 60, 45, 60, array( 205, 205, 205 ) ) ) );
+
+		$id   = $this->import();
+		$base = $this->bases->find( $id );
+
+		self::assertSame( 'ready', $this->bases->import( $id )['state'] ?? null );
+		self::assertSame( array(), $this->bases->import( $id )['data']['skipped'] ?? null, 'No side is left out.' );
+		self::assertSame(
+			array(
+				'front-embroidery' => '0',
+				'back-embroidery'  => '1',
+			),
+			$this->bases->provider( $id )['slots'] ?? null
+		);
+
+		foreach ( array( array( 70, 50, 60, 80 ), array( 80, 60, 45, 60 ) ) as $at => $box ) {
+			foreach ( $box as $field => $expected ) {
+				self::assertEqualsWithDelta( $expected, array_values( $base->views[ $at ]->area ?? array() )[ $field ] ?? null, 2, 'Where the side\'s own marker showed.' );
+			}
+		}
+
+		$creates = array_map( static fn( array $call ): array => (array) json_decode( (string) ( $call[2]['body'] ?? '' ), true ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], 'products:create-from-template' ) ) ) );
+		self::assertSame( array( 'marker#0', 'marker#1', 'blank:black', 'blank:white' ), array_map( static fn( array $body ): string => (string) preg_replace( '/^.*\((.+)\)$/', '$1', (string) ( $body['title'] ?? '' ) ), $creates ), 'A marker render per side, then a product per colour.' );
+		self::assertSame( array( self::ASSETS . 'marker-1.png', self::ASSETS . 'blank.png' ), array_column( $creates[0]['variants'][0]['imagePlaceholders'] ?? array(), 'fileUrl' ) );
+		self::assertSame( array( self::ASSETS . 'blank.png', self::ASSETS . 'marker-2.png' ), array_column( $creates[1]['variants'][0]['imagePlaceholders'] ?? array(), 'fileUrl' ) );
+	}
+
+	public function test_try_again_on_an_import_from_2_13_0_gets_a_marker_render_per_embroidered_side(): void {
+		// Sides stored before 2.13.1 have no `embroidery`; their names come from the print area.
+		$sides = array(
+			array(
+				'key'  => 'front-embroidery',
+				'name' => 'Front embroidery',
+			),
+			array(
+				'key'  => 'back-embroidery',
+				'name' => 'Back embroidery',
+			),
+		);
+
+		self::assertTrue( GelatoCatalog::one_marker_per_side( array( 'sides' => $sides ) ) );
+		self::assertSame( array( 'marker#0', 'marker#1' ), ( new GelatoCatalog( $this->api ) )->render_kinds( array( 'sides' => $sides ) ) );
+		self::assertFalse( GelatoCatalog::one_marker_per_side( array( 'sides' => array( array( 'name' => 'Front' ), array( 'name' => 'Back' ) ) ) ), 'Printed sides keep one render.' );
+		self::assertFalse( GelatoCatalog::one_marker_per_side( array( 'sides' => array( $sides[0] ) ) ), 'One side needs no render of its own.' );
+		self::assertFalse(
+			GelatoCatalog::one_marker_per_side(
+				array(
+					'sides'   => $sides,
+					'renders' => array( 'marker' => array( 'status' => 'pending' ) ),
+				)
+			),
+			'An import already running keeps its one render.'
+		);
+	}
+
+	public function test_a_printed_template_keeps_one_marker_render(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->import();
+
+		self::assertSame( array( 'marker', 'blank:black', 'blank:white' ), array_map( static fn( array $call ): string => (string) preg_replace( '/^.*\((.+)\)$/', '$1', (string) ( json_decode( (string) ( $call[2]['body'] ?? '' ), true )['title'] ?? '' ) ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], 'products:create-from-template' ) ) ) ) );
+	}
+
 	public function test_the_print_area_is_what_the_photo_shows_even_when_the_layer_says_otherwise(): void {
 		$this->account->set( self::KEY, self::STORE );
 		// A 30 × 40 mm layer of which the photo shows a wide band.

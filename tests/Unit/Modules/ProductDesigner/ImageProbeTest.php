@@ -47,6 +47,19 @@ final class ImageProbeTest extends TestCase {
 		self::assertSame( 12000, $found['found'][0]['count'] );
 	}
 
+	public function test_a_render_of_one_side_finds_its_marker_in_any_thread_colour(): void {
+		// Gelato sews the markers in its nearest threads (the cap, 2026-12-07): cyan white, green olive, also a dark one.
+		foreach ( array( array( 205, 205, 205 ), array( 80, 115, 57 ), array( 20, 20, 90 ) ) as $thread ) {
+			$marker = Photo::png( 400, 300, self::STUDIO, array( array( 100, 50, 200, 220, self::SHIRT ), array( 150, 80, 100, 120, $thread ) ) );
+			$found  = ImageProbe::markers( $this->blank(), $marker, 1, true );
+
+			self::assertSame( array( 0 ), array_keys( $found['found'] ) );
+			self::assertBox( array( 150, 80, 100, 120 ), $found['found'][0] );
+		}
+
+		self::assertSame( array(), ImageProbe::markers( $this->blank(), Photo::png( 400, 300, self::STUDIO, array( array( 100, 50, 200, 220, self::SHIRT ), array( 150, 80, 100, 120, array( 205, 205, 205 ) ) ) ), 2 )['found'], 'By colour, a white thread is no marker.' );
+	}
+
 	public function test_a_marker_render_of_another_size_is_scaled_to_the_blank_one(): void {
 		$marker = Photo::png(
 			800,

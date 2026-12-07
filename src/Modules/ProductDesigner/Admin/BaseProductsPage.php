@@ -1894,14 +1894,20 @@ final class BaseProductsPage {
 	/**
 	 * One render of the import's progress.
 	 *
-	 * @param string       $kind   `marker`, `blank` or `blank:<colour key>`.
+	 * @param string       $kind   `marker`, `marker#<side>`, `blank` or `blank:<colour key>`.
 	 * @param array<mixed> $render Render.
 	 */
 	private static function import_render_row( string $kind, array $render ): string {
-		$label = 'marker' === $kind ? __( 'Product with markers', 'merchboard' ) : __( 'Blank product', 'merchboard' );
+		$label = str_starts_with( $kind, 'marker' ) ? __( 'Product with markers', 'merchboard' ) : __( 'Blank product', 'merchboard' );
 
 		if ( str_starts_with( $kind, 'blank:' ) ) {
 			$label .= ': ' . substr( $kind, 6 );
+		}
+
+		// Phase 73: one render per side, numbered from 1.
+		if ( str_starts_with( $kind, 'marker#' ) ) {
+			/* translators: %d: number of a side, from 1. */
+			$label = sprintf( __( 'Product with the marker of side %d', 'merchboard' ), (int) substr( $kind, 7 ) + 1 );
 		}
 
 		$done  = 'done' === ( $render['status'] ?? '' );

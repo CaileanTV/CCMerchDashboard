@@ -489,7 +489,7 @@ class GelatoCatalog implements CatalogRenderer {
 	/**
 	 * Creates a hidden product from the template in the API store.
 	 *
-	 * @param string               $kind   `blank` or `marker`.
+	 * @param string               $kind   `blank:<colour>`, `marker` or `marker#<side>`, or a format group's.
 	 * @param array<string, mixed> $import Import data.
 	 * @return string The product id.
 	 * @throws GelatoException When Gelato refuses or fails.
@@ -500,8 +500,11 @@ class GelatoCatalog implements CatalogRenderer {
 		$images   = array();
 		$sides    = self::render_sides( $kind, $import );
 
+		// Phase 73: `marker#<index>` marks only that side; the others stay blank.
+		$only = str_starts_with( $kind, 'marker#' ) ? (int) substr( $kind, 7 ) : null;
+
 		foreach ( $sides as $index => $side ) {
-			$url = str_starts_with( $kind, 'marker' ) ? ( $import['markers'][ $index ] ?? null ) : ( $import['blank'] ?? null );
+			$url = str_starts_with( $kind, 'marker' ) && ( null === $only || $only === $index ) ? ( $import['markers'][ $index ] ?? null ) : ( $import['blank'] ?? null );
 
 			if ( ! is_string( $side['placement'] ?? null ) || ! is_string( $url ) ) {
 				self::fail( GelatoException::INVALID );
@@ -613,9 +616,10 @@ class GelatoCatalog implements CatalogRenderer {
 	}
 
 	/**
-	 * One render with the markers and, once it has given a preview, one per
-	 * colour: a product at Gelato has one preview, and every render stays in
-	 * the store for good, so none is made in vain.
+	 * One render with the markers (one per side when one_marker_per_side())
+	 * and, once they have given a preview, one per colour: a product at
+	 * Gelato has one preview, and every render stays in the store for good,
+	 * so none is made in vain.
 	 *
 	 * @param array<string, mixed> $import Import data.
 	 * @return list<string>
@@ -638,10 +642,12 @@ class GelatoCatalog implements CatalogRenderer {
 			return $kinds;
 		}
 
-		$kinds = array( 'marker' );
+		$kinds = self::one_marker_per_side( $import ) ? array_map( static fn( int $index ): string => 'marker#' . $index, array_keys( self::render_sides( 'marker', $import ) ) ) : array( 'marker' );
 
-		if ( 'done' !== ( $import['renders']['marker']['status'] ?? null ) ) {
-			return $kinds;
+		foreach ( $kinds as $kind ) {
+			if ( 'done' !== ( $import['renders'][ $kind ]['status'] ?? null ) ) {
+				return $kinds;
+			}
 		}
 
 		foreach ( is_array( $import['colors'] ?? null ) ? array_keys( $import['colors'] ) : array() as $color ) {
@@ -649,6 +655,27 @@ class GelatoCatalog implements CatalogRenderer {
 		}
 
 		return $kinds;
+	}
+
+	/**
+	 * Whether the sides get a marker render each (`marker#<index>`, phase 73):
+	 * Gelato sews an embroidered marker in its nearest thread (the 5-panel
+	 * cap, 2026-12-07: cyan came back white, green olive and read as yellow),
+	 * so on a product with several sides and any embroidered one, a render
+	 * marks one side and whatever differs from the blank photo is that side.
+	 * An import already started with one marker render keeps it.
+	 *
+	 * @param array<string, mixed> $import Import data.
+	 */
+	public static function one_marker_per_side( array $import ): bool {
+		if ( array() !== ( is_array( $import['groups'] ?? null ) ? $import['groups'] : array() ) || isset( $import['renders']['marker'] ) ) {
+			return false;
+		}
+
+		$sides = self::render_sides( 'marker', $import );
+
+		// A side stored before 2.13.1 ("Prøv igen") has no `embroidery`, but its name comes from the print area ("Back embroidery").
+		return count( $sides ) > 1 && array() !== array_filter( $sides, static fn( array $side ): bool => true === ( $side['embroidery'] ?? false ) || ( is_string( $side['name'] ?? null ) && str_contains( strtolower( $side['name'] ), 'embroider' ) ) );
 	}
 
 	/**
@@ -954,7 +981,7 @@ class GelatoCatalog implements CatalogRenderer {
 	 * refuse the template, naming them, instead of keeping one side.
 	 *
 	 * @param array<mixed> $variant First variant.
-	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}}>
+	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}, embroidery: bool}>
 	 * @throws GelatoException When two placeholders have the same name.
 	 */
 	private static function sides( array $variant ): array {
@@ -1001,14 +1028,16 @@ class GelatoCatalog implements CatalogRenderer {
 			$dpi          = self::dpi( max( $width_mm, $height_mm ) );
 			$keys[ $key ] = true;
 			$sides[]      = array(
-				'placement' => $name,
-				'name'      => $label,
-				'width_mm'  => $width_mm,
-				'height_mm' => $height_mm,
-				'dpi'       => $dpi,
-				'width'     => (int) round( $width_mm * $dpi / 25.4 ),
-				'height'    => (int) round( $height_mm * $dpi / 25.4 ),
-				'mm'        => array( (float) $placeholder['width'], (float) $placeholder['height'] ),
+				'placement'  => $name,
+				'name'       => $label,
+				'width_mm'   => $width_mm,
+				'height_mm'  => $height_mm,
+				'dpi'        => $dpi,
+				'width'      => (int) round( $width_mm * $dpi / 25.4 ),
+				'height'     => (int) round( $height_mm * $dpi / 25.4 ),
+				'mm'         => array( (float) $placeholder['width'], (float) $placeholder['height'] ),
+				// Phase 73: Gelato sews a marker in its nearest thread, so its colour does not tell the sides apart.
+				'embroidery' => is_string( $placeholder['printArea'] ?? null ) && str_contains( strtolower( $placeholder['printArea'] ), 'embroider' ),
 			);
 		}
 

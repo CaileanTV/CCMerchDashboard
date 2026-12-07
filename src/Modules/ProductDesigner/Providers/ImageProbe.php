@@ -468,13 +468,18 @@ final class ImageProbe {
 	 * pixels on a garment, and its `edge`: the marker's own edges to the
 	 * pixel, for a photo that shows the whole print (a poster, ADR-115).
 	 *
+	 * With `$any` (a render that marks one side, phase 73), every pixel that
+	 * differs from the blank render is marker 0, whatever its colour: an
+	 * embroidered marker is sewn in the provider's nearest thread.
+	 *
 	 * @param string $blank   The blank render (bytes).
 	 * @param string $marker  The marker render (bytes).
 	 * @param int    $markers How many marker colours to look for (the sides).
+	 * @param bool   $any     Whether any difference is the one marker.
 	 * @return array{width: int, height: int, found: array<int, array{count: int, x: int, y: int, width: int, height: int, edge: array{x: int, y: int, width: int, height: int}}>}
 	 * @throws InvalidArgumentException When an image cannot be read or is too large.
 	 */
-	public static function markers( string $blank, string $marker, int $markers ): array {
+	public static function markers( string $blank, string $marker, int $markers, bool $any = false ): array {
 		$a      = self::image( $blank );
 		$b      = self::image( $marker );
 		$width  = imagesx( $a );
@@ -490,7 +495,8 @@ final class ImageProbe {
 			$b = $scaled;
 		}
 
-		$normal  = array_map( static fn( array $color ): array => self::normal( $color[0], $color[1], $color[2] ), array_slice( self::MARKERS, 0, max( 0, $markers ) ) );
+		// No colours to compare with: any difference is marker 0 (marker_at()).
+		$normal  = $any ? array() : array_map( static fn( array $color ): array => self::normal( $color[0], $color[1], $color[2] ), array_slice( self::MARKERS, 0, max( 0, $markers ) ) );
 		$step    = max( 1, intdiv( max( $width, $height ), self::SAMPLES ) );
 		$columns = array();
 		$rows    = array();
@@ -1292,7 +1298,8 @@ final class ImageProbe {
 
 	/**
 	 * Which marker a pixel shows: it differs from the blank render enough and
-	 * its hue is a marker's; null otherwise.
+	 * its hue is a marker's; null otherwise. Without markers to compare with
+	 * (phase 73) any such difference is marker 0, also a dark one.
 	 *
 	 * @param GdImage                                   $a      Blank render.
 	 * @param GdImage                                   $b      Marker render.
@@ -1307,7 +1314,15 @@ final class ImageProbe {
 		$green = ( $q >> 8 ) & 255;
 		$blue  = $q & 255;
 
-		if ( abs( ( ( $p >> 16 ) & 255 ) - $red ) + abs( ( ( $p >> 8 ) & 255 ) - $green ) + abs( ( $p & 255 ) - $blue ) < self::MIN_DIFFERENCE || max( $red, $green, $blue ) < self::MIN_BRIGHTNESS ) {
+		if ( abs( ( ( $p >> 16 ) & 255 ) - $red ) + abs( ( ( $p >> 8 ) & 255 ) - $green ) + abs( ( $p & 255 ) - $blue ) < self::MIN_DIFFERENCE ) {
+			return null;
+		}
+
+		if ( array() === $normal ) {
+			return 0;
+		}
+
+		if ( max( $red, $green, $blue ) < self::MIN_BRIGHTNESS ) {
 			return null;
 		}
 

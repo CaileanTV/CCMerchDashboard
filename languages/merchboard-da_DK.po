@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-07T17:48:20+00:00\n"
+"PO-Revision-Date: 2026-12-07T21:00:50+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -1563,7 +1563,7 @@ msgstr "produkterne i én mapping"
 #: src/Modules/Admin/OverviewPage.php:136
 #: src/Modules/Alerts/Admin/OrderLogTab.php:206
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2235
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2241
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:218
 #: build/dashboard.js:115
 #: build/dashboard.js:116
@@ -2345,8 +2345,8 @@ msgstr "Biblioteket er tomt. Creators kan kun bruge deres egne lyde."
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:389
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:517
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:779
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1989
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2137
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1995
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2143
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:199
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:130
@@ -2399,7 +2399,7 @@ msgstr[1] "%d sekunder"
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:808
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:834
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1670
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2025
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2031
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:214
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:223
 #: build/dashboard.js:76
@@ -6259,7 +6259,7 @@ msgid "Withdrawn"
 msgstr "Trukket tilbage"
 
 #: src/Modules/News/Admin/NewsAdminPage.php:417
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2237
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2243
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:88
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:133
 #: build/dashboard.js:111
@@ -8903,7 +8903,7 @@ msgstr "Grundpris"
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:389
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:631
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1544
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2141
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2147
 #: build/dashboard.js:90
 #: build/dashboard.js:110
 msgid "Colours"
@@ -9226,7 +9226,7 @@ msgid "Used for a creator without their own product category."
 msgstr "Bruges til en creator uden egen produktkategori."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:630
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2188
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2194
 msgid "Product tags"
 msgstr "Produkttags"
 
@@ -10046,60 +10046,66 @@ msgstr "Produkt med markører"
 msgid "Blank product"
 msgstr "Tomt produkt"
 
+#. translators: %d: number of a side, from 1.
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1910
+#, php-format
+msgid "Product with the marker of side %d"
+msgstr "Produkt med markøren på side %d"
+
 #. translators: 1: looks so far, 2: most looks.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1912
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1918
 #: build/dashboard.js:63
 msgid "Ready"
 msgstr "Klar"
 
 #. translators: 1: looks so far, 2: most looks.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1912
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1918
 #, php-format
 msgid "Waiting (look %1$d of %2$d)"
 msgstr "Venter (kig %1$d af %2$d)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1952
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1958
 msgid "importing…"
 msgstr "importerer…"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1953
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1959
 msgid "import failed"
 msgstr "import fejlet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1984
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1990
 msgid "Image for all products"
 msgstr "Billede til alle produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1985
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1991
 msgid "Images every creator can use in the designer. PNG, JPG or WebP; use PNG for transparency."
 msgstr "Billeder, som alle creators kan bruge i designeren. PNG, JPG eller WebP; brug PNG til gennemsigtighed."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1991
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2148
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1997
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2154
 msgid "Add clipart"
 msgstr "Tilføj klipart"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1999
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2005
 #: src/Modules/ProductDesigner/Admin/DesignerMenu.php:192
 #: build/dashboard.js:104
 msgid "Cliparts"
 msgstr "Kliparts"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2004
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2010
 #: build/dashboard.js:104
 msgid "No cliparts yet."
 msgstr "Ingen kliparts endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2060
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2066
 msgid "All products"
 msgstr "Alle produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2060
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2066
 msgid "No current products"
 msgstr "Ingen nuværende produkter"
 
 #. translators: %d: number of parts the creator colours.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2062
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2068
 #: src/Modules/ProductDesigner/Admin/DesignsPage.php:372
 #, php-format
 msgid "%d part"
@@ -10107,57 +10113,57 @@ msgid_plural "%d parts"
 msgstr[0] "%d del"
 msgstr[1] "%d dele"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2066
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2072
 msgid "Palette"
 msgstr "Palet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2070
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2076
 msgid "Locked"
 msgstr "Låst"
 
 #. translators: %s: clipart name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2087
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2093
 #, php-format
 msgid "Products of %s"
 msgstr "Produkter for %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2092
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2098
 msgid "Save products"
 msgstr "Gem produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2131
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2137
 msgid "Clipart with parts from a PSD"
 msgstr "Klipart med dele fra en PSD"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2132
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2138
 msgid "Layers whose name begins with \"farvet lag\" become parts the creator colours; the rest of the name is the part's name. Their stroke and the other layers never change. The PSD stays on your computer: only the clipart is saved, and nothing of it can be changed later except its products."
 msgstr "Lag, hvis navn begynder med \"farvet lag\", bliver dele, som creatoren farver; resten af navnet er delens navn. Deres streg og de øvrige lag ændres aldrig. PSD'en bliver på din computer: kun klipartet gemmes, og intet ved det kan ændres senere ud over dets produkter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2138
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2144
 msgid "PSD file"
 msgstr "PSD-fil"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2142
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2148
 msgid "Any colour"
 msgstr "Alle farver"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2143
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2149
 msgid "Only these colours, also for gradients:"
 msgstr "Kun disse farver, også til gradienter:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2144
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2150
 msgid "Colours as #rrggbb. The file's own colours are always included. Embroidered sides use their threads instead."
 msgstr "Farver som #rrggbb. Filens egne farver er altid med. Broderede sider bruger i stedet deres tråde."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2145
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2151
 msgid "Locked: the clipart fills the print area from top to bottom in the middle, and the creator can only move it sideways"
 msgstr "Låst: klipartet fylder printområdet fra top til bund i midten, og creatoren kan kun flytte det til siderne"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2147
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2153
 msgid "Save even though the clipart differs from the PSD"
 msgstr "Gem, selv om klipartet afviger fra PSD'en"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2159
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2165
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:181
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:400
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:124
@@ -10165,27 +10171,27 @@ msgstr "Gem, selv om klipartet afviger fra PSD'en"
 msgid "Products"
 msgstr "Produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2160
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2166
 msgid "All base products, also new ones"
 msgstr "Alle grundprodukter, også nye"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2161
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2167
 msgid "Only these base products:"
 msgstr "Kun disse grundprodukter:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2185
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2191
 msgid "There are no product tags in WooCommerce yet."
 msgstr "Der er ingen produkttags i WooCommerce endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2210
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2216
 msgid "— None —"
 msgstr "— Ingen —"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2236
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2242
 msgid "Retired"
 msgstr "Udgået"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2248
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2254
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:18
 #: build/dashboard.js:47
@@ -10193,23 +10199,23 @@ msgstr "Udgået"
 msgid "Background"
 msgstr "Baggrund"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2249
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2255
 msgid "Colour mask"
 msgstr "Farvemaske"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2250
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2256
 msgid "Shading"
 msgstr "Skygge"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2251
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2257
 msgid "Cutout (e.g. strings on a hoodie)"
 msgstr "Udskæring (fx snore på en hoodie)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2252
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2258
 msgid "Silhouette (images without background)"
 msgstr "Silhuet (billeder uden baggrund)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2253
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2259
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:45
@@ -11902,13 +11908,13 @@ msgid "%1$s – format %2$d"
 msgstr "%1$s – format %2$d"
 
 #. translators: %d: the number of a print area, 2 or more.
-#: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:926
+#: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:952
 #: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1569
 msgid "Front"
 msgstr "Forside"
 
 #. translators: %d: the number of a print area, 2 or more.
-#: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:926
+#: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:952
 #, php-format
 msgid "Side %d"
 msgstr "Side %d"

@@ -7871,3 +7871,39 @@ Produkterne i butikken skal følge basisproduktets navn uden at røre det, creat
 ## Consequences
 - Et basisproduktnavn, der aldrig er audit-logget, genkendes ikke. Produktet beholder sit navn, og det logges.
 - En Gelato-skabelon med ens feltnavne skal rettes i Gelato, før den kan importeres.
+
+# ADR-132: En markør-render pr. side ved broderi hos Gelato
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 73, version 2.13.1). Ændrer måden, siderne findes på i Gelato-importen (ADR-115, ADR-131).
+
+## Context
+Kasketten "5 Panel Retro Snapback" (skabelon 82130eaf…) har 4 broderede sider og en scene pr. side. Importen lagde én markør pr. side i samme produkt, i hver sin farve (magenta, cyan, gul og grøn), og fandt siderne på farven. Gelato syr markørerne i sine nærmeste trådfarver. Målt på Gelatos egne billeder 2026-12-07 (runs/2026-12-07-cap-back-right):
+
+- cyan kom tilbage hvid og blev ikke fundet;
+- grøn kom tilbage olivengrøn og blev læst som den gule markør. Den tabte derfor til venstre side.
+
+Bagsiden og højre side blev udeladt, og deres billeder blev vist som "Miljø eller ekstra billede".
+
+## Decision
+1. **Hvornår:** en Gelato-skabelon med flere sider, hvor mindst én er broderet (trykområdet indeholder "embroider"), og uden formatgrupper, får én markør-render pr. side: `marker#<nummer>`. En side gemt før 2.13.1 ("Prøv igen") genkendes på sit navn fra trykområdet, fx "Back embroidery" (review).
+2. **Renderen:** kun den side får sin markør. De andre felter får det gennemsigtige billede.
+3. **Målingen:** alt, der adskiller sig fra det blanke billede af samme scene, tæller som den side, uanset farve (`ImageProbe::markers()` med `$any`). Målingen gemmes som `<billede>#<nummer>`, og hver side får som før det billede, hvor den fylder mest.
+4. **Uændret:**
+   - trykte skabeloner og formatgrupper beholder én markør-render;
+   - en import, der allerede er startet med én markør-render, gør sig færdig på den måde.
+5. **Kun ved importen:** de blanke farveprodukter laves først, når alle markør-renders har givet billeder.
+
+## Alternatives considered
+- **Markørfarver, der ligner Gelatos tråde:** trådpaletten er ikke dokumenteret, og nære farver blandes stadig sammen.
+- **Én render pr. side for alle Gelato-skabeloner:** trykte produkter virker med farverne og ville få flere produkter uden grund.
+
+## Reason
+Siderne skal findes, uanset hvilken tråd Gelato vælger.
+
+## Consequences
+- En broderet skabelon med N sider laver N markørprodukter i stedet for ét. Kasketten laver 3 flere. De ligger skjult i API-butikken som importens andre produkter, fordi Gelato ikke kan slette dem.
+- Importen tager lidt længere tid: højst 5 renders startes pr. runde som før.
