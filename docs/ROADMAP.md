@@ -1823,14 +1823,35 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 69 – Gelatos syede billeder automatisk ved indsendelse (projektejerens ønske 2026-12-07; version 2.12.0)
+
+Et nyt broderet Gelato-design får Gelatos syede billeder via en kladdeordre, før det kan godkendes. Det bygger på fase 68 (ADR-128).
+
+- **69.1 Kladde ved indsendelse:** en opgave i Gelato-mockupjobbet laver kladden, gemmer billederne på det ventende design (hovedbillede og det flade broderi pr. farve) og sletter kladden. Ved fejl bruges "Lav mockups igen".
+- **69.2 Tests.**
+- **69.3 Docs, review af fase 67–69, versionsbump til 2.12.0 og testpakke.**
+
+## Fase 68 – Gelatos syede billeder til godkendte produkter (projektejerens ønske 2026-12-07; version 2.12.0)
+
+En prøve 2026-12-07 viste, at en kladdeordre hos Gelato giver Gelatos ægte syede billeder pr. farve på cirka 2 minutter. Det er det samme udseende som i Design Maker (runs/2026-12-07-gelato-draft-order-probe). Projektejerens regler: kladden laves altid til CCMerchs adresse i Aalborg, den må aldrig gennemføres, og den slettes bagefter. Projektejerens valg:
+- billederne kommer direkte på produktet i butikken, og det kan fortrydes;
+- "Opdater alle" overskriver også admins egne uploads;
+- det ekstra billede pr. farve bliver Gelatos flade syede billede af broderiet (ADR-128).
+
+- **68.1 Kladdeordrer i Gelato-klienten:** opret, læs og slet kun kladder, en fælles tjeneste der henter billederne, oprydning hvis en sletning fejler, og en kontakt i indstillingerne.
+- **68.2 Opdater ét produkt:** et job pr. produkt, billederne byttes i butikken under produktlåsen, og det kan fortrydes.
+- **68.3 Opdater alle:** et batchjob over alle broderede Gelato-produkter i butikken.
+- **68.4 Fanen "Broderibilleder" under Forslag.**
+- **68.5 Tests og docs**, også fase 67's docs og danske tekster.
+
 ## Fase 67 – Mere retvisende broderibilleder (projektejerens ønske 2026-12-05; plan godkendt samme dag)
 
 Vores tegnede broderi bevarer al fotodetalje. Gelatos syede resultat er digitaliseret: fine detaljer forsvinder, tynde streger bliver tykke satinsøjler, og hvert farvefelt ligger hævet for sig med sin egen stingretning. Gelatos support bekræfter, at det syede preview kun laves i Design Maker, og at intet API giver det. Projektejerens valg: admin kan uploade Gelatos billede ved godkendelsen, ét pr. broderet side og farve, og det erstatter hovedbilledet. Vores eget tegnede broderi efterligner et digitaliseret design. Et fotoagtigt billede på en broderet side giver en advarsel, ikke en blokering. Printfilen ændres ikke (gebyret følger filens SHA-256, ADR-086). Forenklingen sker kun i billedet (ADR-127).
 
 - **67.1 Gelatos billede ved godkendelsen** ✅ (942c336): en upload pr. broderet side og farve på det ventende design under Forslag. Billedet erstatter hovedbilledet for den farve, og vores tegnede nærbillede af den farve fjernes.
 - **67.2 Advarsel ved fotoagtige billeder** ✅ (a04595b): i trådpanelet og ved indsendelse, med en note om at broderibilledet er vejledende.
-- **67.3 Tegnet broderi som et digitaliseret design:** små felter forsvinder, tynde streger bliver mindst 1 mm, hvert felt hæves for sig, tatami med retning pr. felt og satin på smalle felter. Først en visuel prøve, som projektejeren godkender.
-- **67.4 Tests, docs, review og testpakke.**
+- **67.3 Tegnet broderi som et digitaliseret design:** udgår (projektejeren 2026-12-07). En kladdeordre hos Gelato giver Gelatos ægte syede billeder via API'et (fase 68 og 69), så vores tegning laves ikke om. Prøverne ligger i runs/2026-12-05-embroidery-preview-vs-gelato.
+- **67.4 Docs og danske tekster:** laves sammen med fase 68. Review, versionsbump og testpakke flyttes til 69.3, fordi fase 67, 68 og 69 udgives samlet som 2.12.0.
 
 ## Fase 66 – Digitaliseringsgebyret ved kassen med creatorens egen kode (projektejerens ønske 2026-12-05; version 2.11.0)
 
