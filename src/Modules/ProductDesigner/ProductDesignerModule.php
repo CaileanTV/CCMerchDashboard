@@ -282,7 +282,9 @@ final class ProductDesignerModule implements Module {
 				$c->get( JobQueue::class ),
 				$c->get( CountedOrderStatuses::class ),
 				$c->get( Logger::class ),
-				static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', wp_timezone() )
+				static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', wp_timezone() ),
+				$c->get( DesignerProductRepository::class ),
+				$c->get( BaseProductRepository::class )
 			)
 		);
 		$container->set( DesignerFeesSection::class, static fn( Container $c ): DesignerFeesSection => new DesignerFeesSection( $c->get( DesignerFees::class ), $c->get( DesignerFeeRepository::class ), $c->get( Logger::class ) ) );

@@ -518,11 +518,20 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.14.0 – fase 74: broderet design på et andet produkt (projektejerens ønske 2026-12-07)
+
+- [ ] 74.1–74.3 Samme broderi, ét gebyr (form med 10 % tolerance, migration 62); "Brug på et andet produkt"; "Hent design fra et andet produkt" (ADR-133). Bygget og testet lokalt; review, commit, versions-bump og testpakke mangler.
+- [ ] Projektejerens test på stg; tag efter OK og grøn CI.
+
+### Fase 75 – creatorens produktønsker (planlagt)
+
+- [ ] Planudkast i ROADMAP; afventer projektejerens godkendelse og svar på de åbne spørgsmål.
+
 ### Version 2.13.1 – fase 73: broderede Gelato-sider findes uanset trådfarve (projektejerens ønske 2026-12-07)
 
 - [x] 73.1–73.2 Én markør-render pr. side ved en broderet Gelato-skabelon med flere sider; alt, der adskiller sig fra det blanke billede, er den side (79148fc, ADR-132; uafhængigt review, fund rettet før commit).
 - [x] 73.3 Versions-bump 2.13.1 (b9cac9e) og testpakke sha256 `183095f6…` (runs/2026-12-07-test-package-2-13-1).
-- [ ] Projektejerens test på stg (kasketten med alle 4 sider); tag `v2.13.1` på b9cac9e efter OK og grøn CI.
+- [x] Projektejerens test på stg ✅ ("kasketten har alle 4 sider"), CI grøn; tagget `v2.13.1` på b9cac9e 2026-12-07.
 
 ### Version 2.13.0 – rettelse af "Mine designs", fase 70 og 71: katalogfotos i alle farver og vægt pr. basisprodukt (plan godkendt 2026-12-07; tagget på f646811)
 

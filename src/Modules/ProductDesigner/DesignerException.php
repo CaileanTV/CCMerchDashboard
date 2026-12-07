@@ -119,6 +119,9 @@ final class DesignerException extends RuntimeException {
 
 	public const DESIGN_OPTIONS = 'design_options';
 
+	/** Phase 74: the design cannot move to that base product (another provider, no embroidered side, nothing to move). */
+	public const DESIGN_TRANSFER = 'design_transfer';
+
 	public const UPLOAD_QUOTA = 'upload_quota';
 
 	public const UPLOAD_UNKNOWN = 'upload_unknown';

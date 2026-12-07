@@ -127,6 +127,8 @@ import {
 	NEW_DESIGN,
 } from './ColorDesigns';
 import { ImagePicker } from './ImagePicker';
+import { canMove, MoveDesign, movedNotice } from './MoveDesign';
+import type { MoveDirection } from './MoveDesign';
 import { SubmitDialog } from './SubmitDialog';
 import { storedChoiceColor } from './ProviderImages';
 import { LayerList } from './LayerList';
@@ -165,12 +167,26 @@ export interface DesignerEditorProps {
 	readonly locale: string;
 	readonly onBack: () => void;
 	readonly onOverview: ( overview: DesignerOverview ) => void;
-	/** The product after a submission or withdrawal. */
-	readonly onProduct: ( product: DesignerProduct ) => void;
+	/**
+	 * The product after a submission or withdrawal, or another product to
+	 * open, with what the creator is told when it opens.
+	 */
+	readonly onProduct: (
+		product: DesignerProduct,
+		notice?: EditorNotice
+	) => void;
 	/** Asks whether the product with this title is to be deleted. */
 	readonly onDelete: ( title: string ) => void;
 	/** The colour the creator looked at in the catalog (phase 65). */
 	readonly startColor?: string;
+	/** Shown when the editor opens, e.g. after "Use on another product". */
+	readonly notice?: EditorNotice;
+}
+
+/** A message shown above the editor. */
+export interface EditorNotice {
+	readonly tone: 'success' | 'info';
+	readonly text: string;
 }
 
 /**
@@ -263,6 +279,9 @@ export function DesignerEditor( props: DesignerEditorProps ) {
 			{ ...( props.startColor === undefined
 				? {}
 				: { startColor: props.startColor } ) }
+			{ ...( props.notice === undefined
+				? {}
+				: { notice: props.notice } ) }
 		/>
 	);
 }
@@ -351,12 +370,14 @@ function Editor( props: EditorProps ) {
 		text: string;
 		/** The name is taken: offer to use it anyway (ADR-124). */
 		sameName?: boolean;
-	} | null >( null );
+	} | null >( props.notice ?? null );
 	// The name addition the creator confirmed although another product has the name.
 	const [ sameName, setSameName ] = useState< string | null >( null );
 	const [ saving, setSaving ] = useState( false );
 	const [ discarding, setDiscarding ] = useState( false );
 	const [ copying, setCopying ] = useState( false );
+	// Phase 74: "Use on another product" or "Get the design from another product" is open.
+	const [ moving, setMoving ] = useState< MoveDirection | null >( null );
 	// A colour joining another design: how to merge is asked first (ADR-096).
 	const [ merging, setMerging ] = useState< {
 		readonly color: string;
@@ -1324,6 +1345,21 @@ function Editor( props: EditorProps ) {
 		}
 	};
 
+	/**
+	 * "Use on another product" / "Get the design from another product"
+	 * (phase 74): saves what is open, then asks which product.
+	 *
+	 * @param direction Which way the design goes.
+	 */
+	const move = async ( direction: MoveDirection ) => {
+		if ( dirty && ( await persist() ) === null ) {
+			return;
+		}
+
+		setMessage( null );
+		setMoving( direction );
+	};
+
 	/** "Copy design" (ADR-096 pkt. 7): saves what is open, then opens the copy. */
 	const copy = async () => {
 		if ( dirty && ( await persist() ) === null ) {
@@ -1758,6 +1794,27 @@ function Editor( props: EditorProps ) {
 					>
 						{ __( 'Copy design', 'merchboard' ) }
 					</Button>
+					{ canMove( overview.bases, base.id ) ? (
+						<>
+							<Button
+								variant="ghost"
+								onClick={ () => void move( 'from' ) }
+								disabled={ saving || sending || copying }
+							>
+								{ __(
+									'Get the design from another product',
+									'merchboard'
+								) }
+							</Button>
+							<Button
+								variant="ghost"
+								onClick={ () => void move( 'to' ) }
+								disabled={ saving || sending || copying }
+							>
+								{ __( 'Use on another product', 'merchboard' ) }
+							</Button>
+						</>
+					) : null }
 					{ impersonating ? null : (
 						<Button
 							variant="ghost"
@@ -1931,6 +1988,18 @@ function Editor( props: EditorProps ) {
 				<div className="merchboard-product-designer__note">
 					<Alert tone="info">{ base.note }</Alert>
 				</div>
+			) }
+
+			{ moving === null ? null : (
+				<MoveDesign
+					id={ product.id }
+					title={ fullName }
+					direction={ moving }
+					onClose={ () => setMoving( null ) }
+					onMoved={ ( moved ) =>
+						onProduct( moved.product, movedNotice( moved, moving ) )
+					}
+				/>
 			) }
 
 			{ merging === null ? null : (
@@ -2939,7 +3008,7 @@ function photoNotice(): string {
 function feeNotice( fee: string ): string {
 	return sprintf(
 		/* translators: %s: the digitization fee. */ __(
-			'A new embroidery file costs %s for digitization, paid once at the first purchase of the product, whichever variant it is. If you buy it with your own discount code, the fee is added to that order at checkout. Otherwise it is drawn from your account, which can go below zero, and the amount is offset against your coming profit. A file you have used before costs nothing.',
+			'A new embroidery file costs %s for digitization, paid once at the first purchase of the product, whichever variant it is. If you buy it with your own discount code, the fee is added to that order at checkout. Otherwise it is drawn from your account, which can go below zero, and the amount is offset against your coming profit. An embroidery you have used before costs nothing, also on another product and up to 10 %% larger or smaller.',
 			'merchboard'
 		),
 		fee

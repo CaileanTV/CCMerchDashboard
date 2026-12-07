@@ -230,7 +230,7 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		$this->creator = $created;
 
 		$this->drafts      = new DesignerDrafts( $this->products, $bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, $this->files );
-		$this->fees        = new DesignerFees( new DesignerFeeRepository( $this->wpdb ), new PayoutRepository( $this->wpdb ), new PayoutAdjustmentRepository( $this->wpdb ), $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->files, $this->queue, new CountedOrderStatuses(), new RecordingLogger(), static fn(): DateTimeImmutable => new DateTimeImmutable( '2026-10-31 12:00:00' ) );
+		$this->fees        = new DesignerFees( new DesignerFeeRepository( $this->wpdb ), new PayoutRepository( $this->wpdb ), new PayoutAdjustmentRepository( $this->wpdb ), $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->files, $this->queue, new CountedOrderStatuses(), new RecordingLogger(), static fn(): DateTimeImmutable => new DateTimeImmutable( '2026-10-31 12:00:00' ), $this->products, $bases );
 		$this->submissions = new DesignerSubmissions( $this->products, $bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, $this->fees );
 		$this->apply       = new DesignerApply(
 			$this->wpdb,
@@ -1222,6 +1222,92 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( array( 'DKK' => -1495000 ), $adjustments->totals( $this->creator->id ) );
 		self::assertCount( 3, $adjustments->unsettled_for_update( $this->creator->id, 'DKK' ), 'An adjustment is never changed.' );
 		self::assertSame( $fee, $adjustments->unsettled_for_update( $this->creator->id, 'DKK' )[0]['fee_id'] );
+	}
+
+	public function test_the_same_embroidery_on_another_product_of_the_provider_keeps_its_one_fee(): void {
+		$this->fees->set_amount( '149,50' );
+
+		$views                   = $this->base_views();
+		$views[0]['thread_pack'] = 'gelato';
+
+		$this->bases->save( $this->base, $this->base_fields( '149,95' ), $views );
+
+		// The beanie's front embroidery is approved: one fee, with the shape of the embroidery.
+		$beanie = $this->submitted();
+		$this->review->approve( $this->pending_id( $beanie ) );
+		$this->drain();
+
+		$fees = Tables::name( $this->wpdb, Tables::DESIGNER_FEES );
+
+		self::assertCount( 1, $this->fee_rows() );
+		self::assertNotNull( $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT content_shape FROM %i', $fees ) ) );
+
+		// A fee from before ADR-133 has no shape; it gets one from its version's print file.
+		$this->wpdb->query( (string) $this->wpdb->prepare( 'UPDATE %i SET content_shape = NULL', $fees ) );
+
+		// The cap: the same provider and embroidery, another resolution, so its print file has other pixels.
+		$cap = $this->bases->save(
+			null,
+			array_merge( $this->base_fields( '129,95' ), array( 'name' => 'Cap' ) ),
+			array(
+				array_merge(
+					$views[0],
+					array(
+						'key'     => '',
+						'dpi'     => '150',
+						'uploads' => array( 'color' => AlertImagesTest::upload( AlertImagesTest::png( 400, 400 ), 'color.png' ) ),
+					)
+				),
+			)
+		);
+		$this->bases->set_active( $cap, true );
+		$this->wpdb->query( (string) $this->wpdb->prepare( 'UPDATE %i SET source = %s', Tables::name( $this->wpdb, Tables::DESIGNER_BASES ), 'gelato' ) );
+
+		$valid = new DesignValidator( static fn(): bool => false, array() );
+		$moved = $this->drafts->transfer( $this->creator, $beanie, $cap, $valid );
+
+		self::assertSame( array( array(), array() ), array( $moved['dropped'], $moved['smaller'] ) );
+		self::assertSame( 1.5, json_decode( (string) ( $this->products->draft( $moved['id'] )['design'] ?? '' ), true )['sides']['front'][0]['scaleX'] ?? null, 'The same millimetres at 150 dpi.' );
+
+		$this->submissions->attach( $this->creator, $moved['id'], 'print:front', AlertImagesTest::upload( AlertImagesTest::png( 177, 236 ), 'print.png' ) );
+
+		foreach ( array( 'black', 'sand' ) as $color ) {
+			$this->submissions->attach( $this->creator, $moved['id'], 'mockup:front:' . $color, AlertImagesTest::upload( AlertImagesTest::png( 400, 400 ), 'mockup.png' ) );
+		}
+
+		$this->submissions->submit( $this->creator, $moved['id'] );
+		$this->review->approve( $this->pending_id( $moved['id'] ) );
+		$this->drain();
+
+		self::assertCount( 1, $this->fee_rows(), 'One digitization: no new fee for the cap.' );
+		self::assertSame( 2, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i', Tables::name( $this->wpdb, Tables::DESIGNER_FEE_VERSIONS ) ) ), 'Both products are tied to it.' );
+		self::assertNotNull( $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT content_shape FROM %i', $fees ) ), 'The fee from before got its shape.' );
+
+		// "Get the design from another product" into a draft of the cap: the same millimetres there too.
+		$third = $this->drafts->create( $this->creator, $cap );
+		$this->drafts->import( $this->creator, $third, $beanie, $valid );
+
+		self::assertSame( 1.5, json_decode( (string) ( $this->products->draft( $third )['design'] ?? '' ), true )['sides']['front'][0]['scaleX'] ?? null );
+		self::assertSame(
+			array(
+				array(
+					'id'    => $beanie,
+					'title' => 'Nova Organic tee - Stream tee',
+				),
+				array(
+					'id'    => $moved['id'],
+					'title' => 'Nova Cap - Stream tee',
+				),
+			),
+			array_reverse( $this->drafts->import_sources( $this->creator, $third ) )
+		);
+
+		try {
+			$this->drafts->import( $this->creator, $third, $third, $valid );
+			self::fail( 'Not from itself.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::DESIGN_TRANSFER, $e->reason() );
+		}
 	}
 
 	public function test_with_the_creator_s_own_code_the_fee_is_a_line_at_checkout_and_paid_on_that_order(): void {

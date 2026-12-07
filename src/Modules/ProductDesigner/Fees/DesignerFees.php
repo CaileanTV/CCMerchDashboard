@@ -20,7 +20,11 @@ use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerOrderFiles;
@@ -41,7 +45,9 @@ defined( 'ABSPATH' ) || exit;
  *    embroidered side keeps the amount the creator saw when it was sent
  *    (`fee_quote`).
  * 2. On approval each embroidered side's print file gets a fee, one per
- *    creator and file (its SHA-256), so a file used before costs nothing.
+ *    creator and file (its SHA-256), so a file used before costs nothing;
+ *    from ADR-133 also one per embroidery (its shape), so the same
+ *    embroidery on another product, a little larger or smaller, costs nothing.
  * 3. The first order in a counted status of a version with the file charges
  *    it, whichever variant was bought and also on the creator's own order: a
  *    negative payout adjustment under the creator's payout lock, in the
@@ -88,6 +94,8 @@ class DesignerFees {
 	 * @param CountedOrderStatuses       $statuses    The statuses that count as a sale.
 	 * @param Logger                     $logger      Technical log.
 	 * @param Closure                    $clock       Current time (`Closure(): DateTimeImmutable`).
+	 * @param DesignerProductRepository  $products    Versions, for the shapes of fees from before ADR-133.
+	 * @param BaseProductRepository      $bases       Base products, for the same.
 	 */
 	public function __construct(
 		private DesignerFeeRepository $fees,
@@ -99,7 +107,9 @@ class DesignerFees {
 		private JobQueue $queue,
 		private CountedOrderStatuses $statuses,
 		private Logger $logger,
-		private Closure $clock
+		private Closure $clock,
+		private ?DesignerProductRepository $products = null,
+		private ?BaseProductRepository $bases = null
 	) {
 	}
 
@@ -130,8 +140,13 @@ class DesignerFees {
 			return;
 		}
 
+		$design = json_decode( is_string( $version['design'] ?? null ) ? $version['design'] : '', true );
+		$design = is_array( $design ) ? $design : array();
+
+		$this->fill_contents( (int) $version['creator_id'] );
+
 		// Every design's files: a colour design's new embroidery is a file of its own (ADR-096).
-		foreach ( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null ) ) as $prints ) {
+		foreach ( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null ) ) as $part => $prints ) {
 			foreach ( self::embroidered( $base, array_map( 'strval', array_keys( $prints ) ) ) as $side ) {
 				$name = $prints[ $side ]['file'] ?? null;
 				$path = is_string( $name ) ? $this->files->path( $name ) : null;
@@ -143,9 +158,115 @@ class DesignerFees {
 					continue;
 				}
 
-				$this->fees->register( (int) $version['creator_id'], $hash, $amount, $base->currency, $side, (string) $version['title'], (int) $version['id'] );
+				$this->fees->register( (int) $version['creator_id'], $hash, $amount, $base->currency, $side, (string) $version['title'], (int) $version['id'], self::content( $design, (string) $part, $base, $side ) );
 			}
 		}
+	}
+
+	/**
+	 * The shape of an embroidered side of one of a design's parts (ADR-133),
+	 * or null.
+	 *
+	 * @param array<mixed> $design The stored design.
+	 * @param string       $part   ColorDesigns::SHARED or a colour design's id.
+	 * @param BaseProduct  $base   Its base product.
+	 * @param string       $side   Side key.
+	 * @return array<string, mixed>|null
+	 */
+	public static function content( array $design, string $part, BaseProduct $base, string $side ): ?array {
+		$views = array_values( array_filter( $base->views, static fn( BaseView $view ): bool => $view->key === $side ) );
+		$doc   = ColorDesigns::part( $design, $part );
+		$sides = is_array( $doc['sides'] ?? null ) ? $doc['sides'] : array();
+		$all   = is_array( $doc['threads'] ?? null ) ? $doc['threads'] : array();
+		$own   = is_array( $all[ $side ] ?? null ) ? $all[ $side ] : array();
+
+		if ( ! isset( $views[0] ) || ! is_array( $sides[ $side ] ?? null ) ) {
+			return null;
+		}
+
+		$threads = array();
+
+		foreach ( $own as $found => $chosen ) {
+			if ( is_string( $chosen ) ) {
+				$threads[ (string) $found ] = $chosen;
+			}
+		}
+
+		return EmbroiderySignature::of( $sides[ $side ], $threads, $views[0]->dpi, is_string( $doc['stitch'] ?? null ) ? $doc['stitch'] : null, $base->source );
+	}
+
+	/**
+	 * Gives a creator's fees from before ADR-133 the shape of their
+	 * embroidery: from the version whose print file is the fee's file. A fee
+	 * whose shape cannot be found (the file is gone) gets an empty one, which
+	 * never matches, so it is not looked for again. Another error (a file that
+	 * cannot be read) never stops an approval; a database error does, as the
+	 * approval's transaction is gone with it.
+	 *
+	 * @param int $creator_id Creator.
+	 * @throws DatabaseException When the fees cannot be read or stored.
+	 */
+	private function fill_contents( int $creator_id ): void {
+		if ( null === $this->products || null === $this->bases ) {
+			return;
+		}
+
+		try {
+			foreach ( $this->fees->without_content( $creator_id ) as $fee ) {
+				foreach ( $fee['versions'] as $version_id ) {
+					$content = $this->content_of_file( $version_id, $fee['file_hash'], $fee['side'] );
+
+					if ( null !== $content ) {
+						$this->fees->set_content( $fee['id'], $content );
+
+						continue 2;
+					}
+				}
+
+				$this->fees->set_content( $fee['id'], array() );
+			}
+		} catch ( DatabaseException $e ) {
+			throw $e;
+		} catch ( Throwable $e ) {
+			$this->logger->warning(
+				'The shapes of earlier digitization fees could not be filled.',
+				array(
+					'creator_id' => $creator_id,
+					'exception'  => $e::class,
+				)
+			);
+		}
+	}
+
+	/**
+	 * The shape of a version's side whose print file has a hash, or null.
+	 *
+	 * @param int    $version_id Version.
+	 * @param string $hash       The file's SHA-256.
+	 * @param string $side       Side key.
+	 * @return array<string, mixed>|null
+	 * @throws DatabaseException When the version cannot be read.
+	 */
+	private function content_of_file( int $version_id, string $hash, string $side ): ?array {
+		$version = $this->products?->version( $version_id );
+		$base    = null === $version ? null : $this->bases?->find( (int) $version['base_id'] );
+
+		if ( null === $version || null === $base ) {
+			return null;
+		}
+
+		$design = json_decode( is_string( $version['design'] ?? null ) ? $version['design'] : '', true );
+
+		foreach ( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null ) ) as $part => $prints ) {
+			$name = $prints[ $side ]['file'] ?? null;
+			$path = is_string( $name ) ? $this->files->path( $name ) : null;
+
+			if ( null !== $path && hash_file( 'sha256', $path ) === $hash ) {
+				return self::content( is_array( $design ) ? $design : array(), (string) $part, $base, $side );
+			}
+		}
+
+		return null;
 	}
 
 	/**

@@ -7907,3 +7907,51 @@ Siderne skal findes, uanset hvilken tråd Gelato vælger.
 ## Consequences
 - En broderet skabelon med N sider laver N markørprodukter i stedet for ét. Kasketten laver 3 flere. De ligger skjult i API-butikken som importens andre produkter, fordi Gelato ikke kan slette dem.
 - Importen tager lidt længere tid: højst 5 renders startes pr. runde som før.
+
+# ADR-133: Samme broderi på et andet produkt, ét digitaliseringsgebyr
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 74, version 2.14.0). Udvider ADR-086 (gebyr pr. broderifil) og bygger på "Kopiér design" (ADR-096 pkt. 7).
+
+## Context
+En creator med tekst på en hue vil bruge samme tekst på kasketten fra samme leverandør. Hver side har sin egen printfil i trykområdets pixels, så samme broderi på to produkter giver to filer. Med ADR-086 kostede det to gebyrer, selvom leverandøren digitaliserer én gang. Projektejerens valg:
+- samme mål i mm;
+- intet nyt gebyr for samme broderi, også når det er lidt større eller mindre;
+- kun produkter fra samme leverandør med broderi;
+- huens front må bruges på kaskettens front;
+- designet skal også kunne hentes ind på det produkt, man står på.
+
+## Decision
+1. **Broderiets form:** gebyret husker formen af det broderi, det blev lavet til (`EmbroiderySignature`, kolonnen `content_shape`, migration 62). Formen består af:
+   - hvert synligt element i rækkefølge med sit udseende: tekst, skrift, farver, billedets asset, vinkel og spejling;
+   - elementernes placering og størrelse i forhold til hele broderiet, ikke til trykområdet;
+   - sidens valgte tråde og stingfarven;
+   - leverandøren, der digitaliserer det (en anden leverandør digitaliserer igen, også når creatoren tegner det samme selv);
+   - hele broderiets bredde og højde i mm.
+2. **Samme broderi:** to former er samme broderi, når alt undtagen størrelsen er ens, også leverandøren, (tal inden for en afrunding), og størrelsen højst afviger 10 % (`SIZE_TOLERANCE`). Ved godkendelse genbruges creatorens første gebyr med samme form. Creatorens gebyrer læses med `FOR UPDATE`, så to samtidige godkendelser af samme broderi ikke giver to gebyrer. Ellers gælder ADR-086 som før: samme fil giver samme gebyr, og en ny fil giver et nyt gebyr.
+3. **Gebyrer fra før:** et gebyr fra før 2.14.0 har ingen form. Ved creatorens næste godkendelse får det formen fra den version, hvis printfil har gebyrets hash. Findes filen ikke, får det en tom form, som aldrig matcher, så den ikke ledes efter igen. En fil, der ikke kan læses, stopper ikke godkendelsen, men en databasefejl gør (godkendelsens transaktion er væk).
+4. **"Brug på et andet produkt"** (`POST /me/designer/products/{id}/move`): giver en ny kladde på et andet aktivt basisprodukt fra samme leverandør (ikke virksomhedens egne), hvor begge har broderede sider.
+   - Hver brugt broderet side lander på målets side med samme nøgle (front til front), ellers på den første ledige broderede side. En side uden plads udelades, og creatoren får besked.
+   - Elementerne beholder deres mm (pixels gange forholdet mellem opløsningerne) og centreres i målets trykområde. Boksen er de synlige elementers, drejet som de står. På en side med samme størrelse og opløsning (samme basisprodukt) beholder et design, der passer, sin plads. Kun et design, der ikke kan være der, gøres mindre. Er det mere end 10 % mindre, er det et nyt broderi, og creatoren får besked.
+   - Tråde følger med, når trådpakken er den samme, og stingfarven, når målet har den. Farvedesigns følger med. Trykte sider, baggrunde og formater følger ikke med, og trykte sider nævnes ikke som udeladt. En clipart følger kun med, hvor den er tilbudt (ADR-121).
+   - Navnet er det samme med målets produktnavn, fx "Nova Kasket - Stream". Kun hvis navnet er optaget, får det "(kopi)".
+5. **"Hent design fra et andet produkt"** (`POST /me/designer/products/{id}/import`): et andet af creatorens broderede designs flyttes ind i den åbne kladde på samme måde. Det kan komme fra samme basisprodukt eller fra et tilladt ifølge pkt. 4.
+   - Det erstatter kun siderne, det lander på, med præcis de tråde og den stingfarve, der fulgte med. Kladdens andre sider, farver, størrelser, fortjeneste og egne farvedesigns bliver.
+   - Det andet produkts farvedesigns følger ikke med, fordi et farvedesign er et helt design for sig (ADR-096). Dets cliparts beholdes kun fra samme basisprodukt.
+   - Kun produkter med broderi at hente vises.
+   - Kladden gemmes på serveren, og editoren åbner den igen.
+
+## Alternatives considered
+- **En SHA-256 af formen i mm:** en hash kan ikke sige "næsten samme størrelse", og afrunding i kanten gav falske forskelle.
+- **Gebyr pr. tekst uden placering og tråde:** to forskellige broderier med samme tekst ville dele gebyr, og leverandøren digitaliserer dem hver for sig.
+- **Tillade på tværs af leverandører:** leverandøren digitaliserer selv, så et andet firma digitaliserer igen.
+
+## Reason
+Én digitalisering hos leverandøren skal koste creatoren ét gebyr, uanset hvilket produkt broderiet sys på.
+
+## Consequences
+- Et broderi, der er ændret mere end 10 % i størrelse, eller hvor tekst, skrift, tråde eller placering er ændret, er et nyt broderi og koster et nyt gebyr som før.
+- Om leverandøren genbruger sin digitalisering, afgør leverandøren. Gebyret følger projektejerens valg, ikke leverandørens faktura.

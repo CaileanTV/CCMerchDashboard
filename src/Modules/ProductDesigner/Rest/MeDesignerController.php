@@ -168,6 +168,14 @@ final class MeDesignerController extends RestController {
 			'/products/(?P<id>[1-9][0-9]{0,18})/copy'     => array(
 				WP_REST_Server::CREATABLE => 'copy_product',
 			),
+			'/products/(?P<id>[1-9][0-9]{0,18})/move'     => array(
+				WP_REST_Server::READABLE  => 'move_targets',
+				WP_REST_Server::CREATABLE => 'move_product',
+			),
+			'/products/(?P<id>[1-9][0-9]{0,18})/import'   => array(
+				WP_REST_Server::READABLE  => 'import_sources',
+				WP_REST_Server::CREATABLE => 'import_design',
+			),
 			'/products/(?P<id>[1-9][0-9]{0,18})/image'    => array(
 				WP_REST_Server::CREATABLE => 'set_image',
 			),
@@ -440,6 +448,160 @@ final class MeDesignerController extends RestController {
 				return $this->product_response( $creator, $id, 201 );
 			}
 		);
+	}
+
+	/**
+	 * `GET /me/designer/products/{id}/move`: the base products the design
+	 * can be used on (phase 74): the same provider, embroidered sides.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function move_targets( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->with_creator(
+			self::ROUTE . '/products/{id}/move',
+			function ( Creator $creator ) use ( $request ): WP_REST_Response|WP_Error {
+				try {
+					$targets = $this->drafts->transfer_targets( $creator, (int) $request->get_param( 'id' ) );
+				} catch ( DesignerException $e ) {
+					return self::refused( $e );
+				}
+
+				return new WP_REST_Response(
+					array(
+						'bases' => array_map(
+							static fn( BaseProduct $base ): array => array(
+								'id'   => (int) $base->id,
+								'name' => $base->name,
+							),
+							$targets
+						),
+					),
+					200
+				);
+			}
+		);
+	}
+
+	/**
+	 * `POST /me/designer/products/{id}/move` with `base_id`: "Use on another
+	 * product" (phase 74, ADR-133), a new product on that base product with
+	 * the embroidered design in the same millimetres. The answer is the new
+	 * product with `moved`: the sides left out and the sides made smaller.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function move_product( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->with_creator(
+			self::ROUTE . '/products/{id}/move',
+			function ( Creator $creator ) use ( $request ): WP_REST_Response|WP_Error {
+				$target = self::positive_id( $request->get_param( 'base_id' ) );
+
+				if ( null === $target ) {
+					return self::refused( new DesignerException( DesignerException::DESIGN_TRANSFER ) );
+				}
+
+				try {
+					$moved = $this->drafts->transfer( $creator, (int) $request->get_param( 'id' ), $target, $this->validator( $creator ) );
+				} catch ( DesignerException $e ) {
+					return self::refused( $e );
+				}
+
+				return self::with_moved( $this->product_response( $creator, $moved['id'], 201 ), $moved );
+			}
+		);
+	}
+
+	/**
+	 * `GET /me/designer/products/{id}/import`: the creator's other products
+	 * whose embroidered design can come into this one (phase 74).
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function import_sources( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->with_creator(
+			self::ROUTE . '/products/{id}/import',
+			function ( Creator $creator ) use ( $request ): WP_REST_Response|WP_Error {
+				try {
+					$sources = $this->drafts->import_sources( $creator, (int) $request->get_param( 'id' ) );
+				} catch ( DesignerException $e ) {
+					return self::refused( $e );
+				}
+
+				return new WP_REST_Response( array( 'products' => $sources ), 200 );
+			}
+		);
+	}
+
+	/**
+	 * `POST /me/designer/products/{id}/import` with `from`: "Get the design
+	 * from another product" (phase 74, ADR-133). The embroidered design of
+	 * that product goes into this draft in the same millimetres; the answer
+	 * is this product with `moved`, as for "Use on another product".
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public function import_design( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return $this->with_creator(
+			self::ROUTE . '/products/{id}/import',
+			function ( Creator $creator ) use ( $request ): WP_REST_Response|WP_Error {
+				$source = self::positive_id( $request->get_param( 'from' ) );
+
+				if ( null === $source ) {
+					return self::refused( new DesignerException( DesignerException::DESIGN_TRANSFER ) );
+				}
+
+				$id = (int) $request->get_param( 'id' );
+
+				try {
+					$moved = $this->drafts->import( $creator, $id, $source, $this->validator( $creator ) );
+				} catch ( DesignerException $e ) {
+					return self::refused( $e );
+				}
+
+				return self::with_moved( $this->product_response( $creator, $id, 200 ), $moved );
+			}
+		);
+	}
+
+	/**
+	 * A product answer with what did not come along as it was (phase 74).
+	 *
+	 * @param WP_REST_Response|WP_Error                           $response The product answer.
+	 * @param array{dropped: list<string>, smaller: list<string>} $moved    Sides left out and made smaller.
+	 */
+	private static function with_moved( WP_REST_Response|WP_Error $response, array $moved ): WP_REST_Response|WP_Error {
+		if ( $response instanceof WP_REST_Response && is_array( $response->get_data() ) ) {
+			$response->set_data(
+				array_merge(
+					$response->get_data(),
+					array(
+						'moved' => array(
+							'dropped' => $moved['dropped'],
+							'smaller' => $moved['smaller'],
+						),
+					)
+				)
+			);
+		}
+
+		return $response;
+	}
+
+	/**
+	 * A positive id from a request parameter, or null.
+	 *
+	 * @param mixed $value Parameter.
+	 */
+	private static function positive_id( mixed $value ): ?int {
+		if ( is_int( $value ) && $value > 0 ) {
+			return $value;
+		}
+
+		return is_string( $value ) && 1 === preg_match( '/^[1-9][0-9]{0,18}$/', $value ) ? (int) $value : null;
 	}
 
 	/**

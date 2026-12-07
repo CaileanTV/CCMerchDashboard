@@ -10,6 +10,7 @@ import type { DesignerBase, DesignerProductSummary } from '../../api/designer';
 import { Button } from '../../components/Button';
 import { ProductImage, useImage } from './BaseCatalog';
 import { cardImage, cardPhoto } from './blank';
+import { canMove } from './MoveDesign';
 
 /**
  * A design's state in words. A change of a product in the shop does not make
@@ -48,6 +49,8 @@ export interface MyDesignsProps {
 	readonly busy: number | null;
 	readonly onOpen: ( id: number ) => void;
 	readonly onCopy: ( id: number ) => void;
+	/** "Use on another product" (phase 74); only for embroidered designs. */
+	readonly onMove?: ( product: DesignerProductSummary ) => void;
 	readonly onDelete: ( product: DesignerProductSummary ) => void;
 }
 
@@ -60,6 +63,7 @@ export interface MyDesignsProps {
  * @param props.busy     Whether it is being opened or copied.
  * @param props.onOpen   Opens it.
  * @param props.onCopy   Copies it.
+ * @param props.onMove   Uses it on another product.
  * @param props.onDelete Asks to delete it.
  */
 function DesignCard( props: {
@@ -68,6 +72,7 @@ function DesignCard( props: {
 	readonly busy: boolean;
 	readonly onOpen: () => void;
 	readonly onCopy: () => void;
+	readonly onMove?: () => void;
 	readonly onDelete: () => void;
 } ) {
 	const { product, base } = props;
@@ -128,6 +133,21 @@ function DesignCard( props: {
 				>
 					{ __( 'Copy design', 'merchboard' ) }
 				</Button>
+				{ props.onMove === undefined ? null : (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={ props.onMove }
+						disabled={ props.busy }
+						aria-label={ sprintf(
+							/* translators: %s: design title. */
+							__( 'Use %s on another product', 'merchboard' ),
+							product.title
+						) }
+					>
+						{ __( 'Use on another product', 'merchboard' ) }
+					</Button>
+				) }
 				<Button
 					size="sm"
 					variant="ghost"
@@ -164,6 +184,12 @@ export function MyDesigns( props: MyDesignsProps ) {
 						busy={ props.busy === product.id }
 						onOpen={ () => props.onOpen( product.id ) }
 						onCopy={ () => props.onCopy( product.id ) }
+						{ ...( props.onMove !== undefined &&
+						canMove( props.bases, product.baseId )
+							? {
+									onMove: () => props.onMove?.( product ),
+								}
+							: {} ) }
 						onDelete={ () => props.onDelete( product ) }
 					/>
 				</li>

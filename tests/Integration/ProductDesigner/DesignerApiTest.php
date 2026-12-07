@@ -408,6 +408,69 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( 3, $this->count_rows( Tables::DESIGNER_PRODUCTS ) );
 	}
 
+	public function test_an_embroidered_design_is_used_on_another_product_and_fetched_back_in_the_same_millimetres(): void {
+		$table = $this->table( Tables::DESIGNER_BASES );
+		$views = json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT views FROM %i WHERE id = %d', $table, $this->base ) ), true );
+
+		$views[0]['thread_pack'] = ThreadPacks::DEFAULT_ID;
+		$this->execute( 'UPDATE %i SET views = %s, source = %s WHERE id = %d', $table, (string) wp_json_encode( $views ), 'gelato', $this->base );
+
+		// The cap: the same provider and embroidery, a larger front at 150 dpi.
+		$cap = $this->wpdb->get_row( $this->wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', $table, $this->base ), ARRAY_A ) ?? self::fail( 'No base product.' );
+
+		unset( $cap['id'] );
+		$views[0] = array_merge(
+			$views[0],
+			array(
+				'width_mm'  => 120,
+				'height_mm' => 60,
+				'dpi'       => 150,
+			)
+		);
+		$this->wpdb->insert( $table, array_merge( $cap, array( 'name' => 'Cap', 'views' => (string) wp_json_encode( $views ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$cap = (int) $this->wpdb->insert_id;
+
+		wp_set_current_user( $this->user );
+
+		$product = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];
+		$route   = '/merchboard/v1/me/designer/products/' . $product;
+
+		self::assertSame( 200, $this->call( 'PUT', $route, $this->draft( array( self::text() ) ) )->get_status() );
+		self::assertSame( array( 'bases' => array( array( 'id' => $cap, 'name' => 'Cap' ) ) ), $this->data( $this->call( 'GET', $route . '/move' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$moved = $this->call( 'POST', $route . '/move', array( 'base_id' => $cap ) );
+
+		self::assertSame( 201, $moved->get_status(), (string) wp_json_encode( $moved->get_data() ) );
+		self::assertSame( array( 'dropped' => array(), 'smaller' => array() ), $moved->get_data()['moved'] ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$draft = $moved->get_data()['draft'];
+		$copy  = (int) $moved->get_data()['id'];
+
+		self::assertSame( array( $cap, 'Designer A Cap - Stream tee' ), array( $moved->get_data()['base_id'], $draft['title'] ) );
+		self::assertSame( array( 1.5, 'Hello' ), array( $draft['design']['sides']['front'][0]['scaleX'], $draft['design']['sides']['front'][0]['text'] ), 'The same millimetres at 150 dpi.' );
+
+		self::assertSame( array( 400, 'design_transfer' ), $this->refusal( $this->call( 'POST', $route . '/move' ) ), 'Without a product.' );
+		self::assertSame( array( 400, 'design_transfer' ), $this->refusal( $this->call( 'POST', $route . '/move', array( 'base_id' => $this->base ) ) ), 'Not onto its own product.' );
+
+		// Back the other way: the cap's design into a new draft on the first product.
+		$fresh = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];
+		$into  = '/merchboard/v1/me/designer/products/' . $fresh;
+
+		self::assertSame( array( $copy, $product ), array_column( $this->data( $this->call( 'GET', $into . '/import' ) )['products'], 'id' ) );
+
+		$fetched = $this->data( $this->call( 'POST', $into . '/import', array( 'from' => $copy ) ) );
+
+		// 102 mm of text does not fit the 30 mm front: made smaller, and the creator is told.
+		self::assertSame( array( 'dropped' => array(), 'smaller' => array( 'Front' ) ), $fetched['moved'] ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertLessThan( 0.3, $fetched['draft']['design']['sides']['front'][0]['scaleX'] );
+		self::assertSame( 'Hello', $fetched['draft']['design']['sides']['front'][0]['text'] );
+		self::assertSame( array( 400, 'design_transfer' ), $this->refusal( $this->call( 'POST', $into . '/import', array( 'from' => 'x' ) ) ) );
+
+		wp_set_current_user( $this->other );
+		self::assertSame( 404, $this->call( 'GET', $route . '/move' )->get_status(), 'Only the products of the creator.' );
+		self::assertSame( 404, $this->call( 'POST', $into . '/import', array( 'from' => $copy ) )->get_status() );
+	}
+
 	public function test_a_product_rejected_before_it_was_ever_approved_can_be_deleted(): void {
 		wp_set_current_user( $this->user );
 		$product = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];

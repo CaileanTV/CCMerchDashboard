@@ -221,6 +221,212 @@ class DesignerDrafts {
 	}
 
 	/**
+	 * "Use on another product" (phase 74, ADR-133): a new designer product
+	 * on another base product of the same provider whose first draft has the
+	 * embroidered design of the newest version of one of the creator's
+	 * products, each side in the same millimetres (DesignTransfer). Colours
+	 * and sizes with the same keys stay chosen; files are not copied.
+	 *
+	 * @param Creator         $creator   The creator.
+	 * @param int             $product   The designer product whose design moves.
+	 * @param int             $target    The target base product.
+	 * @param DesignValidator $validator The design check for this creator.
+	 * @return array{id: int, dropped: list<string>, smaller: list<string>} The new product, the sides left out and the sides made smaller.
+	 * @throws DesignerException When the product is unknown, the target is not active or not allowed, or nothing can move.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function transfer( Creator $creator, int $product, int $target, DesignValidator $validator ): array {
+		$row     = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$version = $this->products->newest( $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$from    = $this->bases->find( (int) $row['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
+		$base    = $this->active_base( $target );
+
+		if ( ! DesignTransfer::allowed( $from, $base ) ) {
+			self::refuse( DesignerException::DESIGN_TRANSFER );
+		}
+
+		$stored   = json_decode( (string) $version['design'], true );
+		$stitches = $this->bases->provider( (int) $base->id )['stitches'] ?? array();
+		$moved    = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches );
+
+		if ( array() === $moved['moved'] ) {
+			self::refuse( DesignerException::DESIGN_TRANSFER );
+		}
+
+		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
+		$offered = array_column( $base->colors, 'key' );
+		$colors  = self::in_chosen_order( json_decode( (string) $version['colors'], true ), $offered );
+		$sizes   = self::subset( json_decode( (string) $version['sizes'], true ), $base->sizes );
+		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
+		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
+		$postfix = DesignerNames::postfix( (string) $version['title'], DesignerNames::prefix( $creator->display_name, $from->name ), $from->name );
+		// The same name on the other product, e.g. "Nova Cap - Stream", unless that is taken.
+		$title  = DesignerNames::full( $prefix, $postfix );
+		$title  = $this->products->name_taken( $title, 0 ) ? $this->copy_title( $prefix, $postfix ) : $title;
+		$fields = $this->fields(
+			$base,
+			$title,
+			(string) $version['description'],
+			$colors,
+			array() === $sizes ? $base->sizes : $sizes,
+			$kind,
+			$this->profit_units( $version['profit_value'] ),
+			// A clipart comes along only where it is offered (ADR-121): another base product does not keep it.
+			$validator->validate( $moved['design'], $base, $stitches, $colors )
+		);
+
+		$id = $this->transaction->run(
+			function () use ( $creator, $base, $fields, $product ): int {
+				[ $copy ] = $this->products->create( $creator->id, (int) $base->id, $fields );
+				$this->audit->record(
+					AuditAction::DesignerProductCreated,
+					$creator->id,
+					array(
+						'design_product_id' => $copy,
+						'base_id'           => (int) $base->id,
+						'copied_from'       => $product,
+					)
+				);
+
+				return $copy;
+			}
+		);
+
+		return array(
+			'id'      => $id,
+			'dropped' => $moved['dropped'],
+			'smaller' => $moved['smaller'],
+		);
+	}
+
+	/**
+	 * "Get the design from another product" (phase 74): the embroidered
+	 * design of another of the creator's products into this draft, in the
+	 * same millimetres. It replaces what the draft has on the sides it lands
+	 * on; the draft's other sides, colours, sizes and profit stay.
+	 *
+	 * @param Creator         $creator   The creator.
+	 * @param int             $product   The draft's designer product.
+	 * @param int             $source    The product the design comes from.
+	 * @param DesignValidator $validator The design check for this creator.
+	 * @return array{dropped: list<string>, smaller: list<string>}
+	 * @throws DesignerException When a product is unknown, this one has no draft, or the design cannot come along.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function import( Creator $creator, int $product, int $source, DesignValidator $validator ): array {
+		$row     = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$draft   = $this->products->draft( $product ) ?? self::refuse( DesignerException::DESIGN_NOT_DRAFT );
+		$base    = $this->bases->find( (int) $row['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
+		$other   = $this->products->find( $creator->id, $source ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$version = $this->products->newest( $source ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$from    = $this->bases->find( (int) $other['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
+
+		if ( $source === $product || ! DesignTransfer::importable( $from, $base ) ) {
+			self::refuse( DesignerException::DESIGN_TRANSFER );
+		}
+
+		$stored   = json_decode( (string) $version['design'], true );
+		$stitches = $this->bases->provider( (int) $base->id )['stitches'] ?? array();
+		$moved    = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches );
+
+		if ( array() === $moved['moved'] ) {
+			self::refuse( DesignerException::DESIGN_TRANSFER );
+		}
+
+		$current = json_decode( (string) $draft['design'], true );
+		$merged  = DesignTransfer::merge( is_array( $current ) ? $current : array(), $moved['design'] );
+		$colors  = self::in_chosen_order( json_decode( (string) $draft['colors'], true ), array_column( $base->colors, 'key' ) );
+		// What the draft and the live version have stays (ADR-121 pkt. 7); the other product's cliparts only on the same base product.
+		$kept   = ClipartRules::used( $draft['design'] ?? null, $this->products->live( $product )['design'] ?? null, $from->id === $base->id ? $version['design'] : null );
+		$fields = $this->fields(
+			$base,
+			(string) $draft['title'],
+			(string) $draft['description'],
+			$colors,
+			self::subset( json_decode( (string) $draft['sizes'], true ), $base->sizes ),
+			in_array( $draft['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $draft['profit_kind'] : 'fixed',
+			$this->profit_units( $draft['profit_value'] ),
+			$validator->validate( $merged, $base, $stitches, $colors, $kept )
+		);
+
+		$fields['primary_image'] = DesignerImages::valid( $draft['primary_image'] ?? null, $fields['design'], $colors ) ? $draft['primary_image'] : null;
+
+		$this->products->save_draft( (int) $draft['id'], $fields );
+
+		return array(
+			'dropped' => $moved['dropped'],
+			'smaller' => $moved['smaller'],
+		);
+	}
+
+	/**
+	 * The creator's other products whose embroidered design can come into
+	 * this one (phase 74), newest first.
+	 *
+	 * @param Creator $creator The creator.
+	 * @param int     $product The designer product.
+	 * @return list<array{id: int, title: string}>
+	 * @throws DesignerException When the product is unknown.
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function import_sources( Creator $creator, int $product ): array {
+		$row  = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$base = $this->bases->find( (int) $row['base_id'] );
+
+		if ( null === $base ) {
+			return array();
+		}
+
+		$bases   = array();
+		$sources = array();
+
+		foreach ( $this->products->for_creator( $creator->id ) as $other ) {
+			$id      = (int) $other['id'];
+			$base_id = (int) $other['base_id'];
+
+			if ( $id === $product ) {
+				continue;
+			}
+
+			if ( ! array_key_exists( $base_id, $bases ) ) {
+				$bases[ $base_id ] = $this->bases->find( $base_id );
+			}
+
+			$design = null === $bases[ $base_id ] || ! DesignTransfer::importable( $bases[ $base_id ], $base ) ? null : json_decode( (string) ( $this->products->version( (int) $other['version_id'] )['design'] ?? '' ), true );
+
+			// Only a design with embroidery to bring.
+			if ( null !== $bases[ $base_id ] && is_array( $design ) && DesignTransfer::has_embroidery( $design, $bases[ $base_id ] ) ) {
+				$sources[] = array(
+					'id'    => $id,
+					'title' => (string) $other['title'],
+				);
+			}
+		}
+
+		return $sources;
+	}
+
+	/**
+	 * The base products a creator's design can move to (phase 74).
+	 *
+	 * @param Creator $creator The creator.
+	 * @param int     $product The designer product.
+	 * @return list<BaseProduct>
+	 * @throws DesignerException When the product is unknown.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function transfer_targets( Creator $creator, int $product ): array {
+		$row  = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
+		$from = $this->bases->find( (int) $row['base_id'] );
+
+		if ( null === $from ) {
+			return array();
+		}
+
+		return array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && DesignTransfer::allowed( $from, $base ) ) );
+	}
+
+	/**
 	 * Saves the draft of a creator's designer product.
 	 *
 	 * @param Creator              $creator   The creator.

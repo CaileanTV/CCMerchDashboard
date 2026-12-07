@@ -3410,6 +3410,16 @@ input:disabled + .merchboard-sounds__upload {
 	gap: var(--merchboard-space-2);
 }
 
+// "Use on another product" / "Get the design from another product" (phase 74).
+.merchboard-product-designer__move-targets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2);
+	margin: var(--merchboard-space-3) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
 // The administrator's note under a rejected design (Products, step 30.14).
 .merchboard-product-designer__note {
 	display: block;

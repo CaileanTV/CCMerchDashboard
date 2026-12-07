@@ -28,6 +28,8 @@ import { BaseDetail } from './BaseDetail';
 import { ConfirmDelete } from './ConfirmDelete';
 import { DeletedDesigns } from './DeletedDesigns';
 import { DesignerEditor } from './DesignerEditor';
+import type { EditorNotice } from './DesignerEditor';
+import { MoveDesign, movedNotice } from './MoveDesign';
 import { MyDesigns } from './MyDesigns';
 
 /**
@@ -42,6 +44,16 @@ export function DesignerSection() {
 	const [ open, setOpen ] = useState< DesignerProduct | null >( null );
 	const [ busy, setBusy ] = useState< number | null >( null );
 	const [ notice, setNotice ] = useState< string | null >( null );
+	// Phase 74: the design being used on another product, and what the opened editor says.
+	const [ moving, setMoving ] = useState< {
+		readonly id: number;
+		readonly title: string;
+	} | null >( null );
+	const [ editorNotice, setEditorNotice ] = useState< EditorNotice | null >(
+		null
+	);
+	// A product opened again with a notice gets a fresh editor (its design changed on the server).
+	const [ opened, setOpened ] = useState( 0 );
 	// Phase 65: the base product whose page is open, and the colour the editor starts in.
 	const [ viewing, setViewing ] = useState< number | null >( null );
 	const [ startColor, setStartColor ] = useState< string | null >( null );
@@ -179,17 +191,24 @@ export function DesignerSection() {
 		return (
 			<div className="merchboard-product-designer__page">
 				<DesignerEditor
-					key={ open.id }
+					key={ `${ open.id }:${ opened }` }
 					overview={ overview }
 					product={ open }
 					locale={ locale }
 					onBack={ () => {
+						setEditorNotice( null );
 						setOpen( null );
 						load();
 					} }
 					onOverview={ setOverview }
-					onProduct={ ( next ) => {
+					onProduct={ ( next, shown ) => {
 						setStartColor( null );
+						setEditorNotice( shown ?? null );
+
+						if ( shown !== undefined ) {
+							setOpened( ( count ) => count + 1 );
+						}
+
 						setOpen( next );
 					} }
 					onDelete={ ( title ) =>
@@ -200,6 +219,9 @@ export function DesignerSection() {
 						} )
 					}
 					{ ...( startColor === null ? {} : { startColor } ) }
+					{ ...( editorNotice === null
+						? {}
+						: { notice: editorNotice } ) }
 				/>
 				{ confirm }
 			</div>
@@ -339,6 +361,12 @@ export function DesignerSection() {
 								busy={ busy }
 								onOpen={ ( id ) => void edit( id ) }
 								onCopy={ ( id ) => void copy( id ) }
+								onMove={ ( product ) =>
+									setMoving( {
+										id: product.id,
+										title: product.title,
+									} )
+								}
 								onDelete={ ( product ) =>
 									setDeleting( {
 										id: product.id,
@@ -382,6 +410,21 @@ export function DesignerSection() {
 					} )
 				}
 			/>
+			{ moving === null ? null : (
+				<MoveDesign
+					id={ moving.id }
+					title={ moving.title }
+					direction="to"
+					onClose={ () => setMoving( null ) }
+					onMoved={ ( moved ) => {
+						setMoving( null );
+						setStartColor( null );
+						setEditorNotice( movedNotice( moved ) );
+						setOpen( moved.product );
+						load();
+					} }
+				/>
+			) }
 			{ confirm }
 		</div>
 	);

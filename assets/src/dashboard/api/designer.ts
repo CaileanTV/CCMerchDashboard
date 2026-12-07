@@ -1219,6 +1219,138 @@ export function copyDesignerProduct(
 	);
 }
 
+/** A base product an embroidered design can be used on (phase 74). */
+export interface DesignerMoveTarget {
+	readonly id: number;
+	readonly name: string;
+}
+
+/** A design used on another product, and what did not come along as it was. */
+export interface DesignerMoved {
+	readonly product: DesignerProduct;
+	/** Names of the sides left out: the target had no room for them. */
+	readonly dropped: readonly string[];
+	/** Names of the target's sides where the design was made smaller. */
+	readonly smaller: readonly string[];
+}
+
+/**
+ * The products an embroidered design can be used on: the same embroidery
+ * on another product, without a new digitization fee (ADR-133).
+ *
+ * @param id Designer product.
+ */
+export function getDesignerMoveTargets(
+	id: number
+): Promise< ApiResult< DesignerMoveTarget[] > > {
+	return request(
+		{ path: `${ PATH }/products/${ id }/move`, method: 'GET' },
+		( body ) =>
+			isRecord( body )
+				? list( body.bases, ( entry ) =>
+						isRecord( entry ) &&
+						isInt( entry.id, 1 ) &&
+						typeof entry.name === 'string'
+							? { id: entry.id, name: entry.name }
+							: null
+					)
+				: null
+	);
+}
+
+/**
+ * "Use on another product": a new draft on that product with the design in
+ * the same millimetres (phase 74).
+ *
+ * @param id     Designer product.
+ * @param baseId The other product.
+ */
+export function moveDesignerProduct(
+	id: number,
+	baseId: number
+): Promise< ApiResult< DesignerMoved > > {
+	return request(
+		{
+			path: `${ PATH }/products/${ id }/move`,
+			method: 'POST',
+			data: { base_id: baseId },
+		},
+		parseMoved
+	);
+}
+
+/**
+ * Validates a product answer with what did not come along as it was.
+ *
+ * @param body Response body.
+ */
+function parseMoved( body: unknown ): DesignerMoved | null {
+	const product = parseProduct( body );
+	const moved = isRecord( body ) ? body.moved : null;
+
+	if ( product === null || ! isRecord( moved ) ) {
+		return null;
+	}
+
+	const dropped = strings( moved.dropped );
+	const smaller = strings( moved.smaller );
+
+	return dropped === null || smaller === null
+		? null
+		: { product, dropped, smaller };
+}
+
+/** Another of the creator's products whose design can come in (phase 74). */
+export interface DesignerImportSource {
+	readonly id: number;
+	readonly title: string;
+}
+
+/**
+ * The creator's other products whose embroidered design can come into this
+ * one: the same embroidery, no new digitization fee (ADR-133).
+ *
+ * @param id Designer product.
+ */
+export function getDesignerImportSources(
+	id: number
+): Promise< ApiResult< DesignerImportSource[] > > {
+	return request(
+		{ path: `${ PATH }/products/${ id }/import`, method: 'GET' },
+		( body ) =>
+			isRecord( body )
+				? list( body.products, ( entry ) =>
+						isRecord( entry ) &&
+						isInt( entry.id, 1 ) &&
+						typeof entry.title === 'string'
+							? { id: entry.id, title: entry.title }
+							: null
+					)
+				: null
+	);
+}
+
+/**
+ * "Get the design from another product": that product's embroidered design
+ * into this draft, in the same millimetres (phase 74).
+ *
+ * @param id   The draft's designer product.
+ * @param from The product the design comes from.
+ */
+export function importDesignerDesign(
+	id: number,
+	from: number
+): Promise< ApiResult< DesignerMoved > > {
+	return request(
+		{
+			path: `${ PATH }/products/${ id }/import`,
+			method: 'POST',
+			data: { from },
+		},
+		parseMoved
+	);
+}
+
 const SHOP_STATES: readonly DesignerShopState[] = [
 	'in_shop',
 	'hidden',

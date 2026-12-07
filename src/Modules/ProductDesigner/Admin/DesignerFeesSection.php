@@ -88,7 +88,7 @@ final class DesignerFeesSection {
 		$amount = SalesAmount::format( Settings::digitization_fee_units() );
 
 		echo '<h2>' . esc_html__( 'Digitization fee', 'merchboard' ) . '</h2>';
-		echo '<p>' . esc_html__( 'A new embroidery file costs a digitization fee. Creators see this amount in the designer. It is drawn from the creator\'s account at the first sale of a product with the file, whichever variant it is, and also on the creator\'s own order. The account can go below zero, and the amount is then offset against coming profit. A file the creator has used before costs nothing. The amount includes VAT, like the other prices. 0 means no fee.', 'merchboard' ) . '</p>';
+		echo '<p>' . esc_html__( 'A new embroidery file costs a digitization fee. Creators see this amount in the designer. It is drawn from the creator\'s account at the first sale of a product with the file, whichever variant it is, and also on the creator\'s own order. The account can go below zero, and the amount is then offset against coming profit. An embroidery the creator has used before costs nothing, also on another product of the same provider and up to 10 % larger or smaller. The amount includes VAT, like the other prices. 0 means no fee.', 'merchboard' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::SAVE_ACTION ) . '">';
 		wp_nonce_field( self::SAVE_ACTION );

@@ -52,27 +52,111 @@ class DesignerFeeRepository {
 	 * Ties an approved version to its file's fee. A creator's file has one
 	 * fee, whichever product it is on: a known file keeps its fee and amount.
 	 *
-	 * @param int    $creator_id Creator.
-	 * @param string $hash       SHA-256 of the file.
-	 * @param string $amount     The fee (decimal).
-	 * @param string $currency   Currency.
-	 * @param string $side       Side.
-	 * @param string $title      Product title.
-	 * @param int    $version_id Version.
+	 * @param int               $creator_id Creator.
+	 * @param string            $hash       SHA-256 of the file.
+	 * @param string            $amount     The fee (decimal).
+	 * @param string            $currency   Currency.
+	 * @param string            $side       Side.
+	 * @param string            $title      Product title.
+	 * @param int               $version_id Version.
+	 * @param array<mixed>|null $content The shape of the embroidery (EmbroiderySignature, ADR-133): a fee with the same shape is the same embroidery.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	public function register( int $creator_id, string $hash, string $amount, string $currency, string $side, string $title, int $version_id ): void {
+	public function register( int $creator_id, string $hash, string $amount, string $currency, string $side, string $title, int $version_id, ?array $content = null ): void {
 		$wpdb = $this->wpdb;
+		// ADR-133: the same embroidery on another product (another print file), also a little larger or smaller, keeps its one fee.
+		$fee = null === $content ? 0 : $this->same_content( $creator_id, $content );
 
-		$this->write( $wpdb->prepare( 'INSERT IGNORE INTO %i (creator_id, file_hash, amount, currency, side, title, status, created_at) VALUES (%d, %s, %s, %s, %s, %s, %s, %s)', $this->table( Tables::DESIGNER_FEES ), $creator_id, $hash, $amount, $currency, $side, mb_substr( $title, 0, 191 ), self::WAITING, gmdate( 'Y-m-d H:i:s' ) ) );
+		if ( $fee < 1 ) {
+			$this->write( $wpdb->prepare( 'INSERT IGNORE INTO %i (creator_id, file_hash, amount, currency, side, title, status, created_at) VALUES (%d, %s, %s, %s, %s, %s, %s, %s)', $this->table( Tables::DESIGNER_FEES ), $creator_id, $hash, $amount, $currency, $side, mb_substr( $title, 0, 191 ), self::WAITING, gmdate( 'Y-m-d H:i:s' ) ) );
 
-		$fee = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE creator_id = %d AND file_hash = %s', $this->table( Tables::DESIGNER_FEES ), $creator_id, $hash ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; never cached.
+			$fee = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE creator_id = %d AND file_hash = %s', $this->table( Tables::DESIGNER_FEES ), $creator_id, $hash ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; never cached.
+
+			if ( null !== $content && $fee > 0 ) {
+				$this->set_content( $fee, $content );
+			}
+		}
 
 		if ( $fee < 1 ) {
 			throw new DatabaseException( 'Could not store the digitization fee.' );
 		}
 
 		$this->write( $wpdb->prepare( 'INSERT IGNORE INTO %i (fee_id, version_id) VALUES (%d, %d)', $this->table( Tables::DESIGNER_FEE_VERSIONS ), $fee, $version_id ) );
+	}
+
+	/**
+	 * Gives a fee the shape of its embroidery, unless it has one.
+	 *
+	 * @param int          $fee_id  Fee.
+	 * @param array<mixed> $content The shape (EmbroiderySignature, ADR-133).
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_content( int $fee_id, array $content ): void {
+		$wpdb = $this->wpdb;
+
+		$this->write( $wpdb->prepare( 'UPDATE %i SET content_shape = %s WHERE id = %d AND content_shape IS NULL', $this->table( Tables::DESIGNER_FEES ), (string) wp_json_encode( $content ), $fee_id ) );
+	}
+
+	/**
+	 * The creator's first fee whose embroidery has the same shape, or 0.
+	 *
+	 * @param int          $creator_id Creator.
+	 * @param array<mixed> $content    The shape.
+	 * @throws DatabaseException When the read fails.
+	 */
+	private function same_content( int $creator_id, array $content ): int {
+		$wpdb = $this->wpdb;
+		// FOR UPDATE on the creator's range of the (creator_id, file_hash) key: a parallel approval of the same embroidery waits and finds this one's fee.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, content_shape FROM %i WHERE creator_id = %d ORDER BY id FOR UPDATE', $this->table( Tables::DESIGNER_FEES ), $creator_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; never cached.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the digitization fees.' );
+		}
+
+		foreach ( $rows as $row ) {
+			$shape = is_string( $row['content_shape'] ) ? json_decode( $row['content_shape'], true ) : null;
+
+			if ( is_array( $shape ) && EmbroiderySignature::same( $content, $shape ) ) {
+				return (int) $row['id'];
+			}
+		}
+
+		return 0;
+	}
+
+	/**
+	 * A creator's fees from before ADR-133, without a shape, with the
+	 * versions tied to them.
+	 *
+	 * @param int $creator_id Creator.
+	 * @return list<array{id: int, file_hash: string, side: string, versions: list<int>}>
+	 * @throws DatabaseException When the read fails.
+	 */
+	public function without_content( int $creator_id ): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT f.id, f.file_hash, f.side, l.version_id FROM %i f LEFT JOIN %i l ON l.fee_id = f.id WHERE f.creator_id = %d AND f.content_shape IS NULL ORDER BY f.id, l.version_id', $this->table( Tables::DESIGNER_FEES ), $this->table( Tables::DESIGNER_FEE_VERSIONS ), $creator_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables; never cached.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the digitization fees.' );
+		}
+
+		$fees = array();
+
+		foreach ( $rows as $row ) {
+			$id          = (int) $row['id'];
+			$fees[ $id ] = $fees[ $id ] ?? array(
+				'id'        => $id,
+				'file_hash' => (string) $row['file_hash'],
+				'side'      => (string) $row['side'],
+				'versions'  => array(),
+			);
+
+			if ( null !== $row['version_id'] ) {
+				$fees[ $id ]['versions'][] = (int) $row['version_id'];
+			}
+		}
+
+		return array_values( $fees );
 	}
 
 	/**

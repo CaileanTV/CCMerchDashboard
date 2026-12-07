@@ -244,7 +244,7 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Formål:** en ny broderifil koster virksomheden et gebyr hos partneren, og creatoren betaler det.
 - **Opsætning:** beløbet sættes under Produktdesigner → Gebyrer (kræver `merchboard_manage_payouts`). Det er inkl. moms, og 0 betyder intet gebyr.
 - **I designeren:** creatoren ser beløbet og reglerne på en broderet side og igen ved indsendelse. Versionen beholder det beløb, creatoren så (`fee_quote`).
-- **Pr. fil:** ved godkendelse får hver broderet sides printfil et gebyr, ét pr. creator og fil (SHA-256). En fil, creatoren har brugt før, koster ikke noget, og en ændret fil koster et nyt gebyr. Filen skal være helt ens, så samme logo i en anden størrelse tæller som ny.
+- **Pr. broderi (ADR-133, fase 74):** ved godkendelse får hver broderet sides printfil et gebyr, ét pr. creator og broderi. Samme fil (SHA-256) koster ikke noget igen. Samme broderi på et andet produkt koster heller ikke noget igen, også selvom printfilen har andre pixels. Det gælder også, når broderiet er op til 10 % større eller mindre. Samme broderi betyder samme tekst, skrift, farver, tråde, sting og placering i forhold til hinanden. Ændres noget af det, eller ændres størrelsen mere end 10 %, er det et nyt broderi med et nyt gebyr.
 - **Opkrævning:** første ordre i en tællende status på en version med filen opkræver gebyret, uanset variant og også på creatorens egen ordre. Det sker i et job, ikke under gemningen af ordren. Gebyret bliver en negativ regulering, der straks tæller i saldoen og står på næste afregningsbilag med referencen `DIG-000001`. Saldoen kan gå i minus og modregnes i kommende optjening (ADR-054).
 - **Annullering:** et opkrævet gebyr bliver stående ved refundering. Admin kan annullere det på fanen Gebyrer: en positiv regulering betaler det tilbage, og næste salg opkræver det igen. Reguleringer ændres aldrig.
 - **Med creatorens egen kode (ADR-126, 2026-12-05):** bruger creatoren sin egen rabatkode, lægges gebyret på ordren ved kassen som linjen "Digitaliseringsgebyr" med beløbet inklusive moms. Indtil ordren er betalt, er gebyret reserveret til den. Når ordren tæller, står gebyret som betalt på ordren, og saldoen røres ikke. Var gebyret trukket i saldoen i mellemtiden, betales trækket tilbage. Annulleres eller refunderes ordren, venter gebyret igen.
@@ -342,6 +342,15 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Afregningen af legacy-salg** er uændret (andel af prisen, ADR-049).
 - **Implementeret (trin 30.5):** markøren `_merchboard_designer_token`, `DesignerProductGuard`, `WooCommerceDesignerWriter` og arkitekturtesten `LegacyGuardArchitectureTest`.
 - **Kontrol:** runtime-testen i 30.15 sammenligner alle legacy-produkter før og efter (pris, billeder, varianter, meta).
+
+## Broderi på et andet produkt (fase 74, ADR-133, 2026-12-07)
+- **Hvem:** et design med broderede sider på et basisprodukt fra en leverandør (ikke virksomhedens egne), når et andet aktivt basisprodukt fra samme leverandør også har broderede sider. Fx tekst på en hue, der skal på en kasket.
+- **"Brug på et andet produkt":** knappen på kortet under "Mine designs" og i editoren. Creatoren vælger produktet, og en ny kladde laves der.
+  - Hver broderet side lander på målets side med samme navn (front til front), ellers på den første ledige broderede side. En side uden plads udelades.
+  - Broderiet beholder sine mm og centreres i trykområdet. Kun et design, der ikke kan være der, gøres mindre. Mere end 10 % mindre er et nyt broderi, og creatoren får besked.
+  - Tråde følger med ved samme trådpakke, og stingfarven, når målet har den. Farver og størrelser, målet har, profit og navn følger med. Trykte sider og baggrunde følger ikke med.
+- **"Hent design fra et andet produkt":** i editoren hentes et af creatorens andre broderede designs ind i den åbne kladde, også fra et andet produkt af samme slags. Det erstatter kun de sider, det lander på. Kladden gemmes og åbnes igen.
+- **Gebyret:** samme broderi koster ét digitaliseringsgebyr (se Digitaliseringsgebyr).
 
 ## Farvedesigns, produktbillede og "Kopiér design" (fase 34, ADR-096, 2026-11-07)
 
