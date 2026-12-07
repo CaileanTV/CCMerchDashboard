@@ -1823,13 +1823,38 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 75 – Creatorens produktønsker (projektejerens ønske 2026-12-07; planlagt, ikke bygget)
+
+Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. Udkast til plan, som projektejeren skal godkende før bygningen:
+
+- **75.1 Ønsket:** en formular i dashboardet under Produktdesigner ("Ønsk et produkt"). Felterne er produkttype (fx hættetrøje, krus, kasket), en fritekst med beskrivelse, et link til et eksempel og evt. et billede. Det er `/me`-scopet (ADR-007), og der er en grænse for, hvor mange ønsker en creator kan sende pr. døgn.
+- **75.2 Godkendelser:** ønskerne bliver en fane på "Forslag" (filteret `merchboard_approval_tabs`). Admin kan markere et ønske som "Overvejes", "Laves" eller "Ikke nu" og skrive en note til creatoren. Leverandørnavne vises aldrig for creatoren.
+- **75.3 Overblik:** samme ønske fra flere creatorer kan samles ("+1"), så admin kan se, hvad der efterspørges mest. Creatoren ser sine egne ønsker og deres status, og en ændring giver en notifikation (klokken).
+- **75.4 Tests, docs og udgivelse:** ny tabel (migration), audit-handlinger, faste lister i testene, ADR, CHANGELOG, danske tekster, review og testpakke.
+
+Åbne spørgsmål til projektejeren: skal andre creatorer kunne se og stemme på hinandens ønsker, eller kun admin? Skal et "Laves"-ønske give besked til alle, der har ønsket det, når basisproduktet bliver aktivt?
+
+## Fase 74 – Brug et broderet design på et andet produkt (projektejerens ønske 2026-12-07; version 2.14.0, i gang)
+
+Et broderet design, fx tekst på en hue, skal kunne bruges på fx kasketten fra samme leverandør, uden et nyt digitaliseringsgebyr. Projektejerens valg:
+- samme mål i mm;
+- intet nyt gebyr for samme broderi, også når det er lidt større eller mindre (op til 10 %);
+- kun basisprodukter fra samme leverandør med broderi;
+- huens front må bruges på kaskettens front;
+- designet skal kunne hentes ind på det produkt, man står på.
+
+- **74.1 Samme broderi, ét gebyr** (ikke committet endnu): gebyret får broderiets form (`EmbroiderySignature`) i den nye kolonne `content_shape` (migration 62). Formen består af tekst, skrift, farver, tråde, sting og placering i forhold til hinanden samt størrelsen i mm. En form, der er ens og højst 10 % større eller mindre, genbruger det eksisterende gebyr. Gebyrer fra før får deres form ved creatorens næste godkendelse, ud fra printfilen.
+- **74.2 "Brug på et andet produkt"** (ikke committet endnu): fra "Mine designs" og editoren laves en ny kladde på det valgte produkt. Hver broderet side lander på samme side (front til front), ellers på den første ledige broderede side. Den beholder sine mm og centreres. Kun et design, der ikke kan være der, gøres mindre, og creatoren får besked. Tryk og baggrunde kommer ikke med.
+- **74.3 "Hent design fra et andet produkt"** (ikke committet endnu): i editoren hentes et af creatorens andre broderede designs ind i kladden. Det erstatter kun de sider, det lander på. Kladdens andre sider, farver, størrelser og fortjeneste bliver.
+- **74.4 Tests, docs og udgivelse:** unit (form, tolerance, flytning, fletning), integration (ét gebyr på tværs af produkter, gebyr fra før, REST begge veje) og Jest er grønne lokalt. Mangler: ADR-133, DATABASE.md, API.md, product-designer.md, CHANGELOG, danske tekster, uafhængigt review, versionsbump til 2.14.0 og testpakke.
+
 ## Fase 73 – Broderede Gelato-sider findes uanset trådfarve ✅ (projektejerens ønske 2026-12-07; version 2.13.1)
 
 Projektejerens test af 2.13.0: kasketten (skabelon 82130eaf…) med fire scener fik kun front og venstre side. Gelato syr markørerne i sine trådfarver. Cyan kom tilbage hvid, og grøn kom tilbage olivengrøn og blev læst som venstre (runs/2026-12-07-cap-back-right). Projektejerens valg: ét markør-produkt pr. side ved broderi.
 
 - **73.1 En markør-render pr. side** ✅ (79148fc): `GelatoCatalog` giver `marker#<nummer>` for en skabelon med flere sider, hvor mindst én er broderet, og kun den side får sin markør. `ImageProbe::markers()` med `$any` regner alt, der adskiller sig fra det blanke billede, som den side. `CatalogImport` måler hver render for sig. Trykte skabeloner, formatgrupper og en import, der allerede er i gang, er uændrede.
 - **73.2 Tests og docs** ✅ (79148fc; uafhængigt review: ét fund rettet før commit, "Prøv igen" på en import fra 2.13.0 genkender broderede sider på navnet): unit (alle trådfarver, også mørke) og integration (kasketsagen: begge sider fundet i olivengrøn og hvid tråd, én render pr. side; en trykt skabelon beholder én). ADR-132, CHANGELOG, product-designer.md og danske tekster.
-- **73.3 Udgivelse** ✅ (b9cac9e): versionsbump til 2.13.1 og testpakke sha256 `183095f6…` (runs/2026-12-07-test-package-2-13-1). Tag efter projektejerens OK på stg og grøn CI.
+- **73.3 Udgivelse** ✅ (b9cac9e): versionsbump til 2.13.1 og testpakke sha256 `183095f6…` (runs/2026-12-07-test-package-2-13-1). Projektejeren har testet pakken på stg ("kasketten har alle 4 sider"), og CI er grøn. Tagget `v2.13.1` på b9cac9e 2026-12-07.
 
 ## Fase 72 – Opdater produktnavne efter basisproduktets navn (projektejerens ønske 2026-12-07; version 2.13.0)
 
