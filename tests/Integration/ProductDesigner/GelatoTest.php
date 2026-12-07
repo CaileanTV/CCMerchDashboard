@@ -1341,6 +1341,45 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertSame( 1, ( new DesignerStitchedPage( $refresh, $this->service( CreatorRepository::class ), $this->service( Logger::class ) ) )->failed(), 'The tab counts the failed product.' );
 	}
 
+	public function test_a_job_that_died_or_a_product_that_left_the_shop_ends_and_deletes_its_draft(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers( -1 );
+		[ $product, , $wc ] = $this->live( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$refresh            = $this->refresh();
+		$state              = static fn(): array => DesignerStitchedRefresh::state( $wc );
+
+		// The job made its draft and died: the product stays busy for six hours, then a new request ends it.
+		$refresh->request( $product );
+		$refresh->run( $product, 1 );
+		self::assertSame( array( DesignerStitchedRefresh::WAITING, 'draft-1' ), array( $state()['state'], $state()['order'] ) );
+
+		try {
+			$refresh->request( $product );
+			self::fail( 'Still waiting.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::DESIGN_BUSY, $e->reason() );
+		}
+
+		$old       = $state();
+		$old['at'] = time() - 7 * HOUR_IN_SECONDS;
+		update_post_meta( $wc, DesignerStitchedRefresh::STATE, (string) wp_json_encode( $old ) );
+		$refresh->request( $product );
+
+		self::assertSame( DesignerStitchedRefresh::QUEUED, $state()['state'] );
+		self::assertNotNull( $this->call( 'DELETE', GelatoApi::ORDERS . '/v4/orders/draft-1' ), 'The dead job\'s draft is deleted.' );
+
+		// The product leaves the shop while Gelato draws: the job ends and deletes its draft.
+		$this->calls = array();
+		$this->draft_answers( -1 );
+		$refresh->run( $product, 1 );
+		self::assertSame( DesignerStitchedRefresh::WAITING, $state()['state'] );
+		$this->wpdb->update( Tables::name( $this->wpdb, Tables::DESIGNER_PRODUCTS ), array( 'status' => DesignerProductRepository::RETIRED ), array( 'id' => $product ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The test retires the product.
+		$refresh->run( $product, 1 );
+
+		self::assertSame( array( DesignerStitchedRefresh::FAILED, DesignerException::NOT_LIVE ), array( $state()['state'], $state()['error'] ) );
+		self::assertNotNull( $this->call( 'DELETE', GelatoApi::ORDERS . '/v4/orders/draft-1' ), 'Its draft is deleted.' );
+	}
+
 	public function test_only_a_draft_is_kept_and_deleted(): void {
 		$this->account->set( self::KEY, self::STORE );
 		$this->draft_answers( 1, 'order' );
@@ -1563,6 +1602,7 @@ final class GelatoTest extends IntegrationTestCase {
 
 		self::assertCount( 1, $drafts, 'One draft.' );
 		self::assertSame( 'draft', $body['orderType'] ?? null );
+		self::assertContains( array( GelatoStitchedPreviews::DELETE_HOOK, array( 'draft-1' ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), $this->queue->pending ), 'Deleted later also when nobody looks again.' );
 		self::assertCount( 1, is_array( $body['items'] ?? null ) ? $body['items'] : array(), 'The first colour only.' );
 		self::assertSame( 'pending', $mockups->preview( $version )['status'], 'Gelato is still drawing.' );
 

@@ -103,6 +103,11 @@ final class DesignerStitchedRefresh {
 	private const SPACING = 20;
 
 	/**
+	 * Seconds after which a job that never ended is over (review 69.3).
+	 */
+	private const STALE = 6 * HOUR_IN_SECONDS;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param wpdb                      $wpdb     Database.
@@ -210,7 +215,7 @@ final class DesignerStitchedRefresh {
 			self::refuse( DesignerException::PREVIEW_UNAVAILABLE );
 		}
 
-		if ( in_array( self::state( (int) $row['wc_product_id'] )['state'], array( self::QUEUED, self::WAITING ), true ) ) {
+		if ( $this->busy( (int) $row['wc_product_id'] ) ) {
 			self::refuse( DesignerException::DESIGN_BUSY );
 		}
 
@@ -244,7 +249,7 @@ final class DesignerStitchedRefresh {
 			$delay = 0;
 
 			foreach ( $this->overview() as $row ) {
-				if ( $row['supported'] && ! in_array( $row['state'], array( self::QUEUED, self::WAITING ), true ) ) {
+				if ( $row['supported'] && ! $this->busy( $row['wc_product_id'] ) ) {
 					$this->queue_product( $row['wc_product_id'], $row['product'], $delay );
 					$delay += self::SPACING;
 				}
@@ -389,8 +394,7 @@ final class DesignerStitchedRefresh {
 	 * @param int $attempt Attempt.
 	 */
 	private function step( int $product, int $attempt ): void {
-		$row   = null;
-		$state = null;
+		$row = null;
 
 		try {
 			[ $row, $version, $base ] = $this->live( $product );
@@ -465,7 +469,7 @@ final class DesignerStitchedRefresh {
 				return;
 			}
 
-			$this->failed( $product, $row, $state, $attempt, $e );
+			$this->failed( $product, $row, $attempt, $e );
 		} catch ( Throwable $e ) {
 			// The shop product is locked by another change: the images wait for the next round.
 			if ( $e instanceof DesignerException && DesignerException::DESIGN_BUSY === $e->reason() ) {
@@ -474,13 +478,14 @@ final class DesignerStitchedRefresh {
 				return;
 			}
 
-			$this->failed( $product, $row, $state, $attempt, $e );
+			$this->failed( $product, $row, $attempt, $e );
 		}
 	}
 
 	/**
 	 * Downloads Gelato's images and puts them in the shop; the downloads are
-	 * deleted again when they cannot be put in.
+	 * deleted again when they cannot be put in. Once the live version refers
+	 * to them they stay, also when a later step fails (review 69.3).
 	 *
 	 * @param int                                              $product    Designer product.
 	 * @param int                                              $version_id The version the draft was made of.
@@ -490,15 +495,18 @@ final class DesignerStitchedRefresh {
 	 * @throws Throwable When they cannot be downloaded or put in.
 	 */
 	private function put( int $product, int $version_id, BaseProduct $base, string $side, array $urls ): void {
-		$view   = self::view( $base, $side ) ?? self::refuse( DesignerException::SUBMISSION_FILE );
-		$stored = $this->gelato->store( $urls, $view );
+		$view      = self::view( $base, $side ) ?? self::refuse( DesignerException::SUBMISSION_FILE );
+		$stored    = $this->gelato->store( $urls, $view );
+		$committed = false;
 
 		try {
-			$this->apply( $product, $version_id, $side, $stored );
+			$this->apply( $product, $version_id, $side, $stored, $committed );
 		} catch ( Throwable $e ) {
-			foreach ( $stored as $pair ) {
-				$this->files->delete( (string) $pair['main']['file'] );
-				$this->files->delete( (string) $pair['flat']['file'] );
+			if ( ! $committed ) {
+				foreach ( $stored as $pair ) {
+					$this->files->delete( (string) $pair['main']['file'] );
+					$this->files->delete( (string) $pair['flat']['file'] );
+				}
 			}
 
 			throw $e;
@@ -512,13 +520,14 @@ final class DesignerStitchedRefresh {
 	 * @param int                                                                          $version_id The version the draft was made of.
 	 * @param string                                                                       $side       The embroidered side.
 	 * @param array<string, array{main: array<string, mixed>, flat: array<string, mixed>}> $stored     Stored images by colour.
+	 * @param bool                                                                         $committed Set once the live version refers to the stored images.
 	 * @throws DesignerException When it is busy, no longer live or another version went live.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	private function apply( int $product, int $version_id, string $side, array $stored ): void {
+	private function apply( int $product, int $version_id, string $side, array $stored, bool &$committed ): void {
 		$this->locked(
 			$product,
-			function () use ( $product, $version_id, $side, $stored ): void {
+			function () use ( $product, $version_id, $side, $stored, &$committed ): void {
 				[ $row, $version, $base ] = $this->live( $product );
 
 				if ( (int) $version['id'] !== $version_id ) {
@@ -562,28 +571,21 @@ final class DesignerStitchedRefresh {
 					throw $e;
 				}
 
-				$swap = array();
+				$committed = true;
 
-				foreach ( $slots as $slot => $pair ) {
-					if ( null !== $pair['old'] ) {
-						$this->media->relabel( $pair['old'], $version_id, DesignerCutouts::REPLACED . ':' . $slot );
-						$swap[ $pair['old'] ] = $pair['new'];
-					}
-
-					$this->media->relabel( $pair['new'], $version_id, SubmissionFiles::MOCKUP . ':' . $slot );
-				}
-
-				$this->writer->swap_images( $proof, $swap );
-				$this->order_images( $proof, $version_id, $base );
-
-				// A second fetch for the same version keeps the first Undo: the images from before Gelato's.
+				// Undo is stored before the shop changes (review 69.3): a second fetch for the same version, also
+				// a retry after a failure below, keeps the first Undo, the images from before Gelato's.
 				$earlier = self::swap( $wc_id );
 				$kept    = $earlier['version'] === $version_id ? $earlier['slots'] : array();
+				$doomed  = array();
 
 				foreach ( $slots as $slot => $pair ) {
 					if ( isset( $kept[ $slot ] ) ) {
-						if ( null !== $pair['old'] ) {
-							wp_delete_attachment( $pair['old'], true );
+						// An earlier fetch's attachment goes (in the shop, or left by a failed round); the one from before stays.
+						foreach ( array( $pair['old'], $kept[ $slot ]['new'] ) as $earlier_new ) {
+							if ( null !== $earlier_new && $earlier_new !== $kept[ $slot ]['old'] && $earlier_new !== $pair['new'] ) {
+								$doomed[] = $earlier_new;
+							}
 						}
 
 						$kept[ $slot ]['new'] = $pair['new'];
@@ -602,6 +604,25 @@ final class DesignerStitchedRefresh {
 						)
 					)
 				);
+
+				$swap = array();
+
+				foreach ( $slots as $slot => $pair ) {
+					if ( null !== $pair['old'] ) {
+						$this->media->relabel( $pair['old'], $version_id, DesignerCutouts::REPLACED . ':' . $slot );
+						$swap[ $pair['old'] ] = $pair['new'];
+					}
+
+					$this->media->relabel( $pair['new'], $version_id, SubmissionFiles::MOCKUP . ':' . $slot );
+				}
+
+				$this->writer->swap_images( $proof, $swap );
+				$this->order_images( $proof, $version_id, $base );
+
+				foreach ( array_unique( $doomed ) as $attachment ) {
+					wp_delete_attachment( $attachment, true );
+				}
+
 				$this->delete_unused( $product, $gone );
 				$this->audit->record(
 					AuditAction::DesignerStitchedRefreshed,
@@ -656,11 +677,10 @@ final class DesignerStitchedRefresh {
 	 *
 	 * @param int                       $product Designer product.
 	 * @param array<string, mixed>|null $row     The product's row, when read.
-	 * @param array<string, mixed>|null $state   Its state, when read.
 	 * @param int                       $attempt Attempt.
 	 * @param Throwable                 $e       Cause.
 	 */
-	private function failed( int $product, ?array $row, ?array $state, int $attempt, Throwable $e ): void {
+	private function failed( int $product, ?array $row, int $attempt, Throwable $e ): void {
 		$reason = $e instanceof GelatoException || $e instanceof DesignerException ? $e->reason() : 'error';
 
 		$this->logger->warning(
@@ -684,13 +704,41 @@ final class DesignerStitchedRefresh {
 			return;
 		}
 
-		if ( null !== $row && null !== $row['wc_product_id'] && null !== $state ) {
-			try {
-				$this->finish( (int) $row['wc_product_id'], self::state( (int) $row['wc_product_id'] ), self::FAILED, $reason );
-			} catch ( Throwable ) {
-				return;
+		try {
+			// Review 69.3: also a product that left the shop meanwhile (no row read) ends, and its draft is deleted.
+			$row   ??= $this->products->product( $product );
+			$wc_id   = (int) ( $row['wc_product_id'] ?? 0 );
+			$current = $wc_id > 0 ? self::state( $wc_id ) : null;
+
+			if ( null !== $current && in_array( $current['state'], array( self::QUEUED, self::WAITING ), true ) ) {
+				$this->finish( $wc_id, $current, self::FAILED, $reason );
 			}
+		} catch ( Throwable ) {
+			return;
 		}
+	}
+
+	/**
+	 * Whether a product's images are being fetched. A job that never ended
+	 * (the process died, or it could not be queued again) is over after
+	 * STALE seconds: it is ended, its draft deleted (review 69.3).
+	 *
+	 * @param int $wc_id Shop product.
+	 */
+	private function busy( int $wc_id ): bool {
+		$state = self::state( $wc_id );
+
+		if ( ! in_array( $state['state'], array( self::QUEUED, self::WAITING ), true ) ) {
+			return false;
+		}
+
+		if ( time() - $state['at'] < self::STALE ) {
+			return true;
+		}
+
+		$this->finish( $wc_id, $state, self::FAILED, 'stale' );
+
+		return false;
 	}
 
 	/**

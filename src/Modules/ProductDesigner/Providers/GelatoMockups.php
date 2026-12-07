@@ -371,6 +371,9 @@ class GelatoMockups {
 
 		$draft = $this->stitched->start( $id, array( 'colors' => (string) wp_json_encode( array( $color ) ) ) + $version, $base, $side );
 
+		// Review 69.3: deleted also when the dialog is closed and nobody looks again (two previews at once included).
+		$this->stitched->delete_later( $draft['order'], self::PREVIEW_WAIT + 2 * self::POLL_DELAY );
+
 		set_transient(
 			self::PREVIEW . $id,
 			array(

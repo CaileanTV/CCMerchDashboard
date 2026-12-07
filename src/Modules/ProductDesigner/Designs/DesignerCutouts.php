@@ -486,9 +486,15 @@ final class DesignerCutouts {
 					foreach ( $swap['slots'] as $key => $slot ) {
 						[ $side, $color ] = explode( ':', $key, 2 ) + array( '', '' );
 						$png              = $mockups[ $side ][ $color ] ?? null;
-						$old              = $this->media->restore( $slot['old'] );
 
-						if ( null === $png || null === $old ) {
+						// A stitched image put on the slot since (ADR-127, ADR-128) is not the cutout: it stays.
+						if ( null === $png || isset( $png[ DesignerStitchedPhotos::BY ] ) ) {
+							continue;
+						}
+
+						$old = $this->media->restore( $slot['old'] );
+
+						if ( null === $old ) {
 							continue;
 						}
 

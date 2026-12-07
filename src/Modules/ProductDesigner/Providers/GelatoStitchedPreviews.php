@@ -56,6 +56,12 @@ final class GelatoStitchedPreviews {
 	public const CLEANUP_HOOK = 'merchboard_designer_gelato_drafts';
 
 	/**
+	 * The job that deletes one draft later (review 69.3): a designer
+	 * preview nobody looks at any more.
+	 */
+	public const DELETE_HOOK = 'merchboard_designer_gelato_draft';
+
+	/**
 	 * Drafts still to be deleted: order id → attempts.
 	 */
 	public const DRAFTS_OPTION = 'merchboard_designer_gelato_drafts';
@@ -306,6 +312,30 @@ final class GelatoStitchedPreviews {
 		$drafts[ $order_id ] = $drafts[ $order_id ] ?? 0;
 		update_option( self::DRAFTS_OPTION, $drafts, false );
 		$this->queue->enqueue( self::CLEANUP_HOOK, array(), self::CLEANUP_DELAY );
+	}
+
+	/**
+	 * Deletes a draft later, whatever happens to whoever made it; a draft
+	 * already deleted counts as deleted. Never throws.
+	 *
+	 * @param string $order_id The draft.
+	 * @param int    $delay    Seconds.
+	 */
+	public function delete_later( string $order_id, int $delay ): void {
+		if ( ! $this->queue->enqueue( self::DELETE_HOOK, array( $order_id ), $delay ) ) {
+			$this->logger->warning( 'The deletion of a Gelato draft could not be queued.', array( 'order_id' => $order_id ) );
+		}
+	}
+
+	/**
+	 * The job of delete_later(); never throws.
+	 *
+	 * @param mixed $order_id The draft.
+	 */
+	public function delete_job( mixed $order_id ): void {
+		if ( is_string( $order_id ) && 1 === preg_match( '/^[A-Za-z0-9-]{1,100}$/', $order_id ) ) {
+			$this->delete( $order_id );
+		}
 	}
 
 	/**

@@ -684,6 +684,12 @@ final class ProductDesignerModule implements Module {
 			}
 		);
 		add_action(
+			GelatoStitchedPreviews::DELETE_HOOK,
+			static function ( mixed $order = '' ) use ( $container ): void {
+				$container->get( GelatoStitchedPreviews::class )->delete_job( $order );
+			}
+		);
+		add_action(
 			GelatoStitchedPreviews::CLEANUP_HOOK,
 			static function () use ( $container ): void {
 				$container->get( GelatoStitchedPreviews::class )->cleanup();
