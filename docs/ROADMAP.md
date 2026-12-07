@@ -1823,6 +1823,14 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 73 – Broderede Gelato-sider findes uanset trådfarve ✅ (projektejerens ønske 2026-12-07; version 2.13.1)
+
+Projektejerens test af 2.13.0: kasketten (skabelon 82130eaf…) med fire scener fik kun front og venstre side. Gelato syr markørerne i sine trådfarver. Cyan kom tilbage hvid, og grøn kom tilbage olivengrøn og blev læst som venstre (runs/2026-12-07-cap-back-right). Projektejerens valg: ét markør-produkt pr. side ved broderi.
+
+- **73.1 En markør-render pr. side** ✅ (79148fc): `GelatoCatalog` giver `marker#<nummer>` for en skabelon med flere sider, hvor mindst én er broderet, og kun den side får sin markør. `ImageProbe::markers()` med `$any` regner alt, der adskiller sig fra det blanke billede, som den side. `CatalogImport` måler hver render for sig. Trykte skabeloner, formatgrupper og en import, der allerede er i gang, er uændrede.
+- **73.2 Tests og docs** ✅ (79148fc; uafhængigt review: ét fund rettet før commit, "Prøv igen" på en import fra 2.13.0 genkender broderede sider på navnet): unit (alle trådfarver, også mørke) og integration (kasketsagen: begge sider fundet i olivengrøn og hvid tråd, én render pr. side; en trykt skabelon beholder én). ADR-132, CHANGELOG, product-designer.md og danske tekster.
+- **73.3 Udgivelse** ✅ (b9cac9e): versionsbump til 2.13.1 og testpakke sha256 `183095f6…` (runs/2026-12-07-test-package-2-13-1). Tag efter projektejerens OK på stg og grøn CI.
+
 ## Fase 72 – Opdater produktnavne efter basisproduktets navn (projektejerens ønske 2026-12-07; version 2.13.0)
 
 Et designerprodukt hedder "Creator Basisprodukt - Tilføjelse" (ADR-102). Creatoren kan altid selv ændre tilføjelsen. Når admin omdøber et basisprodukt, beholder de eksisterende produkter i dag det gamle navn. Projektejerens valg: en knap "Opdater produktnavne" på basisproduktet, som giver alle dets designerprodukter basisproduktets nuværende navn. Det gælder både versionerne og navnet i butikken. Creatorens navn og tilføjelse røres ikke.
