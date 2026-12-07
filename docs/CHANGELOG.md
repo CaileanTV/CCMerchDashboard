@@ -4,7 +4,34 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-07
+
+Fase 70 (ADR-129), 71 (ADR-130) og 72 (ADR-131): katalogfotos i alle farver, vægt pr. basisprodukt og opdaterede produktnavne. Schema-version 61.
+
 - **Rettet:** billederne på kortene under "Mine designs" og billedet af et slettet design blev sendt som JSON i stedet for som billedet selv, så browseren viste et brudt billede (siden 2.10.0). De sendes nu som billedet, ligesom uploads.
+
+### Fase 70: leverandørens katalogfotos i alle farver (ADR-129)
+
+- **Ændret:** "Hent fotos fra leverandøren" laver fotos af det blanke produkt i hver farve, ikke kun startfarven. Kataloget viser hver farves egne fotos. Printful, Gelato og Printify bestiller alle farver i samme kald; Prodigi kan kun startfarven. Fotos fra 2.12 vises, indtil de nye er hentet.
+
+### Fase 71: vægt pr. basisprodukt (ADR-130)
+
+- **Tilføjet:** feltet "Vægt (kg)" på basisproduktet og vægtregler under Produktdesigner → Indstillinger, forudfyldt med projektejerens tabel. Et nyt basisprodukt uden vægt får reglernes forslag, og basisprodukter uden vægt får den én gang efter opdateringen og igen, når reglerne ændres.
+- **Tilføjet:** vægten skrives på designerproduktet og alle varianter i butikkens vægtenhed, ved godkendelse og i baggrunden for produkter, der allerede er i butikken. Legacy-produkter røres ikke.
+- **Database:** migration 61 tilføjer `weight_grams` til basisprodukterne.
+
+### Fase 72: opdater produktnavne (ADR-131)
+
+- **Tilføjet:** knappen "Opdater produktnavne" på basisproduktet giver alle dets designerprodukter basisproduktets nuværende navn, også i butikken. Creatorens navn og tilføjelse bliver. Klikket audit-logges.
+- **Tilføjet:** en Gelato-skabelon, hvor flere trykområder har et billede med samme navn, afvises med en klar besked i stedet for at importere én side.
+
+### Review af fase 70–72 (rettet før testpakken)
+
+- **Rettet:** et job med katalogfotos regnes som hængt efter 30 minutter uden et trin, ikke 30 minutter efter start, så en lang hentning af mange farver ikke startes oven i sig selv.
+- **Rettet:** fotos af en farve, som en ny hentning ikke laver, fjernes, og Printful-fotos uden kendt variant går til startfarven som før.
+- **Rettet:** nye vægtregler starter udfyldningen forfra, også når en tidligere udfyldning er i gang, og udfyldningen overskriver aldrig en vægt, admin har gemt imens.
+- **Rettet:** vægtreglernes længde tæller et linjeskift som ét tegn og tjekkes i den gemte form, så gyldige regler aldrig stille erstattes af standardreglerne.
+- **Rettet:** Gelato-vagten tæller kun brugbare trykområder og sammenligner navne som tekst. "Opdater produktnavne" siger det, når ingen designerprodukter bruger basisproduktet.
 
 ## [2.12.0] - 2026-12-07
 

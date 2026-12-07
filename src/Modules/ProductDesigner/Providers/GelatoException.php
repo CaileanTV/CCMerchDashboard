@@ -38,6 +38,12 @@ final class GelatoException extends RuntimeException {
 	public const INVALID = 'gelato_invalid';
 
 	/**
+	 * Two image placeholders of the template have the same name: Gelato's API
+	 * finds a placeholder by its name, so only one of them could get a file.
+	 */
+	public const SAME_NAMES = 'gelato_same_names';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $reason      Reason constant.

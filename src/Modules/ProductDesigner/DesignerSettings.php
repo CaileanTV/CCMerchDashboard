@@ -137,13 +137,17 @@ class DesignerSettings {
 
 	/**
 	 * Refuses weight rules that cannot be stored or have a line that is not
-	 * a rule.
+	 * a rule. The length counts a browser's CRLF as one character and is
+	 * checked again in the stored form, so rules accepted here are never
+	 * replaced by the defaults when they are saved (review 2.13.0).
 	 *
 	 * @param string $text The rules.
 	 * @throws DesignerException When they are refused.
 	 */
 	public static function check_weight_rules( string $text ): void {
-		if ( ! Settings::valid_weight_rules( $text ) || array() !== WeightRules::invalid_lines( $text ) ) {
+		$text = str_replace( array( "\r\n", "\r" ), "\n", $text );
+
+		if ( ! Settings::valid_weight_rules( $text ) || array() !== WeightRules::invalid_lines( $text ) || ! Settings::valid_weight_rules( WeightRules::normalize( $text ) ) ) {
 			throw new DesignerException( DesignerException::WEIGHT_RULES );
 		}
 	}

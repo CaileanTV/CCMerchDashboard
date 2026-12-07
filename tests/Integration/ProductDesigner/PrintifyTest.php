@@ -207,6 +207,23 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertNotSame( array_column( $shown['colors']['ash'], 'id' ), array_column( $shown['colors']['black'], 'id' ) );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'DELETE' === $call[0] && str_contains( $call[1], '/shops/' . self::SHOP . '/products/' ) ), 'The temporary product is deleted.' );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ), 'The transparent file is archived.' );
+
+		// Review 2.13.0: photos of a colour the next run does not make are dropped.
+		$state                   = (array) ( $this->bases->find( $id )->provider_photos ?? array() );
+		$state['photos']['navy'] = array();
+		$this->bases->set_provider_photos( $id, $state );
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			20
+		);
+
+		$state = (array) ( $this->bases->find( $id )->provider_photos ?? array() );
+		self::assertSame( array( CatalogPhotos::READY, array( 'ash', 'black' ) ), array( $state['state'] ?? null, array_keys( (array) ( $state['photos'] ?? array() ) ) ) );
+		self::assertArrayHasKey( 'touched', $state, 'Each step marks the job alive.' );
 	}
 
 	public function test_the_catalog_s_uploads_are_archived_when_printify_refuses_the_temporary_product(): void {

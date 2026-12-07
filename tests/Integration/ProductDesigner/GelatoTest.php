@@ -303,6 +303,51 @@ final class GelatoTest extends IntegrationTestCase {
 		);
 	}
 
+	public function test_a_template_whose_print_areas_share_an_image_name_is_refused_with_the_names(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$template = (array) json_decode( (string) ( $this->answers[ self::API . '/templates/tpl-1' ]['body'] ?? '' ), true );
+
+		// As the 5-panel cap of 2026-12-07: Gelato finds a placeholder by its name, so one file would fill both.
+		foreach ( $template['variants'] as $index => $variant ) {
+			$template['variants'][ $index ]['imagePlaceholders'][1]['name'] = 'ImageFront';
+		}
+
+		$this->answers[ self::API . '/templates/tpl-1' ] = self::answer( 200, $template );
+
+		try {
+			( new GelatoCatalog( $this->api ) )->choice( 'tpl-1' );
+			self::fail( 'Two print areas with one name.' );
+		} catch ( GelatoException $e ) {
+			self::assertSame( array( GelatoException::SAME_NAMES, 'ImageFront → front, back' ), array( $e->reason(), $e->detail ) );
+		}
+
+		// Review 2.13.0: a number as the name is compared as text too.
+		foreach ( $template['variants'] as $index => $variant ) {
+			$template['variants'][ $index ]['imagePlaceholders'][0]['name'] = '1';
+			$template['variants'][ $index ]['imagePlaceholders'][1]['name'] = '1';
+		}
+
+		$this->answers[ self::API . '/templates/tpl-1' ] = self::answer( 200, $template );
+
+		try {
+			( new GelatoCatalog( $this->api ) )->choice( 'tpl-1' );
+			self::fail( 'Two print areas named 1.' );
+		} catch ( GelatoException $e ) {
+			self::assertSame( array( GelatoException::SAME_NAMES, '1 → front, back' ), array( $e->reason(), $e->detail ) );
+		}
+
+		// A placeholder without a size is no print area, so its name does not count.
+		foreach ( $template['variants'] as $index => $variant ) {
+			$template['variants'][ $index ]['imagePlaceholders'][0]['name']  = 'ImageFront';
+			$template['variants'][ $index ]['imagePlaceholders'][1]['name']  = 'ImageFront';
+			$template['variants'][ $index ]['imagePlaceholders'][1]['width'] = 0;
+		}
+
+		$this->answers[ self::API . '/templates/tpl-1' ] = self::answer( 200, $template );
+
+		self::assertSame( array( 'ImageFront' ), array_column( ( new GelatoCatalog( $this->api ) )->choice( 'tpl-1' )['sides'], 'placement' ) );
+	}
+
 	public function test_a_template_s_product_is_imported_with_a_product_per_colour_and_measured_colours(): void {
 		$this->account->set( self::KEY, self::STORE );
 		$id   = $this->import();

@@ -220,9 +220,7 @@ final class BaseProductActions {
 						return BaseProductsPage::edit_url( $id, DesignerException::NAMES_UNAVAILABLE );
 					}
 
-					$this->names->start( $id );
-
-					return BaseProductsPage::edit_url( $id, 'product_names_started' );
+					return BaseProductsPage::edit_url( $id, 0 < $this->names->start( $id ) ? 'product_names_started' : 'product_names_none' );
 				case 'price_cancel':
 					$this->schedule?->cancel( $id );
 

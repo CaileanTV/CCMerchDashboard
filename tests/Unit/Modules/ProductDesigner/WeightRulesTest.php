@@ -11,10 +11,13 @@ namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
+use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\DesignerSettings;
 use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass( WeightRules::class )]
+#[CoversClass( DesignerSettings::class )]
 final class WeightRulesTest extends TestCase {
 
 	public function test_the_owner_s_rules_give_each_product_type_its_weight(): void {
@@ -87,5 +90,23 @@ final class WeightRulesTest extends TestCase {
 		self::assertTrue( Settings::valid_weight_rules( "a = 1\r\nb = 2" ) );
 		self::assertFalse( Settings::valid_weight_rules( "a = 1\tb" ) );
 		self::assertFalse( Settings::valid_weight_rules( str_repeat( 'a', Settings::DESIGNER_WEIGHT_RULES_MAX_LENGTH + 1 ) ) );
+	}
+
+	public function test_the_length_of_rules_counts_a_line_break_once_and_the_stored_form(): void {
+		// Review 2.13.0: a browser sends CRLF; one line break is one character.
+		$lines = implode( "\r\n", array_fill( 0, 480, 'abc = 1' ) );
+		self::assertGreaterThan( Settings::DESIGNER_WEIGHT_RULES_MAX_LENGTH, mb_strlen( $lines ) );
+		DesignerSettings::check_weight_rules( $lines );
+
+		// Rules written without spaces are stored with them: too long then, so refused here.
+		$compact = implode( "\n", array_fill( 0, 600, 'abc=1' ) );
+		self::assertLessThan( Settings::DESIGNER_WEIGHT_RULES_MAX_LENGTH, mb_strlen( $compact ) );
+
+		try {
+			DesignerSettings::check_weight_rules( $compact );
+			self::fail( 'The stored form is too long.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::WEIGHT_RULES, $e->reason() );
+		}
 	}
 }

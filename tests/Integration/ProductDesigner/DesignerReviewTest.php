@@ -1555,6 +1555,15 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( array( array( $shop, 180 ), array( $shop, null ), array( (int) ( $this->products->product( $waiting )['wc_product_id'] ?? 0 ), null ) ), $this->writer->weights );
 	}
 
+	public function test_new_weight_rules_restart_the_fill_from_the_first_base_product(): void {
+		// Review 2.13.0: a chain half way through has passed base products with the old rules.
+		$this->queue->enqueue( DesignerWeightSync::FILL_HOOK, array( 5 ) );
+		$this->weight_sync->rules_changed();
+
+		self::assertSame( array( array( 0 ) ), array_column( array_values( array_filter( $this->queue->pending, static fn( array $job ): bool => DesignerWeightSync::FILL_HOOK === $job['hook'] ) ), 'args' ) );
+		self::assertTrue( DesignerWeightSync::due() );
+	}
+
 	public function test_a_colour_with_a_design_of_its_own_has_its_own_price_and_print_files_from_the_shop_to_the_order_line(): void {
 		$table = $this->table( Tables::DESIGNER_BASES );
 		$views = (array) json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT views FROM %i WHERE id = %d', $table, $this->base ) ), true );

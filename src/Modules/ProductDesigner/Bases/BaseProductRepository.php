@@ -222,6 +222,27 @@ class BaseProductRepository {
 	}
 
 	/**
+	 * Gives a base product a weight only while it has none, so a weight the
+	 * administrator saved meanwhile is kept (review 2.13.0).
+	 *
+	 * @param int $id    Id.
+	 * @param int $grams Grams.
+	 * @return bool Whether it got the weight.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_weight_if_missing( int $id, int $grams ): bool {
+		$wpdb = $this->wpdb;
+		$sql  = $wpdb->prepare( 'UPDATE %i SET weight_grams = %d WHERE id = %d AND weight_grams IS NULL', $this->table(), $grams, $id );
+		$done = is_string( $sql ) ? $wpdb->query( $sql ) : false; // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Prepared above; the designer's own table.
+
+		if ( false === $done || '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not change the weight of the base product.' );
+		}
+
+		return 1 === (int) $done;
+	}
+
+	/**
 	 * Base products without a weight that are not retired, by id (phase 71).
 	 *
 	 * @param int $after Only ids above this one.

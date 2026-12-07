@@ -466,6 +466,11 @@ final class BaseProductsTest extends IntegrationTestCase {
 		self::assertSame( $pin, $this->service->fill_weights( 0, 10 ) );
 		self::assertSame( array( $tee, $bottle ), $changed );
 
+		// Review 2.13.0: a weight the administrator saved after the batch was read is kept.
+		self::assertFalse( $this->bases->set_weight_if_missing( $heavy, 650 ) );
+		self::assertTrue( $this->bases->set_weight_if_missing( $pin, 10 ) );
+		self::assertSame( array( 900, 10 ), array( $weight( $heavy ), $weight( $pin ) ) );
+
 		remove_action( BaseProductService::WEIGHT_CHANGED, $count );
 	}
 

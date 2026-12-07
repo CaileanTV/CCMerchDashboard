@@ -162,9 +162,10 @@ final class CatalogPhotos {
 	 * @param array<string, mixed>|null $provider Its provider data.
 	 */
 	public static function stale( BaseProduct $base, ?array $provider ): bool {
+		// Review 2.13.0: from the job's last step (`touched`), not its start: downloading colour by colour takes a while.
 		$state = $base->provider_photos;
 
-		if ( self::RUNNING === ( $state['state'] ?? '' ) && time() - (int) ( $state['started'] ?? 0 ) < self::STALE_AFTER ) {
+		if ( self::busy( $state ) ) {
 			return false;
 		}
 
@@ -267,6 +268,18 @@ final class CatalogPhotos {
 	}
 
 	/**
+	 * Whether a job is at work: running, and a step of it stored something
+	 * less than STALE_AFTER ago (`touched`, or `started` for a job of 2.12).
+	 *
+	 * @param array<mixed> $state The photos' state.
+	 */
+	private static function busy( array $state ): bool {
+		$last = max( (int) ( $state['started'] ?? 0 ), (int) ( $state['touched'] ?? 0 ) );
+
+		return self::RUNNING === ( $state['state'] ?? '' ) && time() - $last < self::STALE_AFTER;
+	}
+
+	/**
 	 * Starts (or starts again) a base product's photos. A job at work is left
 	 * alone. The photos it has stay shown until new ones replace them.
 	 *
@@ -288,7 +301,7 @@ final class CatalogPhotos {
 			function () use ( $id, $base, $provider, $color, &$token ): ?array {
 				$state = $this->bases->locked_provider_photos( $id );
 
-				if ( self::RUNNING === ( $state['state'] ?? '' ) && time() - (int) ( $state['started'] ?? 0 ) < self::STALE_AFTER ) {
+				if ( self::busy( $state ) ) {
 					return null;
 				}
 
@@ -487,6 +500,8 @@ final class CatalogPhotos {
 		}
 
 		$state['pending'] = $urls;
+		// The colours this job makes: the others' photos go once it is done (keep()).
+		$state['made'] = array_map( 'strval', array_keys( $urls ) );
 		$this->save( $id, $state );
 		$this->schedule( $id, $token, 0 );
 	}
@@ -814,13 +829,16 @@ final class CatalogPhotos {
 			return null;
 		}
 
-		$styles  = array_map( 'strval', is_array( $provider['photos'] ?? null ) ? $provider['photos'] : array() );
-		$by_id   = array_flip( $colors );
-		$only    = 1 === count( $colors ) ? (string) array_key_first( $colors ) : null;
+		$styles = array_map( 'strval', is_array( $provider['photos'] ?? null ) ? $provider['photos'] : array() );
+		$by_id  = array_flip( $colors );
+		$rows   = is_array( $answer['catalog_variant_mockups'] ?? null ) ? $answer['catalog_variant_mockups'] : array();
+		$known  = array_filter( $rows, static fn( mixed $row ): bool => is_array( $row ) && is_scalar( $row['catalog_variant_id'] ?? null ) && isset( $by_id[ (string) $row['catalog_variant_id'] ] ) );
+		// Review 2.13.0: rows of no variant asked for, as before phase 70, are the first (start) colour's.
+		$only    = 1 === count( $colors ) || array() === $known ? (string) array_key_first( $colors ) : null;
 		$urls    = array();
 		$results = array();
 
-		foreach ( is_array( $answer['catalog_variant_mockups'] ?? null ) ? $answer['catalog_variant_mockups'] : array() as $row ) {
+		foreach ( $rows as $row ) {
 			$variant = is_array( $row ) && is_scalar( $row['catalog_variant_id'] ?? null ) ? (string) $row['catalog_variant_id'] : '';
 			$color   = $only ?? ( isset( $by_id[ $variant ] ) ? (string) $by_id[ $variant ] : null );
 
@@ -1193,8 +1211,21 @@ final class CatalogPhotos {
 
 					$task             = is_array( $state['task'] ?? null ) ? $state['task'] : array();
 					$done             = array() === $pending;
+					$made             = is_array( $state['made'] ?? null ) ? array_map( 'strval', $state['made'] ) : null;
 					$state['pending'] = $pending;
-					$state['photos']  = $kept;
+					$state['touched'] = time();
+
+					// Review 2.13.0: a colour this job had no photos of (removed, other sides, none from the provider) shows the drawn pictures again.
+					if ( $done && null !== $made ) {
+						foreach ( array_keys( $kept ) as $color ) {
+							if ( ! in_array( (string) $color, $made, true ) ) {
+								$gone = array_merge( $gone, array_column( $kept[ $color ], 'asset' ) );
+								unset( $kept[ $color ] );
+							}
+						}
+					}
+
+					$state['photos'] = $kept;
 
 					if ( $done ) {
 						$state['state'] = array() === $kept ? self::FAILED : self::READY;
@@ -1363,6 +1394,7 @@ final class CatalogPhotos {
 
 				// Started again meanwhile: that job goes on.
 				if ( (int) ( $now['job'] ?? 0 ) === (int) ( $state['job'] ?? 0 ) ) {
+					$state['touched'] = time();
 					$this->bases->set_provider_photos( $id, $state );
 				}
 			}

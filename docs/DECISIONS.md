@@ -7738,3 +7738,136 @@ Prøven 2026-12-07 viste, at en kladdeordre i Gelatos ordre-API (v4) giver Gelat
 - Gelatos navn vises kun til admin. Creators og kunder ser det aldrig.
 - En kladde ligger hos Gelato i et par minutter. Den kan ikke produceres, fordi den aldrig bekræftes.
 - Designs med flere broderede sider eller tryk og broderi blandet får ikke Gelatos billeder, før en prøve viser, hvad Gelato giver.
+
+---
+
+# ADR-129: Leverandørens katalogfotos i alle farver
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 70, version 2.13.0). Udvider fase 65's katalogfotos, som kun gav startfarven.
+
+## Context
+Fase 65 bestilte leverandørens fotos af det blanke produkt i startfarven. De andre farver viste det tegnede billede. Vandflasken havde fx kun et rigtigt foto i Lime. Projektejerens valg: alle farver.
+
+## Decision
+1. **Ét job pr. basisprodukt bestiller alle farver i samme kald:**
+   - **Printful:** én mockup-opgave med første variant af hver farve. Svaret grupperes tilbage efter `catalog_variant_id`.
+   - **Gelato:** ét skjult produkt fra skabelonen med en variant pr. farve. En plakat bruger største format pr. farve.
+   - **Printify:** ét midlertidigt produkt med alle farvernes varianter.
+   - **Prodigi:** fortsat kun startfarven, fordi Prodigis mockups ikke kan vælge farve.
+   - En farve, hvis sider afviger fra startfarvens, beholder de tegnede billeder.
+2. **Tilstanden** `provider_photos` gemmer fotos pr. farve.
+   - Når leverandøren er færdig, venter URL'erne i `pending`.
+   - Hvert trin henter og gemmer højst 2 farver. Det sletter kun den farves gamle fotos.
+   - Tilstanden bliver `ready`, når alle farver er hentet.
+   - `MAX_PHOTOS` (6) gælder pr. farve.
+3. **En tilstand fra 2.12** (én liste i `color`) læses som den farves. Den regnes som forældet, så "Hent fotos for alle" laver den igen, mens de gamle fotos vises.
+4. **REST og dashboard:**
+   - `providerPhotos` er `{start, colors}`.
+   - Produktsiden viser hver farves egne fotos.
+   - Kortet viser startfarvens første foto.
+
+## Alternatives considered
+- Ét job pr. farve: flere kald og flere skjulte produkter hos Gelato og Printify for det samme.
+- Kun startfarven (som før): projektejeren afviste det.
+
+## Reason
+Creators skal se det rigtige produkt i den farve, de vælger, uden manuelt arbejde.
+
+## Consequences
+- Flere fotos pr. basisprodukt (højst 6 pr. farve).
+- Gelato beholder et skjult produkt pr. hentning (Gelato har intet kald til at slette det, som før).
+- Printfuls gruppering af flere farver har ingen integrationstest med flere farver. Den er gennemgået i reviewet af 2.13.0.
+
+---
+
+# ADR-130: Vægt pr. basisprodukt
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 71, version 2.13.0).
+
+## Context
+Pluginet kendte ingen vægt, så WooCommerce kunne ikke beregne fragt efter vægt, fx til udlandet. Projektejeren havde en tabel med søgeord → kg og valgte en vægt pr. basisprodukt, også på produkterne i butikken.
+
+## Decision
+1. **Migration 61** tilføjer `merchboard_designer_bases.weight_grams` (`int unsigned NULL`). Vægten gemmes i gram.
+   - Feltet skrives kun med `BaseProductRepository::set_weight()`.
+   - Det ligger ikke i `columns()`, så de steder, der genopbygger et basisprodukt, ikke nulstiller det.
+2. **Vægtregler** under Produktdesigner → Indstillinger (`designer_weight_rules`):
+   - én regel pr. linje, `ord|ord = kg`, forudfyldt med projektejerens tabel;
+   - første regel, hvor et ord står i starten af et ord i navnet, vinder;
+   - et ord på 4+ bogstaver rammer også sidst i et sammensat ord ("Vandflaske", "Kaffekrus");
+   - store og små bogstaver er ens, og æ/ø/å tæller. "tee" rammer ikke "steel".
+3. **Feltet "Vægt (kg)"** på basisproduktet:
+   - Tomt ved oprettelse foreslår vægten efter reglerne.
+   - Tomt ved en ændring fjerner den.
+   - En form uden feltet beholder den.
+   - Gyldigt er 0,001–100 kg.
+   - Listen viser "Ingen" i rødt for et basisprodukt uden vægt.
+4. **Engangs-udfyldning:** jobbet `merchboard_designer_weights` giver basisprodukter uden vægt reglernes vægt, 20 ad gangen. Det kører efter opdateringen og igen, når reglerne ændres. Et basisprodukt uden match får ingen.
+5. **WooCommerce:**
+   - Ved godkendelse skriver `DesignerContent` vægten på produktet og alle variationer.
+   - Ændres en vægt, lægger `DesignerWeightSync` et job pr. produkt i butikken (`merchboard_designer_weight`). Jobbet kører under produktlåsen og kun gennem `WooCommerceDesignerWriter::set_weight()` på vagtens bevis.
+   - Vægten omregnes til butikkens vægtenhed (g, kg, lbs, oz).
+   - Legacy-produkter røres aldrig.
+6. **Audit:** `designer_base_weight_changed` (før og efter i gram) og `designer_weight_rules_changed`.
+
+## Alternatives considered
+- Vægt pr. produkt eller pr. størrelse: mere arbejde for admin og creator. Projektejeren valgte pr. basisprodukt.
+- Kun reglerne uden et felt: admin kunne ikke rette en forkert gæt.
+
+## Reason
+Fragt efter vægt virker for alle designerprodukter, med et rimeligt udgangspunkt fra projektejerens egen tabel.
+
+## Consequences
+- Et basisprodukt, ingen regel passer på, har ingen vægt, før admin sætter en. Listen viser det.
+- Alle størrelser af et produkt får samme vægt.
+
+---
+
+# ADR-131: Opdater produktnavne efter basisproduktets navn, og Gelato-felter med samme navn
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 72 og importvagten, version 2.13.0). Bygger på ADR-102 (navnet "Creator Basisprodukt - Tilføjelse").
+
+## Context
+1. **Omdøbte basisprodukter:** når admin omdøber et basisprodukt, beholder dets designerprodukter det gamle navn. Creatoren kan altid selv ændre tilføjelsen, men ikke basisproduktets del. Det gamle navn er ikke gemt på versionen.
+2. **Kasketten:** kasketten "5 Panel Retro Snapback" fra Gelato fik kun én af sine 4 sider. Alle 4 billedfelter i skabelonen hed det samme ("1 - sort kasse.png"). Gelatos API finder et billedfelt på navnet, så importens 4 markører landede i samme felt.
+
+## Decision
+1. **Knappen "Opdater produktnavne"** på basisproduktet vises, når der er designs, og kræver en bekræftelse. Den lægger jobbet `merchboard_designer_base_rename` (`DesignerBaseRename`) med mønstret fra `DesignerNameSeparator`:
+   - 20 produkter ad gangen, under produktets navngivne lås;
+   - kladder, ventende og godkendte versioner;
+   - butikken først, kun gennem `WooCommerceDesignerWriter::set_name()` på vagtens bevis;
+   - legacy-produkter aldrig.
+2. **Det gamle navn** genkendes ud fra basisproduktets navne:
+   - det nuværende navn og hvert `base_name` i audit-loggen for `designer_base_created` og `designer_base_changed` med samme `base_id` (`AuditRepository::contexts()`, en ren læsning);
+   - det længste navn prøves først, så et gammelt navn med " - " deles det rigtige sted.
+   - Creatorens navn og tilføjelse bliver. En tilføjelse, der ville gøre navnet længere end 120 tegn, mister sin slutning.
+3. **Disse navne bliver stående og logges:**
+   - et navn uden et kendt basisproduktnavn (fx fra før navnereglen);
+   - et nyt navn, som et andet produkt allerede har.
+4. **Audit:** klikket audit-logges (`designer_product_names_updated` med antal produkter). Selve omdøbningen audit-logges ikke, ligesom en creators nye navn.
+5. **Importvagt:** en Gelato-skabelon, hvor to billedfelter har samme navn, afvises ved valget og ved importen (`GelatoException::SAME_NAMES`). Beskeden beder admin give hvert trykområde sin egen fil. Detaljen viser navnet og trykområderne.
+
+## Alternatives considered
+- At omdøbe automatisk ved hver navneændring: projektejeren valgte en knap, så admin bestemmer tidspunktet.
+- En ny kolonne med tidligere navne: den kender ikke omdøbninger fra før 2.13.0, mens audit-loggen har dem alle.
+- At dele navnet ved første " - ": det giver et forkert resultat, når det gamle basisnavn selv har " - ".
+- At importere kun én side ved ens feltnavne (som før): siderne forsvandt uden en forklaring.
+
+## Reason
+Produkterne i butikken skal følge basisproduktets navn uden at røre det, creatoren har skrevet. En skabelon, der ikke kan virke, skal give en klar besked i stedet for en halv import.
+
+## Consequences
+- Et basisproduktnavn, der aldrig er audit-logget, genkendes ikke. Produktet beholder sit navn, og det logges.
+- En Gelato-skabelon med ens feltnavne skal rettes i Gelato, før den kan importeres.

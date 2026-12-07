@@ -117,6 +117,13 @@ class DesignerWeightSync {
 	 */
 	public function rules_changed(): void {
 		update_option( self::OPTION, 0, true );
+
+		// Review 2.13.0: a chain still running has passed some base products
+		// with the old rules, so it starts again from the first one.
+		if ( $this->queue->available() ) {
+			$this->queue->cancel_all( self::FILL_HOOK );
+		}
+
 		$this->start();
 	}
 

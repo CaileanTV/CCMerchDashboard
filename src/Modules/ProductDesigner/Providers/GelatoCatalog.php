@@ -949,18 +949,43 @@ class GelatoCatalog implements CatalogRenderer {
 
 	/**
 	 * The sides of a variant's image placeholders with their print size.
+	 * Gelato's API finds a placeholder by its name (2.13.0, the 5-panel cap
+	 * whose four areas all held "1 - sort kasse.png"): two with one name
+	 * refuse the template, naming them, instead of keeping one side.
 	 *
 	 * @param array<mixed> $variant First variant.
 	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}}>
+	 * @throws GelatoException When two placeholders have the same name.
 	 */
 	private static function sides( array $variant ): array {
 		$sides = array();
 		$keys  = array();
+		$all   = array_values( array_filter( is_array( $variant['imagePlaceholders'] ?? null ) ? $variant['imagePlaceholders'] : array(), 'is_array' ) );
+		$areas = array();
 
-		foreach ( is_array( $variant['imagePlaceholders'] ?? null ) ? $variant['imagePlaceholders'] : array() as $placeholder ) {
-			$name      = is_array( $placeholder ) && is_string( $placeholder['name'] ?? null ) ? $placeholder['name'] : '';
-			$width_mm  = is_array( $placeholder ) ? (int) round( (float) ( $placeholder['width'] ?? 0 ) ) : 0;
-			$height_mm = is_array( $placeholder ) ? (int) round( (float) ( $placeholder['height'] ?? 0 ) ) : 0;
+		// Gelato fills a placeholder by its name: print areas sharing one get
+		// the same image, so the template is refused (ADR-131). Only usable
+		// areas count, names compared as text (review 2.13.0).
+		foreach ( $all as $placeholder ) {
+			$name = is_string( $placeholder['name'] ?? null ) ? $placeholder['name'] : '';
+
+			if ( '' !== $name && (float) ( $placeholder['width'] ?? 0 ) > 0 && (float) ( $placeholder['height'] ?? 0 ) > 0 ) {
+				$areas[ $name ][] = is_scalar( $placeholder['printArea'] ?? null ) ? (string) $placeholder['printArea'] : '';
+			}
+		}
+
+		$twice = array_filter( $areas, static fn( array $group ): bool => count( $group ) > 1 );
+
+		if ( array() !== $twice ) {
+			$names = array_map( 'strval', array_keys( $twice ) );
+
+			throw new GelatoException( GelatoException::SAME_NAMES, 0, '', mb_substr( implode( ', ', $names ) . ' → ' . implode( ', ', array_merge( ...array_values( $twice ) ) ), 0, 300 ) );
+		}
+
+		foreach ( $all as $placeholder ) {
+			$name      = is_string( $placeholder['name'] ?? null ) ? $placeholder['name'] : '';
+			$width_mm  = (int) round( (float) ( $placeholder['width'] ?? 0 ) );
+			$height_mm = (int) round( (float) ( $placeholder['height'] ?? 0 ) );
 
 			if ( '' === $name || $width_mm < 1 || $height_mm < 1 || max( $width_mm, $height_mm ) > BaseView::MAX_MM || count( $sides ) >= self::MAX_SIDES ) {
 				continue;

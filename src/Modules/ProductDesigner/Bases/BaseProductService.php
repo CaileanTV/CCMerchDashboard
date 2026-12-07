@@ -294,13 +294,22 @@ class BaseProductService {
 				continue;
 			}
 
-			$this->transaction->run(
-				function () use ( $id, $base, $grams ): void {
-					$this->bases->set_weight( $id, $grams );
+			$set = $this->transaction->run(
+				function () use ( $id, $base, $grams ): bool {
+					// A weight the administrator saved since the read is kept.
+					if ( ! $this->bases->set_weight_if_missing( $id, $grams ) ) {
+						return false;
+					}
+
 					$this->audit_weight( $id, $base->name, null, $grams );
+
+					return true;
 				}
 			);
-			do_action( 'merchboard_designer_base_weight_changed', $id );
+
+			if ( true === $set ) {
+				do_action( 'merchboard_designer_base_weight_changed', $id );
+			}
 		}
 
 		return $last;

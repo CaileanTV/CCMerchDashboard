@@ -555,6 +555,13 @@ final class ProdigiTest extends IntegrationTestCase {
 		$state            = $this->bases->find( $id )->provider_photos ?? array();
 		$state['started'] = (int) ( $state['started'] ?? 0 ) - CatalogPhotos::STALE_AFTER;
 		$this->bases->set_provider_photos( $id, $state );
+
+		// Review 2.13.0: the last step counts, so a job that took a step lately is still at work.
+		self::assertTrue( $photos->start( $id ) );
+		self::assertSame( 0, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'A job that answered lately is left alone.' );
+
+		$state['touched'] = (int) ( $state['touched'] ?? 0 ) - CatalogPhotos::STALE_AFTER;
+		$this->bases->set_provider_photos( $id, $state );
 		self::assertSame( 'ref1', $state['task']['asset'] ?? null );
 
 		self::assertTrue( $photos->start( $id ) );
