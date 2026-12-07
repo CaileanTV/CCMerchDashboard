@@ -1829,7 +1829,13 @@ Et nyt broderet Gelato-design får Gelatos syede billeder via en kladdeordre, f�
 
 - **69.1 Kladde ved indsendelse:** en opgave i Gelato-mockupjobbet laver kladden, gemmer billederne på det ventende design (hovedbillede og det flade broderi pr. farve) og sletter kladden. Ved fejl bruges "Lav mockups igen". Designerens "Se det færdige produkt" laver også en kladde (projektejerens ønske 2026-12-07): Gelatos syede billeder af første farve i stedet for browserens tegning. Kladden slettes, når forhåndsvisningen ender. ✅ (0474af0)
 - **69.2 Tests:** GelatoTest viser billederne før godkendelse, fejl og "Lav mockups igen", at et trykt design ikke får en kladde, at kontakten stopper det, og forhåndsvisningen med en kladde, der altid slettes. ✅ (0474af0)
-- **69.3 Docs, review af fase 67–69, versionsbump til 2.12.0 og testpakke.**
+- **69.3 Docs, review af fase 67–69, versionsbump til 2.12.0 og testpakke:**
+  - docs ✅ (8de6408);
+  - uafhængigt review ✅. Fundene er rettet (177f6cd, e12a929): kladden fra en lukket forhåndsvisning slettes af et job, et produkt der forlader butikken og et dødt job sletter deres kladde, Fortryd er sikret ved fejl undervejs, og udskæringernes Fortryd rører ikke de syede billeder;
+  - versions-bump 8725b1b;
+  - testpakke sha256 `72310ba4…` (runs/2026-12-07-test-package-2-12-0).
+
+  Tag `v2.12.0` på 8725b1b, når projektejeren har givet OK efter stg-testen, og CI er grøn.
 
 ## Fase 68 – Gelatos syede billeder til godkendte produkter (projektejerens ønske 2026-12-07; version 2.12.0)
 
