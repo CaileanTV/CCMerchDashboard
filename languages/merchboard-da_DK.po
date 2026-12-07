@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-07T12:12:19+00:00\n"
+"PO-Revision-Date: 2026-12-07T12:57:47+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -11823,7 +11823,7 @@ msgstr "%1$s – format %2$d"
 
 #. translators: %d: the number of a print area, 2 or more.
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:926
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1557
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1559
 msgid "Front"
 msgstr "Forside"
 
@@ -11859,34 +11859,34 @@ msgstr "Produktfoto %d"
 
 #. translators: %d: number of the environment photo, e.g. a poster on a wall.
 #: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1356
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1551
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1553
 #, php-format
 msgid "Environment %d"
 msgstr "Miljø %d"
 
 #. translators: %d: number of a photo of the product worn by a model.
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1553
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1555
 #, php-format
 msgid "Model %d"
 msgstr "Model %d"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1558
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1560
 msgid "Back"
 msgstr "Bagside"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1559
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1561
 msgid "Left side"
 msgstr "Venstre side"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1560
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1562
 msgid "Right side"
 msgstr "Højre side"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1593
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1595
 msgid "The product designer is not available."
 msgstr "Produktdesigneren er ikke tilgængelig."
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1616
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1618
 msgid "The product designer refused the change."
 msgstr "Produktdesigneren afviste ændringen."
 
