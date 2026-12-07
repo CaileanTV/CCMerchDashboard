@@ -518,13 +518,20 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
-### Version 2.12.0 – fase 67, 68 og 69: retvisende broderibilleder og Gelatos syede billeder (plan godkendt 2026-12-07)
+### Version 2.13.0 – rettelse af "Mine designs", fase 70 og 71: katalogfotos i alle farver og vægt pr. basisprodukt (plan godkendt 2026-12-07)
+
+- [x] Rettelse: billederne under "Mine designs" og billedet af et slettet design blev JSON-kodet og vist brudt; de sendes nu som billedet selv (3785cb0).
+- [x] 70.1–70.3 Udbyderens katalogfotos i alle farver i ét job pr. basisprodukt (Printful, Gelato, Printify; Prodigi kun startfarven), hentet 2 farver pr. trin; REST-formen `{start, colors}` (7af3dba).
+- [ ] 71.1–71.3 Vægt pr. basisprodukt med projektejerens regler, skrevet på WooCommerce-produkter og varianter.
+- [ ] 71.4 Docs, review af fase 70–71, versions-bump 2.13.0 og testpakke; tag efter projektejerens OK og grøn CI.
+
+### Version 2.12.0 – fase 67, 68 og 69: retvisende broderibilleder og Gelatos syede billeder (plan godkendt 2026-12-07; tagget på 8725b1b)
 
 - [x] 67.1 admins syede billede pr. broderet side og farve (942c336) · 67.2 advarsel om foto-lignende billeder på broderede sider (a04595b) (ADR-127). 67.3 udgår: Gelatos syede billeder hentes i stedet via kladdeordrer (ADR-128).
 - [x] 68.1–68.4 Gelatos syede billeder til godkendte broderede produkter: kladdeordrer kun til CCMerch, aldrig gennemført og altid slettet; fanen "Broderibilleder" under Forslag med "Hent syede billeder", "Opdater alle produkter" og "Fortryd"; kontakten "Gelato-broderi" (ADR-128). Kun broderede produkter; plakater og trykte produkter berøres ikke.
 - [x] 69.1–69.2 Gelatos syede billeder automatisk ved indsendelse, før godkendelse, og i designerens "Se det færdige produkt"; kladden slettes altid (0474af0).
 - [x] 69.3 Review af fase 67–69, rettelser 177f6cd, versions-bump 8725b1b og testpakke sha256 `72310ba4…` (runs/2026-12-07-test-package-2-12-0).
-- [ ] Projektejerens test på stg, grøn CI og tag `v2.12.0` på 8725b1b.
+- [x] Testet ✅ på stg (projektejeren 2026-12-07: "2.12.0 virker"), CI grøn, tagget `v2.12.0` på 8725b1b.
 
 ### Version 2.11.0 – rettelse af kategoriforslag og fase 66: digitaliseringsgebyret ved kassen (projektejerens ønsker 2026-12-05)
 
