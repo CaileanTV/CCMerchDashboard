@@ -1837,7 +1837,7 @@ Pluginet kender ingen vægt i dag. Projektejerens valg: vægten sættes pr. basi
 - **71.1 Felt og regler** ✅ (638215c): migration 61 (`weight_grams`, i gram), vægtreglerne under designerens indstillinger, feltet "Vægt (kg)" med forslag efter reglerne og en engangs-udfyldning af basisprodukter uden vægt. Et ord på 4+ bogstaver rammer også sidst i et sammensat ord ("Vandflaske", "Kaffekrus").
 - **71.2 Skrives på WooCommerce** ✅ (638215c): ved godkendelse og med et job pr. produkt i butikken, når en vægt ændres. Omregnes til butikkens vægtenhed. Et tomt felt fjerner vægten.
 - **71.3 Tests og faste lister** ✅ (638215c): unit (regler, writer, enheder) og integration (formular, audit, udfyldning i portioner, job til butikken), schema 60 → 61 overalt. DATABASE.md samme commit.
-- **71.4 Docs, review af fase 70–71, versionsbump til 2.13.0 og testpakke.** 2.13.0 rummer også rettelsen af billederne under "Mine designs" (3785cb0).
+- **71.4 Docs, review af fase 70–72, versionsbump til 2.13.0 og testpakke** ✅ (d2f3ef2, f646811): ADR-129–131, CHANGELOG, danske tekster, Gelato-vagten mod ens billednavne og review-rettelserne (d2f3ef2); bump (f646811); testpakke sha256 `c638858e…` (runs/2026-12-07-test-package-2-13-0). 2.13.0 rummer også rettelsen af billederne under "Mine designs" (3785cb0). Tag efter projektejerens OK på stg og grøn CI.
 
 ## Fase 70 – Leverandørens katalogfotos i alle farver (projektejerens ønske 2026-12-07; version 2.13.0)
 

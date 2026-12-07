@@ -524,7 +524,8 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 - [x] 70.1–70.3 Udbyderens katalogfotos i alle farver i ét job pr. basisprodukt (Printful, Gelato, Printify; Prodigi kun startfarven), hentet 2 farver pr. trin; REST-formen `{start, colors}` (7af3dba).
 - [x] 71.1–71.3 Vægt pr. basisprodukt med projektejerens regler, skrevet på WooCommerce-produkter og varianter (638215c).
 - [x] 72 Knappen "Opdater produktnavne" på basisproduktet: designerprodukterne får basisproduktets nuværende navn, mens creatorens navn og tilføjelse bliver (7bd9c86).
-- [ ] 71.4 Docs, review af fase 70–72, versions-bump 2.13.0 og testpakke; tag efter projektejerens OK og grøn CI.
+- [x] 71.4 Docs (ADR-129–131), review af fase 70–72 med rettelser og Gelato-vagten mod ens billednavne (d2f3ef2), versions-bump 2.13.0 (f646811) og testpakke sha256 `c638858e…` (runs/2026-12-07-test-package-2-13-0).
+- [ ] Projektejerens test på stg; tag `v2.13.0` på f646811 efter OK og grøn CI.
 
 ### Version 2.12.0 – fase 67, 68 og 69: retvisende broderibilleder og Gelatos syede billeder (plan godkendt 2026-12-07; tagget på 8725b1b)
 
