@@ -1828,7 +1828,7 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 Vores tegnede broderi bevarer al fotodetalje. Gelatos syede resultat er digitaliseret: fine detaljer forsvinder, tynde streger bliver tykke satinsøjler, og hvert farvefelt ligger hævet for sig med sin egen stingretning. Gelatos support bekræfter, at det syede preview kun laves i Design Maker, og at intet API giver det. Projektejerens valg: admin kan uploade Gelatos billede ved godkendelsen, ét pr. broderet side og farve, og det erstatter hovedbilledet. Vores eget tegnede broderi efterligner et digitaliseret design. Et fotoagtigt billede på en broderet side giver en advarsel, ikke en blokering. Printfilen ændres ikke (gebyret følger filens SHA-256, ADR-086). Forenklingen sker kun i billedet (ADR-127).
 
 - **67.1 Gelatos billede ved godkendelsen** ✅ (942c336): en upload pr. broderet side og farve på det ventende design under Forslag. Billedet erstatter hovedbilledet for den farve, og vores tegnede nærbillede af den farve fjernes.
-- **67.2 Advarsel ved fotoagtige billeder** ✅: i trådpanelet og ved indsendelse, med en note om at broderibilledet er vejledende.
+- **67.2 Advarsel ved fotoagtige billeder** ✅ (a04595b): i trådpanelet og ved indsendelse, med en note om at broderibilledet er vejledende.
 - **67.3 Tegnet broderi som et digitaliseret design:** små felter forsvinder, tynde streger bliver mindst 1 mm, hvert felt hæves for sig, tatami med retning pr. felt og satin på smalle felter. Først en visuel prøve, som projektejeren godkender.
 - **67.4 Tests, docs, review og testpakke.**
 
