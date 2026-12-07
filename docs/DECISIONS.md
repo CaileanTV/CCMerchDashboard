@@ -7722,6 +7722,11 @@ Prøven 2026-12-07 viste, at en kladdeordre i Gelatos ordre-API (v4) giver Gelat
 6. **Kladden slettes altid** til sidst, også efter fejl og timeout. Kan den ikke slettes, gemmes id'et i optionen `merchboard_designer_gelato_drafts`, og jobbet `merchboard_designer_gelato_drafts` prøver igen hvert 10. minut, højst 5 gange. Derefter logges en fejl, så admin kan slette den i Gelatos dashboard.
 7. **Kontakt:** "Gelato-broderi" under designerens indstillinger (`gelato_stitched_previews`) står som standard til og er nødstoppet. Gelato skal også være slået til og sat op.
 8. **Fase 69:** et nyt broderet Gelato-design får billederne på samme måde ved indsendelse, før det kan godkendes.
+   - Gelato-mockupjobbet (`merchboard_designer_gelato`) får en opgave med siden `stitched`, og `mockup_state` er `running`, indtil den er færdig.
+   - Billederne skrives på den ventende version som sidens mockup og `_close-<side>` pr. farve. De tegnede filer slettes.
+   - En fejl giver `failed` med den sædvanlige besked, og de tegnede billeder bliver.
+   - Kladden slettes, når opgaven ender (færdig, fejl, timeout), når jobbet fejler, og når versionen ikke længere venter. Den bevares kun, mens der ventes, også ved 429.
+   - **Designerens forhåndsvisning** ("Se det færdige produkt", projektejerens ønske 2026-12-07) laver også en kladde for et understøttet design: én linje i første farve. Gelatos to billeder vises som data-URL'er, og kladden slettes, så snart forhåndsvisningen ender (vist, fejl eller efter 10 minutter). En ny forhåndsvisning sletter en åben kladde først. Dashboardet får de understøttede sider i `stitched_preview` og tegner kun broderiet, når designet ikke er understøttet, eller kontakten er slået fra.
 
 ## Consequences
 - Butikken viser det rigtige syede broderi i alle farver, uden manuelt arbejde.

@@ -275,6 +275,14 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Kontakt:** "Gelato-broderi" under Produktdesigner → Indstillinger står som standard til og er nødstoppet.
 - **Creators og kunder** ser aldrig Gelatos navn, kun billederne.
 
+## Gelatos syede billeder ved indsendelse og i designeren (fase 69, ADR-128, 2026-12-07)
+- **Ved indsendelse:** et nyt broderet Gelato-design (én brugt side, broderet) får en opgave i Gelato-mockupjobbet. Den laver kladden, spørger hvert 30. sekund (højst 40 gange) og lægger Gelatos syede billede og det syede broderi alene på det ventende design for hver farve. Begge mærkes `by: gelato`, og de tegnede billeder slettes.
+- **Godkendelse venter:** mockup-tilstanden er "kører", indtil billederne er der, så designet kan ikke godkendes før.
+- **Ved fejl** (Gelato afviser, timeout eller et ugyldigt billede) bliver tilstanden "fejlet". De tegnede billeder bliver liggende, admin får den sædvanlige besked, og "Lav mockups igen" laver en ny kladde.
+- **Kladden slettes altid,** når opgaven er færdig eller fejler, og også når designet trækkes tilbage eller afgøres undervejs.
+- **I designeren:** "Se det færdige produkt" for et design på én broderet side viser Gelatos syede billeder af første farve i stedet for browserens tegning. Der laves en kladde med én linje, og den slettes, så snart billederne er vist, eller efter 10 minutter uden billeder. En ny forhåndsvisning sletter en tidligere kladde, der stadig er åben. Hver forhåndsvisning tæller med i den daglige grænse. Creatoren ser aldrig Gelatos navn.
+- **Kontakten** "Gelato-broderi" styrer også fase 69. Slået fra tegner browseren broderiet som før, og der laves ingen kladde.
+
 ## Afregning (ADR-080 pkt. 8)
 - Kundens pris er grundpris + fortjeneste.
 - Broderi ændrer ikke prisen (se "Broderi").

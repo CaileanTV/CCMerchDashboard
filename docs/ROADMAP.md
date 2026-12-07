@@ -1827,8 +1827,8 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 
 Et nyt broderet Gelato-design får Gelatos syede billeder via en kladdeordre, før det kan godkendes. Det bygger på fase 68 (ADR-128).
 
-- **69.1 Kladde ved indsendelse:** en opgave i Gelato-mockupjobbet laver kladden, gemmer billederne på det ventende design (hovedbillede og det flade broderi pr. farve) og sletter kladden. Ved fejl bruges "Lav mockups igen".
-- **69.2 Tests.**
+- **69.1 Kladde ved indsendelse:** en opgave i Gelato-mockupjobbet laver kladden, gemmer billederne på det ventende design (hovedbillede og det flade broderi pr. farve) og sletter kladden. Ved fejl bruges "Lav mockups igen". Designerens "Se det færdige produkt" laver også en kladde (projektejerens ønske 2026-12-07): Gelatos syede billeder af første farve i stedet for browserens tegning. Kladden slettes, når forhåndsvisningen ender. ✅ (0474af0)
+- **69.2 Tests:** GelatoTest viser billederne før godkendelse, fejl og "Lav mockups igen", at et trykt design ikke får en kladde, at kontakten stopper det, og forhåndsvisningen med en kladde, der altid slettes. ✅ (0474af0)
 - **69.3 Docs, review af fase 67–69, versionsbump til 2.12.0 og testpakke.**
 
 ## Fase 68 – Gelatos syede billeder til godkendte produkter (projektejerens ønske 2026-12-07; version 2.12.0)

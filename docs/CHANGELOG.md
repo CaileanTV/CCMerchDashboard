@@ -15,6 +15,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 - **Sikkerhed:** en kladde sendes altid til CCMerchs egen adresse, gennemføres aldrig og slettes bagefter, også efter en fejl. Klienten kan kun oprette kladder; der findes intet kald, der gør en kladde til en ordre. En kladde, der ikke kan slettes, prøves igen i baggrunden.
 - **Tilføjet:** kontakten "Gelato-broderi" under designerens indstillinger (til som standard) stopper hentningen.
 
+### Fase 69: Gelatos syede billeder ved indsendelse og i designeren (ADR-128)
+
+- **Tilføjet:** et nyt broderet Gelato-design (én broderet side) får Gelatos syede billeder via en kladdeordre, før det kan godkendes. Pr. farve afløser produktet med broderiet den tegnede mockup, og broderiet alene afløser det tegnede nærbillede. Fejler Gelato, bliver de tegnede billeder, og "Lav mockups igen" prøver igen.
+- **Tilføjet:** "Se det færdige produkt" i designeren viser Gelatos syede billeder af første farve i stedet for browserens tegning, når designet er på én broderet side. Kladden slettes, så snart billederne er vist.
+- **Sikkerhed:** kladden slettes altid, også efter fejl, timeout, et tilbagetrukket design og en forhåndsvisning, der aldrig blev færdig. Kontakten "Gelato-broderi" stopper også dette.
+
 ## [2.11.0] - 2026-12-05
 
 Fase 66 (ADR-126) og rettelsen af kategoriforslag. Ingen schemaændring. Reviewet (fund rettet før testpakken).

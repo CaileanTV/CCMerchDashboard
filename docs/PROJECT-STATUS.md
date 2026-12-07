@@ -522,7 +522,8 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 - [x] 67.1 admins syede billede pr. broderet side og farve (942c336) · 67.2 advarsel om foto-lignende billeder på broderede sider (a04595b) (ADR-127). 67.3 udgår: Gelatos syede billeder hentes i stedet via kladdeordrer (ADR-128).
 - [x] 68.1–68.4 Gelatos syede billeder til godkendte broderede produkter: kladdeordrer kun til CCMerch, aldrig gennemført og altid slettet; fanen "Broderibilleder" under Forslag med "Hent syede billeder", "Opdater alle produkter" og "Fortryd"; kontakten "Gelato-broderi" (ADR-128). Kun broderede produkter; plakater og trykte produkter berøres ikke.
-- [ ] 69 Automatisk ved indsendelse, review, versions-bump og testpakke til projektejerens test på stg.
+- [x] 69.1–69.2 Gelatos syede billeder automatisk ved indsendelse, før godkendelse, og i designerens "Se det færdige produkt"; kladden slettes altid (0474af0).
+- [ ] 69.3 Review af fase 67–69, versions-bump og testpakke til projektejerens test på stg.
 
 ### Version 2.11.0 – rettelse af kategoriforslag og fase 66: digitaliseringsgebyret ved kassen (projektejerens ønsker 2026-12-05)
 
