@@ -66,6 +66,12 @@ class BaseProductService {
 	public const TAGS_CHANGED = 'merchboard_designer_base_tags_changed';
 
 	/**
+	 * After a commit that changed a base product's weight (phase 71): its
+	 * products in the shop get it (DesignerWeightSync).
+	 */
+	public const WEIGHT_CHANGED = 'merchboard_designer_base_weight_changed';
+
+	/**
 	 * Fired after a base product was retired: `( int $base_id )`.
 	 */
 	public const RETIRED = 'merchboard_designer_base_retired';
@@ -145,6 +151,8 @@ class BaseProductService {
 			self::reject( DesignerException::BASE_NAME );
 		}
 
+		$weight = self::weight( $existing, $name, $fields );
+
 		$stored  = array();
 		$planned = null;
 
@@ -178,7 +186,7 @@ class BaseProductService {
 			}
 
 			$saved = $this->transaction->run(
-				function () use ( $id, $existing, $name, $fields, $price, $extra, $by_size, $small, $category, $colors, $sizes, $plans, $tags ): array {
+				function () use ( $id, $existing, $name, $fields, $price, $extra, $by_size, $small, $category, $colors, $sizes, $plans, $tags, $weight ): array {
 					$sides = array();
 
 					foreach ( $plans as $plan ) {
@@ -205,10 +213,19 @@ class BaseProductService {
 							)
 						);
 
+						if ( null !== $weight ) {
+							$this->bases->set_weight( $new_id, $weight );
+						}
+
 						return array( $new_id, array() );
 					}
 
 					$this->bases->update( (int) $id, $base );
+
+					if ( $existing->weight_grams !== $weight ) {
+						$this->bases->set_weight( (int) $id, $weight );
+						$this->audit_weight( (int) $id, $base->name, $existing->weight_grams, $weight );
+					}
 					$this->audit->record(
 						AuditAction::DesignerBaseChanged,
 						null,
@@ -246,7 +263,92 @@ class BaseProductService {
 			do_action( 'merchboard_designer_base_tags_changed', $saved[0] );
 		}
 
+		if ( null !== $existing && $existing->weight_grams !== $weight ) {
+			do_action( 'merchboard_designer_base_weight_changed', $saved[0] );
+		}
+
 		return $saved[0];
+	}
+
+	/**
+	 * Gives base products without a weight the weight of the rules (phase
+	 * 71): a one-off job after the update and the button on the list. Those
+	 * no rule fits keep none. Audited per base product; their products in
+	 * the shop get it through WEIGHT_CHANGED.
+	 *
+	 * @param int $after The last base product of the previous call; 0 at first.
+	 * @param int $limit The most base products in one call.
+	 * @return int|null The last base product looked at; null when there were none left.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function fill_weights( int $after, int $limit ): ?int {
+		$missing = $this->bases->without_weight( $after, $limit );
+		$last    = null;
+
+		foreach ( $missing as $base ) {
+			$id    = (int) $base->id;
+			$last  = $id;
+			$grams = WeightRules::guess( $base->name );
+
+			if ( null === $grams ) {
+				continue;
+			}
+
+			$this->transaction->run(
+				function () use ( $id, $base, $grams ): void {
+					$this->bases->set_weight( $id, $grams );
+					$this->audit_weight( $id, $base->name, null, $grams );
+				}
+			);
+			do_action( 'merchboard_designer_base_weight_changed', $id );
+		}
+
+		return $last;
+	}
+
+	/**
+	 * The weight in grams a save gives: the field when it is sent (empty is
+	 * none, on a new base product the rules' guess), otherwise the stored
+	 * one, or for a new base product the guess.
+	 *
+	 * @param BaseProduct|null      $existing The stored base product.
+	 * @param string                $name     The new name.
+	 * @param array<string, string> $fields   General fields.
+	 * @throws DesignerException When the weight is not 0.001–100 kg.
+	 */
+	private static function weight( ?BaseProduct $existing, string $name, array $fields ): ?int {
+		$text = trim( $fields['weight'] ?? '' );
+
+		if ( '' !== $text ) {
+			return WeightRules::grams( $text ) ?? self::reject( DesignerException::BASE_WEIGHT );
+		}
+
+		if ( null === $existing ) {
+			return WeightRules::guess( $name );
+		}
+
+		return isset( $fields['weight'] ) ? null : $existing->weight_grams;
+	}
+
+	/**
+	 * Audits a changed weight.
+	 *
+	 * @param int      $id     Base product.
+	 * @param string   $name   Its name.
+	 * @param int|null $before Grams before; null for none.
+	 * @param int|null $after  Grams after; null for none.
+	 */
+	private function audit_weight( int $id, string $name, ?int $before, ?int $after ): void {
+		$this->audit->record(
+			AuditAction::DesignerBaseWeightChanged,
+			null,
+			array(
+				'base_id'   => $id,
+				'base_name' => $name,
+				'before'    => $before,
+				'after'     => $after,
+			)
+		);
 	}
 
 	/**

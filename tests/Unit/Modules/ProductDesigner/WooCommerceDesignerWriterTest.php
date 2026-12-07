@@ -363,6 +363,66 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertSame( array( 10, 10 ), WcProductStorage::$saved );
 	}
 
+	public function test_the_weight_is_written_on_the_product_and_each_variation_in_the_store_s_unit(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee', '', 'publish' );
+		WcProductStorage::add( 11, array(), 'variation', 10 );
+		WcProductStorage::add( 12, array(), 'variation', 10, '', '', 'private' );
+		WcProductStorage::add( 13, array(), 'variation', 99 );
+		$this->weight_stubs( 'kg' );
+
+		$writer = $this->writer();
+		$proof  = new GuardedProduct( 3, 10, 7 );
+
+		self::assertTrue( $writer->set_weight( $proof, 650 ) );
+		self::assertSame( array( '0.65', '0.65', '0.65', '' ), array_map( self::weight( ... ), array( 10, 11, 12, 13 ) ), 'A hidden variation too; never another product\'s.' );
+		self::assertFalse( $writer->set_weight( $proof, 650 ), 'Unchanged: nothing is saved.' );
+		self::assertSame( array( 10, 11, 12 ), WcProductStorage::$saved );
+
+		self::assertTrue( $writer->set_weight( $proof, null ) );
+		self::assertSame( array( '', '' ), array( self::weight( 10 ), self::weight( 11 ) ), 'None removes it.' );
+	}
+
+	public function test_the_weight_follows_the_store_s_weight_unit(): void {
+		foreach ( array(
+			'g'   => '650',
+			'lbs' => '1.433',
+			'oz'  => '22.928',
+		) as $unit => $expected ) {
+			WcProductStorage::$products = array();
+			WcProductStorage::add( 20, array(), 'simple', 0, 'Mug', '', 'publish' );
+			$this->weight_stubs( $unit );
+
+			$this->writer()->set_weight( new GuardedProduct( 3, 20, 7 ), 650 );
+			self::assertSame( $expected, self::weight( 20 ), $unit );
+		}
+	}
+
+	public function test_an_approved_version_gets_the_weight_on_the_product_and_its_variations(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+		$this->weight_stubs( 'kg' );
+
+		$content = self::content( false );
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), new DesignerContent( $content->name, $content->description, $content->category_ids, $content->colors, $content->sizes, $content->images, $content->color_images, $content->price_units, $content->decimals, $content->publish, weight_grams: 120 ) );
+
+		$weights = array_map( self::weight( ... ), array_keys( WcProductStorage::$products ) );
+		self::assertCount( 5, $weights, 'The product and four variations.' );
+		self::assertSame( array( '0.12' ), array_values( array_unique( $weights ) ) );
+
+		// Content without a weight leaves it alone.
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( false ) );
+		self::assertSame( '0.12', self::weight( 10 ) );
+	}
+
+	/**
+	 * The stored weight of a product, '' when it has none.
+	 *
+	 * @param int $id Product id.
+	 */
+	private static function weight( int $id ): string {
+		return WcProductStorage::$products[ $id ]['weight'] ?? '';
+	}
+
 	public function test_an_approved_version_gets_the_base_product_s_tags_and_keeps_tags_set_by_hand(): void {
 		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
 		WcProductStorage::$products[10]['tags'] = array( 7 );
@@ -521,6 +581,33 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 	/**
 	 * The functions the attributes need.
 	 */
+	/**
+	 * The store's weight unit and WooCommerce's conversion and formatting.
+	 *
+	 * @param string $unit The weight unit.
+	 */
+	private function weight_stubs( string $unit ): void {
+		Functions\when( 'get_option' )->alias(
+			static function ( string $name, mixed $fallback = false ) use ( $unit ): mixed {
+				return 'woocommerce_weight_unit' === $name ? $unit : $fallback;
+			}
+		);
+		// As wc_get_weight(): to kg first, then to the unit.
+		Functions\when( 'wc_get_weight' )->alias(
+			static function ( float|int $weight, string $to, string $from ): float {
+				$kg = 'g' === $from ? $weight * 0.001 : (float) $weight;
+
+				return match ( $to ) {
+					'g' => $kg * 1000,
+					'lbs' => $kg / 0.45359237,
+					'oz' => $kg / 0.02834952,
+					default => $kg,
+				};
+			}
+		);
+		Functions\when( 'wc_format_decimal' )->alias( static fn( float $number, int $dp, bool $trim ): string => $trim ? rtrim( rtrim( number_format( $number, $dp, '.', '' ), '0' ), '.' ) : number_format( $number, $dp, '.', '' ) );
+	}
+
 	private function attribute_stubs(): void {
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( $title ) );
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );

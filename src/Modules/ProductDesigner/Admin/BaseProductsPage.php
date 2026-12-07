@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
@@ -299,6 +300,7 @@ final class BaseProductsPage {
 			DesignerException::BASE_EXTRA           => array( __( 'Enter a price for extra design areas of at least 0 with at most the store\'s decimals.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_CATEGORY        => array( __( 'The category is not a product category.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_TAG             => array( __( 'A product tag no longer exists. Choose the tags again.', 'merchboard' ), 'error' ),
+			DesignerException::BASE_WEIGHT          => array( __( 'Enter a weight in kg between 0.001 and 100, such as 0.35, or leave it empty.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_COLORS          => array( __( 'Enter one colour per line: a name and a colour code such as #1a2b3c. Names must differ.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_SIZES           => array( __( 'Sizes must differ and have at most 60 characters.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_VIEW            => array( __( 'Check the sides: each needs a unique name, a background or colour mask, a print area inside the template and a print size of 1–2000 mm at 72–600 dpi that gives a print file of at most 8000 × 8000 pixels.', 'merchboard' ), 'error' ),
@@ -380,11 +382,11 @@ final class BaseProductsPage {
 			return;
 		}
 
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Name', 'merchboard' ) . '</th><th>' . esc_html__( 'Status', 'merchboard' ) . '</th><th>' . esc_html__( 'Base price', 'merchboard' ) . '</th><th>' . esc_html__( 'Colours', 'merchboard' ) . '</th><th>' . esc_html__( 'Sizes', 'merchboard' ) . '</th><th>' . esc_html__( 'Sides', 'merchboard' ) . '</th><th>' . esc_html__( 'Version', 'merchboard' ) . '</th><th>' . esc_html__( 'Designs', 'merchboard' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Name', 'merchboard' ) . '</th><th>' . esc_html__( 'Status', 'merchboard' ) . '</th><th>' . esc_html__( 'Base price', 'merchboard' ) . '</th><th>' . esc_html__( 'Colours', 'merchboard' ) . '</th><th>' . esc_html__( 'Sizes', 'merchboard' ) . '</th><th>' . esc_html__( 'Weight', 'merchboard' ) . '</th><th>' . esc_html__( 'Sides', 'merchboard' ) . '</th><th>' . esc_html__( 'Version', 'merchboard' ) . '</th><th>' . esc_html__( 'Designs', 'merchboard' ) . '</th></tr></thead><tbody>';
 
 		foreach ( $bases as $base ) {
 			printf(
-				'<tr><td><a href="%1$s"><strong>%2$s</strong></a></td><td>%3$s</td><td>%4$s</td><td>%5$s</td><td>%6$s</td><td>%7$s</td><td>%8$s</td><td>%9$s</td></tr>',
+				'<tr><td><a href="%1$s"><strong>%2$s</strong></a></td><td>%3$s</td><td>%4$s</td><td>%5$s</td><td>%6$s</td><td>%10$s</td><td>%7$s</td><td>%8$s</td><td>%9$s</td></tr>',
 				esc_url( self::edit_url( (int) $base->id ) ),
 				esc_html( $base->name ),
 				esc_html( self::status( $base->status ) . self::import_label( $this->bases->import( (int) $base->id )['state'] ?? CatalogImport::NONE ) ),
@@ -393,7 +395,9 @@ final class BaseProductsPage {
 				esc_html( implode( ', ', $base->sizes ) ),
 				esc_html( implode( ', ', array_map( static fn( BaseView $view ): string => $view->name, $base->views ) ) ),
 				esc_html( (string) $base->version ),
-				esc_html( (string) $this->bases->products( (int) $base->id ) )
+				esc_html( (string) $this->bases->products( (int) $base->id ) ),
+				// Phase 71: one without a weight stands out.
+				null === $base->weight_grams ? '<strong style="color:#b32d2e">' . esc_html__( 'None', 'merchboard' ) . '</strong>' : esc_html( WeightRules::kg( $base->weight_grams ) . ' kg' )
 			);
 		}
 
@@ -615,6 +619,9 @@ final class BaseProductsPage {
 		echo '<tr><th scope="row"><label for="merchboard-base-extra">' . esc_html( sprintf( __( 'Price per extra large design area incl. VAT (%s)', 'merchboard' ), $this->currency ) ) . '</label></th><td><input type="text" inputmode="decimal" id="merchboard-base-extra" name="extra_side_price" value="' . esc_attr( null === $base ? '0' : $this->money( $base->extra_side_units ) ) . '"><p class="description">' . esc_html__( 'What the company keeps for each further large design area. The most expensive area used is included in the base price. 0 means extra areas cost nothing.', 'merchboard' ) . '</p></td></tr>';
 		/* translators: %s: currency code, e.g. "DKK". */
 		echo '<tr><th scope="row"><label for="merchboard-base-small">' . esc_html( sprintf( __( 'Price per extra small design area incl. VAT (%s)', 'merchboard' ), $this->currency ) ) . '</label></th><td><input type="text" inputmode="decimal" id="merchboard-base-small" name="small_side_price" value="' . esc_attr( null === $base ? '0' : $this->money( $base->small_side_units ) ) . '"><p class="description">' . esc_html__( 'The same for each further small design area, e.g. a sleeve or the neck. Each side is large or small under Sides.', 'merchboard' ) . '</p></td></tr>';
+		$grams  = $base?->weight_grams;
+		$weight = null === $grams ? '' : WeightRules::kg( $grams );
+		echo '<tr><th scope="row"><label for="merchboard-base-weight">' . esc_html__( 'Weight (kg)', 'merchboard' ) . '</label></th><td><input type="text" inputmode="decimal" id="merchboard-base-weight" name="weight" style="width:8rem" value="' . esc_attr( $weight ) . '"><p class="description">' . esc_html( null === $base ? __( 'The shipping weight of one product, e.g. 0.35. Left empty, it is taken from the weight rules under Settings when one fits.', 'merchboard' ) : __( 'The shipping weight of one product, e.g. 0.35. Every designer product of this base product gets it on the product and each variant; products in the shop get a change in the background. Empty removes it.', 'merchboard' ) ) . '</p></td></tr>';
 		echo '<tr><th scope="row"><label for="merchboard-base-category">' . esc_html__( 'Default category', 'merchboard' ) . '</label></th><td>' . $this->category_select( $base->category_id ?? null ) . '<p class="description">' . esc_html__( 'Used for a creator without their own product category.', 'merchboard' ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- category_select() escapes.
 		echo '<tr><th scope="row">' . esc_html__( 'Product tags', 'merchboard' ) . '</th><td>' . $this->tag_choices( $base->tag_ids ?? array() ) . '<p class="description">' . esc_html__( 'Every designer product of this base product gets the ticked WooCommerce product tags, e.g. for features on the product page. Products in the shop get a change in the background; tags set by hand in WooCommerce stay. Creators do not see them.', 'merchboard' ) . '</p></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- tag_choices() escapes.
 		echo '<tr><th scope="row"><label for="merchboard-base-colors">' . esc_html__( 'Colours', 'merchboard' ) . '</label></th><td><textarea id="merchboard-base-colors" name="colors" rows="5" class="large-text code">' . esc_textarea( $colors ) . '</textarea><p class="description">' . esc_html__( 'One per line: a name and a colour code, e.g. "Black #111111".', 'merchboard' ) . '</p></td></tr>';

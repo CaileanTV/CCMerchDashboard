@@ -326,7 +326,9 @@ class DesignerApply {
 			// A Gelato template's first axis, e.g. "Orientation" (ADR-115).
 			null === $base->id ? '' : ( $this->bases->provider( $base->id )['axes']['color'] ?? '' ),
 			$defaults['color'],
-			$defaults['size']
+			$defaults['size'],
+			// Phase 71: the shipping weight on the product and every variation.
+			$base->weight_grams
 		);
 	}
 

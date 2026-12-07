@@ -184,6 +184,12 @@ class WooCommerceDesignerWriter {
 			self::apply_tags( $parent, $content->tag_ids );
 		}
 
+		$weight = null === $content->weight_grams ? null : self::weight( $content->weight_grams );
+
+		if ( null !== $weight ) {
+			$parent->set_weight( $weight );
+		}
+
 		$parent->set_image_id( $content->images[0] ?? 0 );
 		$parent->set_gallery_image_ids( array_slice( $content->images, 1 ) );
 
@@ -284,6 +290,10 @@ class WooCommerceDesignerWriter {
 				}
 
 				$variation->update_meta_data( DesignerPrices::COLOR_META, (string) $color_key );
+
+				if ( null !== $weight ) {
+					$variation->set_weight( $weight );
+				}
 
 				self::save( $variation );
 			}
@@ -493,6 +503,65 @@ class WooCommerceDesignerWriter {
 				self::save( $variation );
 			}
 		}
+	}
+
+	/**
+	 * Gives a designer product and each of its variations its base product's
+	 * shipping weight (phase 71), in the store's weight unit. Hidden
+	 * variations get it too, as a variation can be shown again.
+	 *
+	 * @param GuardedProduct $product The guard's proof.
+	 * @param int|null       $grams   The weight in grams; null removes it.
+	 * @return bool Whether anything changed.
+	 * @throws DatabaseException When it cannot be saved.
+	 */
+	public function set_weight( GuardedProduct $product, ?int $grams ): bool {
+		$parent = wc_get_product( $product->wc_product_id );
+
+		if ( ! $parent instanceof WC_Product_Variable && ! $parent instanceof WC_Product_Simple ) {
+			return false;
+		}
+
+		$weight  = self::weight( $grams );
+		$changed = false;
+
+		if ( $parent->get_weight( 'edit' ) !== $weight ) {
+			$parent->set_weight( $weight );
+			self::save( $parent );
+			$changed = true;
+		}
+
+		if ( ! $parent instanceof WC_Product_Variable ) {
+			return $changed;
+		}
+
+		foreach ( $parent->get_children() as $child ) {
+			$variation = wc_get_product( $child );
+
+			if ( $variation instanceof WC_Product_Variation && $variation->get_parent_id( 'edit' ) === $product->wc_product_id && $variation->get_weight( 'edit' ) !== $weight ) {
+				$variation->set_weight( $weight );
+				self::save( $variation );
+				$changed = true;
+			}
+		}
+
+		return $changed;
+	}
+
+	/**
+	 * A weight in grams in the store's weight unit, as WooCommerce keeps it;
+	 * '' for none.
+	 *
+	 * @param int|null $grams The weight.
+	 */
+	private static function weight( ?int $grams ): string {
+		if ( null === $grams ) {
+			return '';
+		}
+
+		$unit = get_option( 'woocommerce_weight_unit', 'kg' );
+
+		return wc_format_decimal( wc_get_weight( $grams, is_string( $unit ) && '' !== $unit ? $unit : 'kg', 'g' ), 3, true );
 	}
 
 	/**

@@ -147,6 +147,7 @@ final class SettingsTest extends TestCase {
 				Settings::PRODIGI_ENABLED                  => false,
 				Settings::PRINTIFY_ENABLED                 => false,
 				Settings::DESIGNER_DIGITIZATION_FEE        => '0.0000',
+				Settings::DESIGNER_WEIGHT_RULES            => Settings::DEFAULT_DESIGNER_WEIGHT_RULES,
 				Settings::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => false,
 				Settings::COMMUNITY_TWITCH_GIFTING_ENABLED => false,
 				Settings::COMMUNITY_GIVEAWAYS_ENABLED      => false,

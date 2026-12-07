@@ -179,6 +179,17 @@ final class DesignerSettingsActions {
 		$ptoken = is_string( $input['printify_key'] ?? null ) ? $input['printify_key'] : '';
 		$pclear = '1' === ( is_scalar( $input['printify_key_remove'] ?? null ) ? (string) $input['printify_key_remove'] : '' );
 		$pshop  = is_string( $input['printify_shop'] ?? null ) ? $input['printify_shop'] : null;
+		// Phase 71: a form without the field (an older page) keeps the rules.
+		$rules = is_string( $input['weight_rules'] ?? null ) ? $input['weight_rules'] : null;
+
+		// Refused rules change nothing, not even the switches.
+		try {
+			if ( null !== $rules ) {
+				DesignerSettings::check_weight_rules( $rules );
+			}
+		} catch ( DesignerException $e ) {
+			return self::url( $e->reason() );
+		}
 
 		// The keys first: a refused key changes nothing, not even the switches (review 30.15).
 		try {
@@ -221,6 +232,10 @@ final class DesignerSettingsActions {
 			}
 
 			$changed = array_merge( $changed, $this->settings->save( $values ) );
+
+			if ( null !== $rules && $this->settings->save_weight_rules( $rules ) ) {
+				$changed[] = 'weight_rules';
+			}
 		} catch ( DesignerException $e ) {
 			return self::url( $e->reason() );
 		} catch ( DatabaseException $e ) {

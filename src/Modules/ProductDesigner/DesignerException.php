@@ -60,6 +60,16 @@ final class DesignerException extends RuntimeException {
 	 */
 	public const BASE_TAG = 'base_tag';
 
+	/**
+	 * The weight of a base product is not 0.001–100 kg (phase 71).
+	 */
+	public const BASE_WEIGHT = 'base_weight';
+
+	/**
+	 * A line of the weight rules is not `word|word = kg` (phase 71).
+	 */
+	public const WEIGHT_RULES = 'weight_rules';
+
 	public const BASE_COLORS = 'base_colors';
 
 	public const BASE_SIZES = 'base_sizes';

@@ -157,6 +157,24 @@ final class Settings {
 	public const DESIGNER_DIGITIZATION_FEE = 'designer_digitization_fee';
 
 	/**
+	 * The weight rules of base products (phase 71): one rule per line,
+	 * `word|word = kg`; the first rule with a word at the start of a word of
+	 * the product's name gives its weight (WeightRules). Kept as text.
+	 */
+	public const DESIGNER_WEIGHT_RULES = 'designer_weight_rules';
+
+	/**
+	 * The longest weight rules text.
+	 */
+	public const DESIGNER_WEIGHT_RULES_MAX_LENGTH = 4000;
+
+	/**
+	 * The default weight rules: the owner's shipping weights abroad
+	 * (2026-12-07), in kg.
+	 */
+	public const DEFAULT_DESIGNER_WEIGHT_RULES = "hoodie|hættetrøje|haettetroeje|zip = 0.65\nsweat|crewneck = 0.55\njakke|jacket = 0.9\npolo = 0.25\nt-shirt|tshirt|tee|tank = 0.2\nkasket|cap|snapback|beanie|hue|bøllehat|hat = 0.12\nled-musemåtte|led musemåtte = 0.5\nmusemåtte|mousepad|mouse pad = 0.35\nplakat|poster = 0.25\nkalender = 0.5\nkrus|kop|mug = 0.45\nflaske|bottle = 0.35\npude|pillow = 0.5\ntæppe|blanket = 1\ntaske|tote|bag = 0.2\nsticker|klistermærke = 0.02\nstrygemærke|dtf = 0.05\nsok = 0.08\nbukser|jogger|shorts = 0.4\ncover|etui|case = 0.05";
+
+	/**
 	 * Whether Prodigi is used for base products and mockups (ADR-084). Off by
 	 * default; enabled only by exactly boolean true.
 	 */
@@ -319,7 +337,7 @@ final class Settings {
 	/**
 	 * Defaults.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -345,6 +363,7 @@ final class Settings {
 			self::PRODIGI_ENABLED                       => false,
 			self::PRINTIFY_ENABLED                      => false,
 			self::DESIGNER_DIGITIZATION_FEE             => '0.0000',
+			self::DESIGNER_WEIGHT_RULES                 => self::DEFAULT_DESIGNER_WEIGHT_RULES,
 			self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => false,
 			self::COMMUNITY_TWITCH_GIFTING_ENABLED      => false,
 			self::COMMUNITY_GIVEAWAYS_ENABLED           => false,
@@ -364,7 +383,7 @@ final class Settings {
 	 * default.
 	 *
 	 * @param array<mixed> $values Raw values.
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function sanitize( array $values ): array {
 		$slug   = $values[ self::DASHBOARD_SLUG ] ?? null;
@@ -382,6 +401,7 @@ final class Settings {
 		$before = $values[ self::COMMUNITY_LINK_PREVIOUS ] ?? null;
 		$ad     = $values[ self::COMMUNITY_AD_LINK_PARAM ] ?? null;
 		$ads    = $values[ self::COMMUNITY_AD_LINK_PREVIOUS ] ?? null;
+		$weight = $values[ self::DESIGNER_WEIGHT_RULES ] ?? null;
 
 		return array(
 			self::DELETE_DATA_ON_UNINSTALL              => true === ( $values[ self::DELETE_DATA_ON_UNINSTALL ] ?? false ),
@@ -406,6 +426,7 @@ final class Settings {
 			self::PRODIGI_ENABLED                       => true === ( $values[ self::PRODIGI_ENABLED ] ?? false ),
 			self::PRINTIFY_ENABLED                      => true === ( $values[ self::PRINTIFY_ENABLED ] ?? false ),
 			self::DESIGNER_DIGITIZATION_FEE             => is_string( $values[ self::DESIGNER_DIGITIZATION_FEE ] ?? null ) && 1 === preg_match( '/^\d{1,7}\.\d{4}$/', $values[ self::DESIGNER_DIGITIZATION_FEE ] ) ? $values[ self::DESIGNER_DIGITIZATION_FEE ] : '0.0000',
+			self::DESIGNER_WEIGHT_RULES                 => is_string( $weight ) && self::valid_weight_rules( $weight ) ? $weight : self::DEFAULT_DESIGNER_WEIGHT_RULES,
 			self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => true === ( $values[ self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED ] ?? false ),
 			self::COMMUNITY_TWITCH_GIFTING_ENABLED      => true === ( $values[ self::COMMUNITY_TWITCH_GIFTING_ENABLED ] ?? false ),
 			self::COMMUNITY_GIVEAWAYS_ENABLED           => true === ( $values[ self::COMMUNITY_GIVEAWAYS_ENABLED ] ?? false ),
@@ -538,7 +559,7 @@ final class Settings {
 	/**
 	 * Current settings.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function all(): array {
 		$stored = get_option( self::OPTION, array() );
@@ -661,6 +682,24 @@ final class Settings {
 	 */
 	public static function digitization_fee_units(): int {
 		return (int) round( (float) self::all()[ self::DESIGNER_DIGITIZATION_FEE ] * 10000 );
+	}
+
+	/**
+	 * Whether a weight rules text can be stored: within the length and
+	 * without control characters other than line breaks. The rules
+	 * themselves are read leniently by WeightRules.
+	 *
+	 * @param string $rules The text.
+	 */
+	public static function valid_weight_rules( string $rules ): bool {
+		return mb_strlen( $rules ) <= self::DESIGNER_WEIGHT_RULES_MAX_LENGTH && 1 === preg_match( '/^[^\x00-\x09\x0B\x0C\x0E-\x1F\x7F]*$/u', $rules );
+	}
+
+	/**
+	 * The weight rules text of base products (phase 71).
+	 */
+	public static function designer_weight_rules(): string {
+		return self::all()[ self::DESIGNER_WEIGHT_RULES ];
 	}
 
 	/**

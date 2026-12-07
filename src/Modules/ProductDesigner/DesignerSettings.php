@@ -15,6 +15,7 @@ use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
+use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,6 +31,11 @@ class DesignerSettings {
 	 * The switches, in the order shown.
 	 */
 	public const SWITCHES = array( Settings::DESIGNER_ENABLED, Settings::PRINTFUL_ENABLED, Settings::GELATO_ENABLED, Settings::GELATO_STITCHED, Settings::PRODIGI_ENABLED, Settings::PRINTIFY_ENABLED );
+
+	/**
+	 * After a commit that changed the weight rules (phase 71).
+	 */
+	public const WEIGHT_RULES_CHANGED = 'merchboard_designer_weight_rules_changed';
 
 	/**
 	 * Constructor.
@@ -88,6 +94,58 @@ class DesignerSettings {
 		);
 
 		return array_keys( $changed );
+	}
+
+	/**
+	 * Saves the weight rules of base products (phase 71), in one form
+	 * (WeightRules::normalize()), audited in the same transaction. After a
+	 * change, WEIGHT_RULES_CHANGED gives base products without a weight the
+	 * new rules' weight.
+	 *
+	 * @param string $text The rules, one per line.
+	 * @return bool Whether they changed.
+	 * @throws DesignerException When the user may not, or a line is not a rule.
+	 * @throws DatabaseException When the change cannot be stored (nothing is kept).
+	 */
+	public function save_weight_rules( string $text ): bool {
+		self::authorize();
+		self::check_weight_rules( $text );
+
+		$rules    = WeightRules::normalize( $text );
+		$settings = Settings::all();
+
+		if ( $settings[ Settings::DESIGNER_WEIGHT_RULES ] === $rules ) {
+			return false;
+		}
+
+		$settings[ Settings::DESIGNER_WEIGHT_RULES ] = $rules;
+
+		$this->transaction->run(
+			function () use ( $settings, $rules ): void {
+				$this->audit->record( AuditAction::DesignerWeightRulesChanged, null, array( 'rules' => count( WeightRules::parse( $rules ) ) ) );
+
+				if ( ! Settings::save( $settings ) ) {
+					throw new DatabaseException( 'Could not save settings.' );
+				}
+			}
+		);
+
+		do_action( 'merchboard_designer_weight_rules_changed' );
+
+		return true;
+	}
+
+	/**
+	 * Refuses weight rules that cannot be stored or have a line that is not
+	 * a rule.
+	 *
+	 * @param string $text The rules.
+	 * @throws DesignerException When they are refused.
+	 */
+	public static function check_weight_rules( string $text ): void {
+		if ( ! Settings::valid_weight_rules( $text ) || array() !== WeightRules::invalid_lines( $text ) ) {
+			throw new DesignerException( DesignerException::WEIGHT_RULES );
+		}
 	}
 
 	/**

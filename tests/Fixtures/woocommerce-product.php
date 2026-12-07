@@ -364,6 +364,26 @@ class WC_Product extends WC_Data {
 	}
 
 	/**
+	 * Weight in the store's unit ('' for none).
+	 *
+	 * @param string $context Context.
+	 * @return string
+	 */
+	public function get_weight( $context = 'view' ) {
+		return 0 === $this->id ? '' : (string) ( WcProductStorage::$products[ $this->id ]['weight'] ?? '' );
+	}
+
+	/**
+	 * Sets the weight.
+	 *
+	 * @param float|string $weight Weight.
+	 * @return void
+	 */
+	public function set_weight( $weight ) {
+		$this->change( 'weight', (string) $weight );
+	}
+
+	/**
 	 * Sets the name.
 	 *
 	 * @param string $name Name.
@@ -561,7 +581,7 @@ class WC_Product extends WC_Data {
 			$product['type'] = $this instanceof WC_Product_Simple ? 'simple' : 'variable';
 		}
 
-		foreach ( array( 'name', 'description', 'categories', 'tags', 'image_id', 'gallery', 'attributes', 'default_attributes', 'status', 'parent_id' ) as $property ) {
+		foreach ( array( 'name', 'description', 'categories', 'tags', 'image_id', 'gallery', 'attributes', 'default_attributes', 'status', 'parent_id', 'weight' ) as $property ) {
 			if ( array_key_exists( $property, $this->changes ) ) {
 				$product[ $property ] = $this->changes[ $property ];
 			}

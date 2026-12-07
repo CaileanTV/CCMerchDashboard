@@ -45,6 +45,7 @@ final readonly class DesignerContent {
 	 * @param string                                  $color_label  The first axis's attribute name, e.g. "Orientation" (ADR-115); '' for "Colour".
 	 * @param string                                  $default_color The colour key the product shows first (phase 59); '' for none.
 	 * @param string                                  $default_size  The size it shows first; '' for none.
+	 * @param int|null                                $weight_grams  The base product's shipping weight in grams (phase 71); null leaves the weight alone.
 	 */
 	public function __construct(
 		public string $name,
@@ -63,7 +64,8 @@ final readonly class DesignerContent {
 		public ?array $tag_ids = null,
 		public string $color_label = '',
 		public string $default_color = '',
-		public string $default_size = ''
+		public string $default_size = '',
+		public ?int $weight_grams = null
 	) {
 	}
 }

@@ -58,6 +58,7 @@ final class DesignerSettingsSection {
 			DesignerException::PRINTIFY_KEY   => array( __( 'The Printify token was not saved: paste the whole access token as Printify shows it.', 'merchboard' ), 'error' ),
 			DesignerException::PRINTIFY_SHOP  => array( __( 'The Printify shop was not saved: use the digits of the shop\'s id from its address in Printify.', 'merchboard' ), 'error' ),
 			DesignerException::THREAD_PACK    => array( __( 'The embroidery pack was not saved: it needs a name and at least one thread, each thread a unique code, a name and a colour, and a limit between 1 and the number of threads.', 'merchboard' ), 'error' ),
+			DesignerException::WEIGHT_RULES   => array( __( 'Nothing was saved: each line of the weight rules must be words separated by | followed by = and a weight of 0.001–100 kg, e.g. "flaske|bottle = 0.35".', 'merchboard' ), 'error' ),
 			DesignerException::THREAD_PACK_IN_USE => array( __( 'A base product uses this embroidery pack, so it cannot be deleted.', 'merchboard' ), 'error' ),
 			'pack_deleted'                    => array( __( 'The embroidery pack was deleted.', 'merchboard' ), 'success' ),
 			'error'                           => array( __( 'A technical error occurred. The product designer settings were not changed.', 'merchboard' ), 'error' ),
@@ -169,6 +170,7 @@ final class DesignerSettingsSection {
 		$this->render_gelato();
 		$this->render_prodigi();
 		$this->render_printify();
+		self::render_weight_rules();
 		echo '</tbody></table>';
 		submit_button( __( 'Save product designer settings', 'merchboard' ), 'secondary' );
 		echo '</form>';
@@ -227,6 +229,15 @@ final class DesignerSettingsSection {
 		}
 
 		echo '</p></form></details>';
+	}
+
+	/**
+	 * The weight rules of base products (phase 71).
+	 */
+	private static function render_weight_rules(): void {
+		echo '<tr><th scope="row"><label for="merchboard-weight-rules">' . esc_html__( 'Weight rules', 'merchboard' ) . '</label></th><td>';
+		echo '<textarea id="merchboard-weight-rules" name="weight_rules" rows="12" class="large-text code" maxlength="' . esc_attr( (string) Settings::DESIGNER_WEIGHT_RULES_MAX_LENGTH ) . '">' . esc_textarea( Settings::designer_weight_rules() ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'The shipping weight a new base product gets from its name, one rule per line: words separated by |, then = and the weight in kg, e.g. "flaske|bottle = 0.35". The first rule with a word in the name wins, so put a precise rule before a wider one. A word counts at the start of a word in the name ("sok" finds "Sokker"); a word of four or more letters also at the end of one ("flaske" finds "Vandflaske"). When the rules are changed, base products without a weight get one from them in the background; a weight already on a base product is never changed by the rules.', 'merchboard' ) . '</p></td></tr>';
 	}
 
 	/**

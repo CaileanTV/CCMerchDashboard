@@ -140,6 +140,11 @@ final class BaseProductActions {
 
 					$fields['background_color'] = '1' === $text( 'background_color' ) ? '1' : '0';
 
+					// Phase 71: a form without the field keeps the weight; an empty field removes it.
+					if ( isset( $input['weight'] ) ) {
+						$fields['weight'] = $text( 'weight' );
+					}
+
 					// Phase 59: only a form that shows the defaults changes them; left out keeps them.
 					if ( '1' === $text( 'defaults_shown' ) ) {
 						$fields['default_color'] = $text( 'default_color' );

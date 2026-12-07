@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulToken;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Shop\MetaCatalogExclusion;
 use MerchBoard\Modules\Dashboard\Branding\BrandingDesign;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
@@ -313,6 +314,7 @@ final class Uninstaller {
 		delete_option( GelatoStitchedPreviews::DRAFTS_OPTION );
 		delete_option( ProdigiAccount::KEY_OPTION );
 		delete_option( DesignerNameSeparator::OPTION );
+		delete_option( DesignerWeightSync::OPTION );
 		delete_option( MetaCatalogExclusion::OPTION );
 		delete_option( BrandingDesign::OPTION );
 		delete_option( PrintifyAccount::TOKEN_OPTION );

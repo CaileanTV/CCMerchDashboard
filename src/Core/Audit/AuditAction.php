@@ -1064,4 +1064,17 @@ enum AuditAction: string {
 	 * images (phase 68, ADR-128). Context: design_product_id, version_id, images.
 	 */
 	case DesignerStitchedReverted = 'designer_stitched_reverted';
+
+	/**
+	 * The shipping weight of a base product was set, changed or removed, by an
+	 * administrator or from the weight rules (phase 71). Context: base_id,
+	 * base_name, before, after (grams; null for none).
+	 */
+	case DesignerBaseWeightChanged = 'designer_base_weight_changed';
+
+	/**
+	 * An administrator changed the weight rules of base products (phase 71).
+	 * Context: rules (the number of rules).
+	 */
+	case DesignerWeightRulesChanged = 'designer_weight_rules_changed';
 }

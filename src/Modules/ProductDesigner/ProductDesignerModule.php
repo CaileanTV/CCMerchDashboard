@@ -64,6 +64,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRepricing;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRetirement;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
@@ -418,6 +419,20 @@ final class ProductDesignerModule implements Module {
 				$c->get( Logger::class )
 			)
 		);
+		// Phase 71: the base product's weight on its products in the shop.
+		$container->set(
+			DesignerWeightSync::class,
+			static fn( Container $c ): DesignerWeightSync => new DesignerWeightSync(
+				$c->get( wpdb::class ),
+				$c->get( DesignerProductRepository::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( BaseProductService::class ),
+				$c->get( DesignerProductGuard::class ),
+				$c->get( WooCommerceDesignerWriter::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class )
+			)
+		);
 		// Designer products stay out of Meta's catalog (1.7.7).
 		$container->set(
 			MetaCatalogExclusion::class,
@@ -670,6 +685,20 @@ final class ProductDesignerModule implements Module {
 			2
 		);
 		add_action(
+			DesignerWeightSync::HOOK,
+			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
+				$container->get( DesignerWeightSync::class )->run( $product, $attempt );
+			},
+			10,
+			2
+		);
+		add_action(
+			DesignerWeightSync::FILL_HOOK,
+			static function ( mixed $after = 0 ) use ( $container ): void {
+				$container->get( DesignerWeightSync::class )->fill( $after );
+			}
+		);
+		add_action(
 			DesignerStitchedRefresh::HOOK,
 			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
 				$container->get( DesignerStitchedRefresh::class )->run( $product, $attempt );
@@ -731,6 +760,18 @@ final class ProductDesignerModule implements Module {
 			BaseProductService::TAGS_CHANGED,
 			static function ( mixed $base ) use ( $container ): void {
 				$container->get( DesignerTagSync::class )->base_changed( $base );
+			}
+		);
+		add_action(
+			BaseProductService::WEIGHT_CHANGED,
+			static function ( mixed $base ) use ( $container ): void {
+				$container->get( DesignerWeightSync::class )->base_changed( $base );
+			}
+		);
+		add_action(
+			DesignerSettings::WEIGHT_RULES_CHANGED,
+			static function () use ( $container ): void {
+				$container->get( DesignerWeightSync::class )->rules_changed();
 			}
 		);
 		add_action(
@@ -799,6 +840,11 @@ final class ProductDesignerModule implements Module {
 				// " - " before the creator's addition in the names from before (ADR-102), once.
 				if ( DesignerNameSeparator::due() ) {
 					$container->get( DesignerNameSeparator::class )->start();
+				}
+
+				// Phase 71: base products without a weight get one from the rules, once.
+				if ( DesignerWeightSync::due() ) {
+					$container->get( DesignerWeightSync::class )->start();
 				}
 
 				// Designer products already at Meta are taken out of its catalog (1.7.7), once.

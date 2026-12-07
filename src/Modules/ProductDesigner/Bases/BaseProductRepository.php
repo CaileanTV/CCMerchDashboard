@@ -39,7 +39,7 @@ class BaseProductRepository {
 	 */
 	private const MASK_FILE = '/^[a-f0-9]{32}\.png$/D';
 
-	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images, provider_photos';
+	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images, provider_photos, weight_grams';
 
 	/**
 	 * The integer columns; every other column is a string or NULL.
@@ -194,6 +194,50 @@ class BaseProductRepository {
 		if ( false === $done || '' !== $this->wpdb->last_error ) {
 			throw new DatabaseException( 'Could not change the catalog image of the base product.' );
 		}
+	}
+
+	/**
+	 * Sets the shipping weight of a base product (phase 71). Only this method
+	 * writes the column, so a base product rebuilt from its values elsewhere
+	 * never drops the weight.
+	 *
+	 * @param int      $id    Id.
+	 * @param int|null $grams Grams; null for none.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_weight( int $id, ?int $grams ): void {
+		$wpdb = $this->wpdb;
+		// wpdb writes a null value as NULL.
+		$done = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+			$this->table(),
+			array( 'weight_grams' => $grams ),
+			array( 'id' => $id ),
+			array( '%d' ),
+			array( '%d' )
+		);
+
+		if ( false === $done || '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not change the weight of the base product.' );
+		}
+	}
+
+	/**
+	 * Base products without a weight that are not retired, by id (phase 71).
+	 *
+	 * @param int $after Only ids above this one.
+	 * @param int $limit The most to return.
+	 * @return list<BaseProduct>
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function without_weight( int $after, int $limit ): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT ' . self::COLUMNS . ' FROM %i WHERE weight_grams IS NULL AND status <> %s AND id > %d ORDER BY id LIMIT %d', $this->table(), BaseProduct::RETIRED, $after, max( 1, $limit ) ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Constant columns; the designer's own table.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the base products without a weight.' );
+		}
+
+		return array_map( self::hydrate( ... ), $rows );
 	}
 
 	/**
@@ -880,7 +924,8 @@ class BaseProductRepository {
 				(string) ( $row['default_size'] ?? '' ),
 				is_numeric( $row['catalog_image'] ?? null ) ? (int) $row['catalog_image'] : 0,
 				self::blank_map( $row['blank_images'] ?? null ),
-				self::photos_map( $row['provider_photos'] ?? null )
+				self::photos_map( $row['provider_photos'] ?? null ),
+				is_numeric( $row['weight_grams'] ?? null ) && (int) $row['weight_grams'] > 0 ? (int) $row['weight_grams'] : null
 			);
 		} catch ( InvalidArgumentException ) {
 			throw new DatabaseException( 'Invalid base product row.' );

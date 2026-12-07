@@ -250,6 +250,8 @@ final class AuditLogFormatter {
 			AuditAction::DesignerStitchedPhotoReplaced => __( 'Administrator put Gelato\'s stitched image on an embroidered design', 'merchboard' ),
 			AuditAction::DesignerStitchedRefreshed => __( 'Gelato\'s stitched images replaced the images of an embroidered product in the shop', 'merchboard' ),
 			AuditAction::DesignerStitchedReverted => __( 'Administrator put back the images from before Gelato\'s stitched images', 'merchboard' ),
+			AuditAction::DesignerBaseWeightChanged => __( 'Weight of base product changed', 'merchboard' ),
+			AuditAction::DesignerWeightRulesChanged => __( 'Weight rules of base products changed', 'merchboard' ),
 		};
 	}
 

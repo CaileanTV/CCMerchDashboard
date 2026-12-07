@@ -729,6 +729,18 @@ class WC_Product extends WC_Data {
 
 	/**
 	 * @param string $context 'view' or 'edit'.
+	 * @return string
+	 */
+	public function get_weight( $context = 'view' ) {}
+
+	/**
+	 * @param float|string $weight Weight in the store's unit; '' for none.
+	 * @return void
+	 */
+	public function set_weight( $weight ) {}
+
+	/**
+	 * @param string $context 'view' or 'edit'.
 	 * @return array<int|string>
 	 */
 	public function get_category_ids( $context = 'view' ) {}
@@ -1155,6 +1167,14 @@ function wc_get_price_including_tax( $product, $args = array() ) {}
  * @return string
  */
 function wc_format_decimal( $number, $dp = false, $trim_zeros = false ) {}
+
+/**
+ * @param int|float $weight    Weight.
+ * @param string    $to_unit   Unit to convert to (kg, g, lbs, oz).
+ * @param string    $from_unit Unit to convert from; '' for the store's.
+ * @return float
+ */
+function wc_get_weight( $weight, $to_unit, $from_unit = '' ) {}
 
 /**
  * WooCommerce data store loader (class-wc-data-store.php). For 'product' it

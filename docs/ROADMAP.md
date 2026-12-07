@@ -1823,11 +1823,18 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 72 – Opdater produktnavne efter basisproduktets navn (projektejerens ønske 2026-12-07; version 2.13.0)
+
+Et designerprodukt hedder "Creator Basisprodukt - Tilføjelse" (ADR-102). Creatoren kan altid selv ændre tilføjelsen. Når admin omdøber et basisprodukt, beholder de eksisterende produkter i dag det gamle navn. Projektejerens valg: en knap "Opdater produktnavne" på basisproduktet, som giver alle dets designerprodukter basisproduktets nuværende navn. Det gælder både versionerne og navnet i butikken. Creatorens navn og tilføjelse røres ikke.
+
+- **72.1 Omdøbning:** et baggrundsjob pr. basisprodukt, efter mønstret i `DesignerNameSeparator`, under produktets lås og kun gennem writeren på vagtens bevis. Legacy-produkter røres aldrig. Handlingen audit-logges.
+- **72.2 Tests og docs.**
+
 ## Fase 71 – Vægt pr. basisprodukt (projektejerens ønske 2026-12-07; version 2.13.0)
 
 Pluginet kender ingen vægt i dag. Projektejerens valg: vægten sættes pr. basisprodukt og skrives på WooCommerce-produktet og alle varianter, også på produkterne i butikken. Udgangspunktet er projektejerens tabel for fragt til udlandet (mønster = kg, første match vinder), som en redigerbar indstilling. Legacy-produkter uden for designeren berøres ikke.
 
-- **71.1 Felt og regler:** migration 61 (`weight_kg`), vægtreglerne under designerens indstillinger, feltet "Vægt (kg)" med forslag efter reglerne og en engangs-udfyldning af basisprodukter uden vægt.
+- **71.1 Felt og regler:** migration 61 (`weight_grams`, i gram), vægtreglerne under designerens indstillinger, feltet "Vægt (kg)" med forslag efter reglerne og en engangs-udfyldning af basisprodukter uden vægt.
 - **71.2 Skrives på WooCommerce:** ved godkendelse og med et job pr. produkt i butikken, når en vægt ændres. Omregnes til butikkens vægtenhed.
 - **71.3 Tests og faste lister.**
 - **71.4 Docs, review af fase 70–71, versionsbump til 2.13.0 og testpakke.** 2.13.0 rummer også rettelsen af billederne under "Mine designs" (3785cb0).

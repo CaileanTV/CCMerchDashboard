@@ -47,6 +47,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRepricing;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRetirement;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
@@ -133,6 +134,8 @@ final class DesignerReviewTest extends IntegrationTestCase {
 	private DesignerRepricing $repricing;
 
 	private DesignerTagSync $tag_sync;
+
+	private DesignerWeightSync $weight_sync;
 
 	private DesignerRetirement $retirement;
 
@@ -250,11 +253,13 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		);
 		$this->repricing   = new DesignerRepricing( $this->wpdb, $this->products, $bases, $this->guard, $this->writer, $this->queue, $this->service( AuditTrail::class ), $this->service( Logger::class ), 2 );
 		$this->tag_sync    = new DesignerTagSync( $this->wpdb, $this->products, $bases, $this->guard, $this->writer, $this->queue, $this->service( Logger::class ) );
+		$this->weight_sync = new DesignerWeightSync( $this->wpdb, $this->products, $bases, $this->bases, $this->guard, $this->writer, $this->queue, $this->service( Logger::class ) );
 		$this->retirement  = new DesignerRetirement( $this->wpdb, $this->products, $this->guard, $this->writer, $this->queue, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->service( Logger::class ) );
 		$this->hooks       = array(
 			array( BaseProductService::PRICE_CHANGED, fn( mixed $base ) => $this->repricing->base_changed( $base ) ),
 			array( BaseProductService::RETIRED, fn( mixed $base ) => $this->retirement->base_retired( $base ) ),
 			array( BaseProductService::TAGS_CHANGED, fn( mixed $base ) => $this->tag_sync->base_changed( $base ) ),
+			array( BaseProductService::WEIGHT_CHANGED, fn( mixed $base ) => $this->weight_sync->base_changed( $base ) ),
 		);
 
 		foreach ( $this->hooks as [ $hook, $callback ] ) {
@@ -1500,6 +1505,51 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		$this->review->approve( $this->pending_id( $waiting ) );
 		$this->drain();
 		self::assertSame( array( $tag ), $this->writer->contents[1][1]->tag_ids, 'A design approved later gets them with its content.' );
+	}
+
+	public function test_the_base_product_s_weight_reaches_its_products_in_the_shop_and_new_approvals(): void {
+		$product = $this->submitted();
+		$this->review->approve( $this->pending_id( $product ) );
+		$this->drain();
+		$waiting = $this->submitted();
+		$shop    = (int) ( $this->products->product( $product )['wc_product_id'] ?? 0 );
+
+		self::assertSame( 200, $this->writer->contents[0][1]->weight_grams, 'The rules\' weight of a tee, given when the base product was made.' );
+
+		$this->bases->save( $this->base, array_merge( $this->base_fields( '149,95' ), array( 'weight' => '0.18' ) ), $this->base_views() );
+
+		self::assertSame( 1, $this->bases_version(), 'A weight does not make designs stale.' );
+		self::assertSame( array( array( DesignerWeightSync::HOOK, array( $product, 1 ) ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), array_values( array_filter( $this->queue->pending, static fn( array $job ): bool => DesignerWeightSync::HOOK === $job['hook'] ) ) ), 'Only the product in the shop.' );
+
+		$this->queue->drain(
+			function ( string $hook, array $args ): void {
+				if ( DesignerWeightSync::HOOK === $hook ) {
+					$this->weight_sync->run( ...$args );
+				}
+			}
+		);
+
+		self::assertSame( array( array( $shop, 180 ) ), $this->writer->weights );
+
+		// Saved again unchanged, or without the field: no job.
+		$this->bases->save( $this->base, array_merge( $this->base_fields( '149,95' ), array( 'weight' => '0,18' ) ), $this->base_views() );
+		$this->bases->save( $this->base, $this->base_fields( '149,95' ), $this->base_views() );
+		self::assertSame( array(), array_values( array_filter( $this->queue->pending, static fn( array $job ): bool => DesignerWeightSync::HOOK === $job['hook'] ) ) );
+
+		$this->review->approve( $this->pending_id( $waiting ) );
+		$this->drain();
+		self::assertSame( 180, $this->writer->contents[1][1]->weight_grams, 'A design approved later gets it with its content.' );
+
+		// Removed on the base product: removed in the shop.
+		$this->bases->save( $this->base, array_merge( $this->base_fields( '149,95' ), array( 'weight' => '' ) ), $this->base_views() );
+		$this->queue->drain(
+			function ( string $hook, array $args ): void {
+				if ( DesignerWeightSync::HOOK === $hook ) {
+					$this->weight_sync->run( ...$args );
+				}
+			}
+		);
+		self::assertSame( array( array( $shop, 180 ), array( $shop, null ), array( (int) ( $this->products->product( $waiting )['wc_product_id'] ?? 0 ), null ) ), $this->writer->weights );
 	}
 
 	public function test_a_colour_with_a_design_of_its_own_has_its_own_price_and_print_files_from_the_shop_to_the_order_line(): void {

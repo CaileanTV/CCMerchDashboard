@@ -378,6 +378,97 @@ final class BaseProductsTest extends IntegrationTestCase {
 		remove_action( BaseProductService::TAGS_CHANGED, $count );
 	}
 
+	public function test_the_weight_is_guessed_from_the_rules_kept_changed_and_audited(): void {
+		$changed = array();
+		$count   = static function ( mixed $base ) use ( &$changed ): void {
+			$changed[] = $base;
+		};
+		add_action( BaseProductService::WEIGHT_CHANGED, $count );
+
+		// A new base product without the field gets the rules' weight ("tee").
+		$id = $this->service->save( null, self::fields(), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		self::assertSame( 200, $this->bases->find( $id )?->weight_grams );
+
+		// Entered in kg with a comma; a change of only the weight makes no new version.
+		$this->service->save( $id, array_merge( self::fields(), array( 'weight' => '0,25' ) ), array( self::existing( 'front' ) ) );
+		$base = $this->bases->find( $id );
+		self::assertSame( array( 250, 1 ), array( $base?->weight_grams, $base?->version ) );
+		self::assertSame( array( $id ), $changed );
+		$context = json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT context FROM %i WHERE action = %s ORDER BY id DESC LIMIT 1', $this->table( Tables::AUDIT_LOG ), 'designer_base_weight_changed' ) ), true );
+		self::assertSame(
+			array(
+				'base_id'   => $id,
+				'base_name' => 'Organic tee',
+				'before'    => 200,
+				'after'     => 250,
+			),
+			$context
+		);
+
+		// A save without the field keeps it; a price change rebuilds the base product and keeps it too.
+		$this->service->save( $id, array_merge( self::fields(), array( 'base_price' => '159,95' ) ), array( self::existing( 'front' ) ) );
+		self::assertSame( array( 250, 1599500 ), array( $this->bases->find( $id )?->weight_grams, $this->bases->find( $id )?->base_units ) );
+		$this->service->set_active( $id, true );
+		self::assertSame( 250, $this->bases->find( $id )?->weight_grams, 'Activation rebuilds the base product from its values.' );
+		self::assertSame( array( $id ), $changed, 'Unchanged: no event.' );
+
+		// A weight that is not 0.001–100 kg is refused and changes nothing.
+		foreach ( array( '0', '101', 'abc', '0.0001' ) as $wrong ) {
+			try {
+				$this->service->save( $id, array_merge( self::fields(), array( 'weight' => $wrong ) ), array( self::existing( 'front' ) ) );
+				self::fail( $wrong );
+			} catch ( DesignerException $e ) {
+				self::assertSame( DesignerException::BASE_WEIGHT, $e->reason() );
+			}
+		}
+
+		self::assertSame( 250, $this->bases->find( $id )?->weight_grams );
+
+		// An empty field removes it, and no rule puts it back on a save.
+		$this->service->save( $id, array_merge( self::fields(), array( 'weight' => '' ) ), array( self::existing( 'front' ) ) );
+		self::assertNull( $this->bases->find( $id )?->weight_grams );
+		self::assertSame( array( $id, $id ), $changed );
+
+		// A new base product no rule fits has none; an entered weight wins over the rules.
+		$other = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Enamel pin' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$own   = $this->service->save( null, array_merge( self::fields(), array( 'weight' => '0.3' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		self::assertSame( array( null, 300 ), array( $this->bases->find( $other )?->weight_grams, $this->bases->find( $own )?->weight_grams ) );
+
+		remove_action( BaseProductService::WEIGHT_CHANGED, $count );
+	}
+
+	public function test_base_products_without_a_weight_get_one_from_the_rules_in_batches(): void {
+		$tee    = $this->service->save( null, self::fields(), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$pin    = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Enamel pin' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$bottle = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Vandflaske' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$heavy  = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Hoodie' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+
+		// As before phase 71: none has a weight; the hoodie's own weight is set by hand and stays.
+		$this->wpdb->query( (string) $this->wpdb->prepare( 'UPDATE %i SET weight_grams = NULL', $this->table( Tables::DESIGNER_BASES ) ) );
+		$this->bases->set_weight( $heavy, 900 );
+
+		$changed = array();
+		$count   = static function ( mixed $base ) use ( &$changed ): void {
+			$changed[] = $base;
+		};
+		add_action( BaseProductService::WEIGHT_CHANGED, $count );
+
+		self::assertSame( $pin, $this->service->fill_weights( 0, 2 ), 'Two at a time: the tee and the pin.' );
+		self::assertSame( $bottle, $this->service->fill_weights( $pin, 2 ), 'The bottle; the hoodie has one.' );
+		self::assertNull( $this->service->fill_weights( $bottle, 2 ), 'None left.' );
+
+		$weight = fn( int $id ): ?int => $this->bases->find( $id )?->weight_grams;
+		self::assertSame( array( 200, null, 350, 900 ), array( $weight( $tee ), $weight( $pin ), $weight( $bottle ), $weight( $heavy ) ) );
+		self::assertSame( array( $tee, $bottle ), $changed );
+		self::assertSame( 2, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', $this->table( Tables::AUDIT_LOG ), 'designer_base_weight_changed' ) ) );
+
+		// Again from the start: the pin still has none, and nothing else changes.
+		self::assertSame( $pin, $this->service->fill_weights( 0, 10 ) );
+		self::assertSame( array( $tee, $bottle ), $changed );
+
+		remove_action( BaseProductService::WEIGHT_CHANGED, $count );
+	}
+
 	public function test_refused_changes_keep_no_file_and_change_nothing(): void {
 		$refusals = array(
 			DesignerException::BASE_NAME       => array( array( 'name' => ' ' ), array() ),

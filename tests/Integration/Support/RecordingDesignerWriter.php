@@ -87,6 +87,13 @@ final class RecordingDesignerWriter extends WooCommerceDesignerWriter {
 	public array $tags = array();
 
 	/**
+	 * Weights by product: [product id, grams or null].
+	 *
+	 * @var list<array{0: int, 1: int|null}>
+	 */
+	public array $weights = array();
+
+	/**
 	 * Unpublished products.
 	 *
 	 * @var list<int>
@@ -215,6 +222,18 @@ final class RecordingDesignerWriter extends WooCommerceDesignerWriter {
 	 */
 	public function swap_images( GuardedProduct $product, array $swap ): void {
 		$this->swaps[] = array( $product->wc_product_id, $swap );
+	}
+
+	/**
+	 * Records the weight.
+	 *
+	 * @param GuardedProduct $product Proof.
+	 * @param int|null       $grams   Grams.
+	 */
+	public function set_weight( GuardedProduct $product, ?int $grams ): bool {
+		$this->weights[] = array( $product->wc_product_id, $grams );
+
+		return true;
 	}
 
 	/**

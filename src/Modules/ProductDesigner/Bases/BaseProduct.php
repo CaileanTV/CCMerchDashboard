@@ -52,6 +52,11 @@ final readonly class BaseProduct {
 	public const MAX_SIZE_LENGTH = 60;
 
 	/**
+	 * The heaviest shipping weight of one product (phase 71): 100 kg.
+	 */
+	public const MAX_WEIGHT_GRAMS = 100000;
+
+	/**
 	 * Constructor.
 	 *
 	 * @phpstan-param list<array{key: string, name: string, hex: string}> $colors
@@ -82,6 +87,7 @@ final readonly class BaseProduct {
 	 * @param int                $catalog_image    The asset of the administrator's image for the creators' catalog; 0 for none (phase 65). Stored only by BaseProductRepository::set_catalog_image().
 	 * @param array[]            $blank_images     The pre-made pictures of the blank product by `<side>:<colour>` or BlankImages::CARD key (phase 65). Stored only by BaseProductRepository::set_blank_images().
 	 * @param array<mixed>       $provider_photos  The provider's photos of the blank product and their job (phase 65, CatalogPhotos). Stored only by BaseProductRepository::set_provider_photos().
+	 * @param int|null           $weight_grams     The shipping weight of one product in grams, written to its designer products in the shop; null for none (phase 71). Stored only by BaseProductRepository::set_weight().
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
 	public function __construct(
@@ -107,9 +113,10 @@ final readonly class BaseProduct {
 		public string $default_size = '',
 		public int $catalog_image = 0,
 		public array $blank_images = array(),
-		public array $provider_photos = array()
+		public array $provider_photos = array(),
+		public ?int $weight_grams = null
 	) {
-		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 || $catalog_image < 0 ) {
+		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 || $catalog_image < 0 || ( null !== $weight_grams && ( $weight_grams < 1 || $weight_grams > self::MAX_WEIGHT_GRAMS ) ) ) {
 			throw new InvalidArgumentException( 'Invalid base product.' );
 		}
 
