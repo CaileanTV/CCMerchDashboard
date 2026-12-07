@@ -236,6 +236,49 @@ final class AuditRepository {
 	}
 
 	/**
+	 * The contexts of an action's records that name an id under a key
+	 * (`"base_id":7`), newest first, at most MAX_LIMIT. The context is JSON
+	 * written by append(): an integer is stored without quotes or spaces.
+	 *
+	 * @param AuditAction $action Action.
+	 * @param string      $key    Context key, e.g. `base_id`.
+	 * @param int         $id     The id under that key.
+	 * @return list<array<mixed>>
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function contexts( AuditAction $action, string $key, int $id ): array {
+		$wpdb   = $this->wpdb;
+		$needle = $wpdb->esc_like( '"' . $key . '":' . $id );
+		$rows   = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT context FROM %i WHERE action = %s AND ( context LIKE %s OR context LIKE %s ) ORDER BY id DESC LIMIT %d',
+				Tables::name( $wpdb, Tables::AUDIT_LOG ),
+				$action->value,
+				'%' . $needle . ',%',
+				'%' . $needle . '}%',
+				self::MAX_LIMIT
+			)
+		);
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the audit records.', array( 'action' => $action->value ) );
+		}
+
+		$contexts = array();
+
+		foreach ( $rows as $json ) {
+			$context = is_string( $json ) ? json_decode( $json, true ) : null;
+			$named   = is_array( $context ) ? ( $context[ $key ] ?? null ) : null;
+
+			if ( is_array( $context ) && $named === $id ) {
+				$contexts[] = $context;
+			}
+		}
+
+		return $contexts;
+	}
+
+	/**
 	 * Builds an entry from a row.
 	 *
 	 * @param array<string, mixed> $row Row.

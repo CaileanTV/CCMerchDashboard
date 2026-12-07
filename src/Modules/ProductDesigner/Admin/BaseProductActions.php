@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
@@ -48,15 +49,16 @@ final class BaseProductActions {
 	/**
 	 * Constructor.
 	 *
-	 * @param BaseProductService     $bases    Base products.
-	 * @param ClipartLibrary         $cliparts Cliparts.
-	 * @param Logger                 $logger   Technical log.
-	 * @param CatalogImport|null     $catalog  The catalog import (review 30.15).
-	 * @param BasePriceSchedule|null $schedule Planned price increases (ADR-094).
-	 * @param GelatoBleed|null       $bleed    Fetches a Gelato base product's bleed (ADR-115).
-	 * @param CatalogPhotos|null     $photos   The provider's photos of the blank product (phase 65).
+	 * @param BaseProductService      $bases    Base products.
+	 * @param ClipartLibrary          $cliparts Cliparts.
+	 * @param Logger                  $logger   Technical log.
+	 * @param CatalogImport|null      $catalog  The catalog import (review 30.15).
+	 * @param BasePriceSchedule|null  $schedule Planned price increases (ADR-094).
+	 * @param GelatoBleed|null        $bleed    Fetches a Gelato base product's bleed (ADR-115).
+	 * @param CatalogPhotos|null      $photos   The provider's photos of the blank product (phase 65).
+	 * @param DesignerBaseRename|null $names   The product names after the base product's name (phase 72).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null ) {
 	}
 
 	/**
@@ -212,6 +214,15 @@ final class BaseProductActions {
 					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id ) ? 'catalog_photos_started' : 'catalog_photos_unavailable' );
 				case 'catalog_photos_all':
 					return add_query_arg( 'started', $this->photos?->start_stale() ?? 0, BaseProductsPage::url( 'catalog_photos_all_started' ) );
+				case 'product_names':
+					// Phase 72: every designer product gets the base product's current name.
+					if ( null === $this->names ) {
+						return BaseProductsPage::edit_url( $id, DesignerException::NAMES_UNAVAILABLE );
+					}
+
+					$this->names->start( $id );
+
+					return BaseProductsPage::edit_url( $id, 'product_names_started' );
 				case 'price_cancel':
 					$this->schedule?->cancel( $id );
 

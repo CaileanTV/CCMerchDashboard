@@ -850,6 +850,62 @@ class DesignerProductRepository {
 	}
 
 	/**
+	 * A base product's products after an id, oldest first, with their creator
+	 * and status, the deleted left out (DesignerBaseRename, phase 72).
+	 *
+	 * @param int $base_id Base product.
+	 * @param int $after   The last id done.
+	 * @param int $limit   Most rows.
+	 * @return list<array{id: int, creator_id: int, status: string}>
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function base_name_batch( int $base_id, int $after, int $limit ): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT id, creator_id, status FROM %i WHERE base_id = %d AND id > %d AND status NOT IN ( %s, %s ) ORDER BY id LIMIT %d',
+				$this->table( Tables::DESIGNER_PRODUCTS ),
+				$base_id,
+				$after,
+				self::DELETED,
+				self::PURGED,
+				$limit
+			),
+			ARRAY_A
+		); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; a background job.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the designer products of the base product.', array( 'base_id' => $base_id ) );
+		}
+
+		return array_map(
+			static fn( array $row ): array => array(
+				'id'         => (int) $row['id'],
+				'creator_id' => (int) $row['creator_id'],
+				'status'     => (string) $row['status'],
+			),
+			$rows
+		);
+	}
+
+	/**
+	 * How many products a base product has, the deleted left out (phase 72).
+	 *
+	 * @param int $base_id Base product.
+	 * @throws DatabaseException When they cannot be counted.
+	 */
+	public function count_for_names( int $base_id ): int {
+		$wpdb  = $this->wpdb;
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE base_id = %d AND status NOT IN ( %s, %s )', $this->table( Tables::DESIGNER_PRODUCTS ), $base_id, self::DELETED, self::PURGED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; a live count.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not count the designer products of the base product.', array( 'base_id' => $base_id ) );
+		}
+
+		return (int) $count;
+	}
+
+	/**
 	 * Products after an id, oldest first, with their creator, base product
 	 * and status (DesignerNameSeparator).
 	 *

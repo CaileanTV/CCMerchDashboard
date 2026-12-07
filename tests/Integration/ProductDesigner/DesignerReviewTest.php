@@ -11,6 +11,8 @@ declare( strict_types=1 );
 namespace MerchBoard\Tests\Integration\ProductDesigner;
 
 use DateTimeImmutable;
+use MerchBoard\Core\Audit\AuditAction;
+use MerchBoard\Core\Audit\AuditRepository;
 use MerchBoard\Core\Audit\AuditTrail;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeCheckout;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFeeRepository;
@@ -41,6 +43,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerAdminProducts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
@@ -2014,6 +2017,46 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		$names->run( 0 );
 		self::assertSame( 'Nova Organic tee - Stream tee', $this->products->live( $product )['title'] ?? null );
 		self::assertSame( array(), $this->writer->names );
+	}
+
+	public function test_the_products_get_the_base_product_s_new_name_when_the_administrator_asks(): void {
+		$product = $this->live_product();
+		$shop    = (int) ( $this->products->product( $product )['wc_product_id'] ?? 0 );
+		$plain   = $this->drafts->create( $this->creator, $this->base );
+		$own     = $this->drafts->create( $this->creator, $this->base );
+		$table   = $this->table( Tables::DESIGNER_VERSIONS );
+
+		// A name from before the naming rule stays.
+		$this->wpdb->update( $table, array( 'title' => 'My own tee' ), array( 'design_product_id' => $own ) );
+
+		$this->bases->save( $this->base, array_merge( $this->base_fields( '149,95' ), array( 'name' => 'Premium tee' ) ), $this->base_views() );
+		self::assertSame( 'Nova Organic tee - Stream tee', $this->products->live( $product )['title'] ?? null, 'Renaming the base product alone changes nothing.' );
+
+		$queue  = new FakeJobQueue();
+		$rename = new DesignerBaseRename( $this->wpdb, $this->products, $this->bases_repository(), $this->service( CreatorRepository::class ), $this->guard, $this->writer, $queue, $this->service( AuditTrail::class ), new AuditRepository( $this->wpdb ), $this->service( Logger::class ) );
+
+		self::assertSame( 3, $rename->start( $this->base ) );
+		$rename->start( $this->base );
+		self::assertSame( array( DesignerBaseRename::HOOK ), $queue->pending_hooks(), 'Queued once.' );
+		self::assertSame( '2', (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', $this->table( Tables::AUDIT_LOG ), AuditAction::DesignerProductNamesUpdated->value ) ), 'Each click is audited.' );
+
+		$this->writer->names = array();
+		$queue->drain(
+			static function ( string $hook, array $args ) use ( $rename ): void {
+				$rename->run( $args[0] ?? 0, $args[1] ?? 0 );
+			}
+		);
+
+		self::assertSame( 'Nova Premium tee - Stream tee', $this->products->live( $product )['title'] ?? null, 'The creator\'s name and addition stay.' );
+		self::assertSame( array( array( $shop, 'Nova Premium tee - Stream tee' ) ), $this->writer->names, 'The shop gets the new name too.' );
+		self::assertSame( 'Nova Premium tee', $this->products->draft( $plain )['title'] ?? null );
+		self::assertSame( 'My own tee', $this->products->draft( $own )['title'] ?? null );
+
+		// Run again: nothing changes twice.
+		$this->writer->names = array();
+		$rename->run( $this->base, 0 );
+		self::assertSame( array(), $this->writer->names );
+		self::assertSame( array(), $queue->pending_hooks() );
 	}
 
 	public function test_a_change_can_be_discarded_and_the_shop_keeps_its_version(): void {

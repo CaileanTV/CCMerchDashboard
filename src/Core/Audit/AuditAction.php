@@ -1077,4 +1077,11 @@ enum AuditAction: string {
 	 * Context: rules (the number of rules).
 	 */
 	case DesignerWeightRulesChanged = 'designer_weight_rules_changed';
+
+	/**
+	 * An administrator had the designer products of a base product renamed
+	 * after its current name (phase 72); a background job renames them.
+	 * Context: base_id, base_name, products (how many it looks at).
+	 */
+	case DesignerProductNamesUpdated = 'designer_product_names_updated';
 }

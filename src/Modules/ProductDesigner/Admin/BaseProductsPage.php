@@ -254,6 +254,8 @@ final class BaseProductsPage {
 			'catalog_image_saved'                   => array( __( 'The catalog image was saved. Creators see it in the catalog instead of the drawn product.', 'merchboard' ), 'success' ),
 			'catalog_image_removed'                 => array( __( 'The catalog image was removed. Creators see the product drawn in its default colour again.', 'merchboard' ), 'success' ),
 			'photo_moved'                           => array( __( 'The order of the mockups was saved. It is used for designs sent from now on.', 'merchboard' ), 'success' ),
+			'product_names_started'                 => array( __( 'The designer products get the base product\'s current name in the background, in the shop too. The creators\' names and additions stay.', 'merchboard' ), 'success' ),
+			DesignerException::NAMES_UNAVAILABLE    => array( __( 'The product names cannot be updated: the background jobs of WooCommerce are not available.', 'merchboard' ), 'error' ),
 			'bleed_fetched'                         => array( __( 'The bleed was fetched from Gelato. Creators see where each size can be cut off.', 'merchboard' ), 'success' ),
 			'activated'                             => array( __( 'The base product is active: creators can design on it.', 'merchboard' ), 'success' ),
 			'deactivated'                           => array( __( 'The base product is a draft again: creators cannot start new designs on it. Products in the shop are not affected.', 'merchboard' ), 'success' ),
@@ -644,6 +646,7 @@ final class BaseProductsPage {
 
 		if ( null !== $base ) {
 			$this->render_catalog_image( $base );
+			$this->render_product_names( $base, $designs );
 			$this->render_status( $base, $designs );
 		}
 	}
@@ -683,6 +686,27 @@ final class BaseProductsPage {
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
+	 * The button that gives the designer products the base product's current
+	 * name (phase 72), shown once creators have designs on it.
+	 *
+	 * @param BaseProduct $base    Base product.
+	 * @param int         $designs Its designs.
+	 */
+	private function render_product_names( BaseProduct $base, int $designs ): void {
+		if ( $designs < 1 ) {
+			return;
+		}
+
+		echo '<h3>' . esc_html__( 'Product names', 'merchboard' ) . '</h3>';
+		/* translators: %s: the base product's name. */
+		echo '<p class="description">' . esc_html( sprintf( __( 'A designer product is named after the creator, the base product and the creator\'s own addition. Renaming the base product does not rename the products made before. This gives them all "%s" in place of the earlier name, in the shop too; the creator\'s name and addition stay. A name another product already has, or one without a name of this base product, is left as it is.', 'merchboard' ), $base->name ) ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(this.dataset.confirm)" data-confirm="' . esc_attr__( 'Rename every designer product of this base product after its current name, also in the shop?', 'merchboard' ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="product_names"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Update product names', 'merchboard' ) . '</button></p></form>';
 	}
 
 	/**

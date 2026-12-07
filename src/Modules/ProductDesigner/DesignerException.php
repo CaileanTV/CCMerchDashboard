@@ -70,6 +70,11 @@ final class DesignerException extends RuntimeException {
 	 */
 	public const WEIGHT_RULES = 'weight_rules';
 
+	/**
+	 * The product names cannot be updated: there is no job queue (phase 72).
+	 */
+	public const NAMES_UNAVAILABLE = 'names_unavailable';
+
 	public const BASE_COLORS = 'base_colors';
 
 	public const BASE_SIZES = 'base_sizes';
