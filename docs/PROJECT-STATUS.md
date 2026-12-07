@@ -523,7 +523,7 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 - [x] Rettelse: billederne under "Mine designs" og billedet af et slettet design blev JSON-kodet og vist brudt; de sendes nu som billedet selv (3785cb0).
 - [x] 70.1–70.3 Udbyderens katalogfotos i alle farver i ét job pr. basisprodukt (Printful, Gelato, Printify; Prodigi kun startfarven), hentet 2 farver pr. trin; REST-formen `{start, colors}` (7af3dba).
 - [x] 71.1–71.3 Vægt pr. basisprodukt med projektejerens regler, skrevet på WooCommerce-produkter og varianter (638215c).
-- [ ] 72 Knappen "Opdater produktnavne" på basisproduktet: designerprodukterne får basisproduktets nuværende navn, mens creatorens navn og tilføjelse bliver.
+- [x] 72 Knappen "Opdater produktnavne" på basisproduktet: designerprodukterne får basisproduktets nuværende navn, mens creatorens navn og tilføjelse bliver (7bd9c86).
 - [ ] 71.4 Docs, review af fase 70–72, versions-bump 2.13.0 og testpakke; tag efter projektejerens OK og grøn CI.
 
 ### Version 2.12.0 – fase 67, 68 og 69: retvisende broderibilleder og Gelatos syede billeder (plan godkendt 2026-12-07; tagget på 8725b1b)

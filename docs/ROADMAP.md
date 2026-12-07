@@ -1827,8 +1827,8 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 
 Et designerprodukt hedder "Creator Basisprodukt - Tilføjelse" (ADR-102). Creatoren kan altid selv ændre tilføjelsen. Når admin omdøber et basisprodukt, beholder de eksisterende produkter i dag det gamle navn. Projektejerens valg: en knap "Opdater produktnavne" på basisproduktet, som giver alle dets designerprodukter basisproduktets nuværende navn. Det gælder både versionerne og navnet i butikken. Creatorens navn og tilføjelse røres ikke.
 
-- **72.1 Omdøbning:** et baggrundsjob pr. basisprodukt, efter mønstret i `DesignerNameSeparator`, under produktets lås og kun gennem writeren på vagtens bevis. Legacy-produkter røres aldrig. Handlingen audit-logges.
-- **72.2 Tests og docs.**
+- **72.1 Omdøbning** ✅ (7bd9c86): et baggrundsjob pr. basisprodukt, efter mønstret i `DesignerNameSeparator`, under produktets lås og kun gennem writeren på vagtens bevis. Legacy-produkter røres aldrig. Handlingen audit-logges. Det gamle navn genkendes ud fra basisproduktets navne i audit-loggen, det længste først, så et gammelt navn med " - " deles rigtigt. Et ukendt navn og et optaget nyt navn bliver stående og logges.
+- **72.2 Tests og docs** ✅ (7bd9c86): unit (navnelogikken) og integration (knap, kø, versioner, butik, audit, idempotens), faste lister (audit, jobs), product-designer.md. ADR i 71.4.
 
 ## Fase 71 – Vægt pr. basisprodukt (projektejerens ønske 2026-12-07; version 2.13.0)
 
