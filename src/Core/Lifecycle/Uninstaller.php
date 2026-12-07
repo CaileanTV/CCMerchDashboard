@@ -17,6 +17,7 @@ use MerchBoard\Modules\Creators\Agreement\Agreement;
 use MerchBoard\Modules\Creators\Signup\SignupSettings;
 use MerchBoard\Modules\Notifications\NotificationSettings;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
@@ -309,6 +310,7 @@ final class Uninstaller {
 		delete_transient( 'merchboard_designer_price_check' );
 		delete_option( GelatoAccount::KEY_OPTION );
 		delete_option( GelatoAccount::STORE_OPTION );
+		delete_option( GelatoStitchedPreviews::DRAFTS_OPTION );
 		delete_option( ProdigiAccount::KEY_OPTION );
 		delete_option( DesignerNameSeparator::OPTION );
 		delete_option( MetaCatalogExclusion::OPTION );

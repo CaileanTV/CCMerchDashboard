@@ -164,6 +164,51 @@ class DesignerFiles {
 	}
 
 	/**
+	 * A stored image scaled and cut from the middle to a size, in place: the
+	 * largest part of it with the size's proportions.
+	 *
+	 * @param array{file: string, mime: string, width: int, height: int, bytes: int} $file Stored file.
+	 * @param array{0: int, 1: int}                                                  $size Width and height.
+	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
+	 * @throws DesignerException When it cannot be read or written.
+	 */
+	public function fit( array $file, array $size ): array {
+		[ $width, $height ] = $size;
+
+		if ( $width === $file['width'] && $height === $file['height'] ) {
+			return $file;
+		}
+
+		$path = $this->path( $file['file'] );
+		$edit = null === $path ? null : wp_get_image_editor( $path );
+
+		if ( null === $path || $width <= 0 || $height <= 0 || ! $edit instanceof \WP_Image_Editor ) {
+			self::refuse( DesignerException::FILE_TYPE );
+		}
+
+		$scale = min( $file['width'] / $width, $file['height'] / $height );
+		$cut_w = max( 1, (int) round( $width * $scale ) );
+		$cut_h = max( 1, (int) round( $height * $scale ) );
+		$done  = $edit->crop( intdiv( $file['width'] - $cut_w, 2 ), intdiv( $file['height'] - $cut_h, 2 ), $cut_w, $cut_h, $width, $height );
+		$saved = true === $done ? $edit->save( $path, $file['mime'] ) : $done;
+
+		if ( ! is_array( $saved ) ) {
+			self::refuse( DesignerException::FILE_TYPE );
+		}
+
+		clearstatcache( true, $path );
+
+		return array_merge(
+			$file,
+			array(
+				'width'  => $width,
+				'height' => $height,
+				'bytes'  => (int) filesize( $path ),
+			)
+		);
+	}
+
+	/**
 	 * The path of a stored file, or null when it is not there.
 	 *
 	 * @param string $name Stored name.

@@ -26,7 +26,13 @@ defined( 'ABSPATH' ) || exit;
  * - on `https://product.gelatoapis.com`: `GET /v3/products/{productUid}`,
  *   the finished size of a catalog product (the bleed, ADR-115 pkt. 8),
  *   kept 30 days per product; a failure is not kept;
- * - a download of a file Gelato returned (https, any host Gelato names).
+ * - a download of a file Gelato returned (https, any host Gelato names);
+ * - on `https://order.gelatoapis.com` (ADR-128): `POST /v4/orders` with
+ *   `orderType: draft` only, `GET /v4/orders/{orderId}` and
+ *   `DELETE /v4/orders/{orderId}` of a draft. A draft is never confirmed:
+ *   there is no call that turns it into an order. It always ships to
+ *   CCMerch's own address, and it is deleted only after Gelato confirms it
+ *   is still a draft.
  *
  * The template names the products (`productUid`), variants and image
  * placeholders. Every call uses `wp_safe_remote_*` with a 15 s timeout and
@@ -39,6 +45,32 @@ class GelatoApi {
 	public const BASE = 'https://ecommerce.gelatoapis.com';
 
 	public const PRODUCTS = 'https://product.gelatoapis.com';
+
+	public const ORDERS = 'https://order.gelatoapis.com';
+
+	/**
+	 * The only order type Merch Dashboard sends (ADR-128).
+	 */
+	public const DRAFT = 'draft';
+
+	/**
+	 * Where every draft ships (the project owner's rule, ADR-128): CCMerch
+	 * itself, never a customer. A draft is never produced.
+	 *
+	 * @var array<string, string>
+	 */
+	public const DRAFT_ADDRESS = array(
+		'companyName'  => 'CCMerch',
+		'firstName'    => 'CCMerch',
+		'lastName'     => 'CCMerch',
+		'addressLine1' => 'Himmerlandsgade 22',
+		'addressLine2' => '2. TV',
+		'city'         => 'Aalborg',
+		'postCode'     => '9000',
+		'country'      => 'DK',
+		'email'        => 'info@ccmerch.dk',
+		'phone'        => '+4529274706',
+	);
 
 	/**
 	 * The prefix of a product's kept finished size.
@@ -107,6 +139,107 @@ class GelatoApi {
 	 */
 	public function product( string $id ): array {
 		return $this->call( 'GET', '/v1/stores/' . (string) $this->account->store() . '/products/' . self::id( $id ) );
+	}
+
+	/**
+	 * Creates a draft order (ADR-128): one item per entry, each with its
+	 * files. The body is built here: the order type is always `draft`, the
+	 * address always CCMerch's own. Gelato draws the items' stitched previews
+	 * in the background.
+	 *
+	 * @param string                                                                               $reference Our reference (letters, digits, `-`).
+	 * @param list<array{ref: string, uid: string, files: list<array{type: string, url: string}>}> $items     Items.
+	 * @return array<string, mixed> The order (`id`, `items`).
+	 * @throws GelatoException When the call fails or Gelato did not keep it as a draft.
+	 */
+	public function create_draft( string $reference, array $items ): array {
+		$lines = array();
+
+		foreach ( $items as $item ) {
+			$files = array();
+
+			foreach ( $item['files'] as $file ) {
+				if ( 1 !== preg_match( '/^[a-z0-9-]{1,60}$/', $file['type'] ) || 'https' !== wp_parse_url( $file['url'], PHP_URL_SCHEME ) ) {
+					self::fail( GelatoException::INVALID );
+				}
+
+				$files[] = array(
+					'type' => $file['type'],
+					'url'  => $file['url'],
+				);
+			}
+
+			if ( array() === $files || 1 !== preg_match( '/^[A-Za-z0-9_.-]{5,200}$/', $item['uid'] ) ) {
+				self::fail( GelatoException::INVALID );
+			}
+
+			$lines[] = array(
+				'itemReferenceId' => self::id( $item['ref'] ),
+				'productUid'      => $item['uid'],
+				'quantity'        => 1,
+				'files'           => $files,
+			);
+		}
+
+		if ( array() === $lines ) {
+			self::fail( GelatoException::INVALID );
+		}
+
+		$answer = $this->call(
+			'POST',
+			'/v4/orders',
+			array(
+				'orderType'           => self::DRAFT,
+				'orderReferenceId'    => self::id( $reference ),
+				'customerReferenceId' => 'merchboard',
+				'currency'            => 'DKK',
+				'items'               => $lines,
+				'shippingAddress'     => self::DRAFT_ADDRESS,
+			),
+			self::ORDERS
+		);
+
+		if ( self::DRAFT !== ( $answer['orderType'] ?? null ) || ! is_string( $answer['id'] ?? null ) ) {
+			self::fail( GelatoException::FAILED, 'POST order.gelatoapis.com/v4/orders', 'not kept as a draft' );
+		}
+
+		return $answer;
+	}
+
+	/**
+	 * An order (`orderType`, `fulfillmentStatus`, `items` with `previews`).
+	 *
+	 * @param string $id Order id.
+	 * @return array<string, mixed>
+	 * @throws GelatoException When the call fails.
+	 */
+	public function order( string $id ): array {
+		return $this->call( 'GET', '/v4/orders/' . self::id( $id ), null, self::ORDERS );
+	}
+
+	/**
+	 * Deletes a draft. It reads the order first and deletes it only while
+	 * Gelato still has it as a draft; one already gone counts as deleted.
+	 *
+	 * @param string $id Order id.
+	 * @throws GelatoException When the call fails or the order is not a draft.
+	 */
+	public function delete_draft( string $id ): void {
+		try {
+			$order = $this->order( $id );
+		} catch ( GelatoException $e ) {
+			if ( GelatoException::NOT_FOUND === $e->reason() ) {
+				return;
+			}
+
+			throw $e;
+		}
+
+		if ( self::DRAFT !== ( $order['orderType'] ?? null ) || self::DRAFT !== ( $order['fulfillmentStatus'] ?? null ) ) {
+			self::fail( GelatoException::INVALID, 'DELETE order.gelatoapis.com/v4/orders', 'not a draft' );
+		}
+
+		$this->call( 'DELETE', '/v4/orders/' . self::id( $id ), null, self::ORDERS );
 	}
 
 	/**

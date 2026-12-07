@@ -137,7 +137,7 @@ class DesignerStitchedPhotos {
 		$done = false;
 
 		try {
-			$file     = $this->fit( $file, $view->mockup_size() );
+			$file     = $this->files->fit( $file, $view->mockup_size() );
 			$replaced = $this->transaction->run(
 				function () use ( $version_id, $side, $color, $file ): array {
 					$version = $this->products->version( $version_id, true );
@@ -216,51 +216,6 @@ class DesignerStitchedPhotos {
 		}
 
 		self::refuse( DesignerException::SUBMISSION_FILE );
-	}
-
-	/**
-	 * A stored image scaled and cut from the middle to a size, in place.
-	 *
-	 * @param array{file: string, mime: string, width: int, height: int, bytes: int} $file Stored file.
-	 * @param array{0: int, 1: int}                                                  $size Width and height.
-	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
-	 * @throws DesignerException When it cannot be read or written.
-	 */
-	private function fit( array $file, array $size ): array {
-		[ $width, $height ] = $size;
-
-		if ( $width === $file['width'] && $height === $file['height'] ) {
-			return $file;
-		}
-
-		$path = $this->files->path( $file['file'] );
-		$edit = null === $path ? null : wp_get_image_editor( $path );
-
-		if ( null === $path || $width <= 0 || $height <= 0 || ! $edit instanceof \WP_Image_Editor ) {
-			self::refuse( DesignerException::FILE_TYPE );
-		}
-
-		// The largest part of the image with the mockup's proportions, from its middle.
-		$scale = min( $file['width'] / $width, $file['height'] / $height );
-		$cut_w = max( 1, (int) round( $width * $scale ) );
-		$cut_h = max( 1, (int) round( $height * $scale ) );
-		$done  = $edit->crop( intdiv( $file['width'] - $cut_w, 2 ), intdiv( $file['height'] - $cut_h, 2 ), $cut_w, $cut_h, $width, $height );
-		$saved = true === $done ? $edit->save( $path, $file['mime'] ) : $done;
-
-		if ( ! is_array( $saved ) ) {
-			self::refuse( DesignerException::FILE_TYPE );
-		}
-
-		clearstatcache( true, $path );
-
-		return array_merge(
-			$file,
-			array(
-				'width'  => $width,
-				'height' => $height,
-				'bytes'  => (int) filesize( $path ),
-			)
-		);
 	}
 
 	/**

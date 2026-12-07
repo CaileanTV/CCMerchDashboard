@@ -486,7 +486,7 @@ final class DesignerCutouts {
 					foreach ( $swap['slots'] as $key => $slot ) {
 						[ $side, $color ] = explode( ':', $key, 2 ) + array( '', '' );
 						$png              = $mockups[ $side ][ $color ] ?? null;
-						$old              = $this->restore( $slot['old'] );
+						$old              = $this->media->restore( $slot['old'] );
 
 						if ( null === $png || null === $old ) {
 							continue;
@@ -634,7 +634,8 @@ final class DesignerCutouts {
 			foreach ( $colors as $color => $file ) {
 				$color = (string) $color;
 
-				if ( ! isset( $hexes[ $color ] ) || ! $this->has_background( $file ) ) {
+				// Gelato's stitched image, or the administrator's (ADR-127, ADR-128), is never drawn again.
+				if ( ! isset( $hexes[ $color ] ) || isset( $file[ DesignerStitchedPhotos::BY ] ) || ! $this->has_background( $file ) ) {
 					continue;
 				}
 
@@ -853,37 +854,6 @@ final class DesignerCutouts {
 		} finally {
 			$this->products->unlock_product( $product );
 		}
-	}
-
-	/**
-	 * A private copy of a replaced image from the media library, as a
-	 * version's file; null when it is gone.
-	 *
-	 * @param int $attachment Attachment.
-	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}|null
-	 * @throws DesignerException When it cannot be written.
-	 */
-	private function restore( int $attachment ): ?array {
-		$path = function_exists( 'wp_get_original_image_path' ) ? wp_get_original_image_path( $attachment ) : false;
-		$path = is_string( $path ) && is_file( $path ) ? $path : get_attached_file( $attachment );
-		$body = is_string( $path ) && is_file( $path ) ? file_get_contents( $path ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local image of the media library.
-		$size = false === $body ? false : wp_getimagesize( (string) $path );
-
-		if ( false === $body || ! is_array( $size ) || ! in_array( $size[2], array( IMAGETYPE_JPEG, IMAGETYPE_PNG ), true ) ) {
-			return null;
-		}
-
-		$jpeg = IMAGETYPE_JPEG === $size[2];
-		$name = bin2hex( random_bytes( 16 ) ) . ( $jpeg ? '.jpg' : '.png' );
-		$this->files->write( $name, $body );
-
-		return array(
-			'file'   => $name,
-			'mime'   => $jpeg ? 'image/jpeg' : 'image/png',
-			'width'  => (int) $size[0],
-			'height' => (int) $size[1],
-			'bytes'  => strlen( $body ),
-		);
 	}
 
 	/**

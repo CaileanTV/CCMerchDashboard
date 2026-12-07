@@ -43,7 +43,10 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerReviewActions;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerCutoutsPage;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPage;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedRefresh;
+use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerFeesSection;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerMenu;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerSettingsActions;
@@ -473,6 +476,25 @@ final class ProductDesignerModule implements Module {
 		// ADR-127: the print provider's stitched image of an embroidered side, put in by hand.
 		$container->set( DesignerStitchedPhotos::class, static fn( Container $c ): DesignerStitchedPhotos => new DesignerStitchedPhotos( $c->get( DesignerProductRepository::class ), $c->get( BaseProductRepository::class ), $c->get( DesignerFiles::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
 		$container->set( DesignerStitchedPhotoActions::class, static fn( Container $c ): DesignerStitchedPhotoActions => new DesignerStitchedPhotoActions( $c->get( DesignerStitchedPhotos::class ), $c->get( Logger::class ) ) );
+		// ADR-128: Gelato's stitched images of embroidered products through draft orders (phase 68).
+		$container->set( GelatoStitchedPreviews::class, static fn( Container $c ): GelatoStitchedPreviews => new GelatoStitchedPreviews( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), self::downloads(), $c->get( JobQueue::class ), $c->get( Logger::class ) ) );
+		$container->set(
+			DesignerStitchedRefresh::class,
+			static fn( Container $c ): DesignerStitchedRefresh => new DesignerStitchedRefresh(
+				$c->get( wpdb::class ),
+				$c->get( DesignerProductRepository::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( GelatoStitchedPreviews::class ),
+				$c->get( DesignerFiles::class ),
+				$c->get( DesignerMedia::class ),
+				$c->get( DesignerProductGuard::class ),
+				$c->get( WooCommerceDesignerWriter::class ),
+				$c->get( AuditTrail::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class )
+			)
+		);
+		$container->set( DesignerStitchedPage::class, static fn( Container $c ): DesignerStitchedPage => new DesignerStitchedPage( $c->get( DesignerStitchedRefresh::class ), $c->get( CreatorRepository::class ), $c->get( Logger::class ) ) );
 		// A creator who signed up went live (ADR-091): their approved designs that waited go to the shop.
 		add_action(
 			GoLiveRequests::WENT_LIVE,
@@ -646,6 +668,26 @@ final class ProductDesignerModule implements Module {
 			10,
 			2
 		);
+		add_action(
+			DesignerStitchedRefresh::HOOK,
+			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
+				$container->get( DesignerStitchedRefresh::class )->run( $product, $attempt );
+			},
+			10,
+			2
+		);
+		add_action(
+			DesignerStitchedRefresh::ALL_HOOK,
+			static function () use ( $container ): void {
+				$container->get( DesignerStitchedRefresh::class )->run_all();
+			}
+		);
+		add_action(
+			GelatoStitchedPreviews::CLEANUP_HOOK,
+			static function () use ( $container ): void {
+				$container->get( GelatoStitchedPreviews::class )->cleanup();
+			}
+		);
 		add_filter(
 			MetaCatalogExclusion::FILTER,
 			static fn( mixed $sync = true, mixed $product = null ): mixed => $container->get( MetaCatalogExclusion::class )->should_sync( $sync, $product ),
@@ -725,7 +767,7 @@ final class ProductDesignerModule implements Module {
 		add_filter(
 			ApprovalsPage::FILTER,
 			static function ( mixed $tabs ) use ( $container ): array {
-				return array_merge( is_array( $tabs ) ? $tabs : array(), array( $container->get( DesignsPage::class )->approval_tab(), $container->get( DesignerCutoutsPage::class )->approval_tab() ) );
+				return array_merge( is_array( $tabs ) ? $tabs : array(), array( $container->get( DesignsPage::class )->approval_tab(), $container->get( DesignerCutoutsPage::class )->approval_tab(), $container->get( DesignerStitchedPage::class )->approval_tab() ) );
 			}
 		);
 		add_action(
@@ -745,6 +787,7 @@ final class ProductDesignerModule implements Module {
 				$container->get( CreatorDesignsSection::class )->register();
 				$container->get( DesignerVersionFiles::class )->register();
 				$container->get( DesignerCutoutsPage::class )->register();
+				$container->get( DesignerStitchedPage::class )->register();
 
 				// " - " before the creator's addition in the names from before (ADR-102), once.
 				if ( DesignerNameSeparator::due() ) {

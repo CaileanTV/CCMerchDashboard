@@ -248,6 +248,8 @@ final class AuditLogFormatter {
 			AuditAction::DesignerChangeDiscardedByAdmin => __( 'Administrator discarded a change of a designer product', 'merchboard' ),
 			AuditAction::DesignerMockupsRestarted => __( 'Administrator had the mockups of a design made again', 'merchboard' ),
 			AuditAction::DesignerStitchedPhotoReplaced => __( 'Administrator put Gelato\'s stitched image on an embroidered design', 'merchboard' ),
+			AuditAction::DesignerStitchedRefreshed => __( 'Gelato\'s stitched images replaced the images of an embroidered product in the shop', 'merchboard' ),
+			AuditAction::DesignerStitchedReverted => __( 'Administrator put back the images from before Gelato\'s stitched images', 'merchboard' ),
 		};
 	}
 

@@ -105,6 +105,12 @@ final class DesignerSettingsSection {
 				__( 'Off by default. Only the catalog and mockups from your Gelato templates are used; orders are not sent to Gelato.', 'merchboard' ),
 				Settings::gelato_enabled(),
 			),
+			Settings::GELATO_STITCHED  => array(
+				__( 'Gelato embroidery', 'merchboard' ),
+				__( 'Get Gelato\'s stitched images of embroidery through draft orders', 'merchboard' ),
+				__( 'On by default. A draft order shipping to CCMerch is made, its stitched images are kept as mockups, and the draft is deleted again. A draft is never confirmed, so nothing is produced or paid.', 'merchboard' ),
+				Settings::gelato_stitched(),
+			),
 			Settings::PRODIGI_ENABLED  => array(
 				__( 'Prodigi', 'merchboard' ),
 				__( 'Use Prodigi for base products and mockups', 'merchboard' ),

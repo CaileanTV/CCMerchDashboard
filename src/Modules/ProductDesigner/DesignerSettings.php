@@ -29,7 +29,7 @@ class DesignerSettings {
 	/**
 	 * The switches, in the order shown.
 	 */
-	public const SWITCHES = array( Settings::DESIGNER_ENABLED, Settings::PRINTFUL_ENABLED, Settings::GELATO_ENABLED, Settings::PRODIGI_ENABLED, Settings::PRINTIFY_ENABLED );
+	public const SWITCHES = array( Settings::DESIGNER_ENABLED, Settings::PRINTFUL_ENABLED, Settings::GELATO_ENABLED, Settings::GELATO_STITCHED, Settings::PRODIGI_ENABLED, Settings::PRINTIFY_ENABLED );
 
 	/**
 	 * Constructor.

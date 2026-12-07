@@ -176,13 +176,14 @@ final class DesignerFoundationTest extends IntegrationTestCase {
 			array(
 				Settings::DESIGNER_ENABLED => true,
 				Settings::GELATO_ENABLED   => true,
+				Settings::GELATO_STITCHED  => true,
 				'unknown'                  => true,
 			)
 		);
 
-		self::assertSame( array( Settings::DESIGNER_ENABLED, Settings::GELATO_ENABLED ), $changed );
+		self::assertSame( array( Settings::DESIGNER_ENABLED, Settings::GELATO_ENABLED ), $changed, 'Gelato\'s stitched images are on by default (ADR-128).' );
 		self::assertSame( array( true, false, true ), array( Settings::designer_enabled(), Settings::printful_enabled(), Settings::gelato_enabled() ) );
-		self::assertSame( array(), $settings->save( array( Settings::DESIGNER_ENABLED => true, Settings::GELATO_ENABLED => true ) ), 'Unchanged: nothing is audited.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array(), $settings->save( array( Settings::DESIGNER_ENABLED => true, Settings::GELATO_ENABLED => true, Settings::GELATO_STITCHED => true ) ), 'Unchanged: nothing is audited.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$audit = array_map( static fn( array $row ): mixed => json_decode( (string) $row['context'], true ), array_values( array_filter( $this->rows( Tables::AUDIT_LOG ), static fn( array $row ): bool => 'settings_updated' === $row['action'] ) ) );
 		self::assertSame( array( Settings::DESIGNER_ENABLED, Settings::GELATO_ENABLED ), array_column( $audit, 'setting' ) );

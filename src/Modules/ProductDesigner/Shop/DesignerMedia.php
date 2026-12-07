@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MerchBoard\Modules\ProductDesigner\Shop;
 
 use MerchBoard\Core\Database\DatabaseException;
+use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
@@ -102,6 +103,37 @@ class DesignerMedia {
 	 */
 	public function relabel( int $attachment, int $version_id, string $slot ): void {
 		update_post_meta( $attachment, self::META, $version_id . ':' . $slot );
+	}
+
+	/**
+	 * A private copy of a replaced image from the media library, as a
+	 * version's file; null when it is gone.
+	 *
+	 * @param int $attachment Attachment.
+	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}|null
+	 * @throws DesignerException When it cannot be written.
+	 */
+	public function restore( int $attachment ): ?array {
+		$path = function_exists( 'wp_get_original_image_path' ) ? wp_get_original_image_path( $attachment ) : false;
+		$path = is_string( $path ) && is_file( $path ) ? $path : get_attached_file( $attachment );
+		$body = is_string( $path ) && is_file( $path ) ? file_get_contents( $path ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local image of the media library.
+		$size = false === $body ? false : wp_getimagesize( (string) $path );
+
+		if ( false === $body || ! is_array( $size ) || ! in_array( $size[2], array( IMAGETYPE_JPEG, IMAGETYPE_PNG ), true ) ) {
+			return null;
+		}
+
+		$jpeg = IMAGETYPE_JPEG === $size[2];
+		$name = bin2hex( random_bytes( 16 ) ) . ( $jpeg ? '.jpg' : '.png' );
+		$this->files->write( $name, $body );
+
+		return array(
+			'file'   => $name,
+			'mime'   => $jpeg ? 'image/jpeg' : 'image/png',
+			'width'  => (int) $size[0],
+			'height' => (int) $size[1],
+			'bytes'  => strlen( $body ),
+		);
 	}
 
 	/**

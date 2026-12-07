@@ -13,20 +13,26 @@ use MerchBoard\Core\Audit\AuditTrail;
 use MerchBoard\Core\Database\Tables;
 use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Logging\Logger;
+use MerchBoard\Core\Security\ProtectedProductMeta;
 use MerchBoard\Core\Settings\Settings;
+use MerchBoard\Modules\Creators\CreatorRepository;
 use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPage;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedRefresh;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
@@ -40,11 +46,18 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
+use MerchBoard\Modules\ProductDesigner\Shop\DesignerMedia;
+use MerchBoard\Modules\ProductDesigner\Shop\DesignerProductGuard;
+use MerchBoard\Modules\WooCommerce\CreatorCategoryRepository;
 use MerchBoard\Tests\Integration\Alerts\AlertImagesTest;
 use MerchBoard\Tests\Integration\IntegrationTestCase;
+use MerchBoard\Tests\Integration\Support\ProductPosts;
+use MerchBoard\Tests\Integration\Support\RecordingDesignerWriter;
 use MerchBoard\Tests\Unit\Support\FakeJobQueue;
 use MerchBoard\Tests\Unit\Support\Photo;
+use MerchBoard\Tests\Unit\Support\RecordingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use WP_Error;
 
@@ -61,6 +74,9 @@ use WP_Error;
 #[CoversClass( CatalogImport::class )]
 #[CoversClass( GelatoMockups::class )]
 #[CoversClass( GelatoBleed::class )]
+#[CoversClass( GelatoStitchedPreviews::class )]
+#[CoversClass( DesignerStitchedRefresh::class )]
+#[CoversClass( DesignerStitchedPage::class )]
 final class GelatoTest extends IntegrationTestCase {
 
 	private const KEY = 'gelato-test-key-1234567890:abcdef';
@@ -113,6 +129,34 @@ final class GelatoTest extends IntegrationTestCase {
 
 	private FakeJobQueue $queue;
 
+	/**
+	 * The shop's products of live() (ADR-128 tests).
+	 *
+	 * @var ProductPosts|null
+	 */
+	private ?ProductPosts $posts = null;
+
+	/**
+	 * The legacy guard of live().
+	 *
+	 * @var DesignerProductGuard|null
+	 */
+	private ?DesignerProductGuard $guard = null;
+
+	/**
+	 * The recording shop writer of live().
+	 *
+	 * @var RecordingDesignerWriter|null
+	 */
+	private ?RecordingDesignerWriter $writer = null;
+
+	/**
+	 * The filter that makes REST URLs https in live().
+	 *
+	 * @var callable|null
+	 */
+	private $https = null;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->install();
@@ -146,7 +190,21 @@ final class GelatoTest extends IntegrationTestCase {
 		remove_action( 'merchboard_notify', $this->listener, 1 );
 		delete_option( GelatoAccount::KEY_OPTION );
 		delete_option( GelatoAccount::STORE_OPTION );
-		Settings::save( array_merge( Settings::all(), array( Settings::DESIGNER_ENABLED => false, Settings::GELATO_ENABLED => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		delete_option( GelatoStitchedPreviews::DRAFTS_OPTION );
+
+		if ( null !== $this->https ) {
+			remove_filter( 'rest_url', $this->https );
+		}
+
+		if ( null !== $this->posts ) {
+			foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => DesignerMedia::META ) ) as $attachment ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Test cleanup.
+				wp_delete_attachment( (int) $attachment, true );
+			}
+
+			$this->posts->remove_all();
+		}
+
+		Settings::save( array_merge( Settings::all(), array( Settings::DESIGNER_ENABLED => false, Settings::GELATO_ENABLED => false, Settings::GELATO_STITCHED => true ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Fresh REST server after the test.
 		DesignerFiles::remove_all();
 		parent::tearDown();
@@ -1164,6 +1222,419 @@ final class GelatoTest extends IntegrationTestCase {
 	 */
 	private function stitched_photos(): DesignerStitchedPhotos {
 		return new DesignerStitchedPhotos( $this->products, $this->bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ) );
+	}
+
+	public function test_gelato_s_stitched_images_replace_an_embroidered_product_s_images_in_the_shop_and_can_be_undone(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers();
+		[ $product, $version, $wc ] = $this->live( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$refresh                    = $this->refresh();
+		$media                      = new DesignerMedia( $this->files );
+		$slots                      = array( 'front:black', '_close-front:black', 'front:white', '_close-front:white' );
+		$old                        = array_combine( $slots, array_map( static fn( string $slot ): ?int => $media->find( $version, SubmissionFiles::MOCKUP . ':' . $slot ), $slots ) );
+		$row                        = static fn(): array => array_values( array_filter( $refresh->overview(), static fn( array $row ): bool => $row['product'] === $product ) )[0] ?? self::fail( 'Not listed.' );
+
+		self::assertNotContains( null, $old, 'The shop has the drawn images and close-ups.' );
+		self::assertSame( array( true, '', false ), array( $row()['supported'], $row()['state'], $row()['undo'] ) );
+
+		$refresh->request( $product );
+		self::assertSame( DesignerStitchedRefresh::QUEUED, $row()['state'] );
+
+		try {
+			$refresh->request( $product );
+			self::fail( 'Already waiting.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::DESIGN_BUSY, $e->reason() );
+		}
+
+		$this->drain_stitched( $refresh );
+
+		// One draft with a line per colour, to CCMerch, and nothing but drafts.
+		$posts = array_values( array_filter( $this->calls, static fn( array $call ): bool => GelatoApi::ORDERS . '/v4/orders' === $call[1] ) );
+		self::assertCount( 1, $posts );
+		$body = json_decode( (string) ( $posts[0][2]['body'] ?? '' ), true );
+		self::assertSame( array( 'POST', 'draft', 'DKK', GelatoApi::DRAFT_ADDRESS ), array( $posts[0][0], $body['orderType'] ?? null, $body['currency'] ?? null, $body['shippingAddress'] ?? null ) );
+		self::assertSame( array( 'c1', 'c2' ), array_column( $body['items'] ?? array(), 'itemReferenceId' ) );
+		self::assertSame( array( 1, 1 ), array_column( $body['items'] ?? array(), 'quantity' ) );
+		self::assertSame( 'front', $body['items'][0]['files'][0]['type'] ?? null, 'The template\'s print area of the embroidered side.' );
+		self::assertStringStartsWith( 'https://', (string) ( $body['items'][0]['files'][0]['url'] ?? '' ) );
+		self::assertStringContainsString( '/merchboard/v1/designer-print/' . $version . '/front', urldecode( (string) ( $body['items'][0]['files'][0]['url'] ?? '' ) ) );
+		self::assertSame( array(), $this->order_calls_besides( array( 'POST /v4/orders', 'GET /v4/orders/draft-1', 'DELETE /v4/orders/draft-1' ) ) );
+		self::assertCount( 1, array_filter( $this->calls, static fn( array $call ): bool => 'DELETE' === $call[0] ), 'The draft is deleted.' );
+
+		// Gelato's images are the version's mockups and close-ups.
+		$mockups = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) )['mockups'];
+		self::assertSame( array( 'gelato', 'gelato' ), array( $mockups['front']['black'][ DesignerStitchedPhotos::BY ] ?? null, $mockups['_close-front']['white'][ DesignerStitchedPhotos::BY ] ?? null ) );
+		self::assertSame( array( 200, 200 ), array( $mockups['front']['black']['width'], $mockups['front']['black']['height'] ), 'The mockup\'s size.' );
+		self::assertSame( array( 200, 200 ), array( $mockups['_close-front']['black']['width'], $mockups['_close-front']['black']['height'] ), 'A square of the flat image.' );
+
+		// They took the old images' places in the shop; the old ones stay in the media library.
+		$new = array_combine( $slots, array_map( static fn( string $slot ): ?int => $media->find( $version, SubmissionFiles::MOCKUP . ':' . $slot ), $slots ) );
+		self::assertSame( array( $wc, array_combine( array_values( $old ), array_values( $new ) ) ), $this->writer?->swaps[ count( $this->writer->swaps ) - 1 ] ?? null );
+		self::assertSame( $old['front:black'], $media->find( $version, DesignerCutouts::REPLACED . ':front:black' ) );
+		self::assertSame( array( DesignerStitchedRefresh::DONE, true ), array( $row()['state'], $row()['undo'] ) );
+		self::assertSame( 1, $this->audited( 'designer_stitched_refreshed' ) );
+
+		// Undo: the old images come back, Gelato's attachments go.
+		self::assertSame( 4, $refresh->revert( $product ) );
+		self::assertSame( array( $wc, array_combine( array_values( $new ), array_values( $old ) ) ), $this->writer?->swaps[ count( $this->writer->swaps ) - 1 ] ?? null );
+		self::assertSame( $old['front:black'], $media->find( $version, SubmissionFiles::MOCKUP . ':front:black' ) );
+		self::assertNull( get_post( (int) $new['front:black'] ) );
+		self::assertArrayNotHasKey( DesignerStitchedPhotos::BY, SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) )['mockups']['front']['black'] );
+		self::assertFalse( $row()['undo'] );
+		self::assertSame( 1, $this->audited( 'designer_stitched_reverted' ) );
+
+		try {
+			$refresh->revert( $product );
+			self::fail( 'Nothing left to undo.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::DESIGN_STALE, $e->reason() );
+		}
+
+		// "Update all" queues every supported product, once at a time.
+		$refresh->request_all();
+
+		try {
+			$refresh->request_all();
+			self::fail( 'Already running.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::DESIGN_BUSY, $e->reason() );
+		}
+
+		$this->queue->pending = array();
+		$refresh->run_all();
+		self::assertSame( array( array( DesignerStitchedRefresh::HOOK, array( $product, 1 ) ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), $this->queue->pending ) );
+	}
+
+	public function test_the_draft_is_deleted_also_after_a_failure_and_a_timeout(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers();
+		[ $product, , $wc ] = $this->live( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$refresh            = $this->refresh();
+		$swaps              = count( $this->writer->swaps ?? array() );
+
+		// Gelato fails on every read: three attempts, then failed, and the draft is kept to be deleted later.
+		$this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ] = self::answer( 500, array( 'message' => 'Down' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$refresh->request( $product );
+		$this->drain_stitched( $refresh );
+
+		self::assertSame( array( DesignerStitchedRefresh::FAILED, GelatoException::FAILED ), array( DesignerStitchedRefresh::state( $wc )['state'], DesignerStitchedRefresh::state( $wc )['error'] ) );
+		self::assertSame( array( 'draft-1' => 0 ), get_option( GelatoStitchedPreviews::DRAFTS_OPTION ) );
+		self::assertContains( GelatoStitchedPreviews::CLEANUP_HOOK, array_column( $this->queue->queued, 'hook' ) );
+		self::assertCount( $swaps, $this->writer->swaps ?? array(), 'The shop is unchanged.' );
+
+		// The cleanup deletes it once Gelato answers.
+		$this->draft_answers();
+		$this->stitched_previews()->cleanup();
+		self::assertNotNull( $this->call( 'DELETE', GelatoApi::ORDERS . '/v4/orders/draft-1' ) );
+		self::assertFalse( get_option( GelatoStitchedPreviews::DRAFTS_OPTION ) );
+
+		// Gelato never draws the images: the job gives up and deletes the draft.
+		$this->calls = array();
+		$this->draft_answers( -1 );
+		$refresh->request( $product );
+		$this->drain_stitched( $refresh );
+
+		self::assertSame( array( DesignerStitchedRefresh::FAILED, 'timeout' ), array( DesignerStitchedRefresh::state( $wc )['state'], DesignerStitchedRefresh::state( $wc )['error'] ) );
+		self::assertNotNull( $this->call( 'DELETE', GelatoApi::ORDERS . '/v4/orders/draft-1' ) );
+		self::assertCount( $swaps, $this->writer->swaps ?? array() );
+		self::assertSame( 1, ( new DesignerStitchedPage( $refresh, $this->service( CreatorRepository::class ), $this->service( Logger::class ) ) )->failed(), 'The tab counts the failed product.' );
+	}
+
+	public function test_only_a_draft_is_kept_and_deleted(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers( 1, 'order' );
+		$item = array(
+			'ref'   => 'c1',
+			'uid'   => 'apparel_product_gca_t-shirt_gsi_s_gco_black',
+			'files' => array(
+				array(
+					'type' => 'front',
+					'url'  => 'https://shop.example/print.png',
+				),
+			),
+		);
+
+		foreach ( array( GelatoException::FAILED => fn() => $this->api->create_draft( 'merchboard-1', array( $item ) ), GelatoException::INVALID => fn() => $this->api->delete_draft( 'draft-1' ) ) as $reason => $call ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			try {
+				$call();
+				self::fail( 'Not a draft: ' . $reason );
+			} catch ( GelatoException $e ) {
+				self::assertSame( $reason, $e->reason() );
+			}
+		}
+
+		self::assertNull( $this->call( 'DELETE', GelatoApi::ORDERS . '/v4/orders/draft-1' ), 'An order is never deleted.' );
+
+		foreach ( array( 'http://shop.example/print.png', 'https://shop.example/print.png' ) as $n => $url ) {
+			$bad = $item;
+
+			$bad['files'][0]['url']  = $url;
+			$bad['files'][0]['type'] = 0 === $n ? 'front' : 'Front Area';
+
+			try {
+				$this->api->create_draft( 'merchboard-1', array( $bad ) );
+				self::fail( 'Refused file.' );
+			} catch ( GelatoException $e ) {
+				self::assertSame( GelatoException::INVALID, $e->reason() );
+			}
+		}
+
+		self::assertSame( array(), $this->order_calls_besides( array( 'POST /v4/orders', 'GET /v4/orders/draft-1' ) ) );
+	}
+
+	public function test_printed_products_and_posters_are_never_touched(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers();
+		[ $product, $version, $wc ] = $this->live();
+		$refresh                    = $this->refresh();
+		$before                     = (string) ( $this->products->version( $version )['files'] ?? '' );
+		$base                       = $this->bases->find( (int) ( $this->products->product( $product )['base_id'] ?? 0 ) ) ?? self::fail( 'No base product.' );
+
+		self::assertFalse( DesignerStitchedRefresh::embroidered( $base ) );
+		self::assertSame( array(), array_values( array_filter( $refresh->overview(), static fn( array $row ): bool => $row['product'] === $product ) ), 'A printed product is not listed.' );
+
+		try {
+			$refresh->request( $product );
+			self::fail( 'A printed product.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::PREVIEW_UNAVAILABLE, $e->reason() );
+		}
+
+		$refresh->run_all();
+
+		self::assertSame( array(), $this->queue->pending, '"Update all" leaves it alone.' );
+		self::assertSame( '', DesignerStitchedRefresh::state( $wc )['state'] );
+		self::assertSame( $before, (string) ( $this->products->version( $version )['files'] ?? '' ) );
+		self::assertSame( array(), $this->order_calls_besides( array() ), 'No draft at all.' );
+
+		// A poster's formats (or a side's own colours) are never embroidered by a draft either.
+		[ $poster ] = $this->poster_submitted();
+		$row        = $this->products->version( $poster ) ?? self::fail( 'No poster.' );
+
+		self::assertNull( GelatoStitchedPreviews::side( $row, $this->bases->find( (int) $row['base_id'] ) ?? self::fail( 'No base product.' ) ) );
+	}
+
+	public function test_the_embroidery_images_tab_answers_with_result_codes(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->draft_answers();
+		[ $product ] = $this->live( array( 'ImageFront' => 'gelato' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$page        = new DesignerStitchedPage( $this->refresh(), $this->service( CreatorRepository::class ), $this->service( Logger::class ) );
+		$decide      = static fn( int $id, string $action ): string => $page->decide(
+			array(
+				'product'  => 0 === $id ? 'all' : (string) $id,
+				'do'       => $action,
+				'_wpnonce' => wp_create_nonce( DesignerStitchedPage::nonce_action( $id ) ),
+			)
+		);
+
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=' . DesignerException::DESIGN_STALE, $decide( $product, 'revert' ), 'Nothing to undo.' );
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=queued', $decide( $product, 'fetch' ) );
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=' . DesignerException::DESIGN_BUSY, $decide( $product, 'fetch' ) );
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=queued_all', $decide( 0, 'all' ) );
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=error', $decide( $product, 'other' ) );
+
+		foreach ( array( 'queued', 'queued_all', 'reverted', DesignerException::PREVIEW_UNAVAILABLE, DesignerException::DESIGN_BUSY, 'error' ) as $code ) {
+			self::assertNotNull( DesignerStitchedPage::result_message( $code ), $code );
+		}
+
+		Settings::save( array_merge( Settings::all(), array( Settings::GELATO_STITCHED => false ) ) );
+		delete_post_meta( (int) ( $this->products->product( $product )['wc_product_id'] ?? 0 ), DesignerStitchedRefresh::STATE );
+		self::assertStringContainsString( DesignerStitchedPage::RESULT_ARG . '=' . DesignerException::PREVIEW_UNAVAILABLE, $decide( $product, 'fetch' ), 'The switch stops it.' );
+		Settings::save( array_merge( Settings::all(), array( Settings::GELATO_STITCHED => true ) ) );
+	}
+
+	/**
+	 * REST URLs (the signed print files) as https, as Gelato requires.
+	 */
+	private function https(): void {
+		if ( null === $this->https ) {
+			$this->https = static fn( string $url ): string => set_url_scheme( $url, 'https' );
+			add_filter( 'rest_url', $this->https );
+		}
+	}
+
+	/**
+	 * Gelato's stitched images of live products (ADR-128).
+	 */
+	private function refresh(): DesignerStitchedRefresh {
+		$guard  = $this->guard ?? self::fail( 'No live product.' );
+		$writer = $this->writer ?? self::fail( 'No live product.' );
+
+		return new DesignerStitchedRefresh( $this->wpdb, $this->products, $this->bases, $this->stitched_previews(), $this->files, new DesignerMedia( $this->files ), $guard, $writer, $this->service( AuditTrail::class ), $this->queue, $this->service( Logger::class ) );
+	}
+
+	/**
+	 * Gelato's draft orders.
+	 */
+	private function stitched_previews(): GelatoStitchedPreviews {
+		return new GelatoStitchedPreviews( $this->api, $this->bases, $this->files, $this->queue, $this->service( Logger::class ) );
+	}
+
+	/**
+	 * Runs the stitched images' jobs (other jobs are dropped).
+	 *
+	 * @param DesignerStitchedRefresh $refresh The service.
+	 */
+	private function drain_stitched( DesignerStitchedRefresh $refresh ): void {
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $refresh ): void {
+				if ( DesignerStitchedRefresh::HOOK === $hook ) {
+					$refresh->run( $args[0] ?? 0, $args[1] ?? 1 );
+				}
+			},
+			100
+		);
+	}
+
+	/**
+	 * A design approved and put in the shop with a recording writer; the
+	 * print file URLs are https, as Gelato requires.
+	 *
+	 * @param array<string, string> $packs Embroidery pack by side.
+	 * @return array{0: int, 1: int, 2: int} Designer product, live version and shop product.
+	 */
+	private function live( array $packs = array() ): array {
+		$this->https();
+
+		$version     = $this->submitted( $packs );
+		$product      = (int) ( $this->products->version( $version )['design_product_id'] ?? 0 );
+		$this->posts  = new ProductPosts( $this->wpdb );
+		$this->guard  = new DesignerProductGuard( $this->wpdb, $this->service( ProtectedProductMeta::class ), new RecordingLogger() );
+		$this->writer = new RecordingDesignerWriter( $this->guard, $this->posts );
+		$apply        = new DesignerApply(
+			$this->wpdb,
+			$this->products,
+			$this->bases,
+			$this->service( CreatorRepository::class ),
+			new CreatorCategoryRepository( $this->wpdb ),
+			$this->writer,
+			new DesignerMedia( $this->files ),
+			static fn(): array => array(),
+			$this->service( AuditTrail::class ),
+			$this->service( Transaction::class ),
+			$this->service( Logger::class ),
+			2,
+			static function (): void {},
+			function ( int $again ): void {
+				$this->queue->enqueue( DesignerApply::HOOK, array( $again ), 30 );
+			}
+		);
+
+		( new DesignerReview( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->queue, 2, static fn( int $approved ) => $apply->run( $approved ) ) )->approve( $version );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $apply ): void {
+				if ( DesignerApply::HOOK === $hook ) {
+					$apply->run( $args[0] ?? 0 );
+				}
+			}
+		);
+
+		$wc = (int) ( $this->products->product( $product )['wc_product_id'] ?? 0 );
+		self::assertGreaterThan( 0, $wc, 'In the shop.' );
+		self::assertSame( $version, (int) ( $this->products->live( $product )['id'] ?? 0 ) );
+
+		return array( $product, $version, $wc );
+	}
+
+	/**
+	 * Gelato's order API with the draft `draft-1` of a black and a white
+	 * item: its images after `$reads` reads (never with -1); a DELETE removes
+	 * it. `$type` is the order type Gelato answers.
+	 *
+	 * @param int    $reads Reads before the images are there.
+	 * @param string $type  Order type.
+	 */
+	private function draft_answers( int $reads = 1, string $type = 'draft' ): void {
+		$count   = 0;
+		$deleted = false;
+		$order   = static fn( array $items ): array => self::answer(
+			200,
+			array(
+				'id'                => 'draft-1',
+				'orderType'         => $type,
+				'fulfillmentStatus' => 'draft' === $type ? 'draft' : 'created',
+				'items'             => $items,
+			)
+		);
+
+		$this->answers[ GelatoApi::ORDERS . '/v4/orders' ]         = static fn(): array => $order( array() );
+		$this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ] = function () use ( &$count, &$deleted, $reads, $order ): array {
+			$last = end( $this->calls );
+
+			if ( $deleted ) {
+				return self::answer( 404, array( 'message' => 'Order not found' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			}
+
+			if ( is_array( $last ) && 'DELETE' === $last[0] ) {
+				$deleted = true;
+
+				return self::answer( 200, array() );
+			}
+
+			$ready = $reads >= 0 && ++$count > $reads;
+			$items = array();
+
+			foreach ( array(
+				'c1' => 'black',
+				'c2' => 'white',
+			) as $ref => $color ) {
+				$items[] = array(
+					'itemReferenceId' => $ref,
+					'previews'        => $ready ? array(
+						array(
+							'type' => 'preview_default',
+							'url'  => 'https://cdn.example/stitched-' . $color . '.png',
+						),
+						array(
+							'type' => 'preview_flat',
+							'url'  => 'https://cdn.example/flat-' . $color . '.png',
+						),
+						array(
+							'type' => 'preview_thumbnail',
+							'url'  => 'https://cdn.example/thumb-' . $color . '.png',
+						),
+					) : array(),
+				);
+			}
+
+			return $order( $items );
+		};
+
+		foreach ( array( 'black', 'white' ) as $color ) {
+			$this->answers[ 'https://cdn.example/stitched-' . $color . '.png' ] = self::file( AlertImagesTest::png( 400, 400 ) );
+			$this->answers[ 'https://cdn.example/flat-' . $color . '.png' ]     = self::file( AlertImagesTest::png( 300, 200 ) );
+		}
+	}
+
+	/**
+	 * The calls to Gelato's order API other than the allowed ones
+	 * (`METHOD /path`).
+	 *
+	 * @phpstan-param list<string> $allowed
+	 *
+	 * @param string[] $allowed Allowed calls.
+	 * @return list<string>
+	 */
+	private function order_calls_besides( array $allowed ): array {
+		$other = array();
+
+		foreach ( $this->calls as [ $method, $url ] ) {
+			if ( str_starts_with( $url, GelatoApi::ORDERS ) && ! in_array( $method . ' ' . substr( $url, strlen( GelatoApi::ORDERS ) ), $allowed, true ) ) {
+				$other[] = $method . ' ' . $url;
+			}
+		}
+
+		return $other;
+	}
+
+	/**
+	 * How many audit rows have an action.
+	 *
+	 * @param string $action Action.
+	 */
+	private function audited( string $action ): int {
+		return (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', Tables::name( $this->wpdb, Tables::AUDIT_LOG ), $action ) );
 	}
 
 	public function test_a_close_up_has_its_exact_size(): void {

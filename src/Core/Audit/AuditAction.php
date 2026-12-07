@@ -1051,4 +1051,17 @@ enum AuditAction: string {
 	 * Context: design_product_id, version_id, side, color.
 	 */
 	case DesignerStitchedPhotoReplaced = 'designer_stitched_photo_replaced';
+
+	/**
+	 * Gelato's stitched images from a draft order replaced the images of an
+	 * embroidered designer product in the shop (phase 68, ADR-128).
+	 * Context: design_product_id, version_id, colors.
+	 */
+	case DesignerStitchedRefreshed = 'designer_stitched_refreshed';
+
+	/**
+	 * An administrator put back the images from before Gelato's stitched
+	 * images (phase 68, ADR-128). Context: design_product_id, version_id, images.
+	 */
+	case DesignerStitchedReverted = 'designer_stitched_reverted';
 }
