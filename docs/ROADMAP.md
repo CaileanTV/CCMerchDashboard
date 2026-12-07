@@ -1834,9 +1834,9 @@ Et designerprodukt hedder "Creator Basisprodukt - Tilføjelse" (ADR-102). Creato
 
 Pluginet kender ingen vægt i dag. Projektejerens valg: vægten sættes pr. basisprodukt og skrives på WooCommerce-produktet og alle varianter, også på produkterne i butikken. Udgangspunktet er projektejerens tabel for fragt til udlandet (mønster = kg, første match vinder), som en redigerbar indstilling. Legacy-produkter uden for designeren berøres ikke.
 
-- **71.1 Felt og regler:** migration 61 (`weight_grams`, i gram), vægtreglerne under designerens indstillinger, feltet "Vægt (kg)" med forslag efter reglerne og en engangs-udfyldning af basisprodukter uden vægt.
-- **71.2 Skrives på WooCommerce:** ved godkendelse og med et job pr. produkt i butikken, når en vægt ændres. Omregnes til butikkens vægtenhed.
-- **71.3 Tests og faste lister.**
+- **71.1 Felt og regler** ✅ (638215c): migration 61 (`weight_grams`, i gram), vægtreglerne under designerens indstillinger, feltet "Vægt (kg)" med forslag efter reglerne og en engangs-udfyldning af basisprodukter uden vægt. Et ord på 4+ bogstaver rammer også sidst i et sammensat ord ("Vandflaske", "Kaffekrus").
+- **71.2 Skrives på WooCommerce** ✅ (638215c): ved godkendelse og med et job pr. produkt i butikken, når en vægt ændres. Omregnes til butikkens vægtenhed. Et tomt felt fjerner vægten.
+- **71.3 Tests og faste lister** ✅ (638215c): unit (regler, writer, enheder) og integration (formular, audit, udfyldning i portioner, job til butikken), schema 60 → 61 overalt. DATABASE.md samme commit.
 - **71.4 Docs, review af fase 70–71, versionsbump til 2.13.0 og testpakke.** 2.13.0 rummer også rettelsen af billederne under "Mine designs" (3785cb0).
 
 ## Fase 70 – Leverandørens katalogfotos i alle farver (projektejerens ønske 2026-12-07; version 2.13.0)
