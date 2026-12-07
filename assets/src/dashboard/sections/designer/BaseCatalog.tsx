@@ -8,7 +8,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 
 import type { DesignerBase } from '../../api/designer';
 import { moneyText } from '../sales/format';
-import { cardImage } from './blank';
+import { cardImage, cardPhoto } from './blank';
 
 /** The colours a card shows; the rest are counted. */
 const CARD_COLORS = 8;
@@ -137,7 +137,7 @@ function BaseCard( props: {
 } ) {
 	const { base, locale } = props;
 	const image = useImage(
-		`${ base.id }:${ base.catalogImage?.id ?? 0 }:${ base.providerPhotos?.photos[ 0 ]?.id ?? 0 }:${ base.blankImages.card ?? 0 }`,
+		`${ base.id }:${ base.catalogImage?.id ?? 0 }:${ cardPhoto( base )?.id ?? 0 }:${ base.blankImages.card ?? 0 }`,
 		() => cardImage( base )
 	);
 	const more = base.colors.length - CARD_COLORS;

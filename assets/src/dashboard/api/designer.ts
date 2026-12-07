@@ -131,6 +131,14 @@ export interface DesignerTrim {
 	readonly height: number;
 }
 
+/**
+ * One of the provider's photos of a blank product: its asset and label.
+ */
+export interface ProviderPhoto {
+	readonly id: number;
+	readonly label: string;
+}
+
 export interface DesignerBase {
 	readonly id: number;
 	readonly name: string;
@@ -179,15 +187,14 @@ export interface DesignerBase {
 		readonly mime: string;
 	} | null;
 	/**
-	 * The provider's finished photos of the blank product in the start colour
-	 * (phase 65, JPEG assets with labels); null without them.
+	 * The provider's finished photos of the blank product per colour key
+	 * (phase 65; every colour since phase 70, JPEG assets with labels) and
+	 * the start colour; null without them. A colour without photos shows the
+	 * drawn pictures.
 	 */
 	readonly providerPhotos: {
-		readonly color: string;
-		readonly photos: readonly {
-			readonly id: number;
-			readonly label: string;
-		}[];
+		readonly start: string;
+		readonly colors: Readonly< Record< string, readonly ProviderPhoto[] > >;
 	} | null;
 	/**
 	 * The pictures of the blank product the administrator's browser made
@@ -703,8 +710,9 @@ function parseBlankImages( value: unknown ): DesignerBase[ 'blankImages' ] {
 }
 
 /**
- * The provider's photos of a blank product (phase 65); null when anything is
- * off or the colour is not the base product's.
+ * The provider's photos of a blank product per colour (phases 65 and 70);
+ * colours that are not the base product's or whose photos are off are left
+ * out, and null without any.
  *
  * @param value  Value.
  * @param colors The base product's colours.
@@ -713,26 +721,33 @@ function parseProviderPhotos(
 	value: unknown,
 	colors: readonly DesignerColor[]
 ): DesignerBase[ 'providerPhotos' ] {
-	if (
-		! isRecord( value ) ||
-		! isString( value.color ) ||
-		! colors.some( ( color ) => color.key === value.color )
-	) {
+	if ( ! isRecord( value ) || ! isRecord( value.colors ) ) {
 		return null;
 	}
 
-	const photos = list( value.photos, ( entry ) =>
-		isRecord( entry ) && isInt( entry.id, 1 )
-			? {
-					id: entry.id,
-					label: isString( entry.label ) ? entry.label : '',
-				}
-			: null
-	);
+	const byColor: Record< string, readonly ProviderPhoto[] > = {};
 
-	return photos === null || photos.length === 0
+	for ( const color of colors ) {
+		const photos = list( value.colors[ color.key ], ( entry ) =>
+			isRecord( entry ) && isInt( entry.id, 1 )
+				? {
+						id: entry.id,
+						label: isString( entry.label ) ? entry.label : '',
+					}
+				: null
+		);
+
+		if ( photos !== null && photos.length > 0 ) {
+			byColor[ color.key ] = photos;
+		}
+	}
+
+	return Object.keys( byColor ).length === 0
 		? null
-		: { color: value.color, photos };
+		: {
+				start: isString( value.start ) ? value.start : '',
+				colors: byColor,
+			};
 }
 
 /**

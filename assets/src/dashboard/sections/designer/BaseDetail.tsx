@@ -139,11 +139,11 @@ export function BaseDetail( props: BaseDetailProps ) {
 	}, [] );
 	const sides = colorKey === null ? base.views : sidesFor( base, colorKey );
 	const color = base.colors.find( ( item ) => item.key === colorKey );
-	// Phase 65: in the start colour the provider's photos show the finished product; else the drawn sides.
+	// Phases 65 and 70: the colour's own photos from the provider show the finished product; without them the drawn sides.
 	const photos =
-		base.providerPhotos !== null && base.providerPhotos.color === colorKey
-			? base.providerPhotos.photos
-			: [];
+		colorKey === null
+			? []
+			: ( base.providerPhotos?.colors[ colorKey ] ?? [] );
 	const pictures: readonly { key: string; label: string }[] = [
 		...( base.catalogImage === null
 			? []

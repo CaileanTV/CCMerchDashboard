@@ -521,7 +521,14 @@ final class DesignerApiTest extends IntegrationTestCase {
 				),
 			)
 		);
-		self::assertSame( array( 'color' => 'black', 'photos' => array( array( 'id' => $photo, 'label' => 'Angled' ) ) ), $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0]['provider_photos'] ?? null, 'The photos before stay shown while new ones are made.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame(
+			array(
+				'start'  => 'black',
+				'colors' => array( 'black' => array( array( 'id' => $photo, 'label' => 'Angled' ) ) ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			),
+			$this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'][0]['provider_photos'] ?? null,
+			'The photos before stay shown while new ones are made (a state of 2.12, read per colour since phase 70).'
+		);
 		self::assertSame( 200, $this->call( 'GET', '/merchboard/v1/me/designer/assets/' . $photo )->get_status() );
 
 		// A draft base product nobody designs on: its pictures are no one's.

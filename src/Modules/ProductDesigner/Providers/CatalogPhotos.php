@@ -27,23 +27,29 @@ use wpdb;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Orders the photos of a blank product (an empty, transparent design) in its
- * start colour from the provider it was imported from, the way the shop's
- * mockups are made, and keeps at most MAX_PHOTOS of them as assets:
+ * Orders the photos of a blank product (an empty, transparent design) in
+ * every colour (phase 70; the start colour only until 2.12) from the
+ * provider it was imported from, the way the shop's mockups are made, and
+ * keeps at most MAX_PHOTOS per colour as assets:
  *
- * - Printful: a v2 mockup task with the administrator's mockup styles
- *   (model, flat and lifestyle photos);
- * - Gelato: a hidden product from the template, its images at the chosen
- *   positions (environment photos of posters too);
- * - Prodigi: a transparent asset and a mockup per chosen scene;
- * - Printify: a temporary product, the photos of the chosen cameras.
+ * - Printful: one v2 mockup task of every colour's first variant with the
+ *   administrator's mockup styles (model, flat and lifestyle photos);
+ * - Gelato: one hidden product from the template with a variant per colour,
+ *   its images at the chosen positions (environment photos of posters too);
+ * - Prodigi: a transparent asset and a mockup per chosen scene, in the start
+ *   colour only: its mockup API cannot choose a colour;
+ * - Printify: one temporary product of every colour, the photos of the
+ *   chosen cameras.
  *
- * One job per base product (Action Scheduler, a lock per base product); it
- * polls every POLL_DELAY seconds, at most MAX_POLLS times. What it leaves at
- * the provider is removed (Prodigi, Printify); Gelato cannot delete products,
- * so its hidden product stays, as with the import and the preview. Creators
- * only see the stored photos; the drawn pictures stay for the other colours
- * and for base products of our own.
+ * A colour whose sides differ from the start colour's is left out (the
+ * drawn pictures stay). One job per base product (Action Scheduler, a lock
+ * per base product); it polls every POLL_DELAY seconds, at most MAX_POLLS
+ * times, then downloads COLORS_PER_STEP colours per step (`pending`) and
+ * keeps each colour as it comes. What it leaves at the provider is removed
+ * (Prodigi, Printify); Gelato cannot delete products, so its hidden product
+ * stays, as with the import and the preview. Creators only see the stored
+ * photos; the drawn pictures stay for colours without photos and for base
+ * products of our own.
  */
 final class CatalogPhotos {
 
@@ -56,9 +62,15 @@ final class CatalogPhotos {
 	public const FAILED = 'failed';
 
 	/**
-	 * The photos kept of a base product.
+	 * The photos kept of a base product per colour.
 	 */
 	public const MAX_PHOTOS = 6;
+
+	/**
+	 * The colours downloaded and kept per step: at most 2 × MAX_PHOTOS
+	 * downloads in one request.
+	 */
+	public const COLORS_PER_STEP = 2;
 
 	/**
 	 * The longest side of a kept photo.
@@ -128,17 +140,18 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * What the photos are made of: the template version, the start colour
-	 * and the administrator's choice of photos. Photos of another stamp are
-	 * made again.
+	 * What the photos are made of: the template version, the colours (every
+	 * one since phase 70, so a stamp of 2.12 or before is stale), the start
+	 * colour and the administrator's choice of photos. Photos of another
+	 * stamp are made again.
 	 *
 	 * @param BaseProduct               $base     Base product.
 	 * @param array<string, mixed>|null $provider Its provider data.
 	 */
 	public static function stamp( BaseProduct $base, ?array $provider ): string {
-		$color = BlankImages::start_color( $base );
+		$colors = array_map( static fn( array $color ): array => array( $color['key'], $color['hex'] ), $base->colors );
 
-		return substr( md5( (string) wp_json_encode( array( $base->version, $color['key'] ?? '', $color['hex'] ?? '', $provider['photos'] ?? null, $provider['gelato_photos'] ?? null, $provider['prodigi_scenes'] ?? null, $provider['printify_photos'] ?? null ) ) ), 0, 16 );
+		return substr( md5( (string) wp_json_encode( array( 'colors', $base->version, $colors, BlankImages::start_color( $base )['key'] ?? '', $provider['photos'] ?? null, $provider['gelato_photos'] ?? null, $provider['prodigi_scenes'] ?? null, $provider['printify_photos'] ?? null ) ) ), 0, 16 );
 	}
 
 	/**
@@ -159,31 +172,42 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * The photos creators see: in the start colour they were made in, by
-	 * asset, with their labels; null without photos.
+	 * The photos creators see, per colour the base product still has, by
+	 * asset with their labels, and the start colour (the card shows its
+	 * first photo); null without photos.
 	 *
 	 * @param BaseProduct $base Base product.
-	 * @return array{color: string, photos: list<array{id: int, label: string}>}|null
+	 * @return array{start: string, colors: array<string, list<array{id: int, label: string}>>}|null
 	 */
 	public static function shown( BaseProduct $base ): ?array {
-		$state  = $base->provider_photos;
-		$photos = array();
+		$keys   = array_column( $base->colors, 'key' );
+		$colors = array();
 
-		foreach ( is_array( $state['photos'] ?? null ) ? $state['photos'] : array() as $photo ) {
-			if ( is_array( $photo ) && is_int( $photo['asset'] ?? null ) && $photo['asset'] > 0 ) {
-				$photos[] = array(
-					'id'    => $photo['asset'],
-					'label' => is_string( $photo['label'] ?? null ) ? $photo['label'] : '',
+		foreach ( self::by_color( $base->provider_photos ) as $color => $photos ) {
+			if ( in_array( $color, $keys, true ) ) {
+				$colors[ $color ] = array_map(
+					static fn( array $photo ): array => array(
+						'id'    => $photo['asset'],
+						'label' => $photo['label'],
+					),
+					$photos
 				);
 			}
 		}
 
-		$color = is_string( $state['color'] ?? null ) ? $state['color'] : '';
-
-		return array() === $photos || ! in_array( $color, array_column( $base->colors, 'key' ), true ) ? null : array(
-			'color'  => $color,
-			'photos' => $photos,
+		return array() === $colors ? null : array(
+			'start'  => (string) ( BlankImages::start_color( $base )['key'] ?? '' ),
+			'colors' => $colors,
 		);
+	}
+
+	/**
+	 * How many colours have photos, of the colours the base product has.
+	 *
+	 * @param BaseProduct $base Base product.
+	 */
+	public static function colors_with_photos( BaseProduct $base ): int {
+		return count( self::shown( $base )['colors'] ?? array() );
 	}
 
 	/**
@@ -196,13 +220,50 @@ final class CatalogPhotos {
 		$ids = array();
 
 		// Also when their colour is gone (not shown): they still go with the base product.
-		foreach ( is_array( $base->provider_photos['photos'] ?? null ) ? $base->provider_photos['photos'] : array() as $photo ) {
-			if ( is_array( $photo ) && is_int( $photo['asset'] ?? null ) && $photo['asset'] > 0 ) {
+		foreach ( self::by_color( $base->provider_photos ) as $photos ) {
+			foreach ( $photos as $photo ) {
 				$ids[] = $photo['asset'];
 			}
 		}
 
 		return $ids;
+	}
+
+	/**
+	 * The kept photos of a state per colour. A state of 2.12 or before (one
+	 * list in its `color`) is read as that colour's photos.
+	 *
+	 * @param array<string, mixed> $state State.
+	 * @return array<string, list<array{asset: int, label: string}>>
+	 */
+	public static function by_color( array $state ): array {
+		$photos = is_array( $state['photos'] ?? null ) ? $state['photos'] : array();
+
+		if ( array_is_list( $photos ) ) {
+			$color  = is_string( $state['color'] ?? null ) ? $state['color'] : '';
+			$photos = '' === $color || array() === $photos ? array() : array( $color => $photos );
+		}
+
+		$colors = array();
+
+		foreach ( $photos as $color => $list ) {
+			$kept = array();
+
+			foreach ( is_array( $list ) ? $list : array() as $photo ) {
+				if ( is_array( $photo ) && is_int( $photo['asset'] ?? null ) && $photo['asset'] > 0 ) {
+					$kept[] = array(
+						'asset' => $photo['asset'],
+						'label' => is_string( $photo['label'] ?? null ) ? $photo['label'] : '',
+					);
+				}
+			}
+
+			if ( array() !== $kept ) {
+				$colors[ (string) $color ] = $kept;
+			}
+		}
+
+		return $colors;
 	}
 
 	/**
@@ -236,15 +297,18 @@ final class CatalogPhotos {
 				$this->bases->set_provider_photos(
 					$id,
 					array(
-						'state'    => self::RUNNING,
-						'color'    => $color['key'],
-						'stamp'    => self::stamp( $base, $provider ),
-						'started'  => time(),
-						'job'      => $token,
-						'attempts' => 0,
-						'task'     => array(),
-						'error'    => '',
-						'photos'   => is_array( $state['photos'] ?? null ) ? $state['photos'] : array(),
+						'state'     => self::RUNNING,
+						'color'     => $color['key'],
+						'stamp'     => self::stamp( $base, $provider ),
+						'started'   => time(),
+						'job'       => $token,
+						'attempts'  => 0,
+						'downloads' => 0,
+						'task'      => array(),
+						'pending'   => array(),
+						'error'     => '',
+						// Shown until new ones replace them, colour by colour.
+						'photos'    => self::by_color( $state ),
 					)
 				);
 
@@ -368,9 +432,26 @@ final class CatalogPhotos {
 			return;
 		}
 
+		$task    = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+		$pending = is_array( $state['pending'] ?? null ) ? $state['pending'] : array();
+
+		// The provider is done: the next colours are downloaded (counted on their own, not as polls).
+		if ( array() !== $pending ) {
+			$state['downloads'] = (int) ( $state['downloads'] ?? 0 ) + 1;
+
+			if ( $state['downloads'] > self::MAX_POLLS ) {
+				$this->fail( $id, $token, 'timeout', '' );
+
+				return;
+			}
+
+			$this->save( $id, $state );
+			$this->download( $id, $token, $base, $pending );
+
+			return;
+		}
+
 		$state['attempts'] = (int) ( $state['attempts'] ?? 0 ) + 1;
-		$color             = (string) ( $state['color'] ?? '' );
-		$task              = is_array( $state['task'] ?? null ) ? $state['task'] : array();
 
 		if ( $state['attempts'] > self::MAX_POLLS ) {
 			$this->fail( $id, $token, 'timeout', '' );
@@ -382,88 +463,205 @@ final class CatalogPhotos {
 		$this->save( $id, $state );
 
 		if ( array() === $task ) {
-			$state['task'] = $this->begin( $base, $provider, $color );
+			$state['task'] = $this->begin( $base, $provider, self::requested( $base, $provider ) );
 			$this->save( $id, $state );
 			$this->schedule( $id, $token, self::POLL_DELAY );
 
 			return;
 		}
 
-		[ $task, $photos ] = $this->collect( $base, $provider, $color, $task );
-		$state['task']     = $task;
+		[ $task, $urls ] = $this->collect( $base, $provider, $task, (string) ( $state['color'] ?? '' ) );
+		$state['task']   = $task;
 
-		if ( null === $photos ) {
+		if ( null === $urls ) {
 			$this->save( $id, $state );
 			$this->schedule( $id, $token, self::POLL_DELAY );
 
 			return;
 		}
 
-		if ( ! $this->keep( $id, $token, $base, $photos ) ) {
+		if ( array() === $urls ) {
 			$this->fail( $id, $token, 'no_photos', '' );
 
 			return;
 		}
 
-		$this->clean( $base->source, $task );
+		$state['pending'] = $urls;
+		$this->save( $id, $state );
+		$this->schedule( $id, $token, 0 );
 	}
 
 	/**
-	 * Starts the provider's work in the start colour.
+	 * Downloads and keeps the next COLORS_PER_STEP colours; once none is
+	 * left the photos are ready and what the work left at the provider goes.
+	 *
+	 * @param int          $id      Base product.
+	 * @param int          $token   The job's token.
+	 * @param BaseProduct  $base    Base product.
+	 * @param array<mixed> $pending Photo URLs per colour still to download.
+	 * @throws PrintfulException|GelatoException|ProdigiException|PrintifyException When a download fails.
+	 * @throws DatabaseException When they cannot be stored.
+	 * @throws DesignerException When a photo is refused.
+	 */
+	private function download( int $id, int $token, BaseProduct $base, array $pending ): void {
+		$photos = array();
+
+		foreach ( array_slice( $pending, 0, self::COLORS_PER_STEP, true ) as $color => $list ) {
+			$photos[ (string) $color ] = array();
+
+			foreach ( is_array( $list ) ? $list : array() as $photo ) {
+				if ( is_array( $photo ) && is_string( $photo['url'] ?? null ) ) {
+					$photos[ (string) $color ][] = array(
+						'label' => is_string( $photo['label'] ?? null ) ? $photo['label'] : '',
+						'bytes' => $this->fetch( $base->source, $photo['url'] ),
+					);
+				}
+			}
+		}
+
+		$kept = $this->keep( $id, $token, $base, $photos );
+
+		if ( null === $kept ) {
+			return;
+		}
+
+		if ( ! $kept['done'] ) {
+			$this->schedule( $id, $token, 0 );
+
+			return;
+		}
+
+		$this->clean( $base->source, $kept['task'] );
+	}
+
+	/**
+	 * A photo's bytes from the provider that made it.
+	 *
+	 * @param string $source The provider.
+	 * @param string $url    The photo.
+	 * @throws PrintfulException|GelatoException|ProdigiException|PrintifyException|DesignerException When it cannot be downloaded, or the provider is not set up (DesignerException).
+	 */
+	private function fetch( string $source, string $url ): string {
+		return match ( $source ) {
+			PrintfulCatalog::SOURCE => $this->api( $this->printful )->download( $url ),
+			GelatoCatalog::SOURCE => $this->api( $this->gelato )->download( $url ),
+			ProdigiCatalog::SOURCE => $this->api( $this->prodigi )->download( $url ),
+			PrintifyCatalog::SOURCE => $this->api( $this->printify )->image( $url ),
+			default => throw new DesignerException( DesignerException::BASE_UNKNOWN ),
+		};
+	}
+
+	/**
+	 * The colours to photograph with their first variant at the provider:
+	 * the start colour first, then every colour with a variant whose sides
+	 * are the start colour's (one task shows the same sides). Prodigi: the
+	 * start colour only (its mockups cannot choose a colour).
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 * @return array<string, string> Variant by colour key.
+	 */
+	private static function requested( BaseProduct $base, array $provider ): array {
+		$start = (string) ( BlankImages::start_color( $base )['key'] ?? '' );
+		$sides = self::side_keys( $base, $provider, $start );
+		$keys  = array_merge( array( $start ), ProdigiCatalog::SOURCE === $base->source ? array() : array_column( $base->colors, 'key' ) );
+		$wants = array();
+
+		foreach ( $keys as $color ) {
+			$variant = self::first_variant( $provider, $color );
+
+			if ( '' !== $variant && ! isset( $wants[ $color ] ) && self::side_keys( $base, $provider, $color ) === $sides ) {
+				$wants[ $color ] = $variant;
+			}
+		}
+
+		return $wants;
+	}
+
+	/**
+	 * The sides of a colour that the provider prints on.
 	 *
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $provider Its provider data.
 	 * @param string               $color    Colour key.
-	 * @return array<string, mixed> What to ask about next.
+	 * @return list<BaseView>
+	 */
+	private static function sides( BaseProduct $base, array $provider, string $color ): array {
+		$placements = is_array( $provider['placements'] ?? null ) ? $provider['placements'] : array();
+
+		return array_values( array_filter( $base->views, static fn( BaseView $view ): bool => isset( $placements[ $view->key ] ) && ( array() === $view->colors || in_array( $color, $view->colors, true ) ) ) );
+	}
+
+	/**
+	 * The keys of a colour's sides (sides()).
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 * @param string               $color    Colour key.
+	 * @return list<string>
+	 */
+	private static function side_keys( BaseProduct $base, array $provider, string $color ): array {
+		return array_map( static fn( BaseView $view ): string => $view->key, self::sides( $base, $provider, $color ) );
+	}
+
+	/**
+	 * Starts the provider's work for the requested colours.
+	 *
+	 * @param BaseProduct           $base     Base product.
+	 * @param array<string, mixed>  $provider Its provider data.
+	 * @param array<string, string> $colors   Variant by colour key (requested()), the start colour first.
+	 * @return array<string, mixed> What to ask about next; `colors`: the provider's variant by colour key.
 	 * @throws DesignerException When the base product has no variant or side to photograph.
 	 * @throws GelatoException When Gelato refuses or fails (Printful and Printify throw their own).
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
-	private function begin( BaseProduct $base, array $provider, string $color ): array {
-		$variant    = self::first_variant( $provider, $color );
+	private function begin( BaseProduct $base, array $provider, array $colors ): array {
+		$start      = (string) array_key_first( $colors );
 		$placements = is_array( $provider['placements'] ?? null ) ? $provider['placements'] : array();
-		$sides      = array();
+		$sides      = self::sides( $base, $provider, $start );
 
-		foreach ( $base->views as $view ) {
-			if ( isset( $placements[ $view->key ] ) && ( array() === $view->colors || in_array( $color, $view->colors, true ) ) ) {
-				$sides[] = $view;
-			}
-		}
-
-		if ( '' === $variant || array() === $sides ) {
+		if ( array() === $colors || array() === $sides ) {
 			throw new DesignerException( DesignerException::BASE_VIEW );
 		}
 
 		switch ( $base->source ) {
 			case PrintfulCatalog::SOURCE:
-				return array( 'key' => $this->api( $this->printful )->create_mockup_task( self::printful_task( $provider, (int) $variant, $sides ) ) );
+				return array(
+					'key'    => $this->api( $this->printful )->create_mockup_task( self::printful_task( $provider, array_map( 'intval', array_values( $colors ) ), $sides ) ),
+					'colors' => $colors,
+				);
 			case GelatoCatalog::SOURCE:
 				// A poster's format sides each have their own variant: the first one's largest size (as the preview).
 				$format = array_values( array_filter( $sides, static fn( BaseView $view ): bool => array() !== $view->formats ) )[0] ?? null;
 
 				if ( null !== $format ) {
-					$variant = (string) ( $provider['variants'][ $color ][ self::largest( $format->formats ) ] ?? $variant );
-					$sides   = array( $format );
+					foreach ( $colors as $color => $variant ) {
+						$colors[ $color ] = (string) ( $provider['variants'][ $color ][ self::largest( $format->formats ) ] ?? $variant );
+					}
+
+					$sides = array( $format );
 				}
 
+				$holders = array_map(
+					fn( BaseView $view ): array => array(
+						'name'      => (string) $placements[ $view->key ],
+						'fileUrl'   => $this->assets_url . 'blank.png',
+						'fitMethod' => 'slice',
+					),
+					$sides
+				);
 				$answer  = $this->api( $this->gelato )->create_from_template(
 					array(
 						'templateId'                => (string) $provider['ref'],
 						'title'                     => 'Merch Dashboard catalog (' . $base->name . ')',
 						'description'               => '',
 						'isVisibleInTheOnlineStore' => false,
-						'variants'                  => array(
-							array(
+						'variants'                  => array_map(
+							static fn( string $variant ): array => array(
 								'templateVariantId' => $variant,
-								'imagePlaceholders' => array_map(
-									fn( BaseView $view ): array => array(
-										'name'      => (string) $placements[ $view->key ],
-										'fileUrl'   => $this->assets_url . 'blank.png',
-										'fitMethod' => 'slice',
-									),
-									$sides
-								),
+								'imagePlaceholders' => $holders,
 							),
+							array_values( $colors )
 						),
 					)
 				);
@@ -475,7 +673,7 @@ final class CatalogPhotos {
 
 				return array(
 					'product' => $product,
-					'variant' => $variant,
+					'colors'  => $colors,
 				);
 			case ProdigiCatalog::SOURCE:
 				[ $width, $height ] = $sides[0]->print_pixels();
@@ -489,13 +687,14 @@ final class CatalogPhotos {
 
 				return array(
 					'asset'   => $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' ),
-					'sku'     => $variant,
+					'sku'     => $colors[ $start ],
 					'area'    => (string) $placements[ $sides[0]->key ],
 					'scenes'  => is_array( $chosen ) ? array_values( array_intersect( ProdigiCatalog::SCENES, $chosen ) ) : array( '' ),
 					'mockups' => array(),
+					'colors'  => array( $start => $colors[ $start ] ),
 				);
 			case PrintifyCatalog::SOURCE:
-				return $this->printify_product( $provider, $variant, $sides );
+				return $this->printify_product( $provider, $colors, $sides );
 		}
 
 		throw new DesignerException( DesignerException::BASE_UNKNOWN );
@@ -503,44 +702,52 @@ final class CatalogPhotos {
 
 	/**
 	 * Asks the provider how far it got: the task as it is now, and the
-	 * photos (label, bytes) once they are done; null while it works.
+	 * photos' URLs per colour once they are done; null while it works.
 	 *
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $provider Its provider data.
-	 * @param string               $color    Colour key.
 	 * @param array<string, mixed> $task     What was started.
-	 * @return array{0: array<string, mixed>, 1: list<array{label: string, bytes: string}>|null}
+	 * @param string               $color    The start colour of a task of 2.12 or before (without `colors`).
+	 * @return array{0: array<string, mixed>, 1: array<string, list<array{label: string, url: string}>>|null}
 	 * @throws PrintfulException|GelatoException|ProdigiException|PrintifyException When the provider refuses or fails.
 	 */
-	private function collect( BaseProduct $base, array $provider, string $color, array $task ): array {
+	private function collect( BaseProduct $base, array $provider, array $task, string $color ): array {
+		$colors = array();
+
+		foreach ( is_array( $task['colors'] ?? null ) ? $task['colors'] : array( $color => (string) ( $task['variant'] ?? '' ) ) as $key => $variant ) {
+			$colors[ (string) $key ] = is_scalar( $variant ) ? (string) $variant : '';
+		}
+
 		switch ( $base->source ) {
 			case PrintfulCatalog::SOURCE:
-				return array( $task, $this->printful_photos( $provider, (string) ( $task['key'] ?? '' ) ) );
+				return array( $task, $this->printful_photos( $provider, (string) ( $task['key'] ?? '' ), $colors ) );
 			case GelatoCatalog::SOURCE:
-				return array( $task, $this->gelato_photos( $provider, $color, $task ) );
+				return array( $task, $this->gelato_photos( $provider, $colors, $task ) );
 			case ProdigiCatalog::SOURCE:
-				return $this->prodigi_photos( $task );
+				return $this->prodigi_photos( $task, (string) array_key_first( $colors ) );
 			case PrintifyCatalog::SOURCE:
-				return array( $task, $this->printify_photos( $provider, $color, $task ) );
+				return array( $task, $this->printify_photos( $provider, $colors, $task ) );
 		}
 
 		return array( $task, array() );
 	}
 
 	/**
-	 * A v2 mockup task of the transparent file on every side, with the
-	 * administrator's mockup styles.
+	 * A v2 mockup task of the transparent file on every side of every
+	 * colour's variant, with the administrator's mockup styles.
+	 *
+	 * @phpstan-param list<int> $variants
 	 *
 	 * @param array<string, mixed> $provider Provider data.
-	 * @param int                  $variant  Printful's variant.
+	 * @param int[]                $variants Printful's variants (one per colour).
 	 * @param BaseView[]           $sides    Sides.
 	 * @return array<string, mixed>
 	 */
-	private static function printful_task( array $provider, int $variant, array $sides ): array {
+	private static function printful_task( array $provider, array $variants, array $sides ): array {
 		$task   = array(
 			'source'              => 'catalog',
 			'catalog_product_id'  => (int) ( $provider['ref'] ?? 0 ),
-			'catalog_variant_ids' => array( $variant ),
+			'catalog_variant_ids' => $variants,
 			'placements'          => array_map(
 				static function ( BaseView $view ) use ( $provider ): array {
 					[ $width, $height ] = $view->print_pixels();
@@ -582,15 +789,17 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * Printful's photos once the task is done: the chosen styles in their
-	 * order, else every photo.
+	 * Printful's photos per colour once the task is done (by each row's
+	 * `catalog_variant_id`): the chosen styles in their order, else every
+	 * photo. A task of one colour takes every row.
 	 *
-	 * @param array<string, mixed> $provider Provider data.
-	 * @param string               $key      The task.
-	 * @return list<array{label: string, bytes: string}>|null
+	 * @param array<string, mixed>  $provider Provider data.
+	 * @param string                $key      The task.
+	 * @param array<string, string> $colors   Printful's variant by colour key.
+	 * @return array<string, list<array{label: string, url: string}>>|null
 	 * @throws PrintfulException When Printful refuses or fails.
 	 */
-	private function printful_photos( array $provider, string $key ): ?array {
+	private function printful_photos( array $provider, string $key, array $colors ): ?array {
 		$api    = $this->api( $this->printful );
 		$answer = $api->mockup_task( $key );
 		$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
@@ -605,83 +814,112 @@ final class CatalogPhotos {
 			return null;
 		}
 
-		$styles = array_map( 'strval', is_array( $provider['photos'] ?? null ) ? $provider['photos'] : array() );
-		$urls   = array();
+		$styles  = array_map( 'strval', is_array( $provider['photos'] ?? null ) ? $provider['photos'] : array() );
+		$by_id   = array_flip( $colors );
+		$only    = 1 === count( $colors ) ? (string) array_key_first( $colors ) : null;
+		$urls    = array();
+		$results = array();
 
 		foreach ( is_array( $answer['catalog_variant_mockups'] ?? null ) ? $answer['catalog_variant_mockups'] : array() as $row ) {
+			$variant = is_array( $row ) && is_scalar( $row['catalog_variant_id'] ?? null ) ? (string) $row['catalog_variant_id'] : '';
+			$color   = $only ?? ( isset( $by_id[ $variant ] ) ? (string) $by_id[ $variant ] : null );
+
+			if ( null === $color ) {
+				continue;
+			}
+
 			foreach ( is_array( $row ) && is_array( $row['mockups'] ?? null ) ? $row['mockups'] : array() as $mockup ) {
 				$url   = is_array( $mockup ) && is_string( $mockup['mockup_url'] ?? null ) ? $mockup['mockup_url'] : '';
 				$style = is_array( $mockup ) && is_scalar( $mockup['style_id'] ?? null ) ? (string) $mockup['style_id'] : '';
 
 				// Printful adds styles nobody asked for (a real answer, 2026-10-31).
 				if ( '' !== $url && ( array() === $styles || in_array( $style, $styles, true ) ) ) {
-					$urls[ array() === $styles ? count( $urls ) : (int) array_search( $style, $styles, true ) ] ??= $url;
+					$urls[ $color ] ??= array();
+					$urls[ $color ][ array() === $styles ? count( $urls[ $color ] ) : (int) array_search( $style, $styles, true ) ] ??= $url;
 				}
 			}
 		}
 
-		ksort( $urls );
+		foreach ( $urls as $color => $list ) {
+			ksort( $list );
+			$results[ $color ] = self::listed( array_values( $list ) );
+		}
 
-		return array_map(
-			static fn( string $url ): array => array(
-				'label' => '',
-				'bytes' => $api->download( $url ),
-			),
-			array_slice( array_values( $urls ), 0, self::MAX_PHOTOS )
-		);
+		return $results;
 	}
 
 	/**
-	 * Gelato's images once the product is active, at the chosen positions.
+	 * At most MAX_PHOTOS URLs as photos without a label.
 	 *
-	 * @param array<string, mixed> $provider Provider data.
-	 * @param string               $color    Colour key.
-	 * @param array<string, mixed> $task     The product.
-	 * @return list<array{label: string, bytes: string}>|null
-	 * @throws GelatoException When Gelato refuses or fails.
+	 * @phpstan-param list<string> $urls
+	 *
+	 * @param string[] $urls URLs.
+	 * @return list<array{label: string, url: string}>
 	 */
-	private function gelato_photos( array $provider, string $color, array $task ): ?array {
-		$api    = $this->api( $this->gelato );
-		$answer = $api->product( (string) ( $task['product'] ?? '' ) );
-		$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
-
-		if ( 'publishing_error' === $status ) {
-			throw new GelatoException( GelatoException::FAILED, 0, 'product', 'publishing_error' );
-		}
-
-		$list = 'active' === $status ? ( GelatoCatalog::variant_images( $answer, array( $color => (string) ( $task['variant'] ?? '' ) ) )[ $color ] ?? array() ) : array();
-
-		if ( array() === $list ) {
-			return null;
-		}
-
-		$chosen = $provider['gelato_photos'] ?? null;
-		$urls   = array();
-
-		foreach ( $list as $position => $url ) {
-			if ( ! is_array( $chosen ) || array() === ( $provider['gelato_thumbs'] ?? array() ) || in_array( (int) $position, $chosen, true ) ) {
-				$urls[] = (string) $url;
-			}
-		}
-
+	private static function listed( array $urls ): array {
 		return array_map(
 			static fn( string $url ): array => array(
 				'label' => '',
-				'bytes' => $api->download( $url ),
+				'url'   => $url,
 			),
 			array_slice( $urls, 0, self::MAX_PHOTOS )
 		);
 	}
 
 	/**
-	 * Prodigi's scenes: starts the mockups not started yet, and downloads
-	 * them once each is completed.
+	 * Gelato's images per colour once the product is active, at the chosen
+	 * positions.
 	 *
-	 * @param array<string, mixed> $task The asset and its mockups.
-	 * @return array{0: array<string, mixed>, 1: list<array{label: string, bytes: string}>|null}
+	 * @param array<string, mixed>  $provider Provider data.
+	 * @param array<string, string> $colors   Template variant by colour key.
+	 * @param array<string, mixed>  $task     The product.
+	 * @return array<string, list<array{label: string, url: string}>>|null
+	 * @throws GelatoException When Gelato refuses or fails.
+	 */
+	private function gelato_photos( array $provider, array $colors, array $task ): ?array {
+		$answer = $this->api( $this->gelato )->product( (string) ( $task['product'] ?? '' ) );
+		$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
+
+		if ( 'publishing_error' === $status ) {
+			throw new GelatoException( GelatoException::FAILED, 0, 'product', 'publishing_error' );
+		}
+
+		$images = 'active' === $status ? GelatoCatalog::variant_images( $answer, $colors ) : array();
+
+		if ( array() === $images ) {
+			return null;
+		}
+
+		$chosen  = $provider['gelato_photos'] ?? null;
+		$results = array();
+
+		foreach ( $images as $color => $list ) {
+			$urls = array();
+
+			foreach ( $list as $position => $url ) {
+				if ( ! is_array( $chosen ) || array() === ( $provider['gelato_thumbs'] ?? array() ) || in_array( (int) $position, $chosen, true ) ) {
+					$urls[] = (string) $url;
+				}
+			}
+
+			if ( array() !== $urls ) {
+				$results[ (string) $color ] = self::listed( $urls );
+			}
+		}
+
+		return $results;
+	}
+
+	/**
+	 * Prodigi's scenes: starts the mockups not started yet, and gives their
+	 * URLs in the start colour once each is completed.
+	 *
+	 * @param array<string, mixed> $task  The asset and its mockups.
+	 * @param string               $color The start colour.
+	 * @return array{0: array<string, mixed>, 1: array<string, list<array{label: string, url: string}>>|null}
 	 * @throws ProdigiException When Prodigi refuses or fails (NOT_READY: asked again).
 	 */
-	private function prodigi_photos( array $task ): array {
+	private function prodigi_photos( array $task, string $color ): array {
 		$api     = $this->api( $this->prodigi );
 		$asset   = (string) ( $task['asset'] ?? '' );
 		$mockups = is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array();
@@ -713,23 +951,26 @@ final class CatalogPhotos {
 
 			$photos[] = array(
 				'label' => (string) $scene,
-				'bytes' => $api->download( $url ),
+				'url'   => $url,
 			);
 		}
 
-		return array( $task, $photos );
+		return array( $task, array() === $photos ? array() : array( $color => $photos ) );
 	}
 
 	/**
-	 * A temporary Printify product of the transparent file in the start colour.
+	 * A temporary Printify product of the transparent file in every
+	 * requested colour.
 	 *
-	 * @param array<string, mixed> $provider Provider data.
-	 * @param string               $variant  Printify's variant.
-	 * @param BaseView[]           $sides    Sides.
+	 * @param array<string, mixed>  $provider Provider data.
+	 * @param array<string, string> $colors   Printify's variant by colour key.
+	 * @param BaseView[]            $sides    Sides.
 	 * @return array<string, mixed>
 	 * @throws PrintifyException When Printify refuses or fails.
 	 */
-	private function printify_product( array $provider, string $variant, array $sides ): array {
+	private function printify_product( array $provider, array $colors, array $sides ): array {
+		$variants = array_map( 'intval', array_values( $colors ) );
+
 		$api  = $this->api( $this->printify );
 		$shop = null === $this->account ? '' : $this->account->shop();
 
@@ -772,16 +1013,17 @@ final class CatalogPhotos {
 					'description'       => 'Made for the photos of a blank product and deleted soon after. Never published.',
 					'blueprint_id'      => (int) $ref[1],
 					'print_provider_id' => (int) $ref[2],
-					'variants'          => array(
-						array(
-							'id'         => (int) $variant,
+					'variants'          => array_map(
+						static fn( int $variant ): array => array(
+							'id'         => $variant,
 							'price'      => 10000,
 							'is_enabled' => true,
 						),
+						$variants
 					),
 					'print_areas'       => array(
 						array(
-							'variant_ids'  => array( (int) $variant ),
+							'variant_ids'  => $variants,
 							'placeholders' => $places,
 						),
 					),
@@ -796,24 +1038,23 @@ final class CatalogPhotos {
 
 		return array(
 			'key'     => $shop . ':' . ( is_scalar( $product['id'] ?? null ) ? (string) $product['id'] : '' ),
-			'variant' => $variant,
+			'colors'  => $colors,
 			'uploads' => $uploads,
 		);
 	}
 
 	/**
-	 * Printify's photos of the chosen cameras once it lists them.
+	 * Printify's photos of the chosen cameras per colour once it lists them.
 	 *
-	 * @param array<string, mixed> $provider Provider data.
-	 * @param string               $color    Colour key.
-	 * @param array<string, mixed> $task     The temporary product.
-	 * @return list<array{label: string, bytes: string}>|null
+	 * @param array<string, mixed>  $provider Provider data.
+	 * @param array<string, string> $colors   Printify's variant by colour key.
+	 * @param array<string, mixed>  $task     The temporary product.
+	 * @return array<string, list<array{label: string, url: string}>>|null
 	 * @throws PrintifyException When Printify refuses or fails.
 	 */
-	private function printify_photos( array $provider, string $color, array $task ): ?array {
-		$api                = $this->api( $this->printify );
+	private function printify_photos( array $provider, array $colors, array $task ): ?array {
 		[ $shop, $product ] = explode( ':', (string) ( $task['key'] ?? '' ), 2 ) + array( '', '' );
-		$photos             = PrintifyCatalog::photos( $api->product( $shop, $product ), array( (string) ( $task['variant'] ?? '' ) => $color ) );
+		$photos             = PrintifyCatalog::photos( $this->api( $this->printify )->product( $shop, $product ), array_map( 'strval', array_flip( $colors ) ) );
 
 		if ( array() === $photos ) {
 			return null;
@@ -823,11 +1064,13 @@ final class CatalogPhotos {
 		$kept   = array();
 
 		foreach ( $photos as $name => $by_color ) {
-			if ( count( $kept ) < self::MAX_PHOTOS && ( null === $chosen || in_array( (string) $name, $chosen, true ) ) && is_string( $by_color[ $color ] ?? null ) ) {
-				$kept[] = array(
-					'label' => (string) $name,
-					'bytes' => $api->image( $by_color[ $color ] ),
-				);
+			foreach ( $by_color as $color => $url ) {
+				if ( count( $kept[ $color ] ?? array() ) < self::MAX_PHOTOS && ( null === $chosen || in_array( (string) $name, $chosen, true ) ) ) {
+					$kept[ $color ][] = array(
+						'label' => (string) $name,
+						'url'   => $url,
+					);
+				}
 			}
 		}
 
@@ -884,37 +1127,40 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * Keeps the photos as assets (a JPEG of at most PIXELS on white each) and
-	 * replaces the ones before, whose files go after the commit.
+	 * Keeps the downloaded colours' photos as assets (a JPEG of at most
+	 * PIXELS on white each): each colour's replace the ones before, whose
+	 * files go after the commit. A colour of which no photo could be read
+	 * keeps the ones before. The colours leave `pending`; with none left the
+	 * photos are ready, or failed (`no_photos`) when no colour has any.
 	 *
-	 * @param int                                       $id     Base product.
-	 * @param int                                       $token  The job's token.
-	 * @param BaseProduct                               $base   Base product.
-	 * @param list<array{label: string, bytes: string}> $photos Photos.
-	 * @return bool False when no photo could be read.
+	 * @param int                                                      $id     Base product.
+	 * @param int                                                      $token  The job's token.
+	 * @param BaseProduct                                              $base   Base product.
+	 * @param array<string, list<array{label: string, bytes: string}>> $photos Photos per colour.
+	 * @return array{done: bool, task: array<string, mixed>}|null Null when the job was started again or ended meanwhile.
 	 * @throws DatabaseException When they cannot be stored.
 	 * @throws DesignerException When a photo is refused.
 	 */
-	private function keep( int $id, int $token, BaseProduct $base, array $photos ): bool {
+	private function keep( int $id, int $token, BaseProduct $base, array $photos ): ?array {
 		$stored = array();
 
 		try {
-			foreach ( $photos as $photo ) {
-				$file = $this->store( $photo['bytes'] );
+			foreach ( $photos as $color => $list ) {
+				$stored[ $color ] = array();
 
-				if ( null !== $file ) {
-					$stored[] = array(
-						'label' => $photo['label'],
-						'file'  => $file,
-					);
+				foreach ( $list as $photo ) {
+					$file = $this->store( $photo['bytes'] );
+
+					if ( null !== $file ) {
+						$stored[ $color ][] = array(
+							'label' => $photo['label'],
+							'file'  => $file,
+						);
+					}
 				}
 			}
 
-			if ( array() === $stored ) {
-				return false;
-			}
-
-			$gone = $this->transaction->run(
+			$result = $this->transaction->run(
 				function () use ( $id, $token, $base, $stored ): ?array {
 					$state = $this->bases->locked_provider_photos( $id );
 
@@ -923,44 +1169,79 @@ final class CatalogPhotos {
 						return null;
 					}
 
-					$old  = array_column( is_array( $state['photos'] ?? null ) ? $state['photos'] : array(), 'asset' );
-					$kept = array();
+					$kept    = self::by_color( $state );
+					$pending = is_array( $state['pending'] ?? null ) ? $state['pending'] : array();
+					$gone    = array();
 
-					foreach ( $stored as $photo ) {
-						$kept[] = array(
-							'asset' => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – catalog photo', $photo['file'] ),
-							'label' => $photo['label'],
-						);
+					foreach ( $stored as $color => $list ) {
+						unset( $pending[ $color ] );
+
+						if ( array() === $list ) {
+							continue;
+						}
+
+						$gone           = array_merge( $gone, array_column( $kept[ $color ] ?? array(), 'asset' ) );
+						$kept[ $color ] = array();
+
+						foreach ( $list as $photo ) {
+							$kept[ $color ][] = array(
+								'asset' => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – catalog photo', $photo['file'] ),
+								'label' => $photo['label'],
+							);
+						}
 					}
 
-					$state['state']  = self::READY;
-					$state['task']   = array();
-					$state['error']  = '';
-					$state['photos'] = $kept;
+					$task             = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+					$done             = array() === $pending;
+					$state['pending'] = $pending;
+					$state['photos']  = $kept;
+
+					if ( $done ) {
+						$state['state'] = array() === $kept ? self::FAILED : self::READY;
+						$state['error'] = array() === $kept ? 'no_photos' : '';
+						$state['task']  = array();
+					}
+
 					$this->bases->set_provider_photos( $id, $state );
 
-					return $old;
+					return array(
+						'done' => $done,
+						'task' => $task,
+						'gone' => $gone,
+					);
 				}
 			);
 		} catch ( DesignerException | DatabaseException $e ) {
-			foreach ( $stored as $photo ) {
-				$this->files->delete( $photo['file']['file'] );
-			}
+			$this->delete_stored( $stored );
 
 			throw $e;
 		}
 
-		if ( null === $gone ) {
-			foreach ( $stored as $photo ) {
-				$this->files->delete( $photo['file']['file'] );
-			}
+		if ( null === $result ) {
+			$this->delete_stored( $stored );
 
-			return true;
+			return null;
 		}
 
-		$this->forget( $gone );
+		$this->forget( $result['gone'] );
 
-		return true;
+		return array(
+			'done' => $result['done'],
+			'task' => $result['task'],
+		);
+	}
+
+	/**
+	 * Deletes the files of photos that were not kept.
+	 *
+	 * @param array<string, list<array{label: string, file: array{file: string, mime: string, width: int, height: int, bytes: int}}>> $stored Stored photos per colour.
+	 */
+	private function delete_stored( array $stored ): void {
+		foreach ( $stored as $list ) {
+			foreach ( $list as $photo ) {
+				$this->files->delete( $photo['file']['file'] );
+			}
+		}
 	}
 
 	/**
@@ -1046,10 +1327,11 @@ final class CatalogPhotos {
 						return array();
 					}
 
-					$task           = is_array( $state['task'] ?? null ) ? $state['task'] : array();
-					$state['state'] = self::FAILED;
-					$state['error'] = $reason;
-					$state['task']  = array();
+					$task             = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+					$state['state']   = self::FAILED;
+					$state['error']   = $reason;
+					$state['task']    = array();
+					$state['pending'] = array();
 					$this->bases->set_provider_photos( $id, $state );
 
 					return $task;

@@ -614,7 +614,7 @@ Grundprodukter i `GET /me/designer` har:
   - Alle er JPEG og lavet af admins browser.
   - Creators henter dem med `GET /me/designer/assets/{id}` på samme vilkår som skabelonlagene: kun for et aktivt grundprodukt eller et, creatoren har et design på.
 
-Grundprodukter har også `provider_photos`: udbyderens færdige billeder af det blanke produkt i startfarven, `{ color, photos: [ { id, label } ] }` (JPEG). Uden billeder er feltet `null`. Billederne hentes som lagene, og de forrige vises, mens nye laves.
+Grundprodukter har også `provider_photos`: udbyderens færdige billeder af det blanke produkt pr. farve, `{ start, colors: { "<farve>": [ { id, label } ] } }` (JPEG). `start` er startfarven, hvis første billede står på kortet. En farve uden billeder er udeladt og viser de tegnede billeder. Uden billeder er feltet `null`. Billederne hentes som lagene, og de forrige vises, mens nye laves. Indtil 2.12 var formen `{ color, photos }` med startfarven alene (fase 70).
 
 Offentlig (ingen login), kun til Printful: `GET /merchboard/v1/designer-blank/{w}x{h}?expires=…&signature=…` giver et helt gennemsigtigt PNG i den størrelse (`no-store`, `nosniff`). Signaturen har sit eget HMAC-domæne og gælder højst 1 time. Ellers svarer ruten 404.
 

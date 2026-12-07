@@ -228,7 +228,8 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		$base  = $this->bases->find( $id );
 		$shown = null === $base ? null : CatalogPhotos::shown( $base );
 		self::assertNotNull( $shown );
-		self::assertCount( 2, $shown['photos'] );
+		self::assertCount( 1, $shown['colors'], 'The all-over tee has one colour.' );
+		self::assertCount( 2, array_values( $shown['colors'] )[0] ?? array() );
 	}
 
 	public function test_v1_takes_over_when_v2_fails_and_says_so(): void {

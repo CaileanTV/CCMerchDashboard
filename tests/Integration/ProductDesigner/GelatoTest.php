@@ -555,11 +555,44 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertSame( 0, get_current_user_id(), 'The job is left without a user.' );
 	}
 
-	public function test_the_catalog_gets_gelato_s_images_of_the_blank_product_in_the_start_colour(): void {
+	public function test_the_catalog_gets_gelato_s_images_of_the_blank_product_in_every_colour(): void {
 		$this->account->set( self::KEY, self::STORE );
 		$id     = $this->import();
 		$before = count( $this->calls );
 		$photos = new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), self::ASSETS, null, $this->api );
+
+		// Phase 70: one hidden product of both colours, each image tied to its colour's variant.
+		$this->answers[ self::STORE_API . '/products/gp-1' ] = self::answer(
+			200,
+			array(
+				'id'            => 'gp-1',
+				'status'        => 'active',
+				'productImages' => array(
+					array(
+						'fileUrl'           => 'https://cdn.example/gelato-black.png',
+						'productVariantIds' => array( 'v-b' ),
+					),
+					array(
+						'fileUrl'           => 'https://cdn.example/gelato-white.png',
+						'productVariantIds' => array( 'v-w' ),
+					),
+					array(
+						'fileUrl'           => 'https://cdn.example/gelato-black-back.png',
+						'productVariantIds' => array( 'v-b' ),
+					),
+				),
+				'variants'      => array(
+					array(
+						'id'                => 'v-b',
+						'templateVariantId' => 'tv-b-s',
+					),
+					array(
+						'id'                => 'v-w',
+						'templateVariantId' => 'tv-w-s',
+					),
+				),
+			)
+		);
 
 		self::assertTrue( $photos->start( $id ) );
 		$this->queue->drain(
@@ -574,15 +607,72 @@ final class GelatoTest extends IntegrationTestCase {
 
 		self::assertCount( 1, $creates, 'One hidden product.' );
 		self::assertFalse( $body['isVisibleInTheOnlineStore'] ?? true );
-		self::assertSame( 'tv-b-s', $body['variants'][0]['templateVariantId'] ?? null, 'The start colour (the first) and its first size.' );
-		self::assertSame( array( array( 'ImageFront', self::ASSETS . 'blank.png', 'slice' ) ), array_map( static fn( array $image ): array => array_values( $image ), $body['variants'][0]['imagePlaceholders'] ?? array() ), 'Every side of the base product (the import kept the front) with the transparent file.' );
+		self::assertSame( array( 'tv-b-s', 'tv-w-s' ), array_column( $body['variants'] ?? array(), 'templateVariantId' ), 'Every colour, the start colour (the first) first, each in its first size.' );
+		self::assertSame( array( array( 'ImageFront', self::ASSETS . 'blank.png', 'slice' ) ), array_map( static fn( array $image ): array => array_values( $image ), $body['variants'][1]['imagePlaceholders'] ?? array() ), 'Every side of the base product (the import kept the front) with the transparent file.' );
 
 		$base  = $this->bases->find( $id );
 		$shown = null === $base ? null : CatalogPhotos::shown( $base );
 
 		self::assertNotNull( $shown );
-		self::assertSame( 'black', $shown['color'] );
-		self::assertNotSame( array(), $shown['photos'] );
+		self::assertSame( 'black', $shown['start'] );
+		self::assertSame(
+			array(
+				'black' => 2,
+				'white' => 1,
+			),
+			array_map( 'count', $shown['colors'] ),
+			'Each colour its own images.'
+		);
+		self::assertSame( 'ready', $base->provider_photos['state'] ?? null );
+		self::assertSame( array(), $base->provider_photos['pending'] ?? null );
+		self::assertCount( 3, CatalogPhotos::assets( $base ) );
+	}
+
+	public function test_a_state_of_2_12_with_one_colour_is_read_stale_and_replaced_colour_by_colour(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$id     = $this->import();
+		$assets = new DesignerAssetRepository( $this->wpdb );
+		$file   = $this->files->store( AlertImagesTest::upload( AlertImagesTest::png( 40, 40 ), 'old.png' ) );
+		$old    = $assets->insert( DesignerAssetRepository::LAYER, 'Old photo', $file );
+
+		// The shape 2.12 stored: one list in the start colour.
+		$this->bases->set_provider_photos(
+			$id,
+			array(
+				'state'  => CatalogPhotos::READY,
+				'color'  => 'black',
+				'stamp'  => 'old-stamp',
+				'photos' => array(
+					array(
+						'asset' => $old,
+						'label' => '',
+					),
+				),
+			)
+		);
+		$base = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+
+		self::assertSame( array( 'black' => array( array( 'id' => $old, 'label' => '' ) ) ), CatalogPhotos::shown( $base )['colors'] ?? null, 'Read as the start colour\'s photos.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( $old ), CatalogPhotos::assets( $base ) );
+		self::assertTrue( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ), 'Made again for every colour.' );
+
+		$photos = new CatalogPhotos( $this->wpdb, $this->bases, $assets, $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), self::ASSETS, null, $this->api );
+
+		self::assertTrue( $photos->start( $id ) );
+		self::assertSame( array( 'black' => array( array( 'id' => $old, 'label' => '' ) ) ), CatalogPhotos::shown( $this->bases->find( $id ) ?? self::fail( 'No base product.' ) )['colors'] ?? null, 'Shown while the new ones are made.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			20
+		);
+
+		$base = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+
+		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
+		self::assertNotContains( $old, CatalogPhotos::assets( $base ), 'The old photo was replaced.' );
+		self::assertNull( $assets->find( $old ), 'And deleted with its file.' );
 	}
 
 	public function test_each_poster_side_gets_gelato_s_environment_photos_beside_the_browser_s(): void {

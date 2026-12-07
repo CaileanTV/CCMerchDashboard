@@ -386,7 +386,7 @@ describe( 'the catalog of base products', () => {
 		).toBe( 'true' );
 	} );
 
-	it( "shows the provider's photos in the start colour and the drawn sides in the others", async () => {
+	it( "shows each colour's own photos from the provider (phase 70)", async () => {
 		const requests = mockApi( {
 			'GET /merchboard/v1/me/designer': () =>
 				response( 200, {
@@ -395,11 +395,77 @@ describe( 'the catalog of base products', () => {
 						{
 							...BASE,
 							provider_photos: {
-								color: 'white',
-								photos: [
-									{ id: 50, label: 'Angled' },
-									{ id: 51, label: '' },
-								],
+								start: 'white',
+								colors: {
+									black: [ { id: 60, label: 'Flat lay' } ],
+									white: [ { id: 50, label: 'Angled' } ],
+								},
+							},
+						},
+					],
+				} ),
+			...pictures(),
+			'GET /merchboard/v1/me/designer/assets/50': () =>
+				file( 'image/jpeg' ),
+			'GET /merchboard/v1/me/designer/assets/60': () =>
+				file( 'image/jpeg' ),
+		} );
+
+		rendered = render(
+			<ConfigContext.Provider value={ CONFIG }>
+				<DesignerSection />
+			</ConfigContext.Provider>
+		);
+		await settle();
+
+		// The card shows the start colour's first photo, not another colour's.
+		expect(
+			requests
+				.map( ( request ) => request.path )
+				.filter( ( path ) => path.includes( '/assets/' ) )
+		).toEqual( [ '/merchboard/v1/me/designer/assets/50' ] );
+
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-card'
+			)
+		);
+		await settle();
+		click(
+			rendered.container.querySelector< HTMLInputElement >(
+				'input[type="radio"][value="black"]'
+			)
+		);
+		await settle();
+
+		expect(
+			Array.from(
+				rendered.container.querySelectorAll(
+					'.merchboard-product-designer__base-thumb'
+				)
+			).map( ( thumb ) => thumb.getAttribute( 'aria-label' ) )
+		).toEqual( [ 'Flat lay' ] );
+		expect( mockDrawn ).toEqual( [] );
+	} );
+
+	it( "shows the provider's photos in the colours that have them and the drawn sides in the others", async () => {
+		const requests = mockApi( {
+			'GET /merchboard/v1/me/designer': () =>
+				response( 200, {
+					...OVERVIEW,
+					bases: [
+						{
+							...BASE,
+							provider_photos: {
+								start: 'white',
+								colors: {
+									white: [
+										{ id: 50, label: 'Angled' },
+										{ id: 51, label: '' },
+									],
+									// Not a colour of the base product: left out.
+									pink: [ { id: 70, label: 'Pink' } ],
+								},
 							},
 						},
 					],

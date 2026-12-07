@@ -63,16 +63,17 @@ Designer har to faner. "Mine designs" vises først, når creatoren har designs; 
 - Creators henter kun de færdige billeder, og intet tegnes i deres browser. Mangler et billede, vises produktets navn.
 
 **Udbydernes færdige billeder (projektejerens test på stg 2026-12-01)**
-- For importerede grundprodukter bestiller serveren udbyderens mockups af det blanke produkt (tomt design) i startfarven. Det gælder for:
-  - Printful (de valgte mockup-stilarter, fx AOP på model);
-  - Gelato (de valgte positioner, fx plakatens miljøbillede);
-  - Prodigi (de valgte scener, fx musemåtten);
-  - Printify (de valgte kameraer).
-- Højst 6 billeder gemmes.
-- Jobbet starter, når en import er færdig. Admin kan også starte det med "Hent billederne fra udbyderen" på grundproduktet og "Hent billederne til alle" på listen.
-- Status står under "Billeder fra udbyderen".
+- For importerede grundprodukter bestiller serveren udbyderens mockups af det blanke produkt (tomt design) i alle farver. Fase 65 bestilte kun startfarven, men fra fase 70 bestilles alle farver, fordi fx vandflasken kun havde et rigtigt foto i Lime. Det gælder for:
+  - Printful (de valgte mockup-stilarter, fx AOP på model): én mockup-opgave med første variant af hver farve;
+  - Gelato (de valgte positioner, fx plakatens miljøbillede): ét skjult produkt med en variant pr. farve;
+  - Prodigi (de valgte scener, fx musemåtten): kun startfarven, fordi Prodigis mockups ikke kan vælge farve;
+  - Printify (de valgte kameraer): ét midlertidigt produkt med alle farverne.
+- En farve med andre sider end startfarven springes over og beholder de tegnede billeder.
+- Højst 6 billeder gemmes pr. farve. Når udbyderen er færdig, hentes 2 farver pr. trin, så et enkelt kald ikke tager for lang tid.
+- Jobbet starter, når en import er færdig. Admin kan også starte det med "Hent billederne fra udbyderen" på grundproduktet og "Hent billederne til alle" på listen. Grundprodukter med billeder fra før fase 70 tæller som forældede og laves igen med "Hent billederne til alle". De gamle billeder vises, til de nye er klar.
+- Status står under "Billeder fra udbyderen" som "X af Y farver har billeder".
 - Det, der laves hos Prodigi og Printify, slettes bagefter, også ved en fejl. Ved en fejl vises årsagen, og de tegnede billeder bliver.
-- I startfarven viser produktsiden udbyderens billeder i stedet for de tegnede sider. Kortet viser det første billede efter admins eget katalogbillede.
+- Produktsiden viser farvens egne billeder fra udbyderen i stedet for de tegnede sider. En farve uden billeder viser de tegnede sider. Kortet viser startfarvens første billede efter admins eget katalogbillede.
 
 **Katalogbillede**
 - Admin kan uploade et eget billede under "Katalogbillede" på grundproduktet (PNG eller JPEG, højst 2000 px). Det vises på kortet og først på produktsiden.

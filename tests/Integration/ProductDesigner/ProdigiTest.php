@@ -461,9 +461,10 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertNotNull( $base );
 		self::assertNotNull( $shown );
-		self::assertSame( 'white', $shown['color'] );
-		self::assertCount( 1, $shown['photos'], 'Prodigi\'s default scene.' );
-		self::assertSame( 'image/jpeg', ( new DesignerAssetRepository( $this->wpdb ) )->find( $shown['photos'][0]['id'] )['mime'] ?? null, 'Kept as a JPEG on white.' );
+		self::assertSame( 'white', $shown['start'] );
+		self::assertSame( array( 'white' ), array_keys( $shown['colors'] ), 'Prodigi: the start colour only (its mockups cannot choose a colour).' );
+		self::assertCount( 1, $shown['colors']['white'], 'Prodigi\'s default scene.' );
+		self::assertSame( 'image/jpeg', ( new DesignerAssetRepository( $this->wpdb ) )->find( $shown['colors']['white'][0]['id'] )['mime'] ?? null, 'Kept as a JPEG on white.' );
 		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
 
 		// The design was a transparent file of the print area; the mockup was of the white tee's SKU.
@@ -480,7 +481,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ) );
 
 		// The photos go with the base product.
-		$asset = $shown['photos'][0]['id'];
+		$asset = $shown['colors']['white'][0]['id'];
 		$this->base_service()->delete( $id );
 		self::assertNull( ( new DesignerAssetRepository( $this->wpdb ) )->find( $asset ) );
 	}
@@ -564,7 +565,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$base = $this->bases->find( $id );
 		self::assertNotNull( $base );
 		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
-		self::assertCount( 1, CatalogPhotos::shown( $base )['photos'] ?? array(), 'One job made the photos; the stopped one\'s steps ended.' );
+		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'One job made the photos; the stopped one\'s steps ended.' );
 		self::assertSame( $uploads + 2, $this->calls_of( 'POST', self::API . '/assets' ), 'Two uploads: the stopped job\'s and the new one\'s.' );
 		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/ref1/mockups:fromConfig' ), 'The stopped job\'s queued step did nothing.' );
 	}

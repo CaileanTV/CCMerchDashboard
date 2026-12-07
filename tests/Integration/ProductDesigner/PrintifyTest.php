@@ -193,7 +193,8 @@ final class PrintifyTest extends IntegrationTestCase {
 		$upload  = (array) json_decode( (string) ( $uploads[0][2]['body'] ?? '' ), true );
 
 		self::assertCount( 1, $create, 'One temporary product.' );
-		self::assertCount( 1, $product['print_areas'][0]['variant_ids'] ?? array(), 'The start colour only.' );
+		self::assertCount( 2, $product['print_areas'][0]['variant_ids'] ?? array(), 'Every colour, each in its first size (phase 70).' );
+		self::assertCount( 2, $product['variants'] ?? array() );
 		self::assertSame( array( 'front', 'back' ), array_column( $product['print_areas'][0]['placeholders'] ?? array(), 'position' ) );
 		self::assertArrayHasKey( 'contents', $upload, 'A transparent file sent as bytes, never a URL.' );
 
@@ -201,8 +202,9 @@ final class PrintifyTest extends IntegrationTestCase {
 		$shown = null === $base ? null : CatalogPhotos::shown( $base );
 
 		self::assertNotNull( $shown );
-		self::assertSame( 'ash', $shown['color'] );
-		self::assertNotSame( array(), $shown['photos'] );
+		self::assertSame( 'ash', $shown['start'] );
+		self::assertSame( array( 'ash', 'black' ), array_keys( $shown['colors'] ), 'Each colour its own photos.' );
+		self::assertNotSame( array_column( $shown['colors']['ash'], 'id' ), array_column( $shown['colors']['black'], 'id' ) );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'DELETE' === $call[0] && str_contains( $call[1], '/shops/' . self::SHOP . '/products/' ) ), 'The temporary product is deleted.' );
 		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ), 'The transparent file is archived.' );
 	}

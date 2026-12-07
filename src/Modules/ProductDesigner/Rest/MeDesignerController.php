@@ -1427,7 +1427,7 @@ final class MeDesignerController extends RestController {
 			'catalog_image'    => $this->catalog_image( $base ),
 			// The pictures of the blank product the administrator's browser made (JPEG asset ids).
 			'blank_images'     => self::blank_images( $base ),
-			// The provider's photos of the blank product in the start colour (phase 65), else null.
+			// The provider's photos of the blank product per colour and the start colour (phases 65 and 70), else null.
 			'provider_photos'  => CatalogPhotos::shown( $base ),
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,

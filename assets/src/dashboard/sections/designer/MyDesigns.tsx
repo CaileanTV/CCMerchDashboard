@@ -9,7 +9,7 @@ import { designCardUrl } from '../../api/designer';
 import type { DesignerBase, DesignerProductSummary } from '../../api/designer';
 import { Button } from '../../components/Button';
 import { ProductImage, useImage } from './BaseCatalog';
-import { cardImage } from './blank';
+import { cardImage, cardPhoto } from './blank';
 
 /**
  * A design's state in words. A change of a product in the shop does not make
@@ -72,7 +72,7 @@ function DesignCard( props: {
 } ) {
 	const { product, base } = props;
 	const image = useImage(
-		`${ product.id }:${ product.imageKey ?? '' }:${ base?.catalogImage?.id ?? 0 }:${ base?.providerPhotos?.photos[ 0 ]?.id ?? 0 }:${ base?.blankImages.card ?? 0 }`,
+		`${ product.id }:${ product.imageKey ?? '' }:${ base?.catalogImage?.id ?? 0 }:${ base === undefined ? 0 : ( cardPhoto( base )?.id ?? 0 ) }:${ base?.blankImages.card ?? 0 }`,
 		async () => {
 			const own =
 				product.image === null

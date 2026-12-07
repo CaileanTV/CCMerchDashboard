@@ -5,7 +5,11 @@
  * drawn in the creator's browser.
  */
 import { designerAssetUrl } from '../../api/designer';
-import type { DesignerBase, DesignerView } from '../../api/designer';
+import type {
+	DesignerBase,
+	DesignerView,
+	ProviderPhoto,
+} from '../../api/designer';
 
 const images = new Map< string, Promise< string | null > >();
 
@@ -112,8 +116,8 @@ export function photoImage( id: number ): Promise< string | null > {
 
 /**
  * The image of a base product's card: the administrator's catalog image,
- * else the provider's first photo, else the card's picture of the blank
- * product; null when there is none.
+ * else the provider's first photo in the start colour, else the card's
+ * picture of the blank product; null when there is none.
  *
  * @param base The base product.
  */
@@ -121,7 +125,7 @@ export async function cardImage(
 	base: DesignerBase
 ): Promise< string | null > {
 	const own = await catalogImage( base );
-	const photo = base.providerPhotos?.photos[ 0 ];
+	const photo = cardPhoto( base );
 	const fromProvider =
 		own === null && photo !== undefined
 			? await photoImage( photo.id )
@@ -133,6 +137,16 @@ export async function cardImage(
 	}
 
 	return loaded( `blank:${ card }`, { id: card, mime: 'image/jpeg' } );
+}
+
+/**
+ * The provider's photo on a base product's card: the first in the start
+ * colour (phase 70); undefined without one.
+ *
+ * @param base The base product.
+ */
+export function cardPhoto( base: DesignerBase ): ProviderPhoto | undefined {
+	return base.providerPhotos?.colors[ startColor( base ) ?? '' ]?.[ 0 ];
 }
 
 /**

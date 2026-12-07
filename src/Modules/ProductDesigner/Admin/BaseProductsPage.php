@@ -642,8 +642,9 @@ final class BaseProductsPage {
 	}
 
 	/**
-	 * The provider's photos of the blank product in the start colour
-	 * (phase 65): their state and a button to fetch them (again).
+	 * The provider's photos of the blank product in every colour (phase 65,
+	 * every colour since phase 70): their state and a button to fetch them
+	 * (again).
 	 *
 	 * @param BaseProduct $base Base product.
 	 * @throws DatabaseException When its provider data cannot be read.
@@ -654,23 +655,23 @@ final class BaseProductsPage {
 		}
 
 		$state  = $base->provider_photos;
-		$shown  = CatalogPhotos::shown( $base );
-		$count  = count( $shown['photos'] ?? array() );
+		$count  = CatalogPhotos::colors_with_photos( $base );
+		$all    = count( $base->colors );
 		$status = match ( $state['state'] ?? '' ) {
-			CatalogPhotos::RUNNING => __( 'The provider is making the photos. Reload the page in a minute.', 'merchboard' ),
-			/* translators: %d: number of photos. */
-			CatalogPhotos::READY => sprintf( _n( '%d photo from the provider is shown in the catalog.', '%d photos from the provider are shown in the catalog.', $count, 'merchboard' ), $count ),
+			CatalogPhotos::RUNNING => __( 'The provider is making the photos. Reload the page in a minute or two.', 'merchboard' ),
+			/* translators: 1: colours with photos, 2: all colours. */
+			CatalogPhotos::READY => sprintf( _n( '%1$d of %2$d colour has photos from the provider in the catalog.', '%1$d of %2$d colours have photos from the provider in the catalog.', $all, 'merchboard' ), $count, $all ),
 			/* translators: %s: reason code. */
 			CatalogPhotos::FAILED => sprintf( __( 'The photos could not be made (%s). The drawn pictures are shown until they are.', 'merchboard' ), (string) ( $state['error'] ?? '' ) ),
 			default => __( 'No photos from the provider yet: the drawn pictures are shown.', 'merchboard' ),
 		};
 
 		if ( CatalogPhotos::READY === ( $state['state'] ?? '' ) && CatalogPhotos::stale( $base, $this->bases->provider( (int) $base->id ) ) ) {
-			$status .= ' ' . __( 'The start colour or the choice of photos changed since: fetch them again.', 'merchboard' );
+			$status .= ' ' . __( 'The colours or the choice of photos changed since: fetch them again.', 'merchboard' );
 		}
 
 		echo '<h3>' . esc_html__( 'Photos from the provider', 'merchboard' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'The finished product as the provider photographs it (the mockups, a poster\'s environment photos, a mouse mat\'s scenes) in the start colour, without a design. Creators see them first in the catalog; the other colours show the drawn pictures.', 'merchboard' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'The finished product as the provider photographs it (the mockups, a poster\'s environment photos, a mouse mat\'s scenes) in every colour, without a design. Creators see them first in the catalog; a colour without photos shows the drawn pictures. Prodigi can only photograph the start colour, and a colour with other sides than the start colour keeps the drawn pictures.', 'merchboard' ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>' . esc_html( $status ) . ' ';
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
