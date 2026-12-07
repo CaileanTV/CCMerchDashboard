@@ -1397,6 +1397,8 @@ final class MeDesignerController extends RestController {
 			// Step 57.22: the main image among the provider's photos; Printify only with views for the shop.
 			'preview_choice'   => $previewer instanceof PrintfulMockups || ( $previewer instanceof PrintifyMockups && array() !== ( $provider['printify_photos'] ?? null ) ),
 			'stitches'         => null === $this->mockups ? array() : $this->mockups->stitches( $base ),
+			// Phase 69: the embroidered sides whose preview is the provider's stitched image, not the browser's drawing.
+			'stitched_preview' => $previewer instanceof GelatoMockups ? $previewer->stitched_sides( $base ) : array(),
 			'name'             => $base->name,
 			'description'      => $base->description,
 			'note'             => trim( $base->note . "\n\n" . BasePriceSchedule::notice( $base ) ),

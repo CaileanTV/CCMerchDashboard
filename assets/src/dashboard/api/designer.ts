@@ -143,6 +143,12 @@ export interface DesignerBase {
 	readonly previewChoice: boolean;
 	/** The stitch colours the creator can choose; empty without a choice. */
 	readonly stitches: readonly string[];
+	/**
+	 * The embroidered sides whose finished product is shown with real
+	 * stitched photos instead of the drawing (phase 69): a design that uses
+	 * exactly one of them and no other side.
+	 */
+	readonly stitchedPreview?: readonly string[];
 	readonly description: string;
 	/** What the administrator tells creators about this product. */
 	readonly note: string;
@@ -808,6 +814,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 				preview: value.preview === true,
 				previewChoice: value.preview_choice === true,
 				stitches: strings( value.stitches ) ?? [],
+				stitchedPreview: strings( value.stitched_preview ) ?? [],
 				colors,
 				sizes,
 				views,

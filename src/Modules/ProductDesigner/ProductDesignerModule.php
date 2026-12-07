@@ -245,7 +245,8 @@ final class ProductDesignerModule implements Module {
 				$c->get( ProviderTaskRepository::class ),
 				self::downloads(),
 				$c->get( JobQueue::class ),
-				$c->get( Logger::class )
+				$c->get( Logger::class ),
+				$c->get( GelatoStitchedPreviews::class )
 			)
 		);
 		$container->set(

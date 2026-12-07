@@ -961,6 +961,17 @@ function Editor( props: EditorProps ) {
 					?.embroidery?.stitched === true
 		)
 	);
+	// Phase 69: a design on one embroidered side only is shown with real stitched photos, not drawn.
+	const allUsed = Array.from(
+		new Set(
+			effectiveParts( whole, colors ).flatMap( ( part ) =>
+				usedSides( partDoc( whole, part.id ) )
+			)
+		)
+	);
+	const stitchedPhotos =
+		allUsed.length === 1 &&
+		( base.stitchedPreview ?? [] ).includes( allUsed[ 0 ] ?? '' );
 
 	useEffect( () => {
 		if (
@@ -1948,8 +1959,12 @@ function Editor( props: EditorProps ) {
 					product={ product.id }
 					views={ base.views }
 					prepare={ showFinished }
-					draw={ scenePreview ? showScenes : undefined }
-					stitched={ stitchedSides }
+					draw={
+						scenePreview && ! stitchedPhotos
+							? showScenes
+							: undefined
+					}
+					stitched={ stitchedSides && ! stitchedPhotos }
 					onClose={ () => setFinished( false ) }
 				/>
 			) : null }
