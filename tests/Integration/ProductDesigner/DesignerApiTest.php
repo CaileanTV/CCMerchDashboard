@@ -432,6 +432,7 @@ final class DesignerApiTest extends IntegrationTestCase {
 
 		self::assertSame( 200, $preview->get_status(), 'It can be seen again.' );
 		self::assertSame( 'image/png', $preview->get_headers()['Content-Type'] );
+		self::assertSame( "\x89PNG", substr( $this->sent( '/merchboard/v1/me/designer/deleted/' . $product . '/preview' ), 0, 4 ), 'Sent as the image itself, not JSON (2.12.1).' );
 
 		wp_set_current_user( $this->other );
 		self::assertSame( 404, $this->call( 'GET', '/merchboard/v1/me/designer/deleted/' . $product . '/preview' )->get_status(), 'Only by its creator.' );
@@ -561,6 +562,8 @@ final class DesignerApiTest extends IntegrationTestCase {
 
 		$served = $this->call( 'GET', $route );
 		self::assertSame( array( 200, 'image/jpeg' ), array( $served->get_status(), $served->get_headers()['Content-Type'] ?? null ) );
+		self::assertSame( $served->get_data(), $this->sent( $route ), 'Sent as the image itself, not JSON (2.12.1).' );
+		self::assertSame( "\xFF\xD8", substr( $this->sent( $route ), 0, 2 ) );
 
 		// A new picture replaces the old one, whose file goes.
 		$before = $this->stored_files();
@@ -633,6 +636,7 @@ final class DesignerApiTest extends IntegrationTestCase {
 		// Phase 65: its card in "My designs" shows a mockup of the waiting version.
 		self::assertSame( array( 'image/png' ), array_column( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['products'], 'image' ), 'The test\'s mockups are PNGs.' );
 		self::assertSame( 200, $this->call( 'GET', $route . '/card' )->get_status() );
+		self::assertSame( "\x89PNG", substr( $this->sent( $route . '/card' ), 0, 4 ), 'Sent as the image itself, not JSON (2.12.1).' );
 		self::assertSame( array( 400, 'design_not_draft' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ) );
 		self::assertSame( array( 400, 'design_not_draft' ), $this->refusal( $this->call( 'PUT', $route, $this->draft( array( self::text() ) ) ) ), 'A waiting design cannot be changed.' );
 
@@ -1208,6 +1212,24 @@ final class DesignerApiTest extends IntegrationTestCase {
 		}
 
 		return rest_do_request( $request );
+	}
+
+	/**
+	 * What the server sends for a GET: the answer run through
+	 * `rest_pre_serve_request` as WP_REST_Server::serve_request() does, the
+	 * body itself when a filter sent it, else its JSON.
+	 *
+	 * @param string $route Route.
+	 */
+	private function sent( string $route ): string {
+		$request  = new WP_REST_Request( 'GET', $route );
+		$response = rest_do_request( $request );
+
+		ob_start();
+		$served = apply_filters( 'rest_pre_serve_request', false, $response, $request, rest_get_server() );
+		$output = (string) ob_get_clean();
+
+		return true === $served ? $output : (string) wp_json_encode( $response->get_data() );
 	}
 
 	/**

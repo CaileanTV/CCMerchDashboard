@@ -4,6 +4,8 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+- **Rettet:** billederne på kortene under "Mine designs" og billedet af et slettet design blev sendt som JSON i stedet for som billedet selv, så browseren viste et brudt billede (siden 2.10.0). De sendes nu som billedet, ligesom uploads.
+
 ## [2.12.0] - 2026-12-07
 
 Fase 67 (ADR-127), 68 og 69 (ADR-128): retvisende broderibilleder og Gelatos syede billeder via kladdeordrer. Ingen schemaændring. Reviewet (fund rettet før testpakken).

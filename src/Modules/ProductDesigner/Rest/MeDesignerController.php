@@ -88,7 +88,15 @@ final class MeDesignerController extends RestController {
 
 	private const ROUTE = '/me/designer';
 
-	private const ASSET_ROUTE = '/merchboard/v1/me/designer/assets/(?P<id>[1-9][0-9]{0,18})';
+	/**
+	 * The routes whose successful GET is the image itself, sent by
+	 * serve_file(): an asset, a card picture and a deleted design's picture.
+	 */
+	private const FILE_ROUTES = array(
+		'/merchboard/v1/me/designer/assets/(?P<id>[1-9][0-9]{0,18})',
+		'/merchboard/v1/me/designer/products/(?P<id>[1-9][0-9]{0,18})/card',
+		'/merchboard/v1/me/designer/deleted/(?P<id>[1-9][0-9]{0,18})/preview',
+	);
 
 	/**
 	 * Constructor.
@@ -978,8 +986,10 @@ final class MeDesignerController extends RestController {
 	}
 
 	/**
-	 * `rest_pre_serve_request`: sends a successful asset response as the image
-	 * itself instead of JSON; every other response is left to the server.
+	 * `rest_pre_serve_request`: sends a successful response of a FILE_ROUTES
+	 * route as the image itself instead of JSON (the card and deleted-design
+	 * pictures were JSON-encoded until 2.12.1, so they never showed); every
+	 * other response is left to the server.
 	 *
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 *
@@ -991,7 +1001,7 @@ final class MeDesignerController extends RestController {
 		$served = (bool) $served;
 
 		if ( $served || ! $result instanceof WP_REST_Response || 'GET' !== $request->get_method() || 200 !== $result->get_status()
-			|| self::ASSET_ROUTE !== $result->get_matched_route() || ! in_array( $result->get_headers()['Content-Type'] ?? null, DesignerFiles::TYPES, true ) ) {
+			|| ! in_array( $result->get_matched_route(), self::FILE_ROUTES, true ) || ! in_array( $result->get_headers()['Content-Type'] ?? null, DesignerFiles::TYPES, true ) ) {
 			return $served;
 		}
 
