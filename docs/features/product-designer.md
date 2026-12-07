@@ -263,6 +263,17 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Kontrol:** serveren tager en stikprøve af printfilen på en broderet side og afviser farver uden for pakken, flere tråde end maksimum og halv gennemsigtighed.
 - **Billederne (ADR-085, ikke afprøvet i en browser):** på en broderet side tegner browseren tråden med en prøve af rigtig stingoverflade, en afrundet højde og en takket kant. Den laver billedet af hele produktet og et nærbillede på 1200 × 1200 px pr. farve. Gelatos flade billeder bruges ikke på sådan en side, og et design med kun broderede sider opretter intet produkt hos Gelato. Printful laver sine egne billeder og er uændret. "Se det færdige produkt" tegner begge billeder i første farve uden at sende noget.
 - **Grænser:** et foto eller en gradient bliver til flade felter. Mindste tekststørrelse og tynde streger håndhæves ikke. Trådene gives ikke videre som data: ordrer produceres manuelt, og Gelato får dem via PNG'ens farver. Pakken "Gelato" passer ikke til Printfuls tråde.
+- **Admins syede billede (fase 67, ADR-127):** på et ventende design under Forslag kan admin uploade et syet billede for hver broderet side og farve, fx fra Gelatos Design Maker. Det beskæres til mockuppens størrelse og bliver farvens hovedbillede, og vores tegnede nærbillede af farven fjernes. Et billede, der ligner et foto, giver en advarsel i trådpanelet og ved indsendelse, men blokerer ikke.
+
+## Gelatos syede billeder via kladdeordrer (fase 68, ADR-128, 2026-12-07)
+- **Kun broderi:** kun Gelato-designs, der bruger én side, og hvor den side er broderet. Plakater, trykte produkter og designs med flere sider berøres aldrig og vises som "ikke understøttet".
+- **Fanen "Broderibilleder"** under Merch Dashboard → Forslag viser de broderede Gelato-produkter i butikken med tilstand: venter, færdig (dato), fejlet (grund) eller ikke understøttet. Fanens tal er antallet af fejlede produkter.
+  - "Hent syede billeder" henter billederne til ét produkt, "Opdater alle produkter" til alle understøttede, et ad gangen med 20 sekunders mellemrum.
+  - "Fortryd: billederne fra før tilbage" sætter de gamle billeder tilbage og sletter Gelatos.
+- **Sådan virker det:** Merch Dashboard opretter en kladdeordre hos Gelato med en linje pr. farve. Efter cirka 2 minutter har Gelato tegnet det syede produkt og det syede broderi alene. Produktbilledet afløser sidens mockup, og det flade broderi bliver farvens ekstrabillede. Butikken ændres kun, når alle farver har billeder, og billederne overskriver også admins egne.
+- **Kladden:** sendes altid til CCMerch, Himmerlandsgade 22, 2. TV, 9000 Aalborg, gennemføres aldrig og slettes bagefter, også efter en fejl. Kan den ikke slettes, prøves igen i baggrunden, og ellers logges en fejl, så admin kan slette den i Gelatos dashboard.
+- **Kontakt:** "Gelato-broderi" under Produktdesigner → Indstillinger står som standard til og er nødstoppet.
+- **Creators og kunder** ser aldrig Gelatos navn, kun billederne.
 
 ## Afregning (ADR-080 pkt. 8)
 - Kundens pris er grundpris + fortjeneste.

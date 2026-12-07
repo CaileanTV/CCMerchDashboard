@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-05T12:59:09+00:00\n"
+"PO-Revision-Date: 2026-12-07T12:12:19+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -169,6 +169,8 @@ msgstr "Du har desværre ikke adgang til at administrere creators."
 #: src/Modules/ProductDesigner/Admin/DesignerReviewActions.php:79
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsActions.php:103
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsActions.php:163
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:283
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPhotoActions.php:110
 #: src/Modules/ProductDesigner/Admin/DesignerVersionFiles.php:186
 #: src/Modules/ProductDesigner/Admin/PrintifyThumbnails.php:97
 #: src/Modules/Settings/Admin/SettingsActions.php:137
@@ -952,383 +954,395 @@ msgstr "Administrator kasserede en ændring af et designerprodukt"
 msgid "Administrator had the mockups of a design made again"
 msgstr "Administrator fik lavet et designs mockups igen"
 
-#: src/Modules/Admin/AuditLogFormatter.php:340
+#: src/Modules/Admin/AuditLogFormatter.php:250
+msgid "Administrator put Gelato's stitched image on an embroidered design"
+msgstr "Administrator satte Gelatos syede billede på et broderet design"
+
+#: src/Modules/Admin/AuditLogFormatter.php:251
+msgid "Gelato's stitched images replaced the images of an embroidered product in the shop"
+msgstr "Gelatos syede billeder afløste billederne af et broderet produkt i butikken"
+
+#: src/Modules/Admin/AuditLogFormatter.php:252
+msgid "Administrator put back the images from before Gelato's stitched images"
+msgstr "Administrator satte billederne fra før Gelatos syede billeder tilbage"
+
+#: src/Modules/Admin/AuditLogFormatter.php:343
 msgid "WordPress user: none"
 msgstr "WordPress-bruger: ingen"
 
 #. translators: %s: user label or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:342
+#: src/Modules/Admin/AuditLogFormatter.php:345
 #, php-format
 msgid "WordPress user: %s"
 msgstr "WordPress-bruger: %s"
 
 #. translators: %s: user label or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:345
+#: src/Modules/Admin/AuditLogFormatter.php:348
 #, php-format
 msgid "Triggered by: %s"
 msgstr "Udløst af: %s"
 
 #. translators: %s: creator status.
-#: src/Modules/Admin/AuditLogFormatter.php:348
+#: src/Modules/Admin/AuditLogFormatter.php:351
 #, php-format
 msgid "Status: %s"
 msgstr "Status: %s"
 
 #. translators: %s: creator status.
-#: src/Modules/Admin/AuditLogFormatter.php:351
+#: src/Modules/Admin/AuditLogFormatter.php:354
 #, php-format
 msgid "Previous status: %s"
 msgstr "Tidligere status: %s"
 
 #. translators: %s: comma-separated field names.
-#: src/Modules/Admin/AuditLogFormatter.php:354
+#: src/Modules/Admin/AuditLogFormatter.php:357
 #, php-format
 msgid "Changed: %s"
 msgstr "Ændret: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:357
+#: src/Modules/Admin/AuditLogFormatter.php:360
 msgid "Reason: the WordPress user was deleted"
 msgstr "Årsag: WordPress-brugeren blev slettet"
 
 #. translators: %s: reason.
-#: src/Modules/Admin/AuditLogFormatter.php:359
+#: src/Modules/Admin/AuditLogFormatter.php:362
 #, php-format
 msgid "Reason: %s"
 msgstr "Årsag: %s"
 
 #. translators: %s: what started the reconciliation.
-#: src/Modules/Admin/AuditLogFormatter.php:362
+#: src/Modules/Admin/AuditLogFormatter.php:365
 #, php-format
 msgid "Trigger: %s"
 msgstr "Anledning: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:365
+#: src/Modules/Admin/AuditLogFormatter.php:368
 msgid "Setting: delete all data when the plugin is deleted"
 msgstr "Indstilling: slet alle data, når pluginet slettes"
 
-#: src/Modules/Admin/AuditLogFormatter.php:366
+#: src/Modules/Admin/AuditLogFormatter.php:369
 msgid "Setting: creator dashboard URL slug"
 msgstr "Indstilling: URL-slug for creator-dashboardet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:367
+#: src/Modules/Admin/AuditLogFormatter.php:370
 msgid "Setting: counted order statuses"
 msgstr "Indstilling: tællende ordrestatusser"
 
-#: src/Modules/Admin/AuditLogFormatter.php:368
+#: src/Modules/Admin/AuditLogFormatter.php:371
 msgid "Setting: logo (Media Library attachment ID, 0 = default logo)"
 msgstr "Indstilling: logo (mediebibliotekets vedhæftnings-ID, 0 = standardlogo)"
 
 #. translators: %s: setting name.
-#: src/Modules/Admin/AuditLogFormatter.php:370
+#: src/Modules/Admin/AuditLogFormatter.php:373
 #, php-format
 msgid "Setting: %s"
 msgstr "Indstilling: %s"
 
 #. translators: %s: previous setting value.
-#: src/Modules/Admin/AuditLogFormatter.php:374
+#: src/Modules/Admin/AuditLogFormatter.php:377
 #, php-format
 msgid "Previous value: %s"
 msgstr "Tidligere værdi: %s"
 
 #. translators: %s: new setting value.
-#: src/Modules/Admin/AuditLogFormatter.php:377
+#: src/Modules/Admin/AuditLogFormatter.php:380
 #, php-format
 msgid "New value: %s"
 msgstr "Ny værdi: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:379
+#: src/Modules/Admin/AuditLogFormatter.php:382
 msgid "New value: enabled"
 msgstr "Ny værdi: slået til"
 
-#: src/Modules/Admin/AuditLogFormatter.php:379
+#: src/Modules/Admin/AuditLogFormatter.php:382
 msgid "New value: disabled"
 msgstr "Ny værdi: slået fra"
 
 #. translators: %s: product name and id, or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:382
+#: src/Modules/Admin/AuditLogFormatter.php:385
 #, php-format
 msgid "Product: %s"
 msgstr "Produkt: %s"
 
 #. translators: %s: product category name and id, or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:385
+#: src/Modules/Admin/AuditLogFormatter.php:388
 #, php-format
 msgid "Product category: %s"
 msgstr "Produktkategori: %s"
 
 #. translators: %s: comma-separated product categories.
-#: src/Modules/Admin/AuditLogFormatter.php:388
+#: src/Modules/Admin/AuditLogFormatter.php:391
 #, php-format
 msgid "Product categories: %s"
 msgstr "Produktkategorier: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:391
+#: src/Modules/Admin/AuditLogFormatter.php:394
 msgid "Previous creator: none"
 msgstr "Tidligere creator: ingen"
 
 #. translators: %s: creator name or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:393
+#: src/Modules/Admin/AuditLogFormatter.php:396
 #, php-format
 msgid "Previous creator: %s"
 msgstr "Tidligere creator: %s"
 
 #. translators: %s: creator name or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:396
+#: src/Modules/Admin/AuditLogFormatter.php:399
 #, php-format
 msgid "Creator: %s"
 msgstr "Creator: %s"
 
 #. translators: %s: creator name or "#id".
-#: src/Modules/Admin/AuditLogFormatter.php:399
+#: src/Modules/Admin/AuditLogFormatter.php:402
 #, php-format
 msgid "Done by an administrator viewing as %s"
 msgstr "Gjort af en administrator, der så som %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:402
+#: src/Modules/Admin/AuditLogFormatter.php:405
 msgid "Kept anonymized for its sales, payouts and settlement documents"
 msgstr "Bevaret anonymt på grund af sine salg, udbetalinger og afregningsbilag"
 
-#: src/Modules/Admin/AuditLogFormatter.php:403
+#: src/Modules/Admin/AuditLogFormatter.php:406
 msgid "Deleted completely (no sales, payouts or settlement documents)"
 msgstr "Slettet helt (ingen salg, udbetalinger eller afregningsbilag)"
 
 #. translators: %s: the creator's former name.
-#: src/Modules/Admin/AuditLogFormatter.php:406
+#: src/Modules/Admin/AuditLogFormatter.php:409
 #, php-format
 msgid "Former name: %s"
 msgstr "Tidligere navn: %s"
 
 #. translators: %s: removal request id.
-#: src/Modules/Admin/AuditLogFormatter.php:409
+#: src/Modules/Admin/AuditLogFormatter.php:412
 #, php-format
 msgid "Removal request: #%s"
 msgstr "Sletteanmodning: #%s"
 
 #. translators: %s: collection request id.
-#: src/Modules/Admin/AuditLogFormatter.php:412
+#: src/Modules/Admin/AuditLogFormatter.php:415
 #, php-format
 msgid "Collection request: #%s"
 msgstr "Anmodning om samling: #%s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:415
+#: src/Modules/Admin/AuditLogFormatter.php:418
 #: build/dashboard.js:130
 msgid "A new collection"
 msgstr "En ny samling"
 
 #. translators: %s: collection product id.
-#: src/Modules/Admin/AuditLogFormatter.php:419
+#: src/Modules/Admin/AuditLogFormatter.php:422
 #, php-format
 msgid "Collection: #%s"
 msgstr "Samling: #%s"
 
 #. translators: %s: product ids, comma-separated.
-#: src/Modules/Admin/AuditLogFormatter.php:422
+#: src/Modules/Admin/AuditLogFormatter.php:425
 #, php-format
 msgid "Products: %s"
 msgstr "Produkter: %s"
 
 #. translators: %s: proposal id.
-#: src/Modules/Admin/AuditLogFormatter.php:425
+#: src/Modules/Admin/AuditLogFormatter.php:428
 #, php-format
 msgid "Proposal: #%s"
 msgstr "Forslag: #%s"
 
 #. translators: %s: what the proposal changes, e.g. "banner".
-#: src/Modules/Admin/AuditLogFormatter.php:428
+#: src/Modules/Admin/AuditLogFormatter.php:431
 #, php-format
 msgid "Proposed change: %s"
 msgstr "Foreslået ændring: %s"
 
 #. translators: %s: the administrator's note.
-#: src/Modules/Admin/AuditLogFormatter.php:431
+#: src/Modules/Admin/AuditLogFormatter.php:434
 #, php-format
 msgid "Note to the creator: %s"
 msgstr "Note til creatoren: %s"
 
 #. translators: %s: campaign id.
-#: src/Modules/Admin/AuditLogFormatter.php:434
+#: src/Modules/Admin/AuditLogFormatter.php:437
 #, php-format
 msgid "Campaign: #%s"
 msgstr "Kampagne: #%s"
 
 #. translators: %s: campaign name.
-#: src/Modules/Admin/AuditLogFormatter.php:437
+#: src/Modules/Admin/AuditLogFormatter.php:440
 #, php-format
 msgid "Campaign name: %s"
 msgstr "Kampagnens navn: %s"
 
 #. translators: %s: start and end in UTC.
-#: src/Modules/Admin/AuditLogFormatter.php:440
+#: src/Modules/Admin/AuditLogFormatter.php:443
 #, php-format
 msgid "Period (UTC): %s"
 msgstr "Periode (UTC): %s"
 
 #. translators: %s: comma-separated coupon codes.
-#: src/Modules/Admin/AuditLogFormatter.php:443
+#: src/Modules/Admin/AuditLogFormatter.php:446
 #, php-format
 msgid "Coupon codes: %s"
 msgstr "Kuponkoder: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:445
+#: src/Modules/Admin/AuditLogFormatter.php:448
 msgid "Covers sale prices: yes"
 msgstr "Omfatter tilbudspriser: ja"
 
-#: src/Modules/Admin/AuditLogFormatter.php:445
+#: src/Modules/Admin/AuditLogFormatter.php:448
 msgid "Covers sale prices: no"
 msgstr "Omfatter tilbudspriser: nej"
 
 #. translators: %d: minutes.
-#: src/Modules/Admin/AuditLogFormatter.php:448
+#: src/Modules/Admin/AuditLogFormatter.php:451
 #, php-format
 msgid "Session length: %d minutes"
 msgstr "Sessionens længde: %d minutter"
 
 #. translators: %s: origin of the product link.
-#: src/Modules/Admin/AuditLogFormatter.php:451
+#: src/Modules/Admin/AuditLogFormatter.php:454
 #, php-format
 msgid "Origin: %s"
 msgstr "Oprindelse: %s"
 
 #. translators: %s: previous origin of the product link.
-#: src/Modules/Admin/AuditLogFormatter.php:454
+#: src/Modules/Admin/AuditLogFormatter.php:457
 #, php-format
 msgid "Previous origin: %s"
 msgstr "Tidligere oprindelse: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:457
+#: src/Modules/Admin/AuditLogFormatter.php:460
 msgid "Previous link: invalid"
 msgstr "Tidligere tilknytning: ugyldig"
 
 #. translators: %s: previous link state.
-#: src/Modules/Admin/AuditLogFormatter.php:459
+#: src/Modules/Admin/AuditLogFormatter.php:462
 #, php-format
 msgid "Previous link: %s"
 msgstr "Tidligere tilknytning: %s"
 
 #. translators: %s: what happens to the category-managed links.
-#: src/Modules/Admin/AuditLogFormatter.php:462
+#: src/Modules/Admin/AuditLogFormatter.php:465
 #, php-format
 msgid "Choice: %s"
 msgstr "Valg: %s"
 
 #. translators: %s: shortened run id.
-#: src/Modules/Admin/AuditLogFormatter.php:465
+#: src/Modules/Admin/AuditLogFormatter.php:468
 #, php-format
 msgid "Run: %s"
 msgstr "Kørsel: %s"
 
 #. translators: %s: which products the reconciliation covered.
-#: src/Modules/Admin/AuditLogFormatter.php:468
+#: src/Modules/Admin/AuditLogFormatter.php:471
 #, php-format
 msgid "Scope: %s"
 msgstr "Omfang: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:470
+#: src/Modules/Admin/AuditLogFormatter.php:473
 msgid "Dry run: yes"
 msgstr "Tørkørsel: ja"
 
-#: src/Modules/Admin/AuditLogFormatter.php:470
+#: src/Modules/Admin/AuditLogFormatter.php:473
 msgid "Dry run: no"
 msgstr "Tørkørsel: nej"
 
 #. translators: %s: number of products.
-#: src/Modules/Admin/AuditLogFormatter.php:473
+#: src/Modules/Admin/AuditLogFormatter.php:476
 #, php-format
 msgid "Products evaluated: %s"
 msgstr "Vurderede produkter: %s"
 
 #. translators: %s: WooCommerce order id.
-#: src/Modules/Admin/AuditLogFormatter.php:476
+#: src/Modules/Admin/AuditLogFormatter.php:479
 #, php-format
 msgid "Order: #%s"
 msgstr "Ordre: #%s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:479
+#: src/Modules/Admin/AuditLogFormatter.php:482
 msgid "WooCommerce order: in the trash"
 msgstr "WooCommerce-ordre: i papirkurven"
 
-#: src/Modules/Admin/AuditLogFormatter.php:480
+#: src/Modules/Admin/AuditLogFormatter.php:483
 msgid "WooCommerce order: deleted"
 msgstr "WooCommerce-ordre: slettet"
 
 #. translators: %s: number of rows.
-#: src/Modules/Admin/AuditLogFormatter.php:483
+#: src/Modules/Admin/AuditLogFormatter.php:486
 #, php-format
 msgid "Ledger rows deleted: %s"
 msgstr "Slettede ledger-rækker: %s"
 
 #. translators: %s: number of rows.
-#: src/Modules/Admin/AuditLogFormatter.php:486
+#: src/Modules/Admin/AuditLogFormatter.php:489
 #, php-format
 msgid "Cycle events deleted: %s"
 msgstr "Slettede cyklushændelser: %s"
 
 #. translators: %s: number of rows.
-#: src/Modules/Admin/AuditLogFormatter.php:489
+#: src/Modules/Admin/AuditLogFormatter.php:492
 #, php-format
 msgid "Stored tax rows deleted: %s"
 msgstr "Slettede momsrækker: %s"
 
 #. translators: %s: number of rows.
-#: src/Modules/Admin/AuditLogFormatter.php:492
+#: src/Modules/Admin/AuditLogFormatter.php:495
 #, php-format
 msgid "Profit snapshots deleted: %s"
 msgstr "Slettede profit-snapshots: %s"
 
 #. translators: %s: comma-separated creators.
-#: src/Modules/Admin/AuditLogFormatter.php:495
+#: src/Modules/Admin/AuditLogFormatter.php:498
 #, php-format
 msgid "Creators: %s"
 msgstr "Creators: %s"
 
 #. translators: %s: number of orders.
-#: src/Modules/Admin/AuditLogFormatter.php:536
+#: src/Modules/Admin/AuditLogFormatter.php:539
 #, php-format
 msgid "Orders scanned: %s"
 msgstr "Ordrer gennemgået: %s"
 
 #. translators: %s: ledger rows per type, e.g. "Sale: 2 · Refund: 1".
 #. translators: %s: ledger rows per type, e.g. "sale: 2, refund: 1".
-#: src/Modules/Admin/AuditLogFormatter.php:538
+#: src/Modules/Admin/AuditLogFormatter.php:541
 #: src/Modules/WooCommerce/Cli/SalesBackfillCommand.php:279
 #, php-format
 msgid "Rows written: %s"
 msgstr "Rækker skrevet: %s"
 
 #. translators: %s: failed orders per error code, or "none".
-#: src/Modules/Admin/AuditLogFormatter.php:540
+#: src/Modules/Admin/AuditLogFormatter.php:543
 #, php-format
 msgid "Failures by code: %s"
 msgstr "Fejl pr. kode: %s"
 
-#: src/Modules/Admin/AuditLogFormatter.php:553
+#: src/Modules/Admin/AuditLogFormatter.php:556
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:355
 msgid "Registered"
 msgstr "Registreret"
 
-#: src/Modules/Admin/AuditLogFormatter.php:554
+#: src/Modules/Admin/AuditLogFormatter.php:557
 msgid "Already in the ledger"
 msgstr "Allerede i salgsjournalen"
 
-#: src/Modules/Admin/AuditLogFormatter.php:555
+#: src/Modules/Admin/AuditLogFormatter.php:558
 #: build/dashboard.js:113
 msgid "Not counted"
 msgstr "Tæller ikke"
 
-#: src/Modules/Admin/AuditLogFormatter.php:556
+#: src/Modules/Admin/AuditLogFormatter.php:559
 #: src/Modules/WooCommerce/Admin/ProductListCreators.php:216
 msgid "No creator"
 msgstr "Ingen creator"
 
-#: src/Modules/Admin/AuditLogFormatter.php:557
+#: src/Modules/Admin/AuditLogFormatter.php:560
 msgid "Not found"
 msgstr "Ikke fundet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:558
+#: src/Modules/Admin/AuditLogFormatter.php:561
 msgid "Busy"
 msgstr "Optaget"
 
-#: src/Modules/Admin/AuditLogFormatter.php:559
+#: src/Modules/Admin/AuditLogFormatter.php:562
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:262
 msgid "Failed"
 msgstr "Fejlet"
@@ -1336,90 +1350,90 @@ msgstr "Fejlet"
 #. translators: 1: outcome, 2: number of orders.
 #. translators: 1: ledger row type, 2: number of rows.
 #. translators: 1: outcome, 2: number of products.
-#: src/Modules/Admin/AuditLogFormatter.php:569
-#: src/Modules/Admin/AuditLogFormatter.php:595
-#: src/Modules/Admin/AuditLogFormatter.php:654
+#: src/Modules/Admin/AuditLogFormatter.php:572
+#: src/Modules/Admin/AuditLogFormatter.php:598
+#: src/Modules/Admin/AuditLogFormatter.php:657
 #, php-format
 msgid "%1$s: %2$d"
 msgstr "%1$s: %2$d"
 
-#: src/Modules/Admin/AuditLogFormatter.php:582
+#: src/Modules/Admin/AuditLogFormatter.php:585
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1257
 #: build/dashboard.js:119
 msgid "Sale"
 msgstr "Salg"
 
-#: src/Modules/Admin/AuditLogFormatter.php:583
+#: src/Modules/Admin/AuditLogFormatter.php:586
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1258
 #: build/dashboard.js:119
 msgid "Refund"
 msgstr "Refundering"
 
-#: src/Modules/Admin/AuditLogFormatter.php:584
+#: src/Modules/Admin/AuditLogFormatter.php:587
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1259
 #: build/dashboard.js:119
 msgid "Reversal"
 msgstr "Tilbageførsel"
 
-#: src/Modules/Admin/AuditLogFormatter.php:585
+#: src/Modules/Admin/AuditLogFormatter.php:588
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:496
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1260
 #: build/dashboard.js:119
 msgid "Correction"
 msgstr "Korrektion"
 
-#: src/Modules/Admin/AuditLogFormatter.php:613
+#: src/Modules/Admin/AuditLogFormatter.php:616
 msgid "none"
 msgstr "ingen"
 
-#: src/Modules/Admin/AuditLogFormatter.php:637
+#: src/Modules/Admin/AuditLogFormatter.php:640
 msgid "Linked"
 msgstr "Linket"
 
-#: src/Modules/Admin/AuditLogFormatter.php:638
+#: src/Modules/Admin/AuditLogFormatter.php:641
 msgid "Moved"
 msgstr "Flyttet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:639
+#: src/Modules/Admin/AuditLogFormatter.php:642
 msgid "Removed"
 msgstr "Fjernet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:640
+#: src/Modules/Admin/AuditLogFormatter.php:643
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:110
 msgid "Unchanged"
 msgstr "Uændret"
 
-#: src/Modules/Admin/AuditLogFormatter.php:641
-#: src/Modules/Admin/AuditLogFormatter.php:793
+#: src/Modules/Admin/AuditLogFormatter.php:644
+#: src/Modules/Admin/AuditLogFormatter.php:796
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:355
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:246
 msgid "Manual"
 msgstr "Manuel"
 
-#: src/Modules/Admin/AuditLogFormatter.php:642
+#: src/Modules/Admin/AuditLogFormatter.php:645
 msgid "Ambiguous"
 msgstr "Tvetydig"
 
-#: src/Modules/Admin/AuditLogFormatter.php:643
-#: src/Modules/Admin/AuditLogFormatter.php:853
+#: src/Modules/Admin/AuditLogFormatter.php:646
+#: src/Modules/Admin/AuditLogFormatter.php:856
 #: src/Modules/Admin/OverviewPage.php:137
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
 #: build/dashboard.js:115
 msgid "Inactive"
 msgstr "Inaktiv"
 
-#: src/Modules/Admin/AuditLogFormatter.php:644
+#: src/Modules/Admin/AuditLogFormatter.php:647
 msgid "Errors"
 msgstr "Fejl"
 
 #. translators: %d: user id.
-#: src/Modules/Admin/AuditLogFormatter.php:673
+#: src/Modules/Admin/AuditLogFormatter.php:676
 #, php-format
 msgid "#%d (no longer exists)"
 msgstr "#%d (findes ikke længere)"
 
 #. translators: %d: creator id.
-#: src/Modules/Admin/AuditLogFormatter.php:688
+#: src/Modules/Admin/AuditLogFormatter.php:691
 #: src/Modules/Admin/AuditLogListTable.php:277
 #: src/Modules/WooCommerce/Admin/ProductListCreators.php:229
 #, php-format
@@ -1428,7 +1442,7 @@ msgstr "Creator #%d (ikke fundet)"
 
 #. translators: 1: name, 2: id.
 #. translators: 1: product name, 2: product id.
-#: src/Modules/Admin/AuditLogFormatter.php:757
+#: src/Modules/Admin/AuditLogFormatter.php:760
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:331
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:589
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:427
@@ -1437,103 +1451,103 @@ msgid "%1$s (#%2$d)"
 msgstr "%1$s (#%2$d)"
 
 #. translators: 1: name, 2: id.
-#: src/Modules/Admin/AuditLogFormatter.php:757
+#: src/Modules/Admin/AuditLogFormatter.php:760
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:329
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:586
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:424
 msgid "(no name)"
 msgstr "(intet navn)"
 
-#: src/Modules/Admin/AuditLogFormatter.php:767
+#: src/Modules/Admin/AuditLogFormatter.php:770
 msgid "the product was added to a mapped category"
 msgstr "produktet blev tilføjet en mappet kategori"
 
-#: src/Modules/Admin/AuditLogFormatter.php:768
+#: src/Modules/Admin/AuditLogFormatter.php:771
 msgid "the product left its mapped category"
 msgstr "produktet forlod sin mappede kategori"
 
-#: src/Modules/Admin/AuditLogFormatter.php:769
+#: src/Modules/Admin/AuditLogFormatter.php:772
 msgid "the product moved to another creator's category"
 msgstr "produktet flyttede til en anden creators kategori"
 
-#: src/Modules/Admin/AuditLogFormatter.php:770
+#: src/Modules/Admin/AuditLogFormatter.php:773
 msgid "product categories changed"
 msgstr "produktkategorier blev ændret"
 
-#: src/Modules/Admin/AuditLogFormatter.php:771
+#: src/Modules/Admin/AuditLogFormatter.php:774
 msgid "a category mapping was created"
 msgstr "en kategorimapping blev oprettet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:772
+#: src/Modules/Admin/AuditLogFormatter.php:775
 msgid "a category mapping was removed"
 msgstr "en kategorimapping blev fjernet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:773
+#: src/Modules/Admin/AuditLogFormatter.php:776
 msgid "the creator was activated"
 msgstr "creatoren blev aktiveret"
 
-#: src/Modules/Admin/AuditLogFormatter.php:774
+#: src/Modules/Admin/AuditLogFormatter.php:777
 msgid "the product category was deleted"
 msgstr "produktkategorien blev slettet"
 
-#: src/Modules/Admin/AuditLogFormatter.php:775
+#: src/Modules/Admin/AuditLogFormatter.php:778
 msgid "categories of several creators (ambiguous)"
 msgstr "kategorier fra flere creators (tvetydig)"
 
-#: src/Modules/Admin/AuditLogFormatter.php:776
+#: src/Modules/Admin/AuditLogFormatter.php:779
 msgid "full reconciliation"
 msgstr "fuld afstemning"
 
-#: src/Modules/Admin/AuditLogFormatter.php:777
+#: src/Modules/Admin/AuditLogFormatter.php:780
 msgid "an administrator"
 msgstr "en administrator"
 
-#: src/Modules/Admin/AuditLogFormatter.php:778
+#: src/Modules/Admin/AuditLogFormatter.php:781
 msgid "the administrator stopped viewing as the creator"
 msgstr "administratoren stoppede selv med at se som creatoren"
 
-#: src/Modules/Admin/AuditLogFormatter.php:779
+#: src/Modules/Admin/AuditLogFormatter.php:782
 msgid "the session expired"
 msgstr "sessionen udløb"
 
-#: src/Modules/Admin/AuditLogFormatter.php:780
+#: src/Modules/Admin/AuditLogFormatter.php:783
 msgid "the administrator logged out"
 msgstr "administratoren loggede ud"
 
-#: src/Modules/Admin/AuditLogFormatter.php:781
+#: src/Modules/Admin/AuditLogFormatter.php:784
 msgid "the administrator viewed another creator"
 msgstr "administratoren så som en anden creator"
 
-#: src/Modules/Admin/AuditLogFormatter.php:794
+#: src/Modules/Admin/AuditLogFormatter.php:797
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:128
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:312
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:249
 msgid "Product category"
 msgstr "Produktkategori"
 
-#: src/Modules/Admin/AuditLogFormatter.php:806
+#: src/Modules/Admin/AuditLogFormatter.php:809
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:383
 msgid "Remove category-managed links"
 msgstr "Fjern kategoristyrede tilknytninger"
 
-#: src/Modules/Admin/AuditLogFormatter.php:807
+#: src/Modules/Admin/AuditLogFormatter.php:810
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:384
 msgid "Keep as manual links"
 msgstr "Behold som manuelle tilknytninger"
 
-#: src/Modules/Admin/AuditLogFormatter.php:819
+#: src/Modules/Admin/AuditLogFormatter.php:822
 msgid "all relevant products"
 msgstr "alle relevante produkter"
 
-#: src/Modules/Admin/AuditLogFormatter.php:820
+#: src/Modules/Admin/AuditLogFormatter.php:823
 msgid "the products of one category"
 msgstr "produkterne i én kategori"
 
-#: src/Modules/Admin/AuditLogFormatter.php:821
+#: src/Modules/Admin/AuditLogFormatter.php:824
 msgid "the products of one mapping"
 msgstr "produkterne i én mapping"
 
-#: src/Modules/Admin/AuditLogFormatter.php:853
+#: src/Modules/Admin/AuditLogFormatter.php:856
 #: src/Modules/Admin/OverviewPage.php:136
 #: src/Modules/Alerts/Admin/OrderLogTab.php:206
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
@@ -1544,15 +1558,15 @@ msgstr "produkterne i én mapping"
 msgid "Active"
 msgstr "Aktiv"
 
-#: src/Modules/Admin/AuditLogFormatter.php:872
+#: src/Modules/Admin/AuditLogFormatter.php:875
 msgid "display name"
 msgstr "visningsnavn"
 
-#: src/Modules/Admin/AuditLogFormatter.php:873
+#: src/Modules/Admin/AuditLogFormatter.php:876
 msgid "bio"
 msgstr "bio"
 
-#: src/Modules/Admin/AuditLogFormatter.php:874
+#: src/Modules/Admin/AuditLogFormatter.php:877
 msgid "social links"
 msgstr "sociale links"
 
@@ -1587,7 +1601,7 @@ msgstr "Hændelse"
 #: src/Modules/Notifications/Catalog/AdminTypes.php:512
 #: src/Modules/Notifications/Catalog/AdminTypes.php:544
 #: src/Modules/ProductDesigner/Admin/DesignerFeesSection.php:122
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:192
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:198
 #: src/Modules/ProductDesigner/DesignerNotifications.php:375
 #: src/Modules/ProductDesigner/DesignerNotifications.php:420
 #: src/Modules/ProductDesigner/DesignerNotifications.php:604
@@ -2323,8 +2337,8 @@ msgstr "Biblioteket er tomt. Creators kan kun bruge deres egne lyde."
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:199
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:130
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:204
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:206
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:210
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:212
 #: build/dashboard.js:60
 #: build/dashboard.js:82
 #: build/dashboard.js:150
@@ -2348,6 +2362,7 @@ msgstr "Afspil"
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:120
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:170
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:210
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:166
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:205
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:401
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:188
@@ -2372,7 +2387,7 @@ msgstr[1] "%d sekunder"
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:800
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1636
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1991
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:206
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:212
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:223
 #: build/dashboard.js:76
 #: build/dashboard.js:78
@@ -2413,6 +2428,7 @@ msgid "The library is empty. Creators can only use their own images and the read
 msgstr "Biblioteket er tomt. Creators kan kun bruge deres egne billeder og de færdige fyld."
 
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:384
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:166
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:45
@@ -2547,8 +2563,8 @@ msgid "Create the key in Google Cloud with only the Text-to-Speech API allowed."
 msgstr "Opret nøglen i Google Cloud med kun Text-to-Speech API'et tilladt."
 
 #: src/Modules/Alerts/Admin/AlertsSettingsSection.php:180
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:259
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:293
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:265
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:299
 msgid "Remove the stored key"
 msgstr "Fjern den gemte nøgle"
 
@@ -3532,7 +3548,7 @@ msgid "At most %d fonts, the most popular first."
 msgstr "Højst %d fonte, de mest populære først."
 
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:176
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:192
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:198
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:491
 msgid "Approved"
 msgstr "Godkendt"
@@ -4473,7 +4489,7 @@ msgstr "Vinder"
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:132
 #: src/Modules/ProductDesigner/Admin/DesignerFeesSection.php:122
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:192
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:198
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:186
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:333
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:633
@@ -5117,7 +5133,7 @@ msgid "Note to the creator (optional)"
 msgstr "Note til creatoren (valgfri)"
 
 #: src/Modules/Creators/Admin/CategoryProposalsPage.php:337
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:312
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:332
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:407
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:411
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1124
@@ -5534,7 +5550,7 @@ msgid "Approve and go live"
 msgstr "Godkend og gå live"
 
 #: src/Modules/Creators/Admin/GoLivePage.php:221
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:310
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:330
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:274
 #: src/Modules/WooCommerce/Admin/ProductRemovalsPage.php:176
 msgid "Note to the creator"
@@ -5548,7 +5564,7 @@ msgstr "Afvis"
 
 #: src/Modules/Creators/Admin/GoLivePage.php:246
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1721
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:217
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:223
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:244
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:264
 #: build/alerts-global-admin.js:1
@@ -6261,34 +6277,35 @@ msgid "Notifications"
 msgstr "Notifikationer"
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:110
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:112
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:118
 msgid "The notification settings are saved."
 msgstr "Notifikationsindstillingerne er gemt."
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:111
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:113
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:119
 msgid "The test e-mail was sent to you. Check your inbox (and the spam folder)."
 msgstr "Testmailen er sendt til dig. Tjek din indbakke (og spammappen)."
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:112
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:114
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:120
 msgid "The test e-mail could not be sent. Check that the site can send e-mail; the log has the reason."
 msgstr "Testmailen kunne ikke sendes. Tjek, at sitet kan sende mail; loggen har årsagen."
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:113
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:115
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:121
 msgid "That notification does not exist."
 msgstr "Den notifikation findes ikke."
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:114
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:116
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:122
 msgid "You are not allowed to change the notifications."
 msgstr "Du har ikke adgang til at ændre notifikationerne."
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:115
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:70
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:155
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:117
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:122
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:123
 msgid "A technical error occurred. Nothing was changed; try again or check the log."
 msgstr "Der opstod en teknisk fejl. Intet er ændret; prøv igen, eller tjek loggen."
 
@@ -6315,7 +6332,7 @@ msgid "To the creator: %s"
 msgstr "Til creatoren: %s"
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:183
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:419
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:460
 msgid "Save notification settings"
 msgstr "Gem notifikationsindstillinger"
 
@@ -6670,7 +6687,8 @@ msgstr "En creator har bedt om at få et produkt slettet. Der sker intet med pro
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:1323
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:210
 #: src/Modules/ProductDesigner/Admin/DesignerFeesSection.php:122
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:192
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:166
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:198
 #: src/Modules/ProductDesigner/DesignerNotifications.php:142
 #: src/Modules/ProductDesigner/DesignerNotifications.php:190
 #: src/Modules/ProductDesigner/DesignerNotifications.php:224
@@ -8463,7 +8481,7 @@ msgid "Account and prices"
 msgstr "Konto og priser"
 
 #: src/Modules/Notifications/NotificationTypes.php:102
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:417
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:458
 msgid "To the administrator"
 msgstr "Til administratoren"
 
@@ -8480,8 +8498,11 @@ msgstr "Til administratoren"
 #: src/Modules/ProductDesigner/Admin/DesignerReviewActions.php:72
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsActions.php:97
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsActions.php:157
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:132
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:274
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPhotoActions.php:103
 #: src/Modules/ProductDesigner/Admin/DesignerVersionFiles.php:176
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:135
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:141
 #: src/Modules/ProductDesigner/Admin/PrintifyThumbnails.php:89
 msgid "Sorry, you are not allowed to manage the product designer."
 msgstr "Du har ikke tilladelse til at administrere produktdesigneren."
@@ -8818,7 +8839,8 @@ msgstr "Brug PNG-, JPG- eller WebP-billeder; skabelonlag skal være PNG."
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:318
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:69
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:154
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:111
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:121
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:117
 msgid "You are not allowed to manage the product designer."
 msgstr "Du har ikke adgang til at administrere produktdesigneren."
 
@@ -8827,7 +8849,7 @@ msgid "New base product"
 msgstr "Nyt grundprodukt"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:363
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:170
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:176
 msgid "The product designer's data could not be read. Please try again later."
 msgstr "Produktdesignerens data kunne ikke læses. Prøv igen senere."
 
@@ -9003,7 +9025,7 @@ msgid "Preselected in the shop"
 msgstr "Forudvalgt i butikken"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:518
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:206
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:212
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:195
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:211
 #: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:607
@@ -10010,7 +10032,7 @@ msgstr "Ingen nuværende produkter"
 
 #. translators: %d: number of parts the creator colours.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2028
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:352
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:372
 #, php-format
 msgid "%d part"
 msgid_plural "%d parts"
@@ -10342,7 +10364,7 @@ msgid "Waiting for approval"
 msgstr "Venter på godkendelse"
 
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:86
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:189
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:195
 msgid "On the way to the shop"
 msgstr "På vej i butikken"
 
@@ -10423,11 +10445,13 @@ msgid "The images belong to an older version of the product, or there is nothing
 msgstr "Billederne hører til en ældre version af produktet, eller der er intet at ændre. Lav dem igen."
 
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:153
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:120
 #: build/designer-cutouts-admin.js:1
 msgid "The product is no longer in the shop."
 msgstr "Produktet er ikke længere i shoppen."
 
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:179
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:146
 msgid "The products could not be read. Try again or check the log."
 msgstr "Produkterne kunne ikke læses. Prøv igen, eller se loggen."
 
@@ -10704,380 +10728,525 @@ msgid "Off by default. Only the catalog and mockups from your Gelato templates a
 msgstr "Fra som standard. Kun kataloget og mockups fra jeres Gelato-skabeloner bruges; ordrer sendes ikke til Gelato."
 
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:109
+msgid "Gelato embroidery"
+msgstr "Gelato-broderi"
+
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:110
+msgid "Get Gelato's stitched images of embroidery through draft orders"
+msgstr "Hent Gelatos syede billeder af broderi via kladdeordrer"
+
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:111
+msgid "On by default. A draft order shipping to CCMerch is made, its stitched images are kept as mockups, and the draft is deleted again. A draft is never confirmed, so nothing is produced or paid."
+msgstr "Til som standard. Der oprettes en kladdeordre med levering til CCMerch, dens syede billeder gemmes som mockups, og kladden slettes igen. En kladde bekræftes aldrig, så intet produceres eller betales."
+
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:115
 msgid "Prodigi"
 msgstr "Prodigi"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:110
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:116
 msgid "Use Prodigi for base products and mockups"
 msgstr "Brug Prodigi til grundprodukter og mockups"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:111
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:117
 msgid "Off by default. Only the catalogue and mockups are used; orders are not sent to Prodigi."
 msgstr "Slået fra som standard. Kun kataloget og mockups bruges. Ordrer sendes ikke til Prodigi."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:115
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:121
 msgid "Printify"
 msgstr "Printify"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:116
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:122
 msgid "Use Printify's catalog for base products"
 msgstr "Brug Printifys katalog til grundprodukter"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:117
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:123
 msgid "Off by default. The catalog gives products with their colours, sizes and print areas. With a shop for photos, an import makes a temporary product there for the photos and deletes it again. Nothing is published and no orders are made."
 msgstr "Slået fra som standard. Kataloget giver produkter med farver, størrelser og printfelter. Med en butik til fotos opretter en import et midlertidigt produkt dér for at få fotoene og sletter det igen. Intet udgives, og der laves ingen ordrer."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:138
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:144
 msgid "Printful API token"
 msgstr "Printful API-token"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:140
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:234
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:146
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:240
 msgid "A token is stored."
 msgstr "En token er gemt."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:140
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:234
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:146
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:240
 msgid "No token yet."
 msgstr "Ingen token endnu."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:143
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:237
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:149
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:243
 msgid "Remove the stored token"
 msgstr "Fjern den gemte token"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:146
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:152
 msgid "A private token from the Printful Developer Portal with as few scopes as possible (the catalog and the mockup generator need no store access). It is stored encrypted and never shown again; leave the field empty to keep the stored one."
 msgstr "En privat token fra Printfuls Developer Portal med så få scopes som muligt (kataloget og mockup-generatoren kræver ikke adgang til butikken). Den gemmes krypteret og vises aldrig igen; lad feltet stå tomt for at beholde den gemte."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:147
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:153
 msgid "How to set up Printful"
 msgstr "Sådan opsætter du Printful"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:151
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:157
 msgid "Create an account at printful.com and a store of the type \"Manual order platform / API\" that is not connected to a web shop, so nothing is published or sold through Printful."
 msgstr "Opret en konto på printful.com og en butik af typen \"Manual order platform / API\", der ikke er koblet til en webshop, så intet publiceres eller sælges via Printful."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:152
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:158
 msgid "In Printful's Developer Portal (developers.printful.com), create a private token with access to that one store and as few scopes as possible. Do not choose orders, sync products or webhooks: Merch Dashboard never creates orders or products at Printful."
 msgstr "Opret i Printfuls Developer Portal (developers.printful.com) en privat token med adgang til den ene butik og så få scopes som muligt. Vælg ikke orders, sync products eller webhooks: Merch Dashboard opretter aldrig ordrer eller produkter hos Printful."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:153
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:159
 msgid "Paste the token above, switch Printful on and save."
 msgstr "Indsæt token'en ovenfor, slå Printful til, og gem."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:154
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:160
 msgid "Import catalog products under Merch Dashboard → Product designer → Base products (\"Import from Printful\"), check them, set the base price and activate them."
 msgstr "Importér katalogprodukter under Merch Dashboard → Produktdesigner → Grundprodukter (\"Importér fra Printful\"), tjek dem, sæt grundprisen, og aktivér dem."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:155
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:161
 msgid "Printful fetches print files from a short-lived link on this site, so mockups from Printful only work on a site Printful can reach (not on a local test site)."
 msgstr "Printful henter printfiler fra et kortlivet link på dette site, så mockups fra Printful virker kun på et site, Printful kan nå (ikke på et lokalt testsite)."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:167
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:173
 msgid "Save product designer settings"
 msgstr "Gem indstillinger for produktdesigneren"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:181
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:187
 msgid "A pack holds the thread colours creators may use and the most of them on one embroidered side. Choose a pack on each embroidered side of a base product. A change counts from the next time a design is saved; products in the shop and sent designs do not change."
 msgstr "En pakke indeholder de trådfarver, creators må bruge, og hvor mange der højst må bruges på en broderet side. Vælg en pakke på hver broderet side af et grundprodukt. En ændring gælder fra næste gang et design gemmes; produkter i butikken og indsendte designs ændres ikke."
 
 #. translators: 1: pack name, 2: number of threads.
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:198
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:204
 msgid "New embroidery pack"
 msgstr "Ny broderipakke"
 
 #. translators: 1: pack name, 2: number of threads.
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:198
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:204
 #, php-format
 msgid "%1$s (%2$d threads)"
 msgstr "%1$s (%2$d tråde)"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:205
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:211
 msgid "Most threads on one side"
 msgstr "Højst antal tråde på én side"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:206
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:212
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:208
 #: build/dashboard.js:116
 msgid "Code"
 msgstr "Kode"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:223
 msgid "Save embroidery pack"
 msgstr "Gem broderipakke"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:220
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:226
 msgid "Delete embroidery pack"
 msgstr "Slet broderipakke"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:232
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:238
 msgid "Printify access token"
 msgstr "Printify access token"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:240
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:246
 msgid "A personal access token from Printify (My Profile → Connections) with the scopes catalog.read and print_providers.read, and for photos also products.read, products.write, uploads.read and uploads.write. It is stored encrypted and never shown again; leave the field empty to keep the stored one. A token is valid for one year."
 msgstr "En personlig access token fra Printify (My Profile → Connections) med scopes catalog.read og print_providers.read, og til fotos også products.read, products.write, uploads.read og uploads.write. Den gemmes krypteret og vises aldrig igen. Lad feltet stå tomt for at beholde den gemte. En token gælder i ét år."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:243
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:249
 msgid "Printify shop for photos"
 msgstr "Printify-butik til fotos"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:245
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:251
 msgid "The id of an empty shop in Printify, from its address (printify.com/app/store/<id>/…). An import then makes a temporary product there, takes one photo per colour and side and measures the print areas, and deletes the product again; it is never published. Use a shop that is not connected to a store. Without a shop, an import gives white sheets for your own photos."
 msgstr "Id på en tom butik hos Printify, fra dens adresse (printify.com/app/store/<id>/…). En import opretter så et midlertidigt produkt dér, tager ét foto pr. farve og side, måler printfelterne og sletter produktet igen. Det udgives aldrig. Brug en butik, der ikke er forbundet til en webshop. Uden butik giver en import hvide ark til jeres egne fotos."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:254
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:260
 msgid "Prodigi API key"
 msgstr "Prodigi-API-nøgle"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:256
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:290
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:262
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:296
 msgid "A key is stored."
 msgstr "Der er gemt en nøgle."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:256
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:290
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:262
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:296
 msgid "No key yet."
 msgstr "Ingen nøgle endnu."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:262
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:268
 msgid "The API key from Prodigi's dashboard. It is stored encrypted and never shown again; leave the field empty to keep the stored one."
 msgstr "API-nøglen fra Prodigis dashboard. Den gemmes krypteret og vises aldrig igen. Lad feltet stå tomt for at beholde den gemte."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:263
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:269
 msgid "How to set up Prodigi"
 msgstr "Sådan sætter du Prodigi op"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:267
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:273
 msgid "Create an account at prodigi.com and an API key under API settings in its dashboard (dashboard.prodigi.com). Paste it as it is shown; a key from the sandbox dashboard needs sandbox_ before it."
 msgstr "Opret en konto på prodigi.com og en API-nøgle under API settings i dashboardet (dashboard.prodigi.com). Indsæt den, som den vises. En nøgle fra sandkassens dashboard skal have sandbox_ foran."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:268
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:274
 msgid "Paste the key above, switch Prodigi on and save."
 msgstr "Indsæt nøglen ovenfor, slå Prodigi til, og gem."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:269
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:275
 msgid "Import a product under Merch Dashboard → Product designer → Base products. Prodigi's catalogue has no photos or colour codes: creators design on a white sheet, and you correct the colours on the base product."
 msgstr "Importér et produkt under Merch Dashboard → Produktdesigner → Grundprodukter. Prodigis katalog har hverken fotos eller farvekoder. Creators designer på et hvidt ark, og du retter farverne på grundproduktet."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:270
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:276
 msgid "Prodigi fetches print files from a short-lived link on this site, so mockups from Prodigi only work on a site Prodigi can reach (not on a local test site)."
 msgstr "Prodigi henter printfiler fra et kortlivet link på dette site, så mockups fra Prodigi virker kun på et site, Prodigi kan nå (ikke på et lokalt testsite)."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:271
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:277
 msgid "This connection has not been tried against Prodigi yet. Test it on the staging site first."
 msgstr "Denne forbindelse er ikke afprøvet mod Prodigi endnu. Test den først på staging-sitet."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:288
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:294
 msgid "Gelato API key"
 msgstr "Gelato API-nøgle"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:296
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:302
 msgid "An API key from Gelato's dashboard. It is stored encrypted and never shown again; leave the field empty to keep the stored one."
 msgstr "En API-nøgle fra Gelatos dashboard. Den gemmes krypteret og vises aldrig igen; lad feltet stå tomt for at beholde den gemte."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:297
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:303
 msgid "Gelato store id"
 msgstr "Gelato butiks-id"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:299
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:305
 msgid "How to set up Gelato"
 msgstr "Sådan sætter du Gelato op"
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:303
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:309
 msgid "Create an account at gelato.com and a store that is only used through the API and is not connected to a web shop or sales channel, so nothing is published or sold through Gelato. Products made for mockups stay in that store."
 msgstr "Opret en konto på gelato.com og en butik, der kun bruges via API'et og ikke er koblet til en webshop eller salgskanal, så intet publiceres eller sælges gennem Gelato. Produkter, der laves til mockups, bliver liggende i den butik."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:304
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:310
 msgid "Create an API key in Gelato's dashboard (Developer → API keys) and copy the store id from the store's address."
 msgstr "Opret en API-nøgle i Gelatos dashboard (Developer → API keys), og kopiér butiks-id'et fra butikkens adresse."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:305
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:311
 msgid "Paste the key and the store id above, switch Gelato on and save."
 msgstr "Indsæt nøglen og butiks-id'et ovenfor, slå Gelato til, og gem."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:306
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:312
 msgid "In Gelato's dashboard, make a template per product: the product, the colours and sizes creators may choose, and one image placeholder per side. Import it under Merch Dashboard → Product designer → Base products (\"Import from Gelato\") with its template id, check it, set the base price and activate it."
 msgstr "Lav i Gelatos dashboard en skabelon pr. produkt: produktet, de farver og størrelser, creators må vælge, og ét billedfelt pr. side. Importér den under Merch Dashboard → Produktdesigner → Grundprodukter (\"Importér fra Gelato\") med dens skabelon-id, tjek den, sæt grundprisen, og aktivér den."
 
-#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:307
+#: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:313
 msgid "Gelato fetches print files from a short-lived link on this site, so mockups from Gelato only work on a site Gelato can reach (not on a local test site)."
 msgstr "Gelato henter printfiler fra et kortlivet link på dette site, så mockups fra Gelato virker kun på et site, Gelato kan nå (ikke på et lokalt testsite)."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:102
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:92
+msgid "Embroidery images"
+msgstr "Broderibilleder"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:114
+msgid "Gelato's stitched images are on their way. They are put on the product in a few minutes; reload the page to see the state."
+msgstr "Gelatos syede billeder er på vej. De kommer på produktet om få minutter; genindlæs siden for at se tilstanden."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:115
+msgid "Every supported product gets Gelato's stitched images, one at a time. It can take a while; reload the page to see the state."
+msgstr "Hvert understøttet produkt får Gelatos syede billeder, et ad gangen. Det kan tage et stykke tid; genindlæs siden for at se tilstanden."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:116
+msgid "The images from before are back in the shop."
+msgstr "Billederne fra før er tilbage i butikken."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:117
+msgid "Gelato's stitched images cannot be fetched for this product: Gelato is not connected, the setting is off, or the design is not supported."
+msgstr "Gelatos syede billeder kan ikke hentes til dette produkt: Gelato er ikke forbundet, indstillingen er slået fra, eller designet understøttes ikke."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:118
+msgid "The product is being changed or is already waiting for Gelato. Try again in a minute."
+msgstr "Produktet bliver ændret eller venter allerede på Gelato. Prøv igen om et minut."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:119
+msgid "There is nothing to undo for the version in the shop."
+msgstr "Der er intet at fortryde for versionen i butikken."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:151
+msgid "Embroidered products in the shop can get Gelato's own stitched images: the product with the embroidery as it is sewn, and the embroidery alone as the extra image of each colour. They come from a draft order made to CCMerch that is never placed and is deleted right after. The images go straight onto the product, also over images put in by hand; \"Undo\" puts the images from before back. Only embroidered products are changed."
+msgstr "Broderede produkter i butikken kan få Gelatos egne syede billeder: produktet med broderiet, som det bliver syet, og broderiet alene som hver farves ekstrabillede. De kommer fra en kladdeordre til CCMerch, som aldrig bestilles og slettes lige bagefter. Billederne kommer direkte på produktet, også over billeder sat ind i hånden; \"Fortryd\" sætter billederne fra før tilbage. Kun broderede produkter ændres."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:154
+msgid "There are no embroidered Gelato products in the shop."
+msgstr "Der er ingen broderede Gelato-produkter i butikken."
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:161
+msgid "Update all products"
+msgstr "Opdater alle produkter"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:166
+msgid "State"
+msgstr "Tilstand"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:200
+msgid "Get stitched images again"
+msgstr "Hent syede billeder igen"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:200
+msgid "Get stitched images"
+msgstr "Hent syede billeder"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:205
+msgid "Undo: images from before back"
+msgstr "Fortryd: billederne fra før tilbage"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:218
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:225
+msgid "Not supported: only designs embroidered on one side get Gelato's images"
+msgstr "Ikke understøttet: kun designs broderet på én side får Gelatos billeder"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:222
+msgid "Waiting to be sent to Gelato"
+msgstr "Venter på at blive sendt til Gelato"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:223
+msgid "Waiting for Gelato's images"
+msgstr "Venter på Gelatos billeder"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:224
+msgid "Gelato's stitched images are in the shop"
+msgstr "Gelatos syede billeder er i butikken"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:227
+msgid "Failed: Gelato did not make the images in time"
+msgstr "Fejlet: Gelato lavede ikke billederne i tide"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:228
+msgid "Failed: a new version went into the shop meanwhile"
+msgstr "Fejlet: en ny version kom i butikken imens"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:229
+msgid "Failed: Gelato is not connected or the setting is off"
+msgstr "Fejlet: Gelato er ikke forbundet, eller indstillingen er slået fra"
+
+#. translators: %s: technical reason.
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:232
+#, php-format
+msgid "Failed (%s); see the log"
+msgstr "Fejlet (%s); se loggen"
+
+#: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:236
+msgid "Our own images"
+msgstr "Vores egne billeder"
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:103
 msgid "The design is approved. It is being put in the shop; the creator gets a notification when it is there."
 msgstr "Designet er godkendt. Det lægges nu i butikken; creatoren får en notifikation, når det er der."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:103
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:104
 msgid "The design is rejected. The creator gets your note and can change it."
 msgstr "Designet er afvist. Creatoren får din note og kan ændre det."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:104
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:105
 msgid "The design is being put in the shop again."
 msgstr "Designet lægges i butikken igen."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:105
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:106
 msgid "The mockups are being made again. The creator's mockups are shown until they are ready."
 msgstr "Mockups laves igen. Creatorens mockups vises, indtil de er klar."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:106
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:107
+msgid "Gelato's stitched image is now the main image of that colour. It goes to the shop when you approve the design."
+msgstr "Gelatos syede billede er nu farvens hovedbillede. Det kommer i butikken, når du godkender designet."
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:108
+msgid "The image is too large. Upload a smaller PNG or JPEG."
+msgstr "Billedet er for stort. Upload en mindre PNG eller JPEG."
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:109
+msgid "The file is not a PNG, JPEG or WebP image that can be read."
+msgstr "Filen er ikke et PNG-, JPEG- eller WebP-billede, der kan læses."
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:110
+msgid "No image arrived. Choose the file and try again."
+msgstr "Der kom intet billede. Vælg filen, og prøv igen."
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:111
+msgid "That side is not an embroidered side of the design in that colour."
+msgstr "Den side er ikke en broderet side af designet i den farve."
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:112
 msgid "The print provider is still making the mockups of this design. Try again in a minute."
 msgstr "Printudbyderen laver stadig mockups af dette design. Prøv igen om et minut."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:107
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:113
 msgid "The base product changed after the design was sent. Reject it with a note so the creator sends it again."
 msgstr "Grundproduktet er ændret, efter designet blev sendt. Afvis det med en note, så creatoren sender det igen."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:108
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:114
 msgid "The price of the design could not be computed."
 msgstr "Designets pris kunne ikke beregnes."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:109
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:115
 msgid "The design is no longer waiting (withdrawn or decided already)."
 msgstr "Designet venter ikke længere (trukket tilbage eller allerede afgjort)."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:110
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:116
 msgid "Write a note of at most 2000 characters to the creator."
 msgstr "Skriv en note på højst 2000 tegn til creatoren."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:127
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:133
 msgid "Designs to approve"
 msgstr "Designs til godkendelse"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:175
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:181
 msgid "Designs that creators sent for approval, oldest first. Nothing is in the shop before you approve it; an approved design becomes a product (or changes one) with the mockups as product images. The print files stay private: download them here, on the product and on the order."
 msgstr "Designs, som creators har sendt til godkendelse, ældste først. Intet kommer i butikken, før du godkender det; et godkendt design bliver et produkt (eller ændrer et) med mockups som produktbilleder. Printfilerne forbliver private: hent dem her, på produktet og på ordren."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:178
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:184
 msgid "No designs are waiting for approval."
 msgstr "Ingen designs venter på godkendelse."
 
 #. translators: %d: version number.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:205
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:211
 #, php-format
 msgid "(version %d)"
 msgstr "(version %d)"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:208
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:214
 msgid "Waits until the creator goes live in the shop."
 msgstr "Venter, til creatoren går live i butikken."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:209
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:215
 msgid "It stopped on the way to the shop (more than 10 minutes ago). Try again."
 msgstr "Det gik i stå på vej i butikken (for mere end 10 minutter siden). Prøv igen."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:210
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:216
 msgid "Being put in the shop…"
 msgstr "Lægges i butikken …"
 
 #. translators: 1: product title, 2: version number.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:242
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:248
 #, php-format
 msgid "%1$s (version %2$d)"
 msgstr "%1$s (version %2$d)"
 
 #. translators: 1: creator name, 2: date and time.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:245
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:251
 #, php-format
 msgid "By %1$s, sent %2$s."
 msgstr "Af %1$s, sendt %2$s."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:246
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:252
 msgid "A new product."
 msgstr "Et nyt produkt."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:246
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:252
 msgid "A change of a product in the shop; the shop keeps the approved version until you approve this one."
 msgstr "En ændring af et produkt i butikken; butikken beholder den godkendte version, indtil du godkender denne."
 
 #. translators: %s: base product name.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:249
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:255
 #, php-format
 msgid "Base product: %s"
 msgstr "Grundprodukt: %s"
 
 #. translators: %s: colour names.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:251
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:257
 #, php-format
 msgid "Colours: %s"
 msgstr "Farver: %s"
 
 #. translators: %s: sizes.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:253
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:259
 #, php-format
 msgid "Sizes: %s"
 msgstr "Størrelser: %s"
 
 #. translators: %s: stitch colour.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:257
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:263
 #: src/Modules/ProductDesigner/Shop/DesignerOrderFiles.php:293
 #, php-format
 msgid "Stitching: %s"
 msgstr "Syninger: %s"
 
 #. translators: %s: price.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:261
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:267
 #, js-format,php-format
 msgid "Customer price incl. VAT: %s"
 msgstr "Kundens pris inkl. moms: %s"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:269
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:275
 msgid "The print provider is making the mockups; the creator's mockups are shown until then."
 msgstr "Printudbyderen laver mockups; creatorens mockups vises indtil da."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:271
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:277
 msgid "The print provider could not make the mockups; the creator's mockups are shown."
 msgstr "Printudbyderen kunne ikke lave mockups; creatorens mockups vises."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:273
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:279
 msgid "Make the mockups again"
 msgstr "Lav mockups igen"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:276
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:282
 msgid "Mockups from the print provider."
 msgstr "Mockups fra printudbyderen."
 
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:290
+msgid "Embroidery: the images of an embroidered side are drawn by the creator's browser. For a truer image, open the design in Gelato's Design Maker and upload its stitched image below the colour; it becomes that colour's main image, and the drawn close-up of that colour is removed."
+msgstr "Broderi: billederne af en broderet side tegnes af creatorens browser. For et mere retvisende billede kan du åbne designet i Gelatos Design Maker og uploade dets syede billede under farven; det bliver farvens hovedbillede, og det tegnede nærbillede af farven fjernes."
+
 #. translators: 1: number of the environment photo (a poster on a wall), 2: the colour or orientation it shows.
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:286
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:300
 #, php-format
 msgid "Environment %1$d (%2$s)"
 msgstr "Miljø %1$d (%2$s)"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:292
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:312
 #: src/Modules/ProductDesigner/Shop/DesignerOrderFiles.php:148
 msgid "Print files:"
 msgstr "Printfiler:"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:303
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:323
 msgid "Approve and put in the shop"
 msgstr "Godkend og læg i butikken"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:311
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:331
 msgid "Note to the creator: why, and what to change"
 msgstr "Note til creatoren: hvorfor, og hvad der skal ændres"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:344
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:364
 msgid "removed from the library"
 msgstr "fjernet fra biblioteket"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:346
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:366
 msgid "no longer offered on this product"
 msgstr "tilbydes ikke længere på dette produkt"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:356
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:376
 msgid "locked"
 msgstr "låst"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:369
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:389
 msgid "Cliparts:"
 msgstr "Kliparts:"
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:406
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:404
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:408
+msgid "Gelato's stitched image"
+msgstr "Gelatos syede billede"
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:408
+msgid "Replace Gelato's image"
+msgstr "Erstat Gelatos billede"
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:410
+#: build/dashboard.js:104
+msgid "Upload"
+msgstr "Upload"
+
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:447
 msgid "Choose which of the product designer's notifications are sent. They use the same e-mail template, bell and log as the other notifications (Merch Dashboard → Notifications)."
 msgstr "Vælg, hvilke af produktdesignerens notifikationer der sendes. De bruger samme mailskabelon, klokke og log som de øvrige notifikationer (Merch Dashboard → Notifikationer)."
 
-#: src/Modules/ProductDesigner/Admin/DesignsPage.php:416
+#: src/Modules/ProductDesigner/Admin/DesignsPage.php:457
 msgid "To the creator"
 msgstr "Til creatoren"
 
@@ -20873,6 +21042,10 @@ msgid "These are photos of your saved design in its first colour. Check sizes an
 msgstr "Det er billeder af dit gemte design i den første farve. Tjek størrelser og placering, før du sender det. En del uden design er hvid."
 
 #: build/dashboard.js:93
+msgid "The embroidery is drawn and only a guide: before it is stitched, the design is turned into an embroidery file, so the finished embroidery is simpler, with fewer details and thicker lines."
+msgstr "Broderiet er tegnet og kun vejledende: før det sys, laves designet om til en broderifil, så det færdige broderi er enklere, med færre detaljer og tykkere streger."
+
+#: build/dashboard.js:93
 msgid "The colour covers the whole print area and is always behind the design."
 msgstr "Farven dækker hele printområdet og ligger altid bagerst i designet."
 
@@ -21233,10 +21406,6 @@ msgid "Shapes"
 msgstr "Former"
 
 #: build/dashboard.js:104
-msgid "Upload"
-msgstr "Upload"
-
-#: build/dashboard.js:104
 msgid "← My designs"
 msgstr "← Mine designs"
 
@@ -21509,6 +21678,10 @@ msgstr "Det dyreste designområde, du bruger, er med i grundprisen. Hvert yderli
 #: build/dashboard.js:108
 msgid "The company always keeps the base price and the price of extra design areas. Your profit is incl. VAT; the VAT on it is deducted if you are not VAT registered."
 msgstr "Virksomheden beholder altid grundprisen og prisen for ekstra designområder. Din fortjeneste er inkl. moms; momsen af den trækkes fra, hvis du ikke er momsregistreret."
+
+#: build/dashboard.js:108
+msgid "This image looks like a photo. Embroidery cannot show shading or fine detail: the image becomes a few flat fields and thick lines, and the finished embroidery can look very different from the image. A design with a few flat colours works best."
+msgstr "Dette billede ligner et foto. Broderi kan ikke vise skygger eller fine detaljer: billedet bliver til få flade felter og tykke streger, og det færdige broderi kan se meget anderledes ud end billedet. Et design med få flade farver virker bedst."
 
 #. translators: %s: the digitization fee.
 #: build/dashboard.js:108

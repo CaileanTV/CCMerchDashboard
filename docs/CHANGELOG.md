@@ -6,8 +6,14 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ### Fase 67: mere retvisende broderibilleder (ADR-127)
 
-- **Tilføjet:** på et ventende design under Forslag kan admin uploade Gelatos syede billede fra Design Maker for hver broderet side og farve. Billedet bliver farvens hovedbillede og skaleres og beskæres fra midten til mockuppens størrelse. Vores tegnede nærbillede af den farve fjernes, og godkendelsen tager billedet med i butikken. Gelatos API giver ikke det syede billede.
+- **Tilføjet:** på et ventende design under Forslag kan admin uploade Gelatos syede billede fra Design Maker for hver broderet side og farve. Billedet bliver farvens hovedbillede og skaleres og beskæres fra midten til mockuppens størrelse. Vores tegnede nærbillede af den farve fjernes, og godkendelsen tager billedet med i butikken.
 - **Tilføjet:** et billede på en broderet side, der ligner et foto (mange farvetoner), giver en advarsel i trådpanelet og ved indsendelse. Advarslen blokerer ikke. "Se det færdige produkt" siger, at et tegnet broderi kun er vejledende.
+
+### Fase 68: Gelatos syede billeder til godkendte broderede produkter (ADR-128)
+
+- **Tilføjet:** fanen "Broderibilleder" under Merch Dashboard → Forslag viser de broderede Gelato-produkter i butikken. "Hent syede billeder" (ét produkt) og "Opdater alle produkter" henter Gelatos ægte syede billeder via en kladdeordre: produktet med broderiet bliver farvens hovedbillede, og broderiet alene bliver farvens ekstrabillede i stedet for vores tegnede nærbillede. Billederne kommer direkte på produktet, også over admins egne, og "Fortryd" sætter de gamle tilbage. Kun produkter med broderi på én side; plakater og trykte produkter berøres aldrig.
+- **Sikkerhed:** en kladde sendes altid til CCMerchs egen adresse, gennemføres aldrig og slettes bagefter, også efter en fejl. Klienten kan kun oprette kladder; der findes intet kald, der gør en kladde til en ordre. En kladde, der ikke kan slettes, prøves igen i baggrunden.
+- **Tilføjet:** kontakten "Gelato-broderi" under designerens indstillinger (til som standard) stopper hentningen.
 
 ## [2.11.0] - 2026-12-05
 

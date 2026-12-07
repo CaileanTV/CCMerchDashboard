@@ -7660,3 +7660,71 @@ En ny broderifil koster et digitaliseringsgebyr, som trækkes i creatorens saldo
 - Creatoren ser gebyret ved kassen, første gang en ny broderifil købes med koden. Teksten i designeren siger det.
 - En delvis refundering ændrer intet. Kun en ordre, der forlader en tællende status (fx annulleret eller refunderet), gør gebyret ventende igen.
 - Ordren har en momspligtig gebyrlinje, som er virksomhedens omsætning, ikke creatorens.
+
+# ADR-127: Broderede sider vises mere retvisende
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-06 (fase 67, version 2.12.0). Supplerer ADR-085 (det tegnede broderi i browseren). Trin 67.3 (at tegne vores eget broderi om) udgår 2026-12-07: Gelatos egne syede billeder hentes i stedet via kladdeordrer (ADR-128).
+
+## Context
+Det broderi, browseren tegner, er kun en tilnærmelse. Creators uploader også billeder, der ligner fotos, og de kan ikke broderes pænt. Gelatos produkt-API giver ikke det syede billede, men Gelatos Design Maker viser det.
+
+## Decision
+1. **Admins syede billede:** på et ventende design under Forslag kan admin uploade et syet billede for hver broderet side og farve (fx fra Gelatos Design Maker).
+   - Billedet skaleres og beskæres fra midten til mockuppens størrelse og bliver farvens hovedbillede, mærket `by: admin`.
+   - Vores tegnede nærbillede af den farve fjernes. Godkendelsen tager billedet med i butikken.
+   - Kun en broderet side i en valgt farve, kun mens designet venter. Audit: `designer_stitched_photo_replaced`.
+2. **Advarsel om foto-lignende billeder:** et billede med mange farvetoner på en broderet side giver en advarsel i trådpanelet og ved indsendelse. Advarslen blokerer ikke.
+3. **"Se det færdige produkt"** siger, at et tegnet broderi kun er vejledende.
+
+## Consequences
+- Admin kan vise det rigtige syede resultat, før designet kommer i butikken.
+- Udskæringerne (ADR-114) tegner aldrig et billede mærket `by` om (admins eller Gelatos).
+
+# ADR-128: Gelatos syede billeder via kladdeordrer
+
+## Date
+2026-12-07
+
+## Status
+Accepteret af projektejeren 2026-12-07 (fase 68 og 69, version 2.12.0). Supplerer ADR-082 (Gelatos endpoints) og retter ADR-127's "Gelatos API giver ikke det syede billede". Projektejerens valg og regler:
+- **Kun produkter med broderi.** Plakater og trykte produkter berøres aldrig.
+- **En kladde laves altid til CCMerch:** CCMerch, Himmerlandsgade 22, 2. TV, 9000 Aalborg, Danmark, info@ccmerch.dk, +45 29274706.
+- **En kladde må aldrig gennemføres.** Kun `orderType: draft` sendes, og kladden slettes bagefter.
+- **Billederne kommer direkte på produktet**, med Fortryd. "Opdater alle" overskriver også admins egne billeder (ADR-127).
+- **Ekstrabilledet** pr. farve er Gelatos flade syede billede i stedet for vores tegnede nærbillede.
+
+## Context
+Prøven 2026-12-07 viste, at en kladdeordre i Gelatos ordre-API (v4) giver Gelatos ægte syede billeder pr. linje efter cirka 2 minutter: `preview_default` (produktet med broderiet, PNG med gennemsigtig baggrund), `preview_flat` (broderiet alene, syet) og `preview_thumbnail`. Én kladde kan have en linje pr. farve. Printfilen skal ligge på en direkte, offentlig https-URL. `DELETE /v4/orders/{id}` sletter kladden. Intet blev bestilt eller betalt.
+
+## Decision
+1. **Nye endpoints** på `https://order.gelatoapis.com`, med nøglen som `X-API-KEY`, 15 s og ingen omdirigeringer:
+   - `POST /v4/orders`: kroppen bygges i `GelatoApi::create_draft()`. Ordretypen er altid `draft`, adressen altid CCMerchs (`GelatoApi::DRAFT_ADDRESS`), valutaen DKK og antallet 1. Kalderen giver kun linjerne (productUid og filer med printområde og https-URL). Et svar, der ikke er en kladde, er en fejl.
+   - `GET /v4/orders/{id}`: kladdens linjer med `previews`.
+   - `DELETE /v4/orders/{id}`: kun efter en GET, der viser `orderType` og `fulfillmentStatus` `draft`. Ellers slettes intet. En ordre, der ikke findes, tæller som slettet.
+   - Der findes ingen kode, der bekræfter, ændrer eller annullerer en ordre.
+2. **Understøttet design:** en Gelato-base, hvor designet bruger præcis én side, og den side er broderet, uden formater og sidefarver (`GelatoStitchedPreviews::side()`). Alt andet, også plakater og trykte sider, springes over og vises som "ikke understøttet".
+3. **Kladden** har en linje pr. valgt farve: farvens productUid for den første valgte størrelse og printfilen som signeret URL (gyldig 1 time). Printområdet læses fra skabelonens billedfelt.
+4. **Billederne:** når alle linjer har både `preview_default` og `preview_flat`, hentes de som private filer.
+   - Hovedbilledet beskæres fra midten til mockuppens størrelse og afløser sidens mockup.
+   - Det flade billede beskæres til et kvadrat (højst 1200 px) og bliver farvens nærbillede (`_close-<side>`).
+   - Begge mærkes `by: gelato`.
+5. **Fase 68, godkendte produkter i butikken:** fanen "Broderibilleder" under Forslag viser de broderede Gelato-produkter med tilstand.
+   - "Hent syede billeder" (ét produkt) og "Opdater alle produkter" (hvert understøttet produkt, 20 s mellem hvert) lægger et job pr. produkt (`merchboard_designer_gelato_stitched`, en navngivet lås pr. produkt).
+   - Jobbet opretter kladden, spørger hvert 30. sekund (højst 40 gange) og skifter billederne under produktlåsen: nye vedhæftninger tager de gamles plads i produktbillede, galleri og variationer, og galleriet sorteres igen. De gamle bliver i mediebiblioteket som `replaced:<nøgle>:<farve>`.
+   - "Fortryd" sætter de gamle tilbage og sletter Gelatos vedhæftninger. En ny hentning for samme version beholder den første Fortryd.
+   - Tilstanden ligger i produktets meta `_merchboard_stitched`, byttet i `_merchboard_stitched_swap`. Fanens tal er antallet af fejlede produkter.
+   - Butikken ændres kun, når alle farver har billeder. 429 venter på Gelato. Andre fejl prøves 3 gange med 10 minutters mellemrum og ender som "fejlet" med grunden.
+   - Audit: `designer_stitched_refreshed` og `designer_stitched_reverted`.
+6. **Kladden slettes altid** til sidst, også efter fejl og timeout. Kan den ikke slettes, gemmes id'et i optionen `merchboard_designer_gelato_drafts`, og jobbet `merchboard_designer_gelato_drafts` prøver igen hvert 10. minut, højst 5 gange. Derefter logges en fejl, så admin kan slette den i Gelatos dashboard.
+7. **Kontakt:** "Gelato-broderi" under designerens indstillinger (`gelato_stitched_previews`) står som standard til og er nødstoppet. Gelato skal også være slået til og sat op.
+8. **Fase 69:** et nyt broderet Gelato-design får billederne på samme måde ved indsendelse, før det kan godkendes.
+
+## Consequences
+- Butikken viser det rigtige syede broderi i alle farver, uden manuelt arbejde.
+- Gelatos navn vises kun til admin. Creators og kunder ser det aldrig.
+- En kladde ligger hos Gelato i et par minutter. Den kan ikke produceres, fordi den aldrig bekræftes.
+- Designs med flere broderede sider eller tryk og broderi blandet får ikke Gelatos billeder, før en prøve viser, hvad Gelato giver.
