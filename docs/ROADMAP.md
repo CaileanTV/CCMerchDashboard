@@ -27,20 +27,20 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Senere (uprioriteret)
 
-| Område | Indhold |
+Gennemgået mod koden 2026-12-08. Det, der allerede er lavet, er fjernet fra listen: manuelle udbetalinger med afregningsbilag (PDF) og CSV-eksport af genberegninger (fase 23–24, ADR-062–064), CVR-opslag til creatorens stamdata (fase 42) og virksomhedsoplysninger på bilagene (ADR-062 K09), alerts med webhooks og HMAC (fase 25), virksomhedens kampagner (fase 30), logo og temaer (fase 21) og Community Features punkt 1–3. Hver ny ekstern tjeneste kræver projektejerens godkendelse og en ADR; Dinero og Google Drive er fravalgt (ADR-016).
+
+| Område | Hvad mangler |
 | --- | --- |
-| Payouts | Manuelle udbetalinger i fase 23–24. Senere: eksport og evt. integration med betalingsudbyder (kræver ADR efter ADR-016) |
-| Integrations | Et generelt framework for eksterne tjenester med webhooks og HMAC. Alerts har allerede webhooks og API-nøgler med HMAC (fase 25), og leverandørerne i produktdesigneren har hver deres ADR. Hver ny tjeneste kræver projektejerens eksplicitte godkendelse og en ADR. Dinero og Google Drive er fravalgt (ADR-016). |
-| CVR-register | Delvist lavet: creatoren kan udfylde sine stamdata fra CVR-nummeret gennem cvrapi.dk (fase 42, ADR-105). Tilbage fra ADR-062 (statusnote): validering af udsteders CVR-nummer (K09) og håndtering af virksomhedsoplysninger på bilagene. Ekstern tjeneste: kræver ADR og projektejerens godkendelse |
-| Campaigns | Tidsbegrænsede kampagner/drops pr. creator. Virksomhedens egne kampagner med delt rabat findes i produktdesigneren (fase 30). |
-| Support | Henvendelser fra creators til virksomheden |
-| Reporting | Admin-rapporter på tværs af creators og CSV-eksport |
-| Security hardening | Rate limiting på `/me`-endpoints, GDPR exporter/eraser for resten af pluginets data (Twitch-gifting og Twitch-subscribers har dem allerede, fase 43–44), styles uden `unsafe-inline` i dashboardets CSP og et samlet security-review. Dashboardets CSP med nonces til scripts findes allerede. |
-| Testing | Playwright E2E mod Playground i CI |
+| Udbetaling via betalingsudbyder | Udbetalinger laves i dag manuelt af en administrator. En integration med en betalingsudbyder er en ekstern tjeneste |
+| Kampagner pr. creator | Tidsbegrænsede kampagner eller drops, som creatoren selv styrer. Virksomhedens egne kampagner findes |
+| Support | Henvendelser fra creators til virksomheden i dashboardet |
+| Rapporter | Admin-rapporter på tværs af creators med CSV-eksport. I dag findes salget pr. creator, ordrehistorikken og eksport af genberegninger |
+| Security hardening | Generel rate limiting på `/me`-endpoints (kun enkelte har en grænse, fx produktønsker), GDPR-eksport og -sletning for resten af pluginets data (Twitch-gifting og Twitch-subscribers har dem, fase 43–44), styles uden `unsafe-inline` i CSP og et samlet security-review |
+| Test | Playwright E2E mod Playground i CI |
 | Teams | Flere brugere pr. creator |
-| Branding: brand-font | Self-hosted brand-font. Logo og temaer findes (fase 21). |
-| Community Features (MitCCMerch) | Punkt 1–3 (giveaways, Twitch-gifting, rabat til Twitch-subscribers) og fase 48–50 er bygget. Tilbage: evt. rabat til YouTube-medlemmer og platform-integrationer som YouTube Product Shelf. Se afsnittet nedenfor. |
+| Brand-font | Self-hosted brand-font i dashboardet |
 | Alerts: creatorens eget format | Projektejerens ønske 2026-10-23, ikke prioriteret: creatoren vælger selv, om chatbotten skriver én besked pr. ordrelinje eller én pr. ordre (i dag administratorens valg for alle), og kan gøre det samme med selve alerten i overlayet: én alert pr. ordre, fx "$UserName har købt merch", der skifter (cycler) mellem billederne af de købte varer. Kræver design af skabelon, varighed og billedskift, når det prioriteres |
+| Community Features | Punkt 4 og 5 nedenfor |
 
 ### Community Features (MitCCMerch)
 
