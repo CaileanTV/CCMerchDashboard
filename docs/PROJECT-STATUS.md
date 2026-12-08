@@ -522,8 +522,8 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 - [x] 74.1–74.4 Samme broderi, ét gebyr (form med 10 % tolerance, migration 62); "Brug på et andet produkt"; "Hent design fra et andet produkt" (d6b352a, ADR-133; uafhængigt review, fund rettet før commit).
 - [x] 76.1–76.3 Gelatos syede billeder på alle broderede sider: en kladdelinje pr. farve og side, hver sides syede broderi som nærbillede, produktbilledet kun forfra (d378a8c, ADR-134; prøve i runs/2026-12-07-gelato-multi-side-probe; uafhængigt review, fund rettet før commit).
-- [x] 75.1–75.4 Creatorens produktønsker: formular og "Mine ønsker" i dashboardet (højst 5 pr. døgn, ét privat billede, https-link), fanen "Produktønsker" på "Forslag" med grupper (+1), svar til hele gruppen og klokke-beskeder, "Lavet", når basisproduktet aktiveres (ADR-135, migration 63).
-- [ ] Versions-bump 2.14.0 og testpakke.
+- [x] 75.1–75.4 Creatorens produktønsker: formular og "Mine ønsker" i dashboardet (højst 5 pr. døgn, ét privat billede, https-link), fanen "Produktønsker" på "Forslag" med grupper (+1), svar til hele gruppen og klokke-beskeder, "Lavet", når basisproduktet aktiveres (438faaf, ADR-135, migration 63; uafhængigt review, fund rettet før commit).
+- [x] Versions-bump 86922a02 og testpakke sha256 `3b0bb60f…` (runs/2026-12-08-test-package-2-14-0).
 - [ ] Projektejerens test på stg; tag efter OK og grøn CI.
 
 ### Version 2.13.1 – fase 73: broderede Gelato-sider findes uanset trådfarve (projektejerens ønske 2026-12-07)

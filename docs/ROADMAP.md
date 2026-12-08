@@ -1830,19 +1830,19 @@ Et design broderet på flere sider, fx kasketten med front, bag og sider, viste 
 - **76.1 Prøve hos Gelato** ✅ (runs/2026-12-07-gelato-multi-side-probe): to kladder af kasketten til CCMerchs adresse, aldrig gennemført, slettet. Én linje med alle fire filer giver kun fronten og et tomt fladt billede. Én linje pr. side giver hver sides syede broderi, men produktbilledet viser altid kasketten forfra.
 - **76.2 Alle broderede sider** ✅ (d378a8c; ADR-134): kladden får en linje pr. farve og side. Hver side får sit syede broderi som nærbillede, og kun den første side får Gelatos produktbillede. Siderne lægges ind én pr. runde, både i butikken ("Hent syede billeder"), ved indsendelse og i designerens forhåndsvisning.
 - **76.3 Tests og docs** ✅ (d378a8c; uafhængigt review, fund rettet før commit: ventetid efter antal linjer, kun frontens linjer venter på produktbilledet, audit pr. side, fortryd afvises under et job, nye forsøg i indsendelsesopgaven): integration med flere broderede sider (butik, indsendelse, forhåndsvisning), ADR-134, product-designer.md, CHANGELOG og danske tekster.
-- **76.4 Udgivelse:** sammen med fase 74 i 2.14.0.
+- **76.4 Udgivelse:** sammen med fase 74 og 75 i 2.14.0: versions-bump 86922a02 og testpakke sha256 `3b0bb60f…` (runs/2026-12-08-test-package-2-14-0); tag efter projektejerens OK på stg og grøn CI.
 
 ## Fase 75 – Creatorens produktønsker (projektejerens ønske 2026-12-07; version 2.14.0)
 
 Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. Projektejerens svar 2026-12-08: kun admin ser alle ønsker, en klokke-besked til alle, der har ønsket det, når produktet er lavet, og ét billede pr. ønske (ADR-135).
 
-- **75.1 Ønsket** ✅: en formular i dashboardet under Produktdesigner ("Ønsk et produkt"). Felterne er produkttype (fx hættetrøje, krus, kasket), en fritekst med beskrivelse, et link til et eksempel og evt. et billede. Det er `/me`-scopet (ADR-007), og der er en grænse for, hvor mange ønsker en creator kan sende pr. døgn.
-- **75.2 Godkendelser** ✅: ønskerne bliver en fane på "Forslag" (filteret `merchboard_approval_tabs`). Admin kan markere et ønske som "Overvejes", "Laves" eller "Ikke nu" og skrive en note til creatoren. Leverandørnavne vises aldrig for creatoren.
-- **75.3 Overblik** ✅: samme ønske fra flere creatorer kan samles ("+1"), så admin kan se, hvad der efterspørges mest. Creatoren ser sine egne ønsker og deres status, og en ændring giver en notifikation (klokken).
-- **75.4 Tests og docs** ✅: tabellen `merchboard_product_wishes` (migration 63), audit-handlingerne `designer_wish_submitted` og `designer_wish_answered`, tre klokke-beskeder, faste lister i testene, integration (REST, grænser, grupper, svar, aktivering, billedet kun for admin, sletning af creator) og Jest. ADR-135, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster.
-- **75.5 Udgivelse:** sammen med fase 74 og 76 i 2.14.0.
+- **75.1 Ønsket** ✅ (438faaf): en formular i dashboardet under Produktdesigner ("Ønsk et produkt"). Felterne er produkttype (fx hættetrøje, krus, kasket), en fritekst med beskrivelse, et link til et eksempel og evt. et billede. Det er `/me`-scopet (ADR-007), og der er en grænse for, hvor mange ønsker en creator kan sende pr. døgn.
+- **75.2 Godkendelser** ✅ (438faaf): ønskerne bliver en fane på "Forslag" (filteret `merchboard_approval_tabs`). Admin kan markere et ønske som "Overvejes", "Laves" eller "Ikke nu" og skrive en note til creatoren. Leverandørnavne vises aldrig for creatoren.
+- **75.3 Overblik** ✅ (438faaf): samme ønske fra flere creatorer kan samles ("+1"), så admin kan se, hvad der efterspørges mest. Creatoren ser sine egne ønsker og deres status, og en ændring giver en notifikation (klokken).
+- **75.4 Tests og docs** ✅ (438faaf; uafhængigt review, fund rettet før commit): tabellen `merchboard_product_wishes` (migration 63), audit-handlingerne `designer_wish_submitted` og `designer_wish_answered`, tre klokke-beskeder, faste lister i testene, integration (REST, grænser, grupper, svar, aktivering, billedet kun for admin, sletning af creator) og Jest. ADR-135, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster.
+- **75.5 Udgivelse:** sammen med fase 74 og 76 i 2.14.0: versions-bump 86922a02 og testpakke sha256 `3b0bb60f…` (runs/2026-12-08-test-package-2-14-0); tag efter projektejerens OK på stg og grøn CI.
 
-## Fase 74 – Brug et broderet design på et andet produkt (projektejerens ønske 2026-12-07; version 2.14.0, i gang)
+## Fase 74 – Brug et broderet design på et andet produkt (projektejerens ønske 2026-12-07; version 2.14.0)
 
 Et broderet design, fx tekst på en hue, skal kunne bruges på fx kasketten fra samme leverandør, uden et nyt digitaliseringsgebyr. Projektejerens valg:
 - samme mål i mm;
@@ -1855,7 +1855,7 @@ Et broderet design, fx tekst på en hue, skal kunne bruges på fx kasketten fra 
 - **74.2 "Brug på et andet produkt"** ✅ d6b352a: fra "Mine designs" og editoren laves en ny kladde på det valgte produkt. Hver broderet side lander på samme side (front til front), ellers på den første ledige broderede side. Den beholder sine mm og centreres. Kun et design, der ikke kan være der, gøres mindre, og creatoren får besked. Tryk og baggrunde kommer ikke med.
 - **74.3 "Hent design fra et andet produkt"** ✅ d6b352a: i editoren hentes et af creatorens andre broderede designs ind i kladden. Det erstatter kun de sider, det lander på. Kladdens andre sider, farver, størrelser og fortjeneste bliver.
 - **74.4 Tests og docs:** ✅ d6b352a — unit (form, tolerance, leverandør, flytning, drejede og skjulte elementer, fletning), integration (ét gebyr på tværs af produkter, gebyr fra før, REST begge veje) og Jest. ADR-133, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster. Uafhængigt review: fund rettet før commit (leverandøren i formen, tråde/sting og farvedesigns ved hentning, drejede/skjulte elementer, clipart kun på samme basisprodukt, lås mod dobbelte gebyrer, gebyrer fra før uden fil).
-- **74.5 Udgivelse:** versionsbump til 2.14.0 (sammen med fase 76) og testpakke; tag efter projektejerens OK på stg og grøn CI.
+- **74.5 Udgivelse:** sammen med fase 75 og 76 i 2.14.0: versions-bump 86922a02 og testpakke sha256 `3b0bb60f…` (runs/2026-12-08-test-package-2-14-0); tag efter projektejerens OK på stg og grøn CI.
 
 ## Fase 73 – Broderede Gelato-sider findes uanset trådfarve ✅ (projektejerens ønske 2026-12-07; version 2.13.1)
 
