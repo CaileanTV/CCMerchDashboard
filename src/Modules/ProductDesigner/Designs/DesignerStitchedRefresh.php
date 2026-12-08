@@ -16,7 +16,6 @@ use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
-use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoCatalog;
@@ -41,11 +40,13 @@ defined( 'ABSPATH' ) || exit;
  *   (GelatoStitchedPreviews), asks for its images every POLL_DELAY seconds
  *   (at most MAX_POLLS times) and stores them. The state is kept in the shop
  *   product's meta STATE.
- * - Each chosen colour gets Gelato's product image in place of its side's
- *   mockup, and the stitched embroidery alone as its close-up
- *   (`_close-<side>`), both marked `by: gelato`; an image the administrator
- *   put in by hand is replaced too (the owner's choice). The shop changes
- *   only when every colour has its images, under the product's lock: each
+ * - Each chosen colour gets, per used side, the stitched embroidery alone as
+ *   the side's close-up (`_close-<side>`), and on the front side Gelato's
+ *   product image in place of its mockup (ADR-134), all marked `by: gelato`;
+ *   an image the administrator put in by hand is replaced too (the owner's
+ *   choice). The shop changes only when every colour and side has its
+ *   images, one side per round (as much work as one side was before), under
+ *   the product's lock: each
  *   image becomes an attachment, takes the old one's place in the product
  *   image, the gallery and the variations, and the gallery is put in order
  *   again (a close-up can be new). The old attachments stay, moved to the
@@ -68,7 +69,7 @@ final class DesignerStitchedRefresh {
 	public const ALL_HOOK = 'merchboard_designer_gelato_stitched_all';
 
 	/**
-	 * Shop product meta: `{state, version, order, colors, polls, at, error}`.
+	 * Shop product meta: `{state, version, order, colors, sides, done, polls, at, error}`.
 	 */
 	public const STATE = '_merchboard_stitched';
 
@@ -159,7 +160,7 @@ final class DesignerStitchedRefresh {
 	/**
 	 * The embroidered Gelato products in the shop with their state, newest
 	 * first, for the admin page. `supported` is false when Gelato's images
-	 * cannot be fetched for the design (GelatoStitchedPreviews::side()).
+	 * cannot be fetched for the design (GelatoStitchedPreviews::sides()).
 	 *
 	 * @return list<array{product: int, creator_id: int, wc_product_id: int, version_id: int, title: string, supported: bool, state: string, at: int, error: string, undo: bool}>
 	 * @throws DatabaseException When the products cannot be read.
@@ -184,7 +185,7 @@ final class DesignerStitchedRefresh {
 				'wc_product_id' => $row['wc_product_id'],
 				'version_id'    => $row['live_version_id'],
 				'title'         => (string) $version['title'],
-				'supported'     => null !== GelatoStitchedPreviews::side( $version, $base ),
+				'supported'     => array() !== GelatoStitchedPreviews::sides( $version, $base ),
 				'state'         => $state['state'],
 				'at'            => $state['at'],
 				'error'         => $state['error'],
@@ -211,7 +212,7 @@ final class DesignerStitchedRefresh {
 
 		[ $row, $version, $base ] = $this->live( $product );
 
-		if ( null === GelatoStitchedPreviews::side( $version, $base ) ) {
+		if ( array() === GelatoStitchedPreviews::sides( $version, $base ) ) {
 			self::refuse( DesignerException::PREVIEW_UNAVAILABLE );
 		}
 
@@ -308,6 +309,11 @@ final class DesignerStitchedRefresh {
 				$wc_id                    = (int) $row['wc_product_id'];
 				$swap                     = self::swap( $wc_id );
 
+				// Review 76: a job puts one side per round; undoing between them would mix the sides.
+				if ( $this->busy( $wc_id ) ) {
+					self::refuse( DesignerException::DESIGN_BUSY );
+				}
+
 				if ( $swap['version'] !== $version_id || array() === $swap['slots'] ) {
 					self::refuse( DesignerException::DESIGN_STALE );
 				}
@@ -400,13 +406,13 @@ final class DesignerStitchedRefresh {
 			[ $row, $version, $base ] = $this->live( $product );
 			$wc_id                    = (int) $row['wc_product_id'];
 			$state                    = self::state( $wc_id );
-			$side                     = GelatoStitchedPreviews::side( $version, $base );
+			$sides                    = GelatoStitchedPreviews::sides( $version, $base );
 
 			if ( ! in_array( $state['state'], array( self::QUEUED, self::WAITING ), true ) ) {
 				return;
 			}
 
-			if ( null === $side ) {
+			if ( array() === $sides ) {
 				$this->finish( $wc_id, $state, self::UNSUPPORTED, '' );
 
 				return;
@@ -426,7 +432,7 @@ final class DesignerStitchedRefresh {
 			}
 
 			if ( self::QUEUED === $state['state'] ) {
-				$draft = $this->gelato->start( (int) $version['id'], $version, $base, $side );
+				$draft = $this->gelato->start( (int) $version['id'], $version, $base, $sides );
 				$this->save_state(
 					$wc_id,
 					array_merge(
@@ -436,6 +442,8 @@ final class DesignerStitchedRefresh {
 							'version' => (int) $version['id'],
 							'order'   => $draft['order'],
 							'colors'  => $draft['colors'],
+							'sides'   => $draft['sides'],
+							'done'    => array(),
 							'polls'   => 0,
 						)
 					)
@@ -445,10 +453,10 @@ final class DesignerStitchedRefresh {
 				return;
 			}
 
-			$urls = $this->gelato->previews( $state['order'], $state['colors'] );
+			$urls = $this->gelato->previews( $state['order'], $state['colors'], GelatoStitchedPreviews::item_sides( $state['colors'], $state['sides'], $sides[0] ), GelatoStitchedPreviews::front( $base ) );
 
 			if ( null === $urls ) {
-				if ( $state['polls'] + 1 >= self::MAX_POLLS ) {
+				if ( $state['polls'] + 1 >= GelatoStitchedPreviews::polls( self::MAX_POLLS, count( $state['colors'] ) ) ) {
 					$this->finish( $wc_id, $state, self::FAILED, 'timeout' );
 
 					return;
@@ -460,7 +468,28 @@ final class DesignerStitchedRefresh {
 				return;
 			}
 
-			$this->put( $product, (int) $version['id'], $base, $side, $urls );
+			// ADR-134: one side per round; the draft is kept until the last.
+			$drawn = array();
+
+			foreach ( $urls as $by_side ) {
+				$drawn += $by_side;
+			}
+
+			$todo = array_values( array_filter( $sides, static fn( string $side ): bool => isset( $drawn[ $side ] ) && ! in_array( $side, $state['done'], true ) ) );
+
+			$last = count( $todo ) < 2;
+
+			if ( array() !== $todo ) {
+				$this->put( $product, (int) $version['id'], $base, $todo[0], $urls );
+			}
+
+			if ( ! $last ) {
+				$this->save_state( $wc_id, array_merge( $state, array( 'done' => array_merge( $state['done'], array( $todo[0] ) ) ) ) );
+				$this->schedule( $product, 1, 1 );
+
+				return;
+			}
+
 			$this->finish( $wc_id, $state, self::DONE, '' );
 		} catch ( GelatoException $e ) {
 			if ( GelatoException::RATE_LIMITED === $e->reason() ) {
@@ -483,30 +512,27 @@ final class DesignerStitchedRefresh {
 	}
 
 	/**
-	 * Downloads Gelato's images and puts them in the shop; the downloads are
-	 * deleted again when they cannot be put in. Once the live version refers
-	 * to them they stay, also when a later step fails (review 69.3).
+	 * Downloads Gelato's images of one side and puts them in the shop; the
+	 * downloads are deleted again when they cannot be put in. Once the live
+	 * version refers to them they stay, also when a later step fails (review
+	 * 69.3).
 	 *
-	 * @param int                                              $product    Designer product.
-	 * @param int                                              $version_id The version the draft was made of.
-	 * @param BaseProduct                                      $base       Its base product.
-	 * @param string                                           $side       The embroidered side.
-	 * @param array<string, array{main: string, flat: string}> $urls       Gelato's URLs by colour.
+	 * @param int                                                             $product    Designer product.
+	 * @param int                                                             $version_id The version the draft was made of.
+	 * @param BaseProduct                                                     $base       Its base product.
+	 * @param string                                                          $side       The embroidered side of this round.
+	 * @param array<string, array<string, array{main: string, flat: string}>> $urls       Gelato's URLs by colour and side.
 	 * @throws Throwable When they cannot be downloaded or put in.
 	 */
 	private function put( int $product, int $version_id, BaseProduct $base, string $side, array $urls ): void {
-		$view      = self::view( $base, $side ) ?? self::refuse( DesignerException::SUBMISSION_FILE );
-		$stored    = $this->gelato->store( $urls, $view );
+		$stored    = $this->gelato->store( $urls, $base, $side );
 		$committed = false;
 
 		try {
 			$this->apply( $product, $version_id, $side, $stored, $committed );
 		} catch ( Throwable $e ) {
 			if ( ! $committed ) {
-				foreach ( $stored as $pair ) {
-					$this->files->delete( (string) $pair['main']['file'] );
-					$this->files->delete( (string) $pair['flat']['file'] );
-				}
+				GelatoStitchedPreviews::forget( $this->files, $stored );
 			}
 
 			throw $e;
@@ -514,13 +540,14 @@ final class DesignerStitchedRefresh {
 	}
 
 	/**
-	 * Puts Gelato's images in the shop.
+	 * Puts Gelato's images of one side in the shop; each side is audited, so
+	 * a job that fails after a side still shows what changed (review 76).
 	 *
-	 * @param int                                                                          $product    Designer product.
-	 * @param int                                                                          $version_id The version the draft was made of.
-	 * @param string                                                                       $side       The embroidered side.
-	 * @param array<string, array{main: array<string, mixed>, flat: array<string, mixed>}> $stored     Stored images by colour.
-	 * @param bool                                                                         $committed Set once the live version refers to the stored images.
+	 * @param int                                                $product    Designer product.
+	 * @param int                                                $version_id The version the draft was made of.
+	 * @param string                                             $side       The side.
+	 * @param array<string, array<string, array<string, mixed>>> $stored     Stored images by mockup key and colour.
+	 * @param bool                                               $committed Set once the live version refers to the stored images.
 	 * @throws DesignerException When it is busy, no longer live or another version went live.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
@@ -539,17 +566,21 @@ final class DesignerStitchedRefresh {
 				$files   = SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null );
 				$mockups = $files['mockups'];
 				$title   = (string) $version['title'];
-				$close   = SubmissionFiles::CLOSE . $side;
+				$slotted = array();
 				$added   = array();
 				$slots   = array();
 				$gone    = array();
 
 				try {
-					foreach ( $stored as $color => $pair ) {
-						foreach ( array(
-							$side  => $pair['main'],
-							$close => $pair['flat'],
-						) as $key => $file ) {
+					// Colour by colour, as before ADR-134.
+					foreach ( $stored as $key => $by_color ) {
+						foreach ( $by_color as $color => $file ) {
+							$slotted[ $color ][ $key ] = $file;
+						}
+					}
+
+					foreach ( $slotted as $color => $by_key ) {
+						foreach ( $by_key as $key => $file ) {
 							$slot           = $key . ':' . $color;
 							$gone[]         = $mockups[ $key ][ $color ]['file'] ?? null;
 							$added[ $slot ] = $this->media->add( $version_id, 'stitched:' . $slot, $file, $wc_id, $title );
@@ -624,13 +655,15 @@ final class DesignerStitchedRefresh {
 				}
 
 				$this->delete_unused( $product, $gone );
+
 				$this->audit->record(
 					AuditAction::DesignerStitchedRefreshed,
 					(int) $row['creator_id'],
 					array(
 						'design_product_id' => $product,
 						'version_id'        => $version_id,
-						'colors'            => count( $stored ),
+						'side'              => $side,
+						'colors'            => count( $slotted ),
 					)
 				);
 			}
@@ -761,6 +794,8 @@ final class DesignerStitchedRefresh {
 				'version' => (int) ( $state['version'] ?? 0 ),
 				'order'   => '',
 				'colors'  => array(),
+				'sides'   => array(),
+				'done'    => array(),
 				'polls'   => 0,
 				'at'      => time(),
 				'error'   => $error,
@@ -783,6 +818,8 @@ final class DesignerStitchedRefresh {
 				'version' => 0,
 				'order'   => '',
 				'colors'  => array(),
+				'sides'   => array(),
+				'done'    => array(),
 				'polls'   => 0,
 				'at'      => time(),
 				'error'   => '',
@@ -818,16 +855,24 @@ final class DesignerStitchedRefresh {
 	 * A shop product's state.
 	 *
 	 * @param int $wc_id Shop product.
-	 * @return array{state: string, version: int, order: string, colors: array<string, string>, polls: int, at: int, error: string}
+	 * @return array{state: string, version: int, order: string, colors: array<string, string>, sides: array<string, string>, done: list<string>, polls: int, at: int, error: string}
 	 */
 	public static function state( int $wc_id ): array {
 		$data   = json_decode( (string) get_post_meta( $wc_id, self::STATE, true ), true );
 		$data   = is_array( $data ) ? $data : array();
 		$colors = array();
+		$sides  = array();
 
 		foreach ( is_array( $data['colors'] ?? null ) ? $data['colors'] : array() as $ref => $color ) {
 			if ( is_string( $color ) ) {
 				$colors[ (string) $ref ] = $color;
+			}
+		}
+
+		// A state of 2.13 has no sides: its one side is the design's (GelatoStitchedPreviews::item_sides()).
+		foreach ( is_array( $data['sides'] ?? null ) ? $data['sides'] : array() as $ref => $side ) {
+			if ( is_string( $side ) ) {
+				$sides[ (string) $ref ] = $side;
 			}
 		}
 
@@ -836,6 +881,8 @@ final class DesignerStitchedRefresh {
 			'version' => is_int( $data['version'] ?? null ) ? $data['version'] : 0,
 			'order'   => is_string( $data['order'] ?? null ) ? $data['order'] : '',
 			'colors'  => $colors,
+			'sides'   => $sides,
+			'done'    => is_array( $data['done'] ?? null ) ? array_values( array_filter( $data['done'], 'is_string' ) ) : array(),
 			'polls'   => is_int( $data['polls'] ?? null ) ? $data['polls'] : 0,
 			'at'      => is_int( $data['at'] ?? null ) ? $data['at'] : 0,
 			'error'   => is_string( $data['error'] ?? null ) ? $data['error'] : '',
@@ -877,22 +924,6 @@ final class DesignerStitchedRefresh {
 		$at = (int) strrpos( $slot, ':' );
 
 		return array( substr( $slot, 0, $at ), substr( $slot, $at + 1 ) );
-	}
-
-	/**
-	 * A side of a base product.
-	 *
-	 * @param BaseProduct $base Base product.
-	 * @param string      $key  Side key.
-	 */
-	private static function view( BaseProduct $base, string $key ): ?BaseView {
-		foreach ( $base->views as $view ) {
-			if ( $view->key === $key ) {
-				return $view;
-			}
-		}
-
-		return null;
 	}
 
 	/**

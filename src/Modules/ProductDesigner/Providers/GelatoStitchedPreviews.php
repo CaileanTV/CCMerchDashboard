@@ -14,7 +14,6 @@ use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
-use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
@@ -28,17 +27,22 @@ defined( 'ABSPATH' ) || exit;
 /**
  * ADR-128: Gelato draws its stitched images of an embroidery only for an
  * order. A draft order (GelatoApi::create_draft(), always to CCMerch's own
- * address and never confirmed) holds one item per chosen colour: the
- * colour's catalog product (the first chosen size it has) with the side's
- * print file as a signed URL under the template's print area (e.g.
+ * address and never confirmed) holds one item per chosen colour and used
+ * side: the colour's catalog product (the first chosen size it has) with the
+ * side's print file as a signed URL under the template's print area (e.g.
  * `front-embroidery`). Gelato fetches the file and draws, per item, the
  * product with the stitched embroidery (`preview_default`) and the stitched
  * embroidery alone (`preview_flat`), in about two minutes (checked on
  * 2026-12-07).
  *
- * Only a Gelato design whose one used side is embroidered is supported: what
- * Gelato returns for more sides, or for print and embroidery together, has
- * not been seen. The callers keep the draft's id, ask for the images, store
+ * ADR-134: a design whose used sides are all embroidered is supported, also
+ * on several sides. Gelato's product image always shows the product from
+ * the front (checked on the cap 2026-12-08: back, left and right gave the
+ * same blank cap, and an item with every side's file gave the front only
+ * and an empty flat image). So each side is an item of its own; every side
+ * gets its stitched embroidery as its close-up, and only the base's first
+ * side (the front) gets the product image. Print and embroidery together are
+ * not supported. The callers keep the draft's id, ask for the images, store
  * them and always delete the draft. A draft that cannot be deleted is kept
  * in an option and tried again in the background (CLEANUP_HOOK), only while
  * Gelato still has it as a draft.
@@ -74,6 +78,12 @@ final class GelatoStitchedPreviews {
 
 	private const CLEANUP_DELAY = 600;
 
+	/** A draft's items that get the time of a small draft (polls()). */
+	private const ITEMS_PER_WAIT = 4;
+
+	/** The most a large draft's time is multiplied by (polls()). */
+	private const WAIT_FACTOR = 6;
+
 	/**
 	 * Constructor.
 	 *
@@ -101,14 +111,17 @@ final class GelatoStitchedPreviews {
 	}
 
 	/**
-	 * The one embroidered side a version uses, when a draft can show it.
+	 * The sides a version uses, in the base product's order, when a draft can
+	 * show them: every used side is embroidered, without formats or side
+	 * colours. Empty when it cannot.
 	 *
 	 * @param array<string, mixed> $version Version row.
 	 * @param BaseProduct          $base    Its base product.
+	 * @return list<string>
 	 */
-	public static function side( array $version, BaseProduct $base ): ?string {
+	public static function sides( array $version, BaseProduct $base ): array {
 		if ( GelatoCatalog::SOURCE !== $base->source ) {
-			return null;
+			return array();
 		}
 
 		$used = array();
@@ -119,40 +132,98 @@ final class GelatoStitchedPreviews {
 			}
 		}
 
-		if ( 1 !== count( $used ) ) {
-			return null;
-		}
-
-		$side = (string) array_key_first( $used );
+		$sides = array();
 
 		foreach ( $base->views as $view ) {
-			if ( $view->key === $side ) {
-				return $base->stitched( $view ) && array() === $view->formats && array() === $view->colors ? $side : null;
+			if ( ! isset( $used[ $view->key ] ) ) {
+				continue;
 			}
+
+			if ( ! $base->stitched( $view ) || array() !== $view->formats || array() !== $view->colors ) {
+				return array();
+			}
+
+			$sides[] = $view->key;
+			unset( $used[ $view->key ] );
 		}
 
-		return null;
+		return array() === $used ? $sides : array();
 	}
 
 	/**
-	 * Makes the draft: one item per chosen colour.
+	 * The side Gelato's product image shows: the base product's first.
+	 *
+	 * @param BaseProduct $base Base product.
+	 */
+	public static function front( BaseProduct $base ): string {
+		return isset( $base->views[0] ) ? $base->views[0]->key : '';
+	}
+
+	/**
+	 * Each item's side: the stored map, or `$only` for an item without one
+	 * (a draft made by 2.13, of one side).
+	 *
+	 * @param array<string, string> $colors Colour key by item reference.
+	 * @param mixed                 $stored Side by item reference, as stored.
+	 * @param string                $only   The side of an item without one.
+	 * @return array<string, string>
+	 */
+	public static function item_sides( array $colors, mixed $stored, string $only ): array {
+		$sides = array();
+
+		foreach ( array_keys( $colors ) as $ref ) {
+			$side                   = is_array( $stored ) ? ( $stored[ $ref ] ?? null ) : null;
+			$sides[ (string) $ref ] = is_string( $side ) && '' !== $side ? $side : $only;
+		}
+
+		return $sides;
+	}
+
+	/**
+	 * How many times a draft is looked at before it is given up: Gelato
+	 * draws every item, so a draft of many colours and sides is given more
+	 * time, at most WAIT_FACTOR times as much (review 76).
+	 *
+	 * @param int $polls The limit of a draft of few items.
+	 * @param int $items The draft's items.
+	 */
+	public static function polls( int $polls, int $items ): int {
+		return $polls * max( 1, min( self::WAIT_FACTOR, (int) ceil( $items / self::ITEMS_PER_WAIT ) ) );
+	}
+
+	/**
+	 * Makes the draft: one item per chosen colour and side.
+	 *
+	 * @phpstan-param list<string> $sides
 	 *
 	 * @param int                  $version_id Version.
 	 * @param array<string, mixed> $version    Version row.
 	 * @param BaseProduct          $base       Its base product.
-	 * @param string               $side       The embroidered side (side()).
-	 * @return array{order: string, colors: array<string, string>} The draft's id and the colour key of each item.
+	 * @param string[]             $sides      The embroidered sides (sides()).
+	 * @return array{order: string, colors: array<string, string>, sides: array<string, string>} The draft's id and the colour key and side of each item.
 	 * @throws GelatoException When Gelato refuses or fails, or nothing can be sent (a DatabaseException when the base product cannot be read).
 	 */
-	public function start( int $version_id, array $version, BaseProduct $base, string $side ): array {
-		$provider  = $this->bases->provider( (int) $base->id );
-		$placement = $provider['placements'][ $side ] ?? '';
+	public function start( int $version_id, array $version, BaseProduct $base, array $sides ): array {
+		$provider = $this->bases->provider( (int) $base->id );
+		$areas    = array();
+		$template = null;
 
-		if ( null === $provider || '' === $placement ) {
+		foreach ( $sides as $side ) {
+			$placement = $provider['placements'][ $side ] ?? '';
+
+			if ( null === $provider || '' === $placement ) {
+				throw new GelatoException( GelatoException::INVALID );
+			}
+
+			// The template is read once for every side (review 76).
+			$template     ??= $this->api->template( $provider['ref'] );
+			$areas[ $side ] = self::print_area( $template, $placement );
+		}
+
+		if ( null === $provider || array() === $areas ) {
 			throw new GelatoException( GelatoException::INVALID );
 		}
 
-		$area   = $this->print_area( $provider['ref'], $placement );
 		$design = json_decode( (string) ( $version['design'] ?? '' ), true );
 		$design = is_array( $design ) ? $design : array();
 		$colors = json_decode( (string) ( $version['colors'] ?? '' ), true );
@@ -160,6 +231,7 @@ final class GelatoStitchedPreviews {
 		$prints = SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null ) );
 		$items  = array();
 		$refs   = array();
+		$on     = array();
 
 		foreach ( is_array( $colors ) ? array_map( 'strval', $colors ) : array() as $color ) {
 			$uid = null;
@@ -173,22 +245,25 @@ final class GelatoStitchedPreviews {
 
 			$part = ColorDesigns::part_of( $design, $color );
 
-			if ( null === $uid || ! isset( $prints[ $part ][ $side ] ) ) {
-				continue;
-			}
+			foreach ( $areas as $side => $area ) {
+				if ( null === $uid || ! isset( $prints[ $part ][ $side ] ) ) {
+					continue;
+				}
 
-			$ref          = 'c' . ( count( $items ) + 1 );
-			$refs[ $ref ] = $color;
-			$items[]      = array(
-				'ref'   => $ref,
-				'uid'   => $uid,
-				'files' => array(
-					array(
-						'type' => $area,
-						'url'  => SignedPrintFiles::url( $version_id, $side, null, $part ),
+				$ref          = 'c' . ( count( $items ) + 1 );
+				$refs[ $ref ] = $color;
+				$on[ $ref ]   = $side;
+				$items[]      = array(
+					'ref'   => $ref,
+					'uid'   => $uid,
+					'files' => array(
+						array(
+							'type' => $area,
+							'url'  => SignedPrintFiles::url( $version_id, $side, null, $part ),
+						),
 					),
-				),
-			);
+				);
+			}
 		}
 
 		if ( array() === $items ) {
@@ -200,19 +275,24 @@ final class GelatoStitchedPreviews {
 		return array(
 			'order'  => (string) $order['id'],
 			'colors' => $refs,
+			'sides'  => $on,
 		);
 	}
 
 	/**
-	 * The image URLs of each colour, once every item has them; null while
-	 * Gelato is still drawing.
+	 * The image URLs of each colour and side, once every item has them; null
+	 * while Gelato is still drawing. Only the front's items need Gelato's
+	 * product image (the other sides' is thrown away, ADR-134), so `main`
+	 * is empty on another side without one.
 	 *
 	 * @param string                $order_id The draft.
 	 * @param array<string, string> $colors   Colour key by item reference (start()).
-	 * @return array<string, array{main: string, flat: string}>|null
+	 * @param array<string, string> $sides    Side by item reference (item_sides()).
+	 * @param string                $front    The side whose product image is used (front()).
+	 * @return array<string, array<string, array{main: string, flat: string}>>|null
 	 * @throws GelatoException When Gelato refuses or fails, or the order is no draft.
 	 */
-	public function previews( string $order_id, array $colors ): ?array {
+	public function previews( string $order_id, array $colors, array $sides, string $front ): ?array {
 		$order = $this->api->order( $order_id );
 
 		if ( GelatoApi::DRAFT !== ( $order['orderType'] ?? null ) ) {
@@ -224,6 +304,7 @@ final class GelatoStitchedPreviews {
 		foreach ( is_array( $order['items'] ?? null ) ? $order['items'] : array() as $item ) {
 			$ref   = is_array( $item ) && is_string( $item['itemReferenceId'] ?? null ) ? $item['itemReferenceId'] : '';
 			$color = $colors[ $ref ] ?? null;
+			$side  = $sides[ $ref ] ?? null;
 			$urls  = array();
 
 			foreach ( null !== $color && is_array( $item['previews'] ?? null ) ? $item['previews'] : array() as $preview ) {
@@ -232,58 +313,100 @@ final class GelatoStitchedPreviews {
 				}
 			}
 
-			if ( null !== $color && isset( $urls[ self::MAIN ], $urls[ self::FLAT ] ) ) {
-				$found[ $color ] = array(
-					'main' => $urls[ self::MAIN ],
-					'flat' => $urls[ self::FLAT ],
-				);
+			if ( null !== $color && null !== $side && isset( $urls[ self::FLAT ] ) && ( $front !== $side || isset( $urls[ self::MAIN ] ) ) ) {
+				$found[ $ref ] = array( $color, $side, $urls[ self::MAIN ] ?? '', $urls[ self::FLAT ] );
 			}
 		}
 
-		return count( $found ) === count( $colors ) && array() !== $found ? $found : null;
+		if ( array() === $found || count( $found ) !== count( $colors ) ) {
+			return null;
+		}
+
+		$by = array();
+
+		foreach ( $found as [ $color, $side, $main, $flat ] ) {
+			$by[ $color ][ $side ] = array(
+				'main' => $main,
+				'flat' => $flat,
+			);
+		}
+
+		return $by;
 	}
 
 	/**
-	 * Downloads each colour's images as private files marked `by: gelato`:
-	 * the main image at the side's mockup size, the stitched embroidery
-	 * alone as a square close-up (at most SubmissionFiles::CLOSE_SIZE). A
-	 * failure deletes what was stored.
+	 * Downloads one side's images of each colour as private files marked
+	 * `by: gelato`: the stitched embroidery alone as the side's square
+	 * close-up (at most SubmissionFiles::CLOSE_SIZE), and on the front()
+	 * side the product image at the side's mockup size. A failure deletes
+	 * what was stored.
 	 *
-	 * @param array<string, array{main: string, flat: string}> $urls Image URLs by colour key (previews()).
-	 * @param BaseView                                         $view The side.
-	 * @return array<string, array{main: array<string, mixed>, flat: array<string, mixed>}>
-	 * @throws GelatoException When an image cannot be downloaded.
-	 * @throws DesignerException When an image is not valid.
+	 * @param array<string, array<string, array{main: string, flat: string}>> $urls Image URLs by colour key and side (previews()).
+	 * @param BaseProduct                                                     $base The base product.
+	 * @param string                                                          $side The side.
+	 * @return array<string, array<string, array<string, mixed>>> Stored files by mockup key (the side, `_close-<side>`) and colour key.
+	 * @throws DesignerException When an image is not valid or the side unknown (a GelatoException when an image cannot be downloaded).
 	 */
-	public function store( array $urls, BaseView $view ): array {
+	public function store( array $urls, BaseProduct $base, string $side ): array {
+		$view = null;
+
+		foreach ( $base->views as $candidate ) {
+			if ( $candidate->key === $side ) {
+				$view = $candidate;
+			}
+		}
+
+		if ( null === $view ) {
+			throw new DesignerException( DesignerException::SUBMISSION_FILE );
+		}
+
+		$close  = SubmissionFiles::CLOSE . $side;
+		$main   = self::front( $base ) === $side;
 		$stored = array();
 		$done   = false;
 
 		try {
-			foreach ( $urls as $color => $pair ) {
-				$main                      = $this->download( $pair['main'] );
-				$stored[ $color ]['main']  = $main;
-				$stored[ $color ]['main']  = $this->files->fit( $main, $view->mockup_size() );
-				$flat                      = $this->download( $pair['flat'] );
-				$stored[ $color ]['flat']  = $flat;
-				$square                    = min( $flat['width'], $flat['height'], SubmissionFiles::CLOSE_SIZE );
-				$stored[ $color ]['flat']  = $this->files->fit( $flat, array( $square, $square ) );
-				$stored[ $color ]['main'] += array( DesignerStitchedPhotos::BY => self::BY );
-				$stored[ $color ]['flat'] += array( DesignerStitchedPhotos::BY => self::BY );
+			foreach ( $urls as $color => $by_side ) {
+				if ( ! isset( $by_side[ $side ] ) ) {
+					continue;
+				}
+
+				if ( $main ) {
+					$image                     = $this->download( $by_side[ $side ]['main'] );
+					$stored[ $side ][ $color ] = $image;
+					$stored[ $side ][ $color ] = $this->files->fit( $image, $view->mockup_size() ) + array( DesignerStitchedPhotos::BY => self::BY );
+				}
+
+				$flat                       = $this->download( $by_side[ $side ]['flat'] );
+				$stored[ $close ][ $color ] = $flat;
+				$square                     = min( $flat['width'], $flat['height'], SubmissionFiles::CLOSE_SIZE );
+				$stored[ $close ][ $color ] = $this->files->fit( $flat, array( $square, $square ) ) + array( DesignerStitchedPhotos::BY => self::BY );
 			}
 
 			$done = true;
 		} finally {
 			if ( ! $done ) {
-				foreach ( $stored as $pair ) {
-					foreach ( $pair as $file ) {
-						$this->files->delete( $file['file'] );
-					}
-				}
+				self::forget( $this->files, $stored );
 			}
 		}
 
 		return $stored;
+	}
+
+	/**
+	 * Deletes stored files (store()'s).
+	 *
+	 * @param DesignerFiles                                      $files  Private files.
+	 * @param array<string, array<string, array<string, mixed>>> $stored Stored files by mockup key and colour key.
+	 */
+	public static function forget( DesignerFiles $files, array $stored ): void {
+		foreach ( $stored as $by_color ) {
+			foreach ( $by_color as $file ) {
+				if ( is_string( $file['file'] ?? null ) ) {
+					$files->delete( $file['file'] );
+				}
+			}
+		}
 	}
 
 	/**
@@ -396,12 +519,12 @@ final class GelatoStitchedPreviews {
 	/**
 	 * The print area of a template's image placeholder (e.g. `front-embroidery`).
 	 *
-	 * @param string $template  Template id.
-	 * @param string $placement Placeholder name.
-	 * @throws GelatoException When Gelato refuses or fails, or the template has no such placeholder.
+	 * @param array<string, mixed> $template  The template (GelatoApi::template()).
+	 * @param string               $placement Placeholder name.
+	 * @throws GelatoException When the template has no such placeholder.
 	 */
-	private function print_area( string $template, string $placement ): string {
-		foreach ( GelatoCatalog::variants( $this->api->template( $template ) ) as $variant ) {
+	private static function print_area( array $template, string $placement ): string {
+		foreach ( GelatoCatalog::variants( $template ) as $variant ) {
 			foreach ( is_array( $variant['imagePlaceholders'] ?? null ) ? $variant['imagePlaceholders'] : array() as $placeholder ) {
 				if ( is_array( $placeholder ) && ( $placeholder['name'] ?? null ) === $placement && is_string( $placeholder['printArea'] ?? null ) && '' !== $placeholder['printArea'] ) {
 					return $placeholder['printArea'];

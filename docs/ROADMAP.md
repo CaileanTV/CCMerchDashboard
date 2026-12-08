@@ -1823,6 +1823,15 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+## Fase 76 – Gelatos syede billeder på alle broderede sider (projektejerens ønske 2026-12-08; version 2.14.0, i gang)
+
+Et design broderet på flere sider, fx kasketten med front, bag og sider, viste "Ikke understøttet: kun designs broderet på én side får Gelatos billeder". Projektejeren: "Det er ALLE sider som skal have designet broderet".
+
+- **76.1 Prøve hos Gelato** ✅ (runs/2026-12-07-gelato-multi-side-probe): to kladder af kasketten til CCMerchs adresse, aldrig gennemført, slettet. Én linje med alle fire filer giver kun fronten og et tomt fladt billede. Én linje pr. side giver hver sides syede broderi, men produktbilledet viser altid kasketten forfra.
+- **76.2 Alle broderede sider** (ikke committet endnu; ADR-134): kladden får en linje pr. farve og side. Hver side får sit syede broderi som nærbillede, og kun den første side får Gelatos produktbillede. Siderne lægges ind én pr. runde, både i butikken ("Hent syede billeder"), ved indsendelse og i designerens forhåndsvisning.
+- **76.3 Tests og docs:** integration med to broderede sider (butik, indsendelse, forhåndsvisning), ADR-134, product-designer.md, CHANGELOG og danske tekster.
+- **76.4 Udgivelse:** sammen med fase 74 i 2.14.0.
+
 ## Fase 75 – Creatorens produktønsker (projektejerens ønske 2026-12-07; planlagt, ikke bygget)
 
 Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. Udkast til plan, som projektejeren skal godkende før bygningen:
@@ -1843,11 +1852,11 @@ Et broderet design, fx tekst på en hue, skal kunne bruges på fx kasketten fra 
 - huens front må bruges på kaskettens front;
 - designet skal kunne hentes ind på det produkt, man står på.
 
-- **74.1 Samme broderi, ét gebyr** (ikke committet endnu): gebyret får broderiets form (`EmbroiderySignature`) i den nye kolonne `content_shape` (migration 62). Formen består af tekst, skrift, farver, tråde, sting og placering i forhold til hinanden samt størrelsen i mm. En form, der er ens og højst 10 % større eller mindre, genbruger det eksisterende gebyr. Gebyrer fra før får deres form ved creatorens næste godkendelse, ud fra printfilen.
-- **74.2 "Brug på et andet produkt"** (ikke committet endnu): fra "Mine designs" og editoren laves en ny kladde på det valgte produkt. Hver broderet side lander på samme side (front til front), ellers på den første ledige broderede side. Den beholder sine mm og centreres. Kun et design, der ikke kan være der, gøres mindre, og creatoren får besked. Tryk og baggrunde kommer ikke med.
-- **74.3 "Hent design fra et andet produkt"** (ikke committet endnu): i editoren hentes et af creatorens andre broderede designs ind i kladden. Det erstatter kun de sider, det lander på. Kladdens andre sider, farver, størrelser og fortjeneste bliver.
-- **74.4 Tests og docs:** unit (form, tolerance, leverandør, flytning, drejede og skjulte elementer, fletning), integration (ét gebyr på tværs af produkter, gebyr fra før, REST begge veje) og Jest. ADR-133, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster. Uafhængigt review: fund rettet før commit (leverandøren i formen, tråde/sting og farvedesigns ved hentning, drejede/skjulte elementer, clipart kun på samme basisprodukt, lås mod dobbelte gebyrer, gebyrer fra før uden fil).
-- **74.5 Udgivelse:** versionsbump til 2.14.0 og testpakke; tag efter projektejerens OK på stg og grøn CI.
+- **74.1 Samme broderi, ét gebyr** ✅ d6b352a: gebyret får broderiets form (`EmbroiderySignature`) i den nye kolonne `content_shape` (migration 62). Formen består af tekst, skrift, farver, tråde, sting og placering i forhold til hinanden samt størrelsen i mm. En form, der er ens og højst 10 % større eller mindre, genbruger det eksisterende gebyr. Gebyrer fra før får deres form ved creatorens næste godkendelse, ud fra printfilen.
+- **74.2 "Brug på et andet produkt"** ✅ d6b352a: fra "Mine designs" og editoren laves en ny kladde på det valgte produkt. Hver broderet side lander på samme side (front til front), ellers på den første ledige broderede side. Den beholder sine mm og centreres. Kun et design, der ikke kan være der, gøres mindre, og creatoren får besked. Tryk og baggrunde kommer ikke med.
+- **74.3 "Hent design fra et andet produkt"** ✅ d6b352a: i editoren hentes et af creatorens andre broderede designs ind i kladden. Det erstatter kun de sider, det lander på. Kladdens andre sider, farver, størrelser og fortjeneste bliver.
+- **74.4 Tests og docs:** ✅ d6b352a — unit (form, tolerance, leverandør, flytning, drejede og skjulte elementer, fletning), integration (ét gebyr på tværs af produkter, gebyr fra før, REST begge veje) og Jest. ADR-133, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster. Uafhængigt review: fund rettet før commit (leverandøren i formen, tråde/sting og farvedesigns ved hentning, drejede/skjulte elementer, clipart kun på samme basisprodukt, lås mod dobbelte gebyrer, gebyrer fra før uden fil).
+- **74.5 Udgivelse:** versionsbump til 2.14.0 (sammen med fase 76) og testpakke; tag efter projektejerens OK på stg og grøn CI.
 
 ## Fase 73 – Broderede Gelato-sider findes uanset trådfarve ✅ (projektejerens ønske 2026-12-07; version 2.13.1)
 

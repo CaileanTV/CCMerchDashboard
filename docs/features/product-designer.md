@@ -269,21 +269,24 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Admins syede billede (fase 67, ADR-127):** på et ventende design under Forslag kan admin uploade et syet billede for hver broderet side og farve, fx fra Gelatos Design Maker. Det beskæres til mockuppens størrelse og bliver farvens hovedbillede, og vores tegnede nærbillede af farven fjernes. Et billede, der ligner et foto, giver en advarsel i trådpanelet og ved indsendelse, men blokerer ikke.
 
 ## Gelatos syede billeder via kladdeordrer (fase 68, ADR-128, 2026-12-07)
-- **Kun broderi:** kun Gelato-designs, der bruger én side, og hvor den side er broderet. Plakater, trykte produkter og designs med flere sider berøres aldrig og vises som "ikke understøttet".
+- **Kun broderi:** kun Gelato-designs, hvor alle brugte sider er broderede, også flere sider (ADR-134, 2.14.0). Plakater, trykte produkter og designs med både tryk og broderi berøres aldrig og vises som "ikke understøttet".
 - **Fanen "Broderibilleder"** under Merch Dashboard → Forslag viser de broderede Gelato-produkter i butikken med tilstand: venter, færdig (dato), fejlet (grund) eller ikke understøttet. Fanens tal er antallet af fejlede produkter.
   - "Hent syede billeder" henter billederne til ét produkt, "Opdater alle produkter" til alle understøttede, et ad gangen med 20 sekunders mellemrum.
   - "Fortryd: billederne fra før tilbage" sætter de gamle billeder tilbage og sletter Gelatos.
-- **Sådan virker det:** Merch Dashboard opretter en kladdeordre hos Gelato med en linje pr. farve. Efter cirka 2 minutter har Gelato tegnet det syede produkt og det syede broderi alene. Produktbilledet afløser sidens mockup, og det flade broderi bliver farvens ekstrabillede. Butikken ændres kun, når alle farver har billeder, og billederne overskriver også admins egne.
+- **Sådan virker det:** Merch Dashboard opretter en kladdeordre hos Gelato med en linje pr. farve og brugt side. Efter cirka 2 minutter har Gelato tegnet det syede produkt og det syede broderi alene.
+  - Hver sides syede broderi bliver farvens ekstrabillede for siden.
+  - Gelatos produktbillede viser altid produktet forfra. Det afløser derfor kun den første sides mockup, fx kasketten forfra. Bag og sider beholder deres egne billeder (ADR-134).
+  - Siderne lægges ind én ad gangen. Butikken ændres kun, når alle farver har billeder, og billederne overskriver også admins egne.
 - **Kladden:** sendes altid til CCMerch, Himmerlandsgade 22, 2. TV, 9000 Aalborg, gennemføres aldrig og slettes bagefter, også efter en fejl. Kan den ikke slettes, prøves igen i baggrunden, og ellers logges en fejl, så admin kan slette den i Gelatos dashboard.
 - **Kontakt:** "Gelato-broderi" under Produktdesigner → Indstillinger står som standard til og er nødstoppet.
 - **Creators og kunder** ser aldrig Gelatos navn, kun billederne.
 
 ## Gelatos syede billeder ved indsendelse og i designeren (fase 69, ADR-128, 2026-12-07)
-- **Ved indsendelse:** et nyt broderet Gelato-design (én brugt side, broderet) får en opgave i Gelato-mockupjobbet. Den laver kladden, spørger hvert 30. sekund (højst 40 gange) og lægger Gelatos syede billede og det syede broderi alene på det ventende design for hver farve. Begge mærkes `by: gelato`, og de tegnede billeder slettes.
+- **Ved indsendelse:** et nyt broderet Gelato-design (alle brugte sider broderede, ADR-134) får en opgave i Gelato-mockupjobbet. Den laver kladden og spørger hvert 30. sekund (højst 40 gange). Derefter lægger den for hver farve og side det syede broderi alene på det ventende design, og på den første side også Gelatos syede billede, én side pr. trin. Alle mærkes `by: gelato`, og de tegnede billeder, de afløser, slettes.
 - **Godkendelse venter:** mockup-tilstanden er "kører", indtil billederne er der, så designet kan ikke godkendes før.
 - **Ved fejl** (Gelato afviser, timeout eller et ugyldigt billede) bliver tilstanden "fejlet". De tegnede billeder bliver liggende, admin får den sædvanlige besked, og "Lav mockups igen" laver en ny kladde.
 - **Kladden slettes altid,** når opgaven er færdig eller fejler, og også når designet trækkes tilbage eller afgøres undervejs.
-- **I designeren:** "Se det færdige produkt" for et design på én broderet side viser Gelatos syede billeder af første farve i stedet for browserens tegning. Der laves en kladde med én linje, og den slettes, så snart billederne er vist, eller efter 10 minutter uden billeder. En ny forhåndsvisning sletter en tidligere kladde, der stadig er åben. Hver forhåndsvisning tæller med i den daglige grænse. Creatoren ser aldrig Gelatos navn.
+- **I designeren:** "Se det færdige produkt" for et design på broderede sider viser Gelatos syede billeder af første farve i stedet for browserens tegning: den første sides syede produkt og hver sides syede broderi. Der laves en kladde med én linje pr. side, og den slettes, så snart billederne er vist, eller efter 10 minutter uden billeder. En ny forhåndsvisning sletter en tidligere kladde, der stadig er åben. Hver forhåndsvisning tæller med i den daglige grænse. Creatoren ser aldrig Gelatos navn.
 - **Kontakten** "Gelato-broderi" styrer også fase 69. Slået fra tegner browseren broderiet som før, og der laves ingen kladde.
 
 ## Afregning (ADR-080 pkt. 8)

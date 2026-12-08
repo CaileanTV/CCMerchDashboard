@@ -982,7 +982,7 @@ function Editor( props: EditorProps ) {
 					?.embroidery?.stitched === true
 		)
 	);
-	// Phase 69: a design on one embroidered side only is shown with real stitched photos, not drawn.
+	// Phase 69, ADR-134: a design on embroidered sides only is shown with real stitched photos, not drawn.
 	const allUsed = Array.from(
 		new Set(
 			effectiveParts( whole, colors ).flatMap( ( part ) =>
@@ -991,8 +991,10 @@ function Editor( props: EditorProps ) {
 		)
 	);
 	const stitchedPhotos =
-		allUsed.length === 1 &&
-		( base.stitchedPreview ?? [] ).includes( allUsed[ 0 ] ?? '' );
+		allUsed.length > 0 &&
+		allUsed.every( ( key ) =>
+			( base.stitchedPreview ?? [] ).includes( key )
+		);
 
 	useEffect( () => {
 		if (

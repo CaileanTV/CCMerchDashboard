@@ -7739,6 +7739,8 @@ Prøven 2026-12-07 viste, at en kladdeordre i Gelatos ordre-API (v4) giver Gelat
 - En kladde ligger hos Gelato i et par minutter. Den kan ikke produceres, fordi den aldrig bekræftes.
 - Designs med flere broderede sider eller tryk og broderi blandet får ikke Gelatos billeder, før en prøve viser, hvad Gelato giver.
 
+**Statusnote 2026-12-08 (ADR-134):** prøven er lavet. Designs med flere broderede sider understøttes nu med en linje pr. side. Tryk og broderi blandet understøttes stadig ikke.
+
 ---
 
 # ADR-129: Leverandørens katalogfotos i alle farver
@@ -7955,3 +7957,47 @@ En creator med tekst på en hue vil bruge samme tekst på kasketten fra samme le
 ## Consequences
 - Et broderi, der er ændret mere end 10 % i størrelse, eller hvor tekst, skrift, tråde eller placering er ændret, er et nyt broderi og koster et nyt gebyr som før.
 - Om leverandøren genbruger sin digitalisering, afgør leverandøren. Gebyret følger projektejerens valg, ikke leverandørens faktura.
+
+---
+
+# ADR-134: Gelatos syede billeder på alle broderede sider
+
+## Date
+2026-12-08
+
+## Status
+Accepteret af projektejeren 2026-12-08 (version 2.14.0): "Det er ALLE sider som skal have designet broderet". Udvider ADR-128, der kun understøttede designs med én broderet side.
+
+## Context
+Et design på flere broderede sider, fx kasketten med front, bag, venstre og højre, viste "Ikke understøttet". Prøven 2026-12-07/08 med kasketten (Beechfield B610) viste:
+- **Én kladdelinje med alle fire filer** giver kun fronten i `preview_default` og et helt gennemsigtigt `preview_flat`.
+- **Én linje pr. side** giver det rigtige syede broderi i `preview_flat` for hver side. Men `preview_default` viser altid kasketten forfra. For bag, venstre og højre er det byte for byte samme blanke kasket.
+
+Kladderne blev slettet. Se runs/2026-12-07-gelato-multi-side-probe.
+
+## Decision
+1. **Understøttet:** en Gelato-base, hvor alle brugte sider er broderede, uden formater og sidefarver (`GelatoStitchedPreviews::sides()`). Tryk og broderi blandet understøttes stadig ikke.
+2. **Kladden** har en linje pr. valgt farve og brugt side, hver med kun sin sides printfil.
+3. **Billederne:**
+   - Hver side får Gelatos syede broderi alene som farvens nærbillede (`_close-<side>`).
+   - Kun basens første side (`GelatoStitchedPreviews::front()`, fronten) får Gelatos produktbillede som mockup.
+   - De andre sider beholder deres egne billeder, fordi Gelatos produktbillede altid viser produktet forfra.
+   - Det gælder også et design på én side, der ikke er den første. Før fik fx kun bagsiden en blank kasket forfra som mockup.
+4. **Én side pr. trin:** butiksjobbet og indsendelsesopgaven lægger én side ind pr. runde, så en runde ikke laver mere arbejde end én side gjorde før. Kladden bevares til sidst og slettes derefter som før.
+   - Butiksjobbet husker linjernes sider og de færdige sider i tilstanden (`sides`, `done`).
+   - Indsendelsesopgaven husker dem i opgavens `result`.
+   - En tilstand fra 2.13 uden sider læses som designets ene side.
+   - Fortryd samler alle siders billeder. Audit skrives for hver side, der lægges ind (med `side`), så et job, der fejler efter en side, stadig viser, hvad der blev ændret.
+   - Fortryd afvises ("optaget"), mens et job kører. Ellers kunne siderne blive blandet mellem Gelatos og de tegnede billeder.
+   - Kun frontens linjer skal have Gelatos produktbillede. De andre sider venter kun på det syede broderi, fordi deres produktbillede alligevel ikke bruges.
+   - Ventetiden hos Gelato vokser med antallet af linjer: 20 minutter pr. 4 linjer, højst 6 gange så længe (2 timer). Prøven målte kun en kladde med få linjer.
+   - Fejler Gelato i indsendelsesopgaven, efter en side er lagt ind, prøves runden igen op til 3 gange. Butiksjobbet prøvede allerede igen 3 gange.
+   - Skabelonen hentes én gang for alle sider, når kladden laves.
+5. **Forhåndsvisningen i designeren** viser den første sides syede produkt og hver sides syede broderi.
+6. **Admin-teksten** for et design, der ikke understøttes, er nu "Ikke understøttet: Gelatos billeder kræver, at alle designets sider er broderede".
+
+## Consequences
+- Kasketten med broderi på alle fire sider får Gelatos syede broderi på hver side.
+- En kladde med 11 farver og 4 sider har 44 linjer. Den koster intet, fordi den aldrig afgives, men hentningen tager flere runder.
+- Bag og sider har ikke et syet produktbillede, kun det syede nærbillede, fordi Gelato ikke tegner produktet fra andre vinkler.
+- Et butiksprodukt, der under 2.13 fik Gelatos billeder på én side, som ikke er fronten, har stadig den blanke kasket forfra som den sides billede. "Hent igen" udskifter kun nærbilledet. "Fortryd" eller en ny version retter det.

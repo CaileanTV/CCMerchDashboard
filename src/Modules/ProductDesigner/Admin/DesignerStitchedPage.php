@@ -215,14 +215,14 @@ final class DesignerStitchedPage {
 	 */
 	private static function state_label( array $row ): string {
 		if ( ! $row['supported'] ) {
-			return __( 'Not supported: only designs embroidered on one side get Gelato\'s images', 'merchboard' );
+			return __( 'Not supported: Gelato\'s images need every side of the design to be embroidered', 'merchboard' );
 		}
 
 		return match ( $row['state'] ) {
 			DesignerStitchedRefresh::QUEUED      => __( 'Waiting to be sent to Gelato', 'merchboard' ),
 			DesignerStitchedRefresh::WAITING     => __( 'Waiting for Gelato\'s images', 'merchboard' ),
 			DesignerStitchedRefresh::DONE        => __( 'Gelato\'s stitched images are in the shop', 'merchboard' ),
-			DesignerStitchedRefresh::UNSUPPORTED => __( 'Not supported: only designs embroidered on one side get Gelato\'s images', 'merchboard' ),
+			DesignerStitchedRefresh::UNSUPPORTED => __( 'Not supported: Gelato\'s images need every side of the design to be embroidered', 'merchboard' ),
 			DesignerStitchedRefresh::FAILED      => match ( $row['error'] ) {
 				'timeout'     => __( 'Failed: Gelato did not make the images in time', 'merchboard' ),
 				'stale'       => __( 'Failed: a new version went into the shop meanwhile', 'merchboard' ),

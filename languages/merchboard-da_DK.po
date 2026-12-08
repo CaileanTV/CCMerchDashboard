@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-07T22:48:17+00:00\n"
+"PO-Revision-Date: 2026-12-07T23:31:50+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -11085,8 +11085,8 @@ msgstr "Fortryd: billederne fra før tilbage"
 
 #: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:218
 #: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:225
-msgid "Not supported: only designs embroidered on one side get Gelato's images"
-msgstr "Ikke understøttet: kun designs broderet på én side får Gelatos billeder"
+msgid "Not supported: Gelato's images need every side of the design to be embroidered"
+msgstr "Ikke understøttet: Gelatos billeder kræver, at alle designets sider er broderede"
 
 #: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:222
 msgid "Waiting to be sent to Gelato"

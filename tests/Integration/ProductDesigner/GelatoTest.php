@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
@@ -1538,6 +1539,131 @@ final class GelatoTest extends IntegrationTestCase {
 		self::assertSame( array( array( DesignerStitchedRefresh::HOOK, array( $product, 1 ) ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), $this->queue->pending ) );
 	}
 
+	public function test_a_design_embroidered_on_several_sides_gets_gelato_s_stitched_embroidery_on_each_side_in_the_shop(): void {
+		$this->account->set( self::KEY, self::STORE );
+		// Gelato's product image of a back item is not needed (review 76): the back items have none.
+		$this->draft_answers( 1, 'draft', array( 'c2', 'c4' ) );
+		[ $product, $version, $wc ] = $this->live(
+			array(
+				'ImageFront' => 'gelato',
+				'ImageBack'  => 'gelato',
+			),
+			array( 'front', 'back' )
+		);
+		$refresh                    = $this->refresh();
+		$back                       = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) )['mockups']['back']['black']['file'] ?? null;
+		$row                        = static fn(): array => array_values( array_filter( $refresh->overview(), static fn( array $row ): bool => $row['product'] === $product ) )[0] ?? self::fail( 'Not listed.' );
+		$tried                      = false;
+
+		self::assertTrue( $row()['supported'], 'ADR-134: every side embroidered.' );
+
+		$refresh->request( $product );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $refresh, $product, $wc, &$tried ): void {
+				if ( DesignerStitchedRefresh::HOOK !== $hook ) {
+					return;
+				}
+
+				$refresh->run( $args[0] ?? 0, $args[1] ?? 1 );
+
+				// Review 76: between two sides' rounds the images cannot be undone.
+				if ( ! $tried && array() !== DesignerStitchedRefresh::state( $wc )['done'] ) {
+					$tried = true;
+
+					try {
+						$refresh->revert( $product );
+						self::fail( 'Undone between two sides.' );
+					} catch ( DesignerException $e ) {
+						self::assertSame( DesignerException::DESIGN_BUSY, $e->reason() );
+					}
+				}
+			},
+			100
+		);
+		self::assertTrue( $tried, 'A round was waited for between the sides.' );
+
+		// One draft: an item per colour and side, each with its own side's file only.
+		$posts = array_values( array_filter( $this->calls, static fn( array $call ): bool => GelatoApi::ORDERS . '/v4/orders' === $call[1] ) );
+		self::assertCount( 1, $posts, 'One draft.' );
+		$items = (array) ( json_decode( (string) ( $posts[0][2]['body'] ?? '' ), true )['items'] ?? array() );
+		self::assertSame( array( 'c1', 'c2', 'c3', 'c4' ), array_column( $items, 'itemReferenceId' ) );
+		self::assertSame( array( array( 'front' ), array( 'back' ), array( 'front' ), array( 'back' ) ), array_map( static fn( array $item ): array => array_column( $item['files'], 'type' ), $items ) );
+		self::assertStringContainsString( '/merchboard/v1/designer-print/' . $version . '/back', urldecode( (string) ( $items[1]['files'][0]['url'] ?? '' ) ) );
+
+		// Every side's close-up is Gelato's stitched embroidery; only the front gets the product image (Gelato draws the front).
+		$mockups = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) )['mockups'];
+		foreach ( array( 'front', '_close-front', '_close-back' ) as $key ) {
+			foreach ( array( 'black', 'white' ) as $color ) {
+				self::assertSame( 'gelato', $mockups[ $key ][ $color ][ DesignerStitchedPhotos::BY ] ?? null, $key . ':' . $color );
+			}
+		}
+		self::assertArrayNotHasKey( DesignerStitchedPhotos::BY, $mockups['back']['black'] );
+		self::assertSame( $back, $mockups['back']['black']['file'], 'The back keeps its own image.' );
+
+		// One side per round; the draft is deleted once, at the end.
+		self::assertCount( 1, array_filter( $this->calls, static fn( array $call ): bool => 'DELETE' === $call[0] ) );
+		self::assertSame( array( DesignerStitchedRefresh::DONE, true ), array( $row()['state'], $row()['undo'] ) );
+		self::assertSame( 2, $this->audited( 'designer_stitched_refreshed' ), 'Each side is audited.' );
+		self::assertSame( 6, $refresh->revert( $product ), 'Undo puts every side\'s images back.' );
+
+		// A draft of many items is waited for longer, at most six times (review 76).
+		self::assertSame( array( 40, 40, 80, 240 ), array( GelatoStitchedPreviews::polls( 40, 2 ), GelatoStitchedPreviews::polls( 40, 4 ), GelatoStitchedPreviews::polls( 40, 8 ), GelatoStitchedPreviews::polls( 40, 44 ) ) );
+	}
+
+	public function test_a_design_embroidered_on_several_sides_gets_gelato_s_stitched_embroidery_on_each_side_before_approval(): void {
+		$this->account->set( self::KEY, self::STORE );
+		$this->https();
+		$this->draft_answers();
+		$version = $this->submitted(
+			array(
+				'ImageFront' => 'gelato',
+				'ImageBack'  => 'gelato',
+			),
+			SubmissionFiles::CLOSE_SIZE,
+			array( 'front', 'back' )
+		);
+		$before  = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'];
+		$mockups = $this->stitched_mockups();
+		$inner   = $this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ];
+		$reads   = 0;
+
+		// Review 76: Gelato failing once after the first side is tried again.
+		$this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ] = function ( mixed ...$args ) use ( $inner, &$reads ): array {
+			$last = end( $this->calls );
+
+			if ( is_array( $last ) && 'GET' === $last[0] && 3 === ++$reads ) {
+				return self::answer( 500, array( 'message' => 'Down' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			}
+
+			return is_callable( $inner ) ? $inner( ...$args ) : array();
+		};
+
+		$mockups->submitted( $version );
+		self::assertSame( array( GelatoMockups::STITCHED_SIDE ), $this->task_sides( $version ) );
+		$this->drain( $mockups );
+		self::assertGreaterThan( 3, $reads, 'Read again after the failure.' );
+
+		$after = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups'];
+		self::assertSame( 'ready', $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame(
+			array( 'gelato', 'gelato', 'gelato', null ),
+			array( $after['front']['white'][ DesignerStitchedPhotos::BY ] ?? null, $after['_close-front']['white'][ DesignerStitchedPhotos::BY ] ?? null, $after['_close-back']['white'][ DesignerStitchedPhotos::BY ] ?? null, $after['back']['white'][ DesignerStitchedPhotos::BY ] ?? null )
+		);
+		self::assertSame( $before['back']['white']['file'], $after['back']['white']['file'], 'The back keeps the drawn image: Gelato draws the front.' );
+		self::assertNull( $this->files->path( (string) $before['_close-back']['black']['file'] ), 'The drawn close-up of the back is deleted.' );
+		self::assertCount( 1, array_filter( $this->calls, static fn( array $call ): bool => 'DELETE' === $call[0] ), 'The draft is deleted once, at the end.' );
+
+		// The designer's preview shows every side: the front's product image and each side's stitched embroidery.
+		$this->calls = array();
+		$this->draft_answers();
+		$mockups->start_preview( $version );
+		$mockups->preview( $version );
+		$preview = $mockups->preview( $version );
+
+		self::assertSame( 'done', $preview['status'] );
+		self::assertSame( array( 'front', 'front', 'back' ), array_column( $preview['images'], 'side' ) );
+	}
+
 	public function test_the_draft_is_deleted_also_after_a_failure_and_a_timeout(): void {
 		$this->account->set( self::KEY, self::STORE );
 		$this->draft_answers();
@@ -1683,7 +1809,7 @@ final class GelatoTest extends IntegrationTestCase {
 		[ $poster ] = $this->poster_submitted();
 		$row        = $this->products->version( $poster ) ?? self::fail( 'No poster.' );
 
-		self::assertNull( GelatoStitchedPreviews::side( $row, $this->bases->find( (int) $row['base_id'] ) ?? self::fail( 'No base product.' ) ) );
+		self::assertSame( array(), GelatoStitchedPreviews::sides( $row, $this->bases->find( (int) $row['base_id'] ) ?? self::fail( 'No base product.' ) ) );
 	}
 
 	public function test_the_embroidery_images_tab_answers_with_result_codes(): void {
@@ -1797,7 +1923,7 @@ final class GelatoTest extends IntegrationTestCase {
 		$row  = $this->products->version( $printed ) ?? self::fail( 'No version.' );
 		$base = $this->bases->find( (int) $row['base_id'] ) ?? self::fail( 'No base product.' );
 
-		self::assertNull( GelatoStitchedPreviews::side( $row, $base ), 'A printed side is never embroidered by a draft.' );
+		self::assertSame( array(), GelatoStitchedPreviews::sides( $row, $base ), 'A printed side is never embroidered by a draft.' );
 		self::assertSame( array(), $this->order_calls_besides( array() ), 'No draft at all.' );
 	}
 
@@ -1919,13 +2045,16 @@ final class GelatoTest extends IntegrationTestCase {
 	 * A design approved and put in the shop with a recording writer; the
 	 * print file URLs are https, as Gelato requires.
 	 *
+	 * @phpstan-param list<string> $sides
+	 *
 	 * @param array<string, string> $packs Embroidery pack by side.
+	 * @param string[]              $sides The sides with the design.
 	 * @return array{0: int, 1: int, 2: int} Designer product, live version and shop product.
 	 */
-	private function live( array $packs = array() ): array {
+	private function live( array $packs = array(), array $sides = array( 'front' ) ): array {
 		$this->https();
 
-		$version      = $this->submitted( $packs );
+		$version      = $this->submitted( $packs, SubmissionFiles::CLOSE_SIZE, $sides );
 		$product      = (int) ( $this->products->version( $version )['design_product_id'] ?? 0 );
 		$this->posts  = new ProductPosts( $this->wpdb );
 		$this->guard  = new DesignerProductGuard( $this->wpdb, $this->service( ProtectedProductMeta::class ), new RecordingLogger() );
@@ -1966,14 +2095,19 @@ final class GelatoTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * Gelato's order API with the draft `draft-1` of a black and a white
-	 * item: its images after `$reads` reads (never with -1); a DELETE removes
-	 * it. `$type` is the order type Gelato answers.
+	 * Gelato's order API with the draft `draft-1` of the items last sent (a
+	 * black and a white item before any): its images, named by item, after
+	 * `$reads` reads (never with -1); a DELETE removes it. `$type` is the
+	 * order type Gelato answers; the items `$flat_only` get no product
+	 * image.
 	 *
-	 * @param int    $reads Reads before the images are there.
-	 * @param string $type  Order type.
+	 * @phpstan-param list<string> $flat_only
+	 *
+	 * @param int      $reads     Reads before the images are there.
+	 * @param string   $type      Order type.
+	 * @param string[] $flat_only Item references with only the flat image.
 	 */
-	private function draft_answers( int $reads = 1, string $type = 'draft' ): void {
+	private function draft_answers( int $reads = 1, string $type = 'draft', array $flat_only = array() ): void {
 		$count   = 0;
 		$deleted = false;
 		$order   = static fn( array $items ): array => self::answer(
@@ -1987,7 +2121,7 @@ final class GelatoTest extends IntegrationTestCase {
 		);
 
 		$this->answers[ GelatoApi::ORDERS . '/v4/orders' ]         = static fn(): array => $order( array() );
-		$this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ] = function () use ( &$count, &$deleted, $reads, $order ): array {
+		$this->answers[ GelatoApi::ORDERS . '/v4/orders/draft-1' ] = function () use ( &$count, &$deleted, $reads, $order, $flat_only ): array {
 			$last = end( $this->calls );
 
 			if ( $deleted ) {
@@ -2002,36 +2136,37 @@ final class GelatoTest extends IntegrationTestCase {
 
 			$ready = $reads >= 0 && ++$count > $reads;
 			$items = array();
+			$posts = array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && GelatoApi::ORDERS . '/v4/orders' === $call[1] ) );
+			$sent  = json_decode( (string) ( end( $posts )[2]['body'] ?? '' ), true );
+			$refs  = is_array( $sent ) && is_array( $sent['items'] ?? null ) ? array_column( $sent['items'], 'itemReferenceId' ) : array( 'c1', 'c2' );
 
-			foreach ( array(
-				'c1' => 'black',
-				'c2' => 'white',
-			) as $ref => $color ) {
-				$items[] = array(
+			foreach ( $refs as $ref ) {
+				$previews = array(
+					array(
+						'type' => 'preview_default',
+						'url'  => 'https://cdn.example/stitched-' . $ref . '.png',
+					),
+					array(
+						'type' => 'preview_flat',
+						'url'  => 'https://cdn.example/flat-' . $ref . '.png',
+					),
+					array(
+						'type' => 'preview_thumbnail',
+						'url'  => 'https://cdn.example/thumb-' . $ref . '.png',
+					),
+				);
+				$items[]  = array(
 					'itemReferenceId' => $ref,
-					'previews'        => $ready ? array(
-						array(
-							'type' => 'preview_default',
-							'url'  => 'https://cdn.example/stitched-' . $color . '.png',
-						),
-						array(
-							'type' => 'preview_flat',
-							'url'  => 'https://cdn.example/flat-' . $color . '.png',
-						),
-						array(
-							'type' => 'preview_thumbnail',
-							'url'  => 'https://cdn.example/thumb-' . $color . '.png',
-						),
-					) : array(),
+					'previews'        => $ready ? ( in_array( $ref, $flat_only, true ) ? array_slice( $previews, 1 ) : $previews ) : array(),
 				);
 			}
 
 			return $order( $items );
 		};
 
-		foreach ( array( 'black', 'white' ) as $color ) {
-			$this->answers[ 'https://cdn.example/stitched-' . $color . '.png' ] = self::file( AlertImagesTest::png( 400, 400 ) );
-			$this->answers[ 'https://cdn.example/flat-' . $color . '.png' ]     = self::file( AlertImagesTest::png( 300, 200 ) );
+		foreach ( array( 'c1', 'c2', 'c3', 'c4' ) as $ref ) {
+			$this->answers[ 'https://cdn.example/stitched-' . $ref . '.png' ] = self::file( AlertImagesTest::png( 400, 400 ) );
+			$this->answers[ 'https://cdn.example/flat-' . $ref . '.png' ]     = self::file( AlertImagesTest::png( 300, 200 ) );
 		}
 	}
 
@@ -2253,12 +2388,20 @@ final class GelatoTest extends IntegrationTestCase {
 	/**
 	 * An active Gelato base product with a submitted design (black and white).
 	 *
+	 * @phpstan-param list<string> $sides
+	 *
 	 * @param array<string, string> $packs Embroidery pack by side; such a design sends close-ups.
 	 * @param int                   $close Width and height of the close-ups.
+	 * @param string[]              $sides The sides with the design (front, back).
 	 * @return int The pending version.
 	 */
-	private function submitted( array $packs = array(), int $close = SubmissionFiles::CLOSE_SIZE ): int {
+	private function submitted( array $packs = array(), int $close = SubmissionFiles::CLOSE_SIZE, array $sides = array( 'front' ) ): int {
 		$base = $this->import( $packs );
+
+		if ( in_array( 'back', $sides, true ) ) {
+			$this->add_back( $base, $packs['ImageBack'] ?? '' );
+		}
+
 		$this->base_service()->set_active( $base, true );
 
 		$user        = $this->create_user( 'gelato-creator' );
@@ -2279,8 +2422,9 @@ final class GelatoTest extends IntegrationTestCase {
 				'profit_value' => '20',
 				'design'       => array(
 					'version' => 1,
-					'sides'   => array(
-						'front' => array(
+					'sides'   => array_fill_keys(
+						$sides,
+						array(
 							array(
 								'type'        => 'rect',
 								'id'          => 'r1',
@@ -2296,26 +2440,94 @@ final class GelatoTest extends IntegrationTestCase {
 								'strokeWidth' => 0,
 								'radius'      => 0,
 							),
-						),
+						)
 					),
 				),
 			),
 			new DesignValidator( static fn(): bool => false, array() )
 		);
-		// 30 × 40 mm at 300 dpi.
-		$submissions->attach( $creator, $product, 'print:front', AlertImagesTest::upload( AlertImagesTest::png( 354, 472 ), 'print.png' ) );
 
-		foreach ( array( 'black', 'white' ) as $color ) {
-			$submissions->attach( $creator, $product, 'mockup:front:' . $color, AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'mockup.png' ) );
+		foreach ( $sides as $side ) {
+			// 30 × 40 mm at 300 dpi.
+			$submissions->attach( $creator, $product, 'print:' . $side, AlertImagesTest::upload( AlertImagesTest::png( 354, 472 ), 'print.png' ) );
 
-			if ( array() !== $packs ) {
-				$submissions->attach( $creator, $product, 'mockup:_close-front:' . $color, AlertImagesTest::upload( AlertImagesTest::png( $close, $close ), 'close.png' ) );
+			foreach ( array( 'black', 'white' ) as $color ) {
+				$submissions->attach( $creator, $product, 'mockup:' . $side . ':' . $color, AlertImagesTest::upload( AlertImagesTest::png( 200, 200 ), 'mockup.png' ) );
+
+				if ( array() !== $packs ) {
+					$submissions->attach( $creator, $product, 'mockup:_close-' . $side . ':' . $color, AlertImagesTest::upload( AlertImagesTest::png( $close, $close ), 'close.png' ) );
+				}
 			}
 		}
 
 		$submissions->submit( $creator, $product );
 
 		return (int) ( $this->products->pending( $product )['id'] ?? 0 );
+	}
+
+	/**
+	 * Adds the back (ImageBack) to an imported tpl-1 like its front: the
+	 * import keeps the side Gelato's preview shows.
+	 *
+	 * @param int    $id   Base product.
+	 * @param string $pack The back's embroidery pack ('' for print).
+	 */
+	private function add_back( int $id, string $pack ): void {
+		$base  = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$front = $base->views[0];
+		$side  = static fn( string $key, string $name, array $more ): array => array_merge(
+			array(
+				'key'       => $key,
+				'name'      => $name,
+				'x'         => (string) $front->area['x'],
+				'y'         => (string) $front->area['y'],
+				'width'     => (string) $front->area['width'],
+				'height'    => (string) $front->area['height'],
+				'width_mm'  => (string) $front->width_mm,
+				'height_mm' => (string) $front->height_mm,
+				'dpi'       => (string) $front->dpi,
+				'remove'    => false,
+				'clear'     => array(),
+				'uploads'   => array(),
+			),
+			$more
+		);
+
+		$this->base_service()->save(
+			$id,
+			array(
+				'name'        => $base->name,
+				'description' => '',
+				'base_price'  => '149,95',
+				'category_id' => '0',
+				'colors'      => implode(
+					'
+',
+					array_map( static fn( array $color ): string => $color['name'] . ' ' . $color['hex'], $base->colors )
+				),
+				'sizes'       => 'S, M',
+			),
+			array(
+				$side( $front->key, $front->name, array() ),
+				$side(
+					'',
+					'Back',
+					array(
+						'thread_pack' => $pack,
+						'uploads'     => array( 'background' => AlertImagesTest::upload( AlertImagesTest::png( $front->width, $front->height ), 'back.png' ) ),
+					)
+				),
+			)
+		);
+
+		$provider = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
+		$this->bases->set_provider(
+			$id,
+			'gelato',
+			'tpl-1',
+			(string) wp_json_encode( array_merge( array_diff_key( $provider, array_flip( array( 'source', 'ref' ) ) ), array( 'placements' => array_merge( $provider['placements'], array( 'back' => 'ImageBack' ) ) ) ) )
+		);
+		self::assertSame( array( 'front', 'back' ), array_map( static fn( BaseView $view ): string => $view->key, ( $this->bases->find( $id ) ?? self::fail( 'No base product.' ) )->views ) );
 	}
 
 	/**

@@ -53,15 +53,17 @@ defined( 'ABSPATH' ) || exit;
  * product stays in the store (Gelato has no call to delete it). Never throws.
  *
  * Gelato's product images of an embroidered side are flat, so such a side
- * makes no product (ADR-085). Phase 69 (ADR-128): a design whose one used
- * side is embroidered gets a task of its own (STITCHED_SIDE) while Gelato's
- * stitched images are on. It makes a draft order (GelatoStitchedPreviews),
- * polls it like a product and puts Gelato's stitched image of each colour in
- * place of the browser's drawn mockup, and the stitched embroidery alone in
- * place of the drawn close-up (`_close-<side>`), both marked `by: gelato`.
- * The draft is always deleted, also when the task fails or is stopped; a
- * failed task keeps the drawn images. The designer's preview of such a
- * design ("Se det færdige produkt") makes a draft of its first colour too.
+ * makes no product (ADR-085). Phase 69 (ADR-128): a design whose used sides
+ * are all embroidered (ADR-134: also several) gets a task of its own
+ * (STITCHED_SIDE) while Gelato's stitched images are on. It makes a draft
+ * order (GelatoStitchedPreviews), polls it like a product and puts, per
+ * colour and side, the stitched embroidery alone in place of the drawn
+ * close-up (`_close-<side>`), and on the front side Gelato's stitched image
+ * in place of the browser's drawn mockup, all marked `by: gelato`; one side
+ * per step. The draft is always deleted, also when the task fails or is
+ * stopped; a failed task keeps the drawn images. The designer's preview of
+ * such a design ("Se det færdige produkt") makes a draft of its first
+ * colour too.
  *
  * A used format side of a poster (ADR-115) gets a task of its own (ADR-117):
  * a product of one variant, its group's largest size in the side's
@@ -91,6 +93,12 @@ class GelatoMockups {
 	private const POLL_DELAY = 30;
 
 	private const MAX_POLLS = 40;
+
+	/**
+	 * How many times a round of the stitched task is tried when Gelato fails
+	 * after a side is done (review 76).
+	 */
+	private const ROUND_TRIES = 3;
 
 	/**
 	 * Products made per round (ADR-117: up to 16 format sides).
@@ -145,12 +153,12 @@ class GelatoMockups {
 			self::fail( GelatoException::INVALID );
 		}
 
-		$colors = json_decode( (string) $version['colors'], true );
-		$color  = is_array( $colors ) && is_string( $colors[0] ?? null ) ? $colors[0] : '';
-		$side   = $this->stitched_side( $version, $base );
+		$colors   = json_decode( (string) $version['colors'], true );
+		$color    = is_array( $colors ) && is_string( $colors[0] ?? null ) ? $colors[0] : '';
+		$stitched = $this->stitched_sides_of( $version, $base );
 
-		if ( null !== $side && null !== $this->stitched ) {
-			$this->start_stitched_preview( $id, $version, $base, $side, $color );
+		if ( array() !== $stitched && null !== $this->stitched ) {
+			$this->start_stitched_preview( $id, $version, $base, $stitched, $color );
 
 			return;
 		}
@@ -350,14 +358,16 @@ class GelatoMockups {
 	 * Starts the preview of an embroidered draft: a draft order of its first
 	 * colour. A draft of an earlier preview still open is deleted first.
 	 *
+	 * @phpstan-param list<string> $sides
+	 *
 	 * @param int                  $id      Draft version.
 	 * @param array<string, mixed> $version Version.
 	 * @param BaseProduct          $base    Base product.
-	 * @param string               $side    The embroidered side.
+	 * @param string[]             $sides   The embroidered sides.
 	 * @param string               $color   The first colour.
 	 * @throws GelatoException When Gelato refuses or fails.
 	 */
-	private function start_stitched_preview( int $id, array $version, BaseProduct $base, string $side, string $color ): void {
+	private function start_stitched_preview( int $id, array $version, BaseProduct $base, array $sides, string $color ): void {
 		if ( null === $this->stitched ) {
 			self::fail( GelatoException::INVALID );
 		}
@@ -369,7 +379,7 @@ class GelatoMockups {
 			$this->stitched->delete( $old['order'] );
 		}
 
-		$draft = $this->stitched->start( $id, array( 'colors' => (string) wp_json_encode( array( $color ) ) ) + $version, $base, $side );
+		$draft = $this->stitched->start( $id, array( 'colors' => (string) wp_json_encode( array( $color ) ) ) + $version, $base, $sides );
 
 		// Review 69.3: deleted also when the dialog is closed and nobody looks again (two previews at once included).
 		$this->stitched->delete_later( $draft['order'], self::PREVIEW_WAIT + 2 * self::POLL_DELAY );
@@ -379,7 +389,8 @@ class GelatoMockups {
 			array(
 				'order'   => $draft['order'],
 				'colors'  => $draft['colors'],
-				'side'    => $side,
+				'sides'   => $draft['sides'],
+				'front'   => GelatoStitchedPreviews::front( $base ),
 				'started' => time(),
 			),
 			HOUR_IN_SECONDS
@@ -387,9 +398,9 @@ class GelatoMockups {
 	}
 
 	/**
-	 * The state of an embroidered draft's preview: Gelato's stitched image
-	 * and the stitched embroidery alone, as data URLs, once Gelato has drawn
-	 * them. The draft is deleted as soon as the preview ends (done, failed or
+	 * The state of an embroidered draft's preview: per side the stitched
+	 * embroidery alone, and on the front side Gelato's stitched image before
+	 * it (ADR-134), as data URLs, once Gelato has drawn them. The draft is deleted as soon as the preview ends (done, failed or
 	 * too late); only a 429 keeps it for the next look.
 	 *
 	 * @param int                  $id  Draft version.
@@ -400,7 +411,9 @@ class GelatoMockups {
 	private function stitched_preview( int $id, array $map ): array {
 		$order  = (string) $map['order'];
 		$colors = is_array( $map['colors'] ?? null ) ? array_map( 'strval', $map['colors'] ) : array();
-		$side   = is_string( $map['side'] ?? null ) ? $map['side'] : self::TASK_SIDE;
+		$only   = is_string( $map['side'] ?? null ) ? $map['side'] : self::TASK_SIDE;
+		$sides  = GelatoStitchedPreviews::item_sides( $colors, $map['sides'] ?? null, $only );
+		$front  = is_string( $map['front'] ?? null ) ? $map['front'] : $only;
 		$late   = time() - (int) ( $map['started'] ?? 0 ) > self::PREVIEW_WAIT;
 		$ended  = true;
 		$images = array();
@@ -415,7 +428,7 @@ class GelatoMockups {
 		}
 
 		try {
-			$urls = $this->stitched->previews( $order, $colors );
+			$urls = $this->stitched->previews( $order, $colors, $sides, $front );
 
 			if ( null === $urls ) {
 				$ended = $late;
@@ -426,17 +439,19 @@ class GelatoMockups {
 				);
 			}
 
-			foreach ( $urls as $color => $pair ) {
-				foreach ( array( $pair['main'], $pair['flat'] ) as $url ) {
-					$bytes = $this->api->download( $url );
-					$info  = getimagesizefromstring( $bytes );
+			foreach ( $urls as $color => $by_side ) {
+				foreach ( $by_side as $side => $pair ) {
+					foreach ( $front === $side ? array( $pair['main'], $pair['flat'] ) : array( $pair['flat'] ) as $url ) {
+						$bytes = $this->api->download( $url );
+						$info  = getimagesizefromstring( $bytes );
 
-					if ( is_array( $info ) && in_array( $info['mime'], array( 'image/jpeg', 'image/png' ), true ) ) {
-						$images[] = array(
-							'side'  => $side,
-							'color' => (string) $color,
-							'url'   => 'data:' . $info['mime'] . ';base64,' . base64_encode( $bytes ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- An image for the dashboard's CSP.
-						);
+						if ( is_array( $info ) && in_array( $info['mime'], array( 'image/jpeg', 'image/png' ), true ) ) {
+							$images[] = array(
+								'side'  => (string) $side,
+								'color' => (string) $color,
+								'url'   => 'data:' . $info['mime'] . ';base64,' . base64_encode( $bytes ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- An image for the dashboard's CSP.
+							);
+						}
 					}
 				}
 			}
@@ -458,14 +473,15 @@ class GelatoMockups {
 	}
 
 	/**
-	 * The one embroidered side of a version Gelato's stitched images are
-	 * made for, when they are on (phase 69).
+	 * The embroidered sides of a version Gelato's stitched images are made
+	 * for, when they are on (phase 69, ADR-134); empty when none.
 	 *
 	 * @param array<string, mixed> $version Version.
 	 * @param BaseProduct          $base    Base product.
+	 * @return list<string>
 	 */
-	private function stitched_side( array $version, BaseProduct $base ): ?string {
-		return null !== $this->stitched && $this->stitched->available() ? GelatoStitchedPreviews::side( $version, $base ) : null;
+	private function stitched_sides_of( array $version, BaseProduct $base ): array {
+		return null !== $this->stitched && $this->stitched->available() ? GelatoStitchedPreviews::sides( $version, $base ) : array();
 	}
 
 	/**
@@ -514,9 +530,9 @@ class GelatoMockups {
 
 			$photographed = self::photographed( self::sides( $version, $provider['placements'] ), $base );
 			$scenes       = self::scene_sides( $version, $provider, $base );
-			$stitched     = $this->stitched_side( $version, $base );
+			$stitched     = $this->stitched_sides_of( $version, $base );
 
-			if ( array() === $photographed && array() === $scenes && null === $stitched ) {
+			if ( array() === $photographed && array() === $scenes && array() === $stitched ) {
 				return;
 			}
 
@@ -524,7 +540,7 @@ class GelatoMockups {
 				$this->tasks->create( $id, 'gelato', self::TASK_SIDE, '{}' );
 			}
 
-			if ( null !== $stitched ) {
+			if ( array() !== $stitched ) {
 				$this->tasks->create( $id, 'gelato', self::STITCHED_SIDE, '{}' );
 			}
 
@@ -698,9 +714,14 @@ class GelatoMockups {
 
 	/**
 	 * One step of the task of Gelato's stitched images (phase 69): make the
-	 * draft, or look whether Gelato has drawn its images and put them in
-	 * place of the drawn ones. The draft is deleted whenever the task ends,
-	 * done or failed; it is kept only while it is waited for (also a 429).
+	 * draft, or look whether Gelato has drawn its images and put one side's
+	 * in place of the drawn ones (ADR-134: the task's `result` keeps the
+	 * items' colours and sides, the sides done and the failed rounds). The
+	 * draft is deleted whenever the task ends, done or failed; it is kept
+	 * only while it is waited for (also a 429), and after a side is done
+	 * Gelato failing is tried again up to ROUND_TRIES times (review 76). A
+	 * task failing in its first round keeps the drawn images; one failing
+	 * later keeps Gelato's images of the sides done.
 	 *
 	 * @param int                  $id      Version.
 	 * @param array<string, mixed> $version Version.
@@ -715,27 +736,35 @@ class GelatoMockups {
 			return;
 		}
 
-		$order = (string) ( $task['task_key'] ?? '' );
-		$side  = GelatoStitchedPreviews::side( $version, $base );
-		$view  = null === $side ? null : self::view_of( $base, $side );
-		$keep  = false;
+		$order  = (string) ( $task['task_key'] ?? '' );
+		$sides  = GelatoStitchedPreviews::sides( $version, $base );
+		$keep   = false;
+		$colors = array();
+		$done   = array();
+		$errors = 0;
 
 		try {
-			if ( null === $this->stitched || null === $side || null === $view ) {
+			if ( null === $this->stitched || array() === $sides ) {
 				$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'error' => 'unsupported' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 				return;
 			}
 
 			if ( ProviderTaskRepository::QUEUED === $status ) {
-				$draft = $this->stitched->start( $id, $version, $base, $side );
+				$draft = $this->stitched->start( $id, $version, $base, $sides );
 				$order = $draft['order'];
 				$this->tasks->update(
 					(int) $task['id'],
 					array(
 						'status'   => ProviderTaskRepository::PENDING,
 						'task_key' => $order,
-						'result'   => (string) wp_json_encode( $draft['colors'] ),
+						'result'   => (string) wp_json_encode(
+							array(
+								'colors' => $draft['colors'],
+								'sides'  => $draft['sides'],
+								'done'   => array(),
+							)
+						),
 						'attempts' => 0,
 					)
 				);
@@ -745,23 +774,69 @@ class GelatoMockups {
 			}
 
 			$attempts = (int) $task['attempts'] + 1;
-			$colors   = json_decode( (string) $task['result'], true );
-			$urls     = $this->stitched->previews( $order, is_array( $colors ) ? array_map( 'strval', $colors ) : array() );
+			$result   = json_decode( (string) $task['result'], true );
+			$result   = is_array( $result ) ? $result : array();
+			// A task of 2.13 keeps only the items' colours (of its one side).
+			$colors = is_array( $result['colors'] ?? null ) ? $result['colors'] : $result;
+			$colors = array_map( 'strval', array_filter( $colors, 'is_string' ) );
+			$done   = is_array( $result['done'] ?? null ) ? array_values( array_filter( $result['done'], 'is_string' ) ) : array();
+			$errors = is_int( $result['errors'] ?? null ) ? $result['errors'] : 0;
+			$urls   = $this->stitched->previews( $order, $colors, GelatoStitchedPreviews::item_sides( $colors, $result['sides'] ?? null, $sides[0] ), GelatoStitchedPreviews::front( $base ) );
 
 			if ( null === $urls ) {
-				$keep = $attempts < self::MAX_POLLS;
+				$keep = $attempts < GelatoStitchedPreviews::polls( self::MAX_POLLS, count( $colors ) );
 				$this->tasks->update( (int) $task['id'], $keep ? array( 'attempts' => $attempts ) : array( 'status' => ProviderTaskRepository::FAILED, 'attempts' => $attempts, 'error' => 'timeout' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 				return;
 			}
 
-			$this->put_stitched( $id, $side, $this->stitched->store( $urls, $view ) );
+			$drawn = array();
+
+			foreach ( $urls as $by_side ) {
+				$drawn += $by_side;
+			}
+
+			$todo = array_values( array_filter( $sides, static fn( string $side ): bool => isset( $drawn[ $side ] ) && ! in_array( $side, $done, true ) ) );
+
+			if ( array() !== $todo ) {
+				$this->put_stitched( $id, $this->stitched->store( $urls, $base, $todo[0] ) );
+			}
+
+			// One side per step: the draft is kept until the last.
+			if ( count( $todo ) > 1 ) {
+				$keep = true;
+				$this->tasks->update(
+					(int) $task['id'],
+					array(
+						'result' => (string) wp_json_encode(
+							array(
+								'colors' => $colors,
+								'sides'  => GelatoStitchedPreviews::item_sides( $colors, $result['sides'] ?? null, $sides[0] ),
+								'done'   => array_merge( $done, array( $todo[0] ) ),
+								'errors' => $errors,
+							)
+						),
+					)
+				);
+
+				return;
+			}
+
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE, 'attempts' => $attempts ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		} catch ( GelatoException $e ) {
 			if ( GelatoException::RATE_LIMITED === $e->reason() ) {
 				$keep = true;
 
 				throw $e;
+			}
+
+			// Review 76: after a side is done, Gelato failing a moment is tried again.
+			if ( array() !== $done && GelatoException::FAILED === $e->reason() && $errors + 1 < self::ROUND_TRIES ) {
+				$keep   = true;
+				$result = json_decode( (string) $task['result'], true );
+				$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( array_merge( is_array( $result ) ? $result : array(), array( 'errors' => $errors + 1 ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+				return;
 			}
 
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'error' => $e->reason() ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
@@ -782,29 +857,27 @@ class GelatoMockups {
 	}
 
 	/**
-	 * Puts Gelato's stitched images in place of the drawn ones: each colour's
-	 * mockup of the side and its close-up. The replaced files are deleted;
-	 * when the version cannot be stored, the new ones are.
+	 * Puts Gelato's stitched images of one side in place of the drawn ones:
+	 * each colour's close-up and, on the front side, its mockup. The
+	 * replaced files are deleted; when the version cannot be stored, the new
+	 * ones are.
 	 *
-	 * @param int                                                                          $id     Version.
-	 * @param string                                                                       $side   The embroidered side.
-	 * @param array<string, array{main: array<string, mixed>, flat: array<string, mixed>}> $stored Stored files by colour key (GelatoStitchedPreviews::store()).
+	 * @param int                                                $id     Version.
+	 * @param array<string, array<string, array<string, mixed>>> $stored Stored files by mockup key and colour key (GelatoStitchedPreviews::store()).
 	 * @throws DatabaseException When it cannot be read or stored.
 	 */
-	private function put_stitched( int $id, string $side, array $stored ): void {
+	private function put_stitched( int $id, array $stored ): void {
 		$version  = $this->products->version( $id );
 		$files    = SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null );
-		$close    = SubmissionFiles::CLOSE . $side;
 		$replaced = array();
 		$added    = array();
 
-		foreach ( $stored as $color => $pair ) {
-			$replaced[]                           = $files['mockups'][ $side ][ $color ]['file'] ?? null;
-			$replaced[]                           = $files['mockups'][ $close ][ $color ]['file'] ?? null;
-			$added[]                              = $pair['main']['file'] ?? null;
-			$added[]                              = $pair['flat']['file'] ?? null;
-			$files['mockups'][ $side ][ $color ]  = $pair['main'];
-			$files['mockups'][ $close ][ $color ] = $pair['flat'];
+		foreach ( $stored as $key => $by_color ) {
+			foreach ( $by_color as $color => $file ) {
+				$replaced[]                         = $files['mockups'][ $key ][ $color ]['file'] ?? null;
+				$added[]                            = $file['file'] ?? null;
+				$files['mockups'][ $key ][ $color ] = $file;
+			}
 		}
 
 		if ( ! $this->products->set_pending_files( $id, (string) wp_json_encode( $files ) ) ) {

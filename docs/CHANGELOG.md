@@ -4,11 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
-Fase 74 (ADR-133). Schema-version 62.
+Fase 74 (ADR-133) og 76 (ADR-134). Schema-version 62.
 
 - **Tilføjet:** "Brug på et andet produkt" under "Mine designs" og i editoren. Et broderet design, fx tekst på en hue, bliver en ny kladde på et andet produkt fra samme leverandør, fx kasketten, i samme mm. Front lander på front. En side uden plads udelades, og et design, der ikke kan være der, gøres mindre, og creatoren får besked.
 - **Tilføjet:** "Hent design fra et andet produkt" i editoren: et af creatorens andre broderede designs hentes ind på de samme sider i den åbne kladde.
 - **Ændret:** digitaliseringsgebyret følger broderiet, ikke kun printfilen. Samme broderi på et andet produkt, også op til 10 % større eller mindre, koster ikke et nyt gebyr. Gebyrer fra før får broderiets form ved creatorens næste godkendelse.
+- **Ændret:** Gelatos syede billeder virker nu også for designs broderet på flere sider, fx kasketten med front, bag og sider. Hver side får sit syede broderi som ekstrabillede, og den første side får Gelatos syede produktbillede. Gelato tegner kun produktet forfra, så bag og sider beholder deres egne produktbilleder. Gælder "Hent syede billeder", nye designs ved indsendelse og "Se det færdige produkt".
 - **Database:** migration 62 tilføjer `content_shape` til digitaliseringsgebyrerne.
 
 ## [2.13.1] - 2026-12-07
