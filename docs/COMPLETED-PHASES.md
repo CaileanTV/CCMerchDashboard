@@ -373,11 +373,14 @@ Mål (ADR-049, rettet 2026-10-09): WooCommerce-salgsprisen er den endelige kunde
   - Admin-ordrehistorik ✅ (2026-10-09, lokalt, ikke committet, ADR-051): "Merch Dashboard → Order history" med server-side pagineret liste pr. ordre, filtre, detalje med hændelser, linjer, snapshots og gemt moms, og diagnose af ukendt profit. Kun læsning. **Ingen sletning af ordrehistorik:** projektejeren har 2026-10-09 godkendt siden som ren visning; append-only-reglerne i ADR-037/038/047/048 gælder uændret (ADR-051, beslutningsnote). Detaljer i rapporten (afsnit 18).
   - Sletning af en testordres historik ✅ (2026-10-10, lokalt, ikke committet, ADR-052): projektejeren ændrede beslutningen fra 2026-10-09; admin kan slette én ordres gemte historik, når WooCommerce-ordren ligger i papirkurven eller er slettet (ny capability, nonce, indtastet ordre-ID, én transaktion med audit). Detaljer i rapporten (afsnit 18).
   - Salg inkl. moms ✅ (2026-10-10, lokalt, ikke committet, ADR-053): Overview, Sales og admin Sales viser salget inkl. gemt moms; fallback til ekskl. moms med mærkning, når moms mangler for ældre rækker.
-  - Næste trin (rapportens afsnit 13, omnummereres ved planlægning):
-    - ejerskift og livscyklus;
-    - creator-API og dashboard;
-    - runtime-verifikation;
-    - docs, commit, push og CI.
+  - Næste trin (rapportens afsnit 13), tjekket mod koden 2026-12-08:
+    - **Ejerskift og livscyklus ✅, løst af ADR-049 i stedet for at slette.**
+      - En produktmarkup gælder kun for den creator, der ejede produktet, da den blev sat (`EffectiveMarkup::resolve`, `belongs_to`). Efter et ejerskift gælder den nye ejers standardmarkup, og den gamle markup vises kun som ignoreret.
+      - Snapshottet pr. ordrelinje fastfryser ejer og andel. Markuppen ligger på parent-produktet, så nye varianter er dækket.
+      - Papirkurv og sletning kræver intet, fordi pluginet ikke skriver priser.
+    - **Creator-API og dashboard ✅ delvist.** Profit pr. produkt, ordre og periode er bygget i `/me/products`, `/me/orders` og `/me/sales` (ADR-050). `pricing.default_markup_percent` i `GET /me` og standardreglen i Profile blev ikke bygget (se ROADMAP, "Åbne punkter").
+    - **Runtime-verifikation ✅:** trin 4–6 og moms er runtime-verificeret på Local (33/33, 25/25, 37/37 og 21/21). Fasen er i drift siden 1.0.0.
+    - **Docs, commit, push og CI ✅:** 0ca36c08, udgivet i `v1.0.0`.
 
 ---
 

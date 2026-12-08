@@ -197,7 +197,7 @@ Mål: admin kan markere ordrer klar til payout fra ordrehistorikken og se frigiv
 ## Åbne punkter fra færdige faser
 
 - **Fase 20:** performancekravet (queries målt på realistisk datamængde) er åbent.
-- **Fase 22:** fasens "Næste trin" (ejerskift og livscyklus, creator-API og dashboard, runtime-verifikation) er ikke markeret færdige. Skal tjekkes, om de blev lavet i senere faser.
+- **Fase 22:** næste trin er tjekket 2026-12-08 og lavet, bortset fra ét punkt. Creatoren kan ikke se sin egen standardmarkup: rapportens `pricing.default_markup_percent` i `GET /me` og teksten i Profile blev aldrig bygget. Profit pr. produkt, ordre og periode vises (ADR-050). Skal kun bygges, hvis projektejeren ønsker det.
 - **Fase 25:** retention for alert-data med kundens frivillige brugernavn (fornavnet gemmes ikke siden migration 19); information til kunderne om, at brugernavnet kan vises i overlay, chat (Twitch, Kick og YouTube) og creatorens egne bots og webhooks; GDPR-forbeholdet for Google Fonts (ADR-067).
 - **Fase 49.2:** Twitch-opsætningen i udviklerkonsollen (extension, allowlists, testkanal, EULA- og privatlivs-URL, hemmeligheden) er projektejerens opgave og ikke markeret færdig.
 
