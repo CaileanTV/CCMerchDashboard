@@ -3375,6 +3375,81 @@ input:disabled + .merchboard-sounds__upload {
 	border-radius: var(--merchboard-radius-full);
 }
 
+/* Product wishes (phase 75): the form and the creator's own wishes. */
+.merchboard-product-wishes {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-4);
+	margin-top: var(--merchboard-space-3);
+}
+
+.merchboard-product-wishes__form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-3);
+	align-items: flex-start;
+	max-width: 40rem;
+
+	.merchboard-field,
+	.merchboard-input {
+		width: 100%;
+	}
+}
+
+.merchboard-product-wishes__list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-3);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.merchboard-product-wishes__item {
+	padding: var(--merchboard-space-3);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius);
+
+	p {
+		margin: var(--merchboard-space-1) 0 0;
+	}
+}
+
+.merchboard-product-wishes__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+	justify-content: space-between;
+}
+
+.merchboard-product-wishes__status {
+	padding: 0 var(--merchboard-space-2);
+	font-size: var(--merchboard-text-xs);
+	background: var(--merchboard-surface-muted);
+	border-radius: var(--merchboard-radius-full);
+
+	&--making,
+	&--done {
+		color: var(--merchboard-selected-text);
+		background: var(--merchboard-selected-bg);
+	}
+}
+
+.merchboard-product-wishes__meta {
+	font-size: var(--merchboard-text-sm);
+	color: var(--merchboard-text-muted);
+}
+
+.merchboard-product-wishes__text {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.merchboard-product-wishes__link {
+	overflow-wrap: anywhere;
+}
+
 /* A design's card: its picture, name and state; the actions below. */
 .merchboard-product-designer__design-card {
 	display: flex;

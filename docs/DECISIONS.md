@@ -8001,3 +8001,55 @@ Kladderne blev slettet. Se runs/2026-12-07-gelato-multi-side-probe.
 - En kladde med 11 farver og 4 sider har 44 linjer. Den koster intet, fordi den aldrig afgives, men hentningen tager flere runder.
 - Bag og sider har ikke et syet produktbillede, kun det syede nærbillede, fordi Gelato ikke tegner produktet fra andre vinkler.
 - Et butiksprodukt, der under 2.13 fik Gelatos billeder på én side, som ikke er fronten, har stadig den blanke kasket forfra som den sides billede. "Hent igen" udskifter kun nærbilledet. "Fortryd" eller en ny version retter det.
+
+# ADR-135: Creatorernes produktønsker
+
+## Date
+2026-12-08
+
+## Status
+Accepteret af projektejeren 2026-12-08 (version 2.14.0, fase 75): "Kun admin ser alle", "Ja, klokke-besked" og "Ja, ét billede".
+
+## Context
+Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. I dag sker det i beskeder uden for systemet, og ingen kan se, hvad der efterspørges mest, eller hvad der blev svaret.
+
+## Decision
+1. **Ønsket** sendes fra dashboardet under Produktdesigner → "Produktønsker". Det er `/me`-scopet (ADR-007) og findes kun, mens produktdesigneren er slået til.
+   - Felter: produkttype (højst 100 tegn), beskrivelse (højst 2000 tegn), et valgfrit link (kun `https`, højst 500 tegn) og ét valgfrit billede.
+   - Teksten gemmes uden markup.
+   - Billedet er en privat designerfil (PNG, JPG eller WebP, samme grænser som uploads). Creatoren får det aldrig tilbage, og filnavnet forlader ikke serveren.
+   - Højst 5 ønsker pr. creator i et løbende døgn. Det 6. afvises med 429 `wish_limit`.
+2. **Kun admin ser alle ønsker.** Creatoren ser kun sine egne, med status, admins note og, når det er lavet, produktets navn. Andre creatorers ønsker vises aldrig, heller ikke som stemmer.
+3. **Fanen "Produktønsker" på "Forslag"** (filteret `merchboard_approval_tabs`, kapabiliteten `merchboard_manage_designer`):
+   - Tallet på fanen er antallet af nye ønsker.
+   - Åbne grupper øverst (status Sendt, Overvejes eller Laves), besvarede nedenunder.
+   - Admin samler samme ønske fra flere creatorer i én gruppe ("+1") og kan tage et ønske ud igen.
+   - Svaret gælder hele gruppen: status (Sendt, Overvejes, Laves, Ikke nu eller Lavet), en note til creatorerne og evt. det basisprodukt, ønsket laves som.
+   - Et ønske, der kommer ind i en gruppe, får gruppens svar.
+   - Billedet åbnes kun gennem `admin-post.php` med en nonce pr. ønske, med `nosniff` og `no-store`. Aldrig en offentlig URL.
+   - Leverandørnavne vises aldrig for creatoren; admin kan vælge alle basisprodukter, også kladder.
+4. **Laves og Lavet:**
+   - Med et aktivt basisprodukt bliver "Laves" eller "Lavet" til "Lavet".
+   - Med et basisprodukt, der er en kladde, bliver det "Laves". Når basisproduktet aktiveres (`merchboard_designer_base_activated`), bliver gruppens "Laves"-ønsker "Lavet".
+   - "Lavet" kræver altså et produkt, som creatorerne kan designe på.
+5. **Klokke-beskeder:**
+   - Admin får `admin_designer_wish_submitted` for hvert nyt ønske.
+   - Creatoren får `designer_wish_answered`, når status eller note ændres, og `designer_wish_made`, når ønsket er lavet (med produktets navn).
+   - Samme svar igen giver ingen ny besked. Et ønske sat tilbage til "Sendt" uden note giver ingen besked.
+6. **Audit:** `designer_wish_submitted` (med `has_image`) og `designer_wish_answered` (svar, gruppering og "lavet" ved aktivering).
+7. **Data:** tabellen `merchboard_product_wishes` (migration 63). Når en creator slettes, slettes deres ønsker og billeder, og ønsker fra andre creatorer i deres grupper står alene igen. Tabellen slettes ved afinstallation.
+8. **Fra reviewet (før commit):**
+   - Svar, gruppering og "lavet" ved aktivering skrives i én transaktion, og beskederne sendes bagefter.
+   - Hvert svar har sin egen dedupe-nøgle (svarets tidspunkt), så et senere svar med samme status og note ikke bliver slugt.
+   - En ny note på et lavet ønske er et svar, ikke "lavet" igen. Et skift af basisprodukt tæller som en ændring.
+   - "Lavet" uden basisprodukt afvises (`wish_base`).
+   - Et udgået basisprodukt vises stadig som ønskets eget i svarformularen, så en ny note ikke fjerner det.
+   - Creatoren ser kun produktets navn, mens basisproduktet er aktivt.
+   - Døgngrænsen tælles under en lås pr. creator (`GET_LOCK`). Uden låse (Playground) tælles der uden lås.
+   - Listen "Besvaret" begrænses pr. gruppe, ikke pr. ønske.
+   - En lone `<` i teksten gemmes som `<`, ikke som `&lt;`. Al visning escaper.
+
+## Consequences
+- Admin kan se, hvilke produkter der efterspørges mest, og svare alle, der har ønsket det samme, på én gang.
+- Creatoren får svar i klokken og kan følge sine ønsker i dashboardet.
+- Et ønske kan ikke ændres eller slettes af creatoren efter afsendelse; det kan admin heller ikke (kun besvares). Grænsen på 5 pr. døgn holder spam nede.

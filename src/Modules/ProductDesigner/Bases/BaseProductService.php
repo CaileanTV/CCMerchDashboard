@@ -77,6 +77,12 @@ class BaseProductService {
 	public const RETIRED = 'merchboard_designer_base_retired';
 
 	/**
+	 * Fired after a commit that activated a base product for designs (phase
+	 * 75: the product wishes made as it): `( int $base_id )`.
+	 */
+	public const ACTIVATED = 'merchboard_designer_base_activated';
+
+	/**
 	 * The longest side of the administrator's catalog image (phase 65): the
 	 * dashboard loads it whole for every creator who opens the catalog.
 	 */
@@ -400,6 +406,10 @@ class BaseProductService {
 				);
 			}
 		);
+
+		if ( $active ) {
+			do_action( 'merchboard_designer_base_activated', $id );
+		}
 	}
 
 	/**

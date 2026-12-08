@@ -23,6 +23,7 @@ use MerchBoard\Core\Database\Migrations\AddDesignerBaseCatalogImage;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseProviderPhotos;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseWeight;
 use MerchBoard\Core\Database\Migrations\AddDesignerFeeContentShape;
+use MerchBoard\Core\Database\Migrations\CreateProductWishesTable;
 use MerchBoard\Core\Database\Migrations\AddDesignerDraftPreview;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseDefaults;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseTags;
@@ -151,6 +152,7 @@ final class Schema {
 			60 => new AddDesignerBaseProviderPhotos(),
 			61 => new AddDesignerBaseWeight(),
 			62 => new AddDesignerFeeContentShape(),
+			63 => new CreateProductWishesTable(),
 		);
 	}
 }

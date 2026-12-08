@@ -220,6 +220,30 @@ final class DesignerException extends RuntimeException {
 	/** A print file does not keep to its side's embroidery pack. */
 	public const PRINT_THREADS = 'print_threads';
 
+	/** A product wish without its kind of product, or too long (phase 75). */
+	public const WISH_PRODUCT_TYPE = 'wish_product_type';
+
+	/** A product wish without a description, or too long. */
+	public const WISH_DESCRIPTION = 'wish_description';
+
+	/** A product wish's link is not an https address. */
+	public const WISH_LINK = 'wish_link';
+
+	/** The creator sent as many product wishes as a day allows. */
+	public const WISH_LIMIT = 'wish_limit';
+
+	/** The product wish does not exist. */
+	public const WISH_UNKNOWN = 'wish_unknown';
+
+	/** A product wish's status or note is not valid. */
+	public const WISH_STATUS = 'wish_status';
+
+	/** The product wishes are already the same group. */
+	public const WISH_GROUP = 'wish_group';
+
+	/** A product wish is "Made" only as a base product. */
+	public const WISH_BASE = 'wish_base';
+
 	/**
 	 * Constructor.
 	 *

@@ -27,7 +27,8 @@ defined( 'ABSPATH' ) || exit;
  * mockup tasks, and so are the files of both (step 30.9). Designer products
  * that are in the shop stay with their versions, so the order history keeps
  * its print files; they are taken out of the shop (a draft again, step
- * 30.10) through the writer. Idempotent.
+ * 30.10) through the writer. The creator's product wishes and their images
+ * go too (phase 75). Idempotent.
  */
 class DesignerCreatorCleanup implements CreatorDataCleaner {
 
@@ -68,18 +69,21 @@ class DesignerCreatorCleanup implements CreatorDataCleaner {
 		$versions = Tables::name( $this->wpdb, Tables::DESIGNER_VERSIONS );
 		$tasks    = Tables::name( $this->wpdb, Tables::DESIGNER_PROVIDER_TASKS );
 		$assets   = Tables::name( $this->wpdb, Tables::DESIGNER_ASSETS );
+		$wishes   = Tables::name( $this->wpdb, Tables::PRODUCT_WISHES );
 
 		$wpdb    = $this->wpdb;
 		$uploads = $wpdb->get_col( $wpdb->prepare( 'SELECT file FROM %i WHERE creator_id = %d', $assets, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 		$stored  = $wpdb->get_col( $wpdb->prepare( 'SELECT v.files FROM %i v INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL AND v.files IS NOT NULL', $versions, $products, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables.
 		// Phase 65: the small pictures of the drafts go with them.
 		$previews = $wpdb->get_col( $wpdb->prepare( 'SELECT draft_preview FROM %i WHERE creator_id = %d AND wc_product_id IS NULL AND draft_preview IS NOT NULL', $products, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+		// Phase 75: the creator's product wishes and their images.
+		$images = $wpdb->get_col( $wpdb->prepare( 'SELECT image FROM %i WHERE creator_id = %d AND image IS NOT NULL', $wishes, $creator->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 
 		if ( '' !== $wpdb->last_error ) {
 			throw new DatabaseException( 'Could not read the product designer files of the deleted creator.' );
 		}
 
-		$names = array_merge( array_filter( $uploads, 'is_string' ), array_filter( $previews, 'is_string' ) );
+		$names = array_merge( array_filter( $uploads, 'is_string' ), array_filter( $previews, 'is_string' ), array_filter( $images, 'is_string' ) );
 
 		foreach ( $stored as $json ) {
 			$names = array_merge( $names, SubmissionFiles::names( is_string( $json ) ? $json : null ) );
@@ -90,7 +94,12 @@ class DesignerCreatorCleanup implements CreatorDataCleaner {
 			'versions' => $this->query( 'DELETE v FROM %i v INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL', $versions, $products, $creator->id ),
 			'products' => $this->query( 'DELETE FROM %i WHERE creator_id = %d AND wc_product_id IS NULL', $products, $creator->id ),
 			'assets'   => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $assets, $creator->id ),
+			// Other creators' wishes grouped with one of these stand alone again.
+			'grouped'  => $this->query( 'UPDATE %i w INNER JOIN %i own ON own.id = w.group_id SET w.group_id = NULL WHERE own.creator_id = %d', $wishes, $wishes, $creator->id ),
+			'wishes'   => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $wishes, $creator->id ),
 		);
+
+		unset( $counts['grouped'] );
 
 		foreach ( $names as $name ) {
 			$this->files->delete( $name );

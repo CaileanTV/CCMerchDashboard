@@ -91,7 +91,7 @@ final class DesignerNotificationsTest extends IntegrationTestCase {
 		add_filter( NotificationTypes::FILTER, $intruders, 20 );
 		$types     = new NotificationTypes();
 
-		self::assertSame( array( 'designer_submitted', 'designer_approved', 'designer_change_approved', 'designer_rejected', 'designer_price_changed', 'designer_price_increase', 'designer_unpublished', 'admin_designer_submitted', 'admin_designer_change_submitted', 'admin_designer_mockups_failed', 'admin_designer_import_failed', 'admin_designer_apply_failed' ), array_keys( $types->in_groups( array( DesignerNotifications::GROUP ) ) ) );
+		self::assertSame( array( 'designer_submitted', 'designer_approved', 'designer_change_approved', 'designer_rejected', 'designer_price_changed', 'designer_price_increase', 'designer_unpublished', 'designer_wish_answered', 'designer_wish_made', 'admin_designer_submitted', 'admin_designer_change_submitted', 'admin_designer_mockups_failed', 'admin_designer_import_failed', 'admin_designer_apply_failed', 'admin_designer_wish_submitted' ), array_keys( $types->in_groups( array( DesignerNotifications::GROUP ) ) ) );
 		self::assertSame( 'sales', $types->get( 'sale_new' )?->group, 'A taken key keeps the catalog\'s type.' );
 		self::assertNull( $types->get( 'designer_elsewhere' ), 'A module type in a catalog group is ignored.' );
 		self::assertCount( 54, $types->in_groups( array_keys( NotificationTypes::groups() ) ), 'The Notifications page shows the catalog only.' );
@@ -102,8 +102,10 @@ final class DesignerNotificationsTest extends IntegrationTestCase {
 		foreach ( $this->types->in_groups( array( DesignerNotifications::GROUP ) ) as $type ) {
 			$mail = $sender->compose( $type, $type->sample, NotificationType::ADMIN === $type->audience ? '' : 'Nova' );
 
-			self::assertStringContainsString( 'Stream tee', $mail['subject'] . $mail['text'], $type->key );
-			if ( ! in_array( $type->key, array( DesignerNotifications::REJECTED, DesignerNotifications::APPLY_FAILED, DesignerNotifications::UNPUBLISHED, DesignerNotifications::MOCKUPS_FAILED, DesignerNotifications::IMPORT_FAILED ), true ) ) {
+			$wish = in_array( $type->key, array( DesignerNotifications::WISH_SUBMITTED, DesignerNotifications::WISH_ANSWERED, DesignerNotifications::WISH_MADE ), true );
+
+			self::assertStringContainsString( $wish ? 'Zip hoodie' : 'Stream tee', $mail['subject'] . $mail['text'], $type->key );
+			if ( ! $wish && ! in_array( $type->key, array( DesignerNotifications::REJECTED, DesignerNotifications::APPLY_FAILED, DesignerNotifications::UNPUBLISHED, DesignerNotifications::MOCKUPS_FAILED, DesignerNotifications::IMPORT_FAILED ), true ) ) {
 				self::assertStringContainsString( number_format_i18n( 249, 2 ), $mail['html'], $type->key . ': the price' );
 			}
 			self::assertNotSame( '', $type->text( new NotificationData( $type->sample ) ), $type->key );
@@ -122,7 +124,7 @@ final class DesignerNotificationsTest extends IntegrationTestCase {
 			);
 		}
 
-		self::assertSame( 19, $settings->save( array(), array( DesignerNotifications::GROUP ) ), 'All designer switches off: two for each of the seven creator types, one for each of the five administrator types.' );
+		self::assertSame( 24, $settings->save( array(), array( DesignerNotifications::GROUP ) ), 'All designer switches off: two for each of the nine creator types, one for each of the six administrator types.' );
 		self::assertSame( 0, $settings->save( $catalog ), 'The Notifications page leaves the designer\'s choices alone.' );
 		self::assertFalse( $settings->enabled( $this->type( DesignerNotifications::RECEIPT ), NotificationSettings::EMAIL ) );
 		self::assertFalse( $settings->enabled( $this->type( DesignerNotifications::SUBMITTED ), NotificationSettings::EMAIL ) );

@@ -15,6 +15,7 @@ use MerchBoard\Modules\Notifications\NotificationData;
 use MerchBoard\Modules\Notifications\NotificationType;
 use MerchBoard\Modules\Notifications\NotificationTypes;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerMenu;
+use MerchBoard\Modules\ProductDesigner\Admin\ProductWishesPage;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
@@ -69,6 +70,15 @@ final class DesignerNotifications {
 
 	public const IMPORT_FAILED = 'admin_designer_import_failed';
 
+	/** Phase 75 (ADR-135): a creator wished for a new product (to the administrator). */
+	public const WISH_SUBMITTED = 'admin_designer_wish_submitted';
+
+	/** A product wish got an answer: a status or a note (to the creator). */
+	public const WISH_ANSWERED = 'designer_wish_answered';
+
+	/** A product wish was made: its blank product can be designed on (to the creator). */
+	public const WISH_MADE = 'designer_wish_made';
+
 	/**
 	 * Adds the types to the catalog.
 	 */
@@ -93,11 +103,14 @@ final class DesignerNotifications {
 			self::price_changed(),
 			self::price_increase(),
 			self::unpublished(),
+			self::wish_answered(),
+			self::wish_made(),
 			self::submitted(),
 			self::change_submitted(),
 			self::mockups_failed(),
 			self::import_failed(),
 			self::apply_failed(),
+			self::wish_submitted(),
 		);
 	}
 
@@ -113,6 +126,87 @@ final class DesignerNotifications {
 			'number'   => '1',
 			'price'    => '249.00',
 			'currency' => 'DKK',
+		);
+	}
+
+	/**
+	 * A product wish got an answer (phase 75): its status and our note.
+	 */
+	private static function wish_answered(): NotificationType {
+		return new NotificationType(
+			self::WISH_ANSWERED,
+			NotificationType::CREATOR,
+			self::GROUP,
+			static fn(): string => __( 'Answer to a product wish', 'merchboard' ),
+			static fn(): string => __( 'When an administrator answers the creator\'s wish for a new product: a new status or a note.', 'merchboard' ),
+			true,
+			true,
+			false,
+			'designer',
+			array(
+				'title'  => 'Zip hoodie',
+				'status' => 'Being considered',
+				'note'   => 'We are looking for a supplier.',
+			),
+			static fn( NotificationData $d ): string => '' === $d->text( 'note' )
+				/* translators: 1: the kind of product wished for, 2: its status. */
+				? sprintf( __( 'Your wish for %1$s: %2$s.', 'merchboard' ), $d->text( 'title' ), $d->text( 'status' ) )
+				/* translators: 1: the kind of product wished for, 2: its status, 3: the administrator's note. */
+				: sprintf( __( 'Your wish for %1$s: %2$s. %3$s', 'merchboard' ), $d->text( 'title' ), $d->text( 'status' ), $d->text( 'note' ) ),
+			static fn( NotificationData $d ): EmailMessage => new EmailMessage(
+				/* translators: %s: the kind of product wished for. */
+				sprintf( __( 'Answer to your wish for %s', 'merchboard' ), $d->text( 'title' ) ),
+				__( 'We have looked at your product wish', 'merchboard' ),
+				array( __( 'Thank you for your wish for a new product. You can follow it under "Product wishes" in the designer.', 'merchboard' ) ),
+				array(
+					array( __( 'Wish', 'merchboard' ), $d->text( 'title' ) ),
+					array( __( 'Status', 'merchboard' ), $d->text( 'status' ) ),
+				),
+				null,
+				'' === $d->text( 'note' ) ? null : array( __( 'Note', 'merchboard' ), $d->text( 'note' ) ),
+				__( 'Open the designer', 'merchboard' ),
+				'',
+				__( 'Thank you for creating with us.', 'merchboard' )
+			)
+		);
+	}
+
+	/**
+	 * A product wish was made (phase 75): the blank product can be designed on.
+	 */
+	private static function wish_made(): NotificationType {
+		return new NotificationType(
+			self::WISH_MADE,
+			NotificationType::CREATOR,
+			self::GROUP,
+			static fn(): string => __( 'Product wish made', 'merchboard' ),
+			static fn(): string => __( 'When the new product the creator wished for is in the designer\'s catalog.', 'merchboard' ),
+			true,
+			true,
+			false,
+			'designer',
+			array(
+				'title'   => 'Zip hoodie',
+				'product' => 'Zip Hoodie',
+				'note'    => '',
+			),
+			/* translators: 1: the kind of product wished for, 2: the new product's name. */
+			static fn( NotificationData $d ): string => sprintf( __( 'Your wish for %1$s is made: %2$s is in the designer\'s catalog now.', 'merchboard' ), $d->text( 'title' ), $d->text( 'product' ) ),
+			static fn( NotificationData $d ): EmailMessage => new EmailMessage(
+				/* translators: %s: the new product's name. */
+				sprintf( __( '%s is ready to design', 'merchboard' ), $d->text( 'product' ) ),
+				__( 'Your product wish is made', 'merchboard' ),
+				array( __( 'The product you wished for is in the designer\'s catalog now. You can design on it right away.', 'merchboard' ) ),
+				array(
+					array( __( 'Wish', 'merchboard' ), $d->text( 'title' ) ),
+					array( __( 'Product', 'merchboard' ), $d->text( 'product' ) ),
+				),
+				null,
+				'' === $d->text( 'note' ) ? null : array( __( 'Note', 'merchboard' ), $d->text( 'note' ) ),
+				__( 'Open the designer', 'merchboard' ),
+				'',
+				__( 'Thank you for creating with us.', 'merchboard' )
+			)
 		);
 	}
 
@@ -549,6 +643,29 @@ final class DesignerNotifications {
 	}
 
 	/**
+	 * A creator wished for a new product (phase 75).
+	 */
+	private static function wish_submitted(): NotificationType {
+		return self::admin_type(
+			self::WISH_SUBMITTED,
+			static fn(): string => __( 'New product wish', 'merchboard' ),
+			static fn(): string => __( 'When a creator wishes for a new product to design on.', 'merchboard' ),
+			/* translators: 1: creator name, 2: the kind of product wished for. */
+			static fn( NotificationData $d ): string => sprintf( __( '%1$s wished for a new product: %2$s.', 'merchboard' ), $d->text( 'creator' ), $d->text( 'title' ) ),
+			/* translators: %s: creator name. */
+			static fn( NotificationData $d ): string => sprintf( __( 'New product wish from %s', 'merchboard' ), $d->text( 'creator' ) ),
+			static fn(): string => __( 'A creator wished for a new product to design on. Answer it on Proposals → Product wishes; the creator sees your answer.', 'merchboard' ),
+			ProductWishesPage::SLUG,
+			array(
+				'creator' => 'Nova',
+				'title'   => 'Zip hoodie',
+			),
+			static fn(): string => __( 'Wish', 'merchboard' ),
+			static fn(): string => __( 'Open product wishes', 'merchboard' )
+		);
+	}
+
+	/**
 	 * A change of a designer product in the shop waits for approval.
 	 */
 	private static function change_submitted(): NotificationType {
@@ -568,20 +685,26 @@ final class DesignerNotifications {
 	 * An administrator type: e-mail only, a plain message with the facts and
 	 * a button to Designs.
 	 *
-	 * @param string  $key       Key.
-	 * @param Closure $label     Admin name (also the e-mail's heading).
-	 * @param Closure $describe  When it is sent.
-	 * @param Closure $text      One-line summary.
-	 * @param Closure $subject   E-mail subject.
-	 * @param Closure $paragraph E-mail text.
+	 * @param string                     $key       Key.
+	 * @param Closure                    $label     Admin name (also the e-mail's heading).
+	 * @param Closure                    $describe  When it is sent.
+	 * @param Closure                    $text      One-line summary.
+	 * @param Closure                    $subject   E-mail subject.
+	 * @param Closure                    $paragraph E-mail text.
+	 * @param string                     $link      The admin page's slug.
+	 * @param array<string, string>|null $sample Sample data (null: a product's).
+	 * @param Closure|null               $title  The name of the title line (null: Product).
+	 * @param Closure|null               $button The button's text (null: Open Designs).
 	 *
 	 * @phpstan-param Closure(): string $label
 	 * @phpstan-param Closure(): string $describe
 	 * @phpstan-param Closure(NotificationData): string $text
 	 * @phpstan-param Closure(NotificationData): string $subject
 	 * @phpstan-param Closure(): string $paragraph
+	 * @phpstan-param (Closure(): string)|null $title
+	 * @phpstan-param (Closure(): string)|null $button
 	 */
-	private static function admin_type( string $key, Closure $label, Closure $describe, Closure $text, Closure $subject, Closure $paragraph ): NotificationType {
+	private static function admin_type( string $key, Closure $label, Closure $describe, Closure $text, Closure $subject, Closure $paragraph, string $link = DesignerMenu::LINK_DESIGNS, ?array $sample = null, ?Closure $title = null, ?Closure $button = null ): NotificationType {
 		return new NotificationType(
 			$key,
 			NotificationType::ADMIN,
@@ -591,8 +714,8 @@ final class DesignerNotifications {
 			true,
 			false,
 			false,
-			DesignerMenu::LINK_DESIGNS,
-			self::sample(),
+			$link,
+			$sample ?? self::sample(),
 			$text,
 			static fn( NotificationData $d ): EmailMessage => new EmailMessage(
 				$subject( $d ),
@@ -602,7 +725,7 @@ final class DesignerNotifications {
 					array_filter(
 						array(
 							array( __( 'Creator', 'merchboard' ), $d->text( 'creator' ) ),
-							array( __( 'Product', 'merchboard' ), $d->text( 'title' ) ),
+							array( null === $title ? __( 'Product', 'merchboard' ) : $title(), $d->text( 'title' ) ),
 							array( __( 'Customer price incl. VAT', 'merchboard' ), $d->money( 'price' ) ),
 						),
 						static fn( array $line ): bool => '' !== $line[1]
@@ -610,7 +733,7 @@ final class DesignerNotifications {
 				),
 				null,
 				null,
-				__( 'Open Designs', 'merchboard' ),
+				null === $button ? __( 'Open Designs', 'merchboard' ) : $button(),
 				'',
 				__( 'This message was sent by Merch Dashboard.', 'merchboard' ),
 				false

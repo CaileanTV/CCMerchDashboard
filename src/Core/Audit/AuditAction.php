@@ -1055,7 +1055,8 @@ enum AuditAction: string {
 	/**
 	 * Gelato's stitched images from a draft order replaced the images of an
 	 * embroidered designer product in the shop (phase 68, ADR-128).
-	 * Context: design_product_id, version_id, colors.
+	 * Context: design_product_id, version_id, side, colors (one record per
+	 * side, ADR-134).
 	 */
 	case DesignerStitchedRefreshed = 'designer_stitched_refreshed';
 
@@ -1084,4 +1085,16 @@ enum AuditAction: string {
 	 * Context: base_id, base_name, products (how many it looks at).
 	 */
 	case DesignerProductNamesUpdated = 'designer_product_names_updated';
+
+	/**
+	 * A creator sent a wish for a new blank product (phase 75, ADR-135).
+	 * Context: wish_id, has_image.
+	 */
+	case DesignerWishSubmitted = 'designer_wish_submitted';
+
+	/**
+	 * A product wish was answered, grouped or made (phase 75, ADR-135).
+	 * Context: wish_id and status, base_id or group_id.
+	 */
+	case DesignerWishAnswered = 'designer_wish_answered';
 }

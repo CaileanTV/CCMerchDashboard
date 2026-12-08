@@ -346,6 +346,16 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Implementeret (trin 30.5):** markøren `_merchboard_designer_token`, `DesignerProductGuard`, `WooCommerceDesignerWriter` og arkitekturtesten `LegacyGuardArchitectureTest`.
 - **Kontrol:** runtime-testen i 30.15 sammenligner alle legacy-produkter før og efter (pris, billeder, varianter, meta).
 
+## Produktønsker (fase 75, ADR-135, 2026-12-08)
+- **Creatoren:** under Produktdesigner → fanen "Produktønsker" sender creatoren et ønske om et nyt produkt: produkttype, beskrivelse, et valgfrit link (`https`) og ét valgfrit billede (PNG, JPG eller WebP). Højst 5 ønsker i et døgn; derefter er formularen lukket, til det ældste er over et døgn gammelt.
+- **"Mine ønsker":** creatoren ser kun sine egne ønsker med status (Sendt, Overvejes, Laves, Ikke nu, Lavet), admins note og, når det er lavet, produktets navn. Andre creatorers ønsker vises aldrig.
+- **Admin:** "Forslag" → fanen "Produktønsker" viser alle ønsker med creator, billede (åbnes kun for admin) og link. Tallet på fanen er antallet af nye ønsker.
+  - **Grupper (+1):** "Samme som" + "Saml" samler et ønske med et andet, og "Tag … ud" tager det ud igen. Gruppen viser, hvor mange der har ønsket det. Et ønske, der kommer ind i en gruppe, får gruppens svar.
+  - **Svar:** status, note til creatorerne og evt. basisproduktet, ønsket laves som. Svaret gælder hele gruppen, og hver creator får en klokke-besked (kun når status eller note ændres).
+  - **Lavet:** med et aktivt basisprodukt bliver ønsket "Lavet" med det samme. Med et basisprodukt, der stadig er en kladde, bliver det "Laves" og bliver "Lavet", når basisproduktet aktiveres. Alle i gruppen får så beskeden "Dit ønske er lavet".
+- **Admin får besked** om hvert nyt ønske (klokke og mail efter indstillingerne under Produktdesigner → Notifikationer).
+- **Sletning:** når en creator slettes, slettes deres ønsker og billeder.
+
 ## Broderi på et andet produkt (fase 74, ADR-133, 2026-12-07)
 - **Hvem:** et design med broderede sider på et basisprodukt fra en leverandør (ikke virksomhedens egne), når et andet aktivt basisprodukt fra samme leverandør også har broderede sider. Fx tekst på en hue, der skal på en kasket.
 - **"Brug på et andet produkt":** knappen på kortet under "Mine designs" og i editoren. Creatoren vælger produktet, og en ny kladde laves der.

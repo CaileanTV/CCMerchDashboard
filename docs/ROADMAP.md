@@ -1823,25 +1823,24 @@ Live kørte 2.8.0. Loggen viste tre designs (version 56, 59 og 60), hvor `POST �
 - **64.3 Indsend i creatorens navn under "Se som creator"** ✅ (281ceaf): projektejerens valg: admin indsender, og designet går i den normale kø. Audit-loggen nævner admin.
 - **64.4 Tests, docs, review og udgivelse:** integrationstest ✅, ADR-075-, ADR-080- og ADR-084-noter ✅, danske tekster ✅ og uafhængigt review ✅ (fund rettet før commit). Versions-bump 9faace8 og CI grøn. Testpakke sha256 `eeb176c1…` er testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 2026-12-01 ✅. Release-kørslen er grøn, og draft-ZIP'en er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
-## Fase 76 – Gelatos syede billeder på alle broderede sider (projektejerens ønske 2026-12-08; version 2.14.0, i gang)
+## Fase 76 – Gelatos syede billeder på alle broderede sider (projektejerens ønske 2026-12-08; version 2.14.0)
 
 Et design broderet på flere sider, fx kasketten med front, bag og sider, viste "Ikke understøttet: kun designs broderet på én side får Gelatos billeder". Projektejeren: "Det er ALLE sider som skal have designet broderet".
 
 - **76.1 Prøve hos Gelato** ✅ (runs/2026-12-07-gelato-multi-side-probe): to kladder af kasketten til CCMerchs adresse, aldrig gennemført, slettet. Én linje med alle fire filer giver kun fronten og et tomt fladt billede. Én linje pr. side giver hver sides syede broderi, men produktbilledet viser altid kasketten forfra.
-- **76.2 Alle broderede sider** (ikke committet endnu; ADR-134): kladden får en linje pr. farve og side. Hver side får sit syede broderi som nærbillede, og kun den første side får Gelatos produktbillede. Siderne lægges ind én pr. runde, både i butikken ("Hent syede billeder"), ved indsendelse og i designerens forhåndsvisning.
-- **76.3 Tests og docs:** integration med to broderede sider (butik, indsendelse, forhåndsvisning), ADR-134, product-designer.md, CHANGELOG og danske tekster.
+- **76.2 Alle broderede sider** ✅ (d378a8c; ADR-134): kladden får en linje pr. farve og side. Hver side får sit syede broderi som nærbillede, og kun den første side får Gelatos produktbillede. Siderne lægges ind én pr. runde, både i butikken ("Hent syede billeder"), ved indsendelse og i designerens forhåndsvisning.
+- **76.3 Tests og docs** ✅ (d378a8c; uafhængigt review, fund rettet før commit: ventetid efter antal linjer, kun frontens linjer venter på produktbilledet, audit pr. side, fortryd afvises under et job, nye forsøg i indsendelsesopgaven): integration med flere broderede sider (butik, indsendelse, forhåndsvisning), ADR-134, product-designer.md, CHANGELOG og danske tekster.
 - **76.4 Udgivelse:** sammen med fase 74 i 2.14.0.
 
-## Fase 75 – Creatorens produktønsker (projektejerens ønske 2026-12-07; planlagt, ikke bygget)
+## Fase 75 – Creatorens produktønsker (projektejerens ønske 2026-12-07; version 2.14.0)
 
-Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. Udkast til plan, som projektejeren skal godkende før bygningen:
+Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke produkter vi skal lave. Projektejerens svar 2026-12-08: kun admin ser alle ønsker, en klokke-besked til alle, der har ønsket det, når produktet er lavet, og ét billede pr. ønske (ADR-135).
 
-- **75.1 Ønsket:** en formular i dashboardet under Produktdesigner ("Ønsk et produkt"). Felterne er produkttype (fx hættetrøje, krus, kasket), en fritekst med beskrivelse, et link til et eksempel og evt. et billede. Det er `/me`-scopet (ADR-007), og der er en grænse for, hvor mange ønsker en creator kan sende pr. døgn.
-- **75.2 Godkendelser:** ønskerne bliver en fane på "Forslag" (filteret `merchboard_approval_tabs`). Admin kan markere et ønske som "Overvejes", "Laves" eller "Ikke nu" og skrive en note til creatoren. Leverandørnavne vises aldrig for creatoren.
-- **75.3 Overblik:** samme ønske fra flere creatorer kan samles ("+1"), så admin kan se, hvad der efterspørges mest. Creatoren ser sine egne ønsker og deres status, og en ændring giver en notifikation (klokken).
-- **75.4 Tests, docs og udgivelse:** ny tabel (migration), audit-handlinger, faste lister i testene, ADR, CHANGELOG, danske tekster, review og testpakke.
-
-Åbne spørgsmål til projektejeren: skal andre creatorer kunne se og stemme på hinandens ønsker, eller kun admin? Skal et "Laves"-ønske give besked til alle, der har ønsket det, når basisproduktet bliver aktivt?
+- **75.1 Ønsket** ✅: en formular i dashboardet under Produktdesigner ("Ønsk et produkt"). Felterne er produkttype (fx hættetrøje, krus, kasket), en fritekst med beskrivelse, et link til et eksempel og evt. et billede. Det er `/me`-scopet (ADR-007), og der er en grænse for, hvor mange ønsker en creator kan sende pr. døgn.
+- **75.2 Godkendelser** ✅: ønskerne bliver en fane på "Forslag" (filteret `merchboard_approval_tabs`). Admin kan markere et ønske som "Overvejes", "Laves" eller "Ikke nu" og skrive en note til creatoren. Leverandørnavne vises aldrig for creatoren.
+- **75.3 Overblik** ✅: samme ønske fra flere creatorer kan samles ("+1"), så admin kan se, hvad der efterspørges mest. Creatoren ser sine egne ønsker og deres status, og en ændring giver en notifikation (klokken).
+- **75.4 Tests og docs** ✅: tabellen `merchboard_product_wishes` (migration 63), audit-handlingerne `designer_wish_submitted` og `designer_wish_answered`, tre klokke-beskeder, faste lister i testene, integration (REST, grænser, grupper, svar, aktivering, billedet kun for admin, sletning af creator) og Jest. ADR-135, DATABASE.md, API.md, product-designer.md, CHANGELOG og danske tekster.
+- **75.5 Udgivelse:** sammen med fase 74 og 76 i 2.14.0.
 
 ## Fase 74 – Brug et broderet design på et andet produkt (projektejerens ønske 2026-12-07; version 2.14.0, i gang)
 

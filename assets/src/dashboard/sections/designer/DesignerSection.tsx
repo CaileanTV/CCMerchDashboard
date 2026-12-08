@@ -31,6 +31,7 @@ import { DesignerEditor } from './DesignerEditor';
 import type { EditorNotice } from './DesignerEditor';
 import { MoveDesign, movedNotice } from './MoveDesign';
 import { MyDesigns } from './MyDesigns';
+import { ProductWishes } from './ProductWishes';
 
 /**
  * The section.
@@ -58,7 +59,9 @@ export function DesignerSection() {
 	const [ viewing, setViewing ] = useState< number | null >( null );
 	const [ startColor, setStartColor ] = useState< string | null >( null );
 	// Phase 65: the tab shown; null until the creator chooses one.
-	const [ tab, setTab ] = useState< 'designs' | 'catalog' | null >( null );
+	const [ tab, setTab ] = useState< 'designs' | 'catalog' | 'wishes' | null >(
+		null
+	);
 	const [ deleting, setDeleting ] = useState< {
 		readonly id: number;
 		readonly title: string;
@@ -261,6 +264,8 @@ export function DesignerSection() {
 	const tabs = [
 		{ id: 'designs', label: __( 'My designs', 'merchboard' ) },
 		{ id: 'catalog', label: __( 'Catalog', 'merchboard' ) },
+		// Phase 75: wishes for new blank products.
+		{ id: 'wishes', label: __( 'Product wishes', 'merchboard' ) },
 	] as const;
 
 	return (
@@ -334,6 +339,9 @@ export function DesignerSection() {
 				role="tabpanel"
 				aria-labelledby={ `merchboard-designer-tab-${ shownTab }` }
 			>
+				{ shownTab === 'wishes' ? (
+					<ProductWishes locale={ locale } />
+				) : null }
 				{ shownTab === 'designs' ? (
 					<Card title={ __( 'My designs', 'merchboard' ) }>
 						{ overview.products.length === 0 ? (
@@ -377,7 +385,8 @@ export function DesignerSection() {
 							/>
 						) }
 					</Card>
-				) : (
+				) : null }
+				{ shownTab === 'catalog' ? (
 					<Card title={ __( 'Design a new product', 'merchboard' ) }>
 						{ overview.bases.length === 0 ? (
 							<EmptyState
@@ -397,7 +406,7 @@ export function DesignerSection() {
 							/>
 						) }
 					</Card>
-				) }
+				) : null }
 			</div>
 			<DeletedDesigns
 				designs={ overview.deleted }

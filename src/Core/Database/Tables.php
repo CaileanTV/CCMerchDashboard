@@ -344,6 +344,11 @@ final class Tables {
 	public const COLLECTION_REQUEST_ITEMS = 'merchboard_collection_request_items';
 
 	/**
+	 * The creators' wishes for new blank products (schema 63, ADR-135).
+	 */
+	public const PRODUCT_WISHES = 'merchboard_product_wishes';
+
+	/**
 	 * All tables owned by the plugin.
 	 */
 	private const ALL = array(
@@ -403,6 +408,7 @@ final class Tables {
 		self::GIVEAWAYS,
 		self::COLLECTION_REQUESTS,
 		self::COLLECTION_REQUEST_ITEMS,
+		self::PRODUCT_WISHES,
 	);
 
 	/**

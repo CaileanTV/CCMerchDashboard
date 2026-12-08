@@ -583,6 +583,15 @@ Kun mens produktdesigneren er slået til (ellers 404 `merchboard_designer_disabl
 | `POST /me/designer/products/{id}/withdraw` 🔄 30.9 | Produktet med en ny kladde (samme indhold og filer); den ventende version trækkes tilbage |
 | `POST /me/designer/products/{id}/change` 🔄 30.10 | Produktet med en ny kladde af den levende version (uden dens filer). Kun et produkt i butikken uden kladde eller ventende version (`submission_pending`, `not_live`) |
 
+## `/me/designer/wishes` (fase 75, ADR-135)
+
+Creatorens produktønsker. Kun mens produktdesigneren er slået til (ellers 404 `merchboard_designer_disabled`), for den creator `CreatorContext` afgør. Creatoren ser kun sine egne ønsker.
+
+| Rute | Svar |
+| --- | --- |
+| `GET /me/designer/wishes` | `available` (om et ønske kan sendes nu), `limit` (5 pr. døgn) og `wishes`, nyeste først: `id`, `product_type`, `description`, `link`, `has_image`, `status` (`new`, `considering`, `making`, `not_now` eller `done`), `note` (admins note eller `null`), `product` (basisproduktets navn, når ønsket er lavet, ellers `null`) og `created_at` (ISO 8601, UTC). Billedets filnavn sendes aldrig |
+| `POST /me/designer/wishes` (multipart `product_type`, `description`, `link`, `file`) | 201 med tilstanden som `GET`. Afvisninger: 400 `merchboard_designer_refused` med `data.reason` `wish_product_type` (tom eller over 100 tegn), `wish_description` (tom eller over 2000 tegn), `wish_link` (ikke `https` eller over 500 tegn), `file_type` eller `file_too_large`; 429 med `wish_limit`, når creatoren har sendt 5 ønsker i det seneste døgn |
+
 ## `/designer-print/{version}/{side}` 🔄 (fase 30, trin 30.12–30.13, ADR-081, ADR-082)
 
 `GET /me/designer` har `limits.digitization_fee` (ADR-086): prisen for en ny broderifil som decimaltal, `0.0000` uden gebyr.

@@ -45,6 +45,8 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPhotoActions;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerCutoutsPage;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerStitchedPage;
+use MerchBoard\Modules\ProductDesigner\Admin\ProductWishActions;
+use MerchBoard\Modules\ProductDesigner\Admin\ProductWishesPage;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedRefresh;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
@@ -104,6 +106,9 @@ use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\BlankPrintFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
+use MerchBoard\Modules\ProductDesigner\Rest\MeWishesController;
+use MerchBoard\Modules\ProductDesigner\Wishes\ProductWishes;
+use MerchBoard\Modules\ProductDesigner\Wishes\ProductWishRepository;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerMedia;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerOrderFiles;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerProductGuard;
@@ -121,6 +126,7 @@ use MerchBoard\Modules\WooCommerce\ProductCreatorLink;
 use MerchBoard\Modules\WooCommerce\Payouts\PayoutRepository;
 use MerchBoard\Modules\WooCommerce\Payouts\Recalculation\PayoutAdjustmentRepository;
 use MerchBoard\Modules\WooCommerce\Sales\CountedOrderStatuses;
+use Throwable;
 use wpdb;
 
 defined( 'ABSPATH' ) || exit;
@@ -531,6 +537,12 @@ final class ProductDesignerModule implements Module {
 			)
 		);
 		$container->set( DesignerStitchedPage::class, static fn( Container $c ): DesignerStitchedPage => new DesignerStitchedPage( $c->get( DesignerStitchedRefresh::class ), $c->get( CreatorRepository::class ), $c->get( Logger::class ) ) );
+		// Phase 75 (ADR-135): the creators' product wishes.
+		$container->set( ProductWishRepository::class, static fn( Container $c ): ProductWishRepository => new ProductWishRepository( $c->get( wpdb::class ) ) );
+		$container->set( ProductWishes::class, static fn( Container $c ): ProductWishes => new ProductWishes( $c->get( ProductWishRepository::class ), $c->get( DesignerFiles::class ), $c->get( BaseProductRepository::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ), new NamedLock( $c->get( wpdb::class ) ) ) );
+		$container->set( ProductWishesPage::class, static fn( Container $c ): ProductWishesPage => new ProductWishesPage( $c->get( ProductWishRepository::class ), $c->get( BaseProductRepository::class ), $c->get( CreatorRepository::class ), $c->get( Logger::class ) ) );
+		$container->set( ProductWishActions::class, static fn( Container $c ): ProductWishActions => new ProductWishActions( $c->get( ProductWishes::class ), $c->get( Logger::class ) ) );
+		$container->set( MeWishesController::class, static fn( Container $c ): MeWishesController => new MeWishesController( $c->get( CreatorContext::class ), $c->get( ProductWishes::class ), $c->get( Logger::class ) ) );
 		// A creator who signed up went live (ADR-091): their approved designs that waited go to the shop.
 		add_action(
 			GoLiveRequests::WENT_LIVE,
@@ -802,6 +814,24 @@ final class ProductDesignerModule implements Module {
 				$container->get( DesignerWeightSync::class )->rules_changed();
 			}
 		);
+		// Phase 75: a product wish being made as a base product is made when it is activated.
+		add_action(
+			BaseProductService::ACTIVATED,
+			static function ( mixed $base ) use ( $container ): void {
+				try {
+					$container->get( ProductWishes::class )->base_activated( is_numeric( $base ) ? (int) $base : 0 );
+				} catch ( Throwable $e ) {
+					// The base product is active anyway; the wishes wait for the administrator.
+					$container->get( Logger::class )->error(
+						'The product wishes of an activated base product could not be marked made.',
+						array(
+							'base_id'   => is_numeric( $base ) ? (int) $base : 0,
+							'exception' => $e::class,
+						)
+					);
+				}
+			}
+		);
 		add_action(
 			BaseProductService::RETIRED,
 			static function ( mixed $base ) use ( $container ): void {
@@ -829,6 +859,7 @@ final class ProductDesignerModule implements Module {
 			'rest_api_init',
 			static function () use ( $container ): void {
 				$container->get( MeDesignerController::class )->register_routes();
+				$container->get( MeWishesController::class )->register_routes();
 				$container->get( SignedPrintFiles::class )->register_routes();
 				( new BlankPrintFiles() )->register_routes();
 			}
@@ -843,7 +874,7 @@ final class ProductDesignerModule implements Module {
 		add_filter(
 			ApprovalsPage::FILTER,
 			static function ( mixed $tabs ) use ( $container ): array {
-				return array_merge( is_array( $tabs ) ? $tabs : array(), array( $container->get( DesignsPage::class )->approval_tab(), $container->get( DesignerCutoutsPage::class )->approval_tab(), $container->get( DesignerStitchedPage::class )->approval_tab() ) );
+				return array_merge( is_array( $tabs ) ? $tabs : array(), array( $container->get( DesignsPage::class )->approval_tab(), $container->get( DesignerCutoutsPage::class )->approval_tab(), $container->get( DesignerStitchedPage::class )->approval_tab(), $container->get( ProductWishesPage::class )->approval_tab() ) );
 			}
 		);
 		add_action(
@@ -864,6 +895,7 @@ final class ProductDesignerModule implements Module {
 				$container->get( DesignerVersionFiles::class )->register();
 				$container->get( DesignerCutoutsPage::class )->register();
 				$container->get( DesignerStitchedPage::class )->register();
+				$container->get( ProductWishActions::class )->register();
 
 				// " - " before the creator's addition in the names from before (ADR-102), once.
 				if ( DesignerNameSeparator::due() ) {
