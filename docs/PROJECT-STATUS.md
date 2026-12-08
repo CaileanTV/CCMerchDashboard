@@ -444,7 +444,9 @@ Afinstallation med eksplicit opt-in ("Delete all Merch Dashboard data when the p
 
 ## In progress
 
-### Fase 55 – Samlinger af designs (ADR-120, version 2.4.0)
+### Fase 55 – Samlinger af designs (ADR-120, udgivet i 2.5.0) ✅ lukket af projektejeren 2026-12-08
+
+Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i senere faser (se [COMPLETED-PHASES.md](COMPLETED-PHASES.md)). Punkterne nedenfor er historik.
 
 - [x] Trin 55.1–55.8: læser, regler i de eksisterende funktioner, gave og giveaway, schema 53, anmodninger, kladde og udgivelse, ruter, fane, notifikationer og dashboard.
 - [x] Trin 55.8a: frit valg på en samling (schema 54), som gave og giveaway.
