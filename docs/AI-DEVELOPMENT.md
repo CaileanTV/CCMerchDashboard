@@ -83,7 +83,7 @@ Tilladte undtagelser, som er nødvendige for værktøjerne selv: OS-temp-mapper,
 
 1. Læs [PROJECT-STATUS.md](PROJECT-STATUS.md): Hvor står vi, hvad er åbne spørgsmål og teknisk gæld?
 2. Læs [ARCHITECTURE.md](ARCHITECTURE.md) og de dokumenter, opgaven berører (MODULES, DATABASE, SECURITY, API, FRONTEND, ADMIN, WOOCOMMERCE, USER-ROLES).
-3. Læs relevante feature-dokumenter i [features/](features/) og fasebeskrivelsen i [ROADMAP.md](ROADMAP.md).
+3. Læs relevante feature-dokumenter i [features/](features/) og fasebeskrivelsen i [ROADMAP.md](ROADMAP.md). Færdige faser står i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) i rækkefølge efter fasenummer; en fase flyttes dertil, når den er udgivet, og nye faser skrives i ROADMAP under de igangværende.
 4. Tjek `git status`, branch og remote. Overskriv aldrig eksisterende, ikke-committede ændringer.
 5. Undersøg eksisterende kode før du skriver ny.
 
