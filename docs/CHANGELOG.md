@@ -4,6 +4,8 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-08
+
 Fase 74 (ADR-133), 75 (ADR-135) og 76 (ADR-134). Schema-version 63.
 
 - **Tilføjet:** "Brug på et andet produkt" under "Mine designs" og i editoren. Et broderet design, fx tekst på en hue, bliver en ny kladde på et andet produkt fra samme leverandør, fx kasketten, i samme mm. Front lander på front. En side uden plads udelades, og et design, der ikke kan være der, gøres mindre, og creatoren får besked.
