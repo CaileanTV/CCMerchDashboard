@@ -8053,3 +8053,29 @@ Creatorerne skal kunne sende ønsker om nye produkter ind, så vi kan se, hvilke
 - Admin kan se, hvilke produkter der efterspørges mest, og svare alle, der har ønsket det samme, på én gang.
 - Creatoren får svar i klokken og kan følge sine ønsker i dashboardet.
 - Et ønske kan ikke ændres eller slettes af creatoren efter afsendelse; det kan admin heller ikke (kun besvares). Grænsen på 5 pr. døgn holder spam nede.
+
+---
+
+# ADR-136: Broderiets nærbilleder kommer ikke på produkterne
+
+## Date
+2026-12-08
+
+## Status
+Accepteret af projektejeren 2026-12-08 (fase 77): "billedet af selve broderingen må ikke kommet med på produkterne" og "Alle close ups, som viser kun broderiet skal ikke på produktet".
+
+## Context
+En broderet side har et nærbillede pr. farve (`_close-<side>`, fx `_close-front-embroidery` på kasketten): browserens tegnede broderi (ADR-085) eller Gelatos syede broderi alene (ADR-128, ADR-134). Nærbillederne kom med i produktets galleri efter sidens billede, så hver farve viste broderiet alene ved siden af produktet.
+
+## Decision
+1. **Intet nærbillede i butikken.** `DesignerImages::order()` springer alle `_close-<side>` over. Det gælder godkendelsen (DesignerApply), creatorens valg af hovedbillede (ADR-096) og "Hent syede billeder" (ADR-128). Variationsbillederne var aldrig et nærbillede.
+2. **Nærbillederne bliver ved versionen.** De vises stadig i godkendelsen under Forslag og i creatorens dashboard, og Gelatos syede nærbillede gemmes og kan fortrydes som før. Vedhæftningerne bliver i mediebiblioteket.
+3. **Produkter, der allerede er i butikken:** én gang efter opdateringen går jobbet `merchboard_designer_close_ups` (`DesignerCloseUpCleanup`) alle designerprodukter igennem, 50 ad gangen, under produktets lås. Et produkt i butikken, hvis live-version har et nærbillede, får sit produktbillede og galleri skrevet igen uden nærbilleder, med creatorens valgte hovedbillede, kun gennem `WooCommerceDesignerWriter` (aldrig legacy-produkter). Optaget produkt prøves igen om 60 sekunder; en fejl logges og springes over. Når sidste batch er kørt, sættes `merchboard_designer_close_ups_removed`. Intet auditeres, som med de syede billeder.
+
+## Consequences
+- Kunden ser kun billeder af produktet, aldrig broderiet alene.
+- Uden produktbillede fra leverandøren viser bag- og sidebroderi kun browserens tegnede produktbillede af den side.
+- Ingen migration. Optionen slettes ved afinstallation, og jobbet annulleres med de andre designerjob.
+
+## Related
+ADR-085, ADR-096, ADR-127, ADR-128, ADR-134.

@@ -28,6 +28,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
@@ -1467,7 +1468,10 @@ final class GelatoTest extends IntegrationTestCase {
 		$old                        = array_combine( $slots, array_map( static fn( string $slot ): int => $media->find( $version, SubmissionFiles::MOCKUP . ':' . $slot ) ?? self::fail( 'No attachment.' ), $slots ) );
 		$row                        = static fn(): array => array_values( array_filter( $refresh->overview(), static fn( array $row ): bool => $row['product'] === $product ) )[0] ?? self::fail( 'Not listed.' );
 
-		self::assertNotContains( null, $old, 'The shop has the drawn images and close-ups.' );
+		self::assertNotContains( null, $old, 'The media library has the drawn images and close-ups.' );
+		// Phase 77: the close-ups (the embroidery alone) are no product images.
+		$content = $this->writer?->contents[ count( $this->writer->contents ) - 1 ][1] ?? self::fail( 'Not written.' );
+		self::assertSame( array( $old['front:black'], $old['front:white'] ), $content->images );
 		self::assertSame( array( true, '', false ), array( $row()['supported'], $row()['state'], $row()['undo'] ) );
 
 		$refresh->request( $product );
@@ -1505,6 +1509,7 @@ final class GelatoTest extends IntegrationTestCase {
 		$new = array_combine( $slots, array_map( static fn( string $slot ): int => $media->find( $version, SubmissionFiles::MOCKUP . ':' . $slot ) ?? self::fail( 'No attachment.' ), $slots ) );
 		self::assertSame( array( $wc, array_combine( array_values( $old ), array_values( $new ) ) ), $this->writer?->swaps[ count( $this->writer->swaps ) - 1 ] ?? null );
 		self::assertSame( $old['front:black'], $media->find( $version, DesignerCutouts::REPLACED . ':front:black' ) );
+		self::assertSame( array( $wc, array( $new['front:black'], $new['front:white'] ) ), $this->writer?->images[ count( $this->writer->images ) - 1 ] ?? null, 'Gelato\'s stitched embroidery alone stays out of the shop.' );
 		self::assertSame( array( DesignerStitchedRefresh::DONE, true ), array( $row()['state'], $row()['undo'] ) );
 		self::assertSame( 1, $this->audited( 'designer_stitched_refreshed' ) );
 
@@ -1537,6 +1542,46 @@ final class GelatoTest extends IntegrationTestCase {
 		$this->queue->pending = array();
 		$refresh->run_all();
 		self::assertSame( array( array( DesignerStitchedRefresh::HOOK, array( $product, 1 ) ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), $this->queue->pending ) );
+	}
+
+	public function test_the_close_ups_are_taken_out_of_the_images_of_products_already_in_the_shop_once(): void {
+		$this->account->set( self::KEY, self::STORE );
+		[ , $version, $wc ] = $this->live(
+			array(
+				'ImageFront' => 'gelato',
+				'ImageBack'  => 'gelato',
+			),
+			array( 'front', 'back' )
+		);
+		$media              = new DesignerMedia( $this->files );
+		$writer             = $this->writer ?? self::fail( 'No writer.' );
+		$cleanup            = new DesignerCloseUpCleanup( $this->products, $this->bases, $media, $this->guard ?? self::fail( 'No guard.' ), $writer, $this->queue, $this->service( Logger::class ) );
+		$slot               = static fn( string $key ): int => $media->find( $version, SubmissionFiles::MOCKUP . ':' . $key ) ?? self::fail( 'No attachment of ' . $key . '.' );
+
+		delete_option( DesignerCloseUpCleanup::OPTION );
+		self::assertTrue( DesignerCloseUpCleanup::due() );
+		$this->queue->pending = array();
+		$cleanup->start();
+		$cleanup->start();
+		self::assertSame( array( array( DesignerCloseUpCleanup::HOOK, array( 0 ) ) ), array_map( static fn( array $job ): array => array( $job['hook'], $job['args'] ), $this->queue->pending ), 'Queued once.' );
+
+		$writer->images = array();
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $cleanup ): void {
+				if ( DesignerCloseUpCleanup::HOOK === $hook ) {
+					$cleanup->run( $args[0] ?? 0 );
+				}
+			}
+		);
+
+		// The product images of every side and colour, never the embroidery alone.
+		self::assertSame( array( array( $wc, array( $slot( 'front:black' ), $slot( 'back:black' ), $slot( 'front:white' ), $slot( 'back:white' ) ) ) ), $writer->images );
+		self::assertNotNull( $media->find( $version, SubmissionFiles::MOCKUP . ':_close-back:white' ), 'The close-ups stay with the version.' );
+		self::assertFalse( DesignerCloseUpCleanup::due() );
+
+		$cleanup->start();
+		self::assertSame( array(), $this->queue->pending, 'Done: never again.' );
+		delete_option( DesignerCloseUpCleanup::OPTION );
 	}
 
 	public function test_a_design_embroidered_on_several_sides_gets_gelato_s_stitched_embroidery_on_each_side_in_the_shop(): void {

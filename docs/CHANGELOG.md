@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+Fase 77 (ADR-136).
+
+- **Ændret:** broderiets nærbilleder (broderiet alene, fx `_close-front-embroidery` på kasketten) kommer ikke længere på produkterne i butikken. De vises stadig i godkendelsen og i dashboardet. Produkter, der allerede er i butikken, får deres billeder skrevet om én gang efter opdateringen.
+
 ## [2.14.0] - 2026-12-08
 
 Fase 74 (ADR-133), 75 (ADR-135) og 76 (ADR-134). Schema-version 63.

@@ -18,8 +18,10 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Which image is the product's and in which order the gallery follows: the
  * colours in the creator's order, each with its sides in the base product's
- * order (a chosen photo first, a close-up after its side, a provider's
- * environment photos after all sides, ADR-117). The image the
+ * order (a chosen photo first, a provider's environment photos after all
+ * sides, ADR-117). A side's close-up (`_close-<side>`, the embroidery alone)
+ * is never a product image: the owner's choice 2026-12-08 (phase 77); it is
+ * shown in the review and the dashboard only. The image the
  * creator chose (ADR-096), `<side>:<colour>`, comes first; when a provider
  * replaced it with photos, that colour's first image does. Pure.
  */
@@ -39,7 +41,7 @@ final class DesignerImages {
 		$chosen = array_values( $chosen );
 		$colors = array_values( array_intersect( $chosen, array_column( $base->colors, 'key' ) ) );
 		$order  = array_flip( array_map( static fn( BaseView $view ): string => $view->key, $base->views ) );
-		$sides  = array_map( 'strval', $sides );
+		$sides  = array_values( array_filter( array_map( 'strval', $sides ), static fn( string $key ): bool => ! SubmissionFiles::is_close( $key ) ) );
 		// An environment photo comes after every side, in its own order.
 		$rank = static fn( string $key ): int => SubmissionFiles::is_scene( $key ) ? count( $order ) + (int) substr( $key, strlen( SubmissionFiles::SCENE ) ) : ( $order[ SubmissionFiles::side_of( $key ) ] ?? -1 );
 

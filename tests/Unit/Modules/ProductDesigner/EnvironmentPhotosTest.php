@@ -95,6 +95,57 @@ final class EnvironmentPhotosTest extends TestCase {
 		self::assertFalse( DesignerImages::valid( '_view-Front:lodret', $design, array( 'lodret' ) ) );
 	}
 
+	public function test_an_embroidery_close_up_is_never_a_product_image(): void {
+		$base  = new BaseProduct(
+			1,
+			BaseProduct::ACTIVE,
+			'gelato',
+			'Cap',
+			'',
+			19900,
+			'DKK',
+			null,
+			array(
+				array(
+					'key'  => 'black',
+					'name' => 'Black',
+					'hex'  => '#000000',
+				),
+				array(
+					'key'  => 'white',
+					'name' => 'White',
+					'hex'  => '#ffffff',
+				),
+			),
+			array( 'One size' ),
+			array(
+				new BaseView( 'front-embroidery', 'Front', 400, 400, array( 'background' => 1 ), self::area(), 30, 40, 100 ),
+				new BaseView( 'back-embroidery', 'Back', 400, 400, array( 'background' => 2 ), self::area(), 30, 30, 100 ),
+			)
+		);
+		$media = array(
+			'mockup:front-embroidery:black'        => 11,
+			'mockup:_close-front-embroidery:black' => 12,
+			'mockup:back-embroidery:black'         => 13,
+			'mockup:_close-back-embroidery:black'  => 14,
+			'mockup:front-embroidery:white'        => 21,
+			'mockup:_close-front-embroidery:white' => 22,
+		);
+		$keys  = array( 'front-embroidery', '_close-front-embroidery', 'back-embroidery', '_close-back-embroidery' );
+		$order = DesignerImages::order( $base, array( 'black', 'white' ), $keys, $media, null );
+
+		// Phase 77, the owner 2026-12-08: "Alle close ups, som viser kun broderiet skal ikke på produktet".
+		self::assertSame( array( 11, 13, 21 ), $order['images'], 'Only the product images, of every side and colour.' );
+		self::assertSame(
+			array(
+				'black' => 11,
+				'white' => 21,
+			),
+			$order['first']
+		);
+		self::assertSame( 21, DesignerImages::order( $base, array( 'black', 'white' ), $keys, $media, 'front-embroidery:white' )['images'][0], 'The chosen image still comes first.' );
+	}
+
 	/**
 	 * A print area.
 	 *

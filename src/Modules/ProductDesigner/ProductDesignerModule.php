@@ -66,6 +66,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRepricing;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
@@ -483,6 +484,19 @@ final class ProductDesignerModule implements Module {
 				$c->get( Logger::class )
 			)
 		);
+		// Phase 77: the embroidery close-ups out of the images of products in the shop, once.
+		$container->set(
+			DesignerCloseUpCleanup::class,
+			static fn( Container $c ): DesignerCloseUpCleanup => new DesignerCloseUpCleanup(
+				$c->get( DesignerProductRepository::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( DesignerMedia::class ),
+				$c->get( DesignerProductGuard::class ),
+				$c->get( WooCommerceDesignerWriter::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class )
+			)
+		);
 		$container->set(
 			DesignerRetirement::class,
 			static fn( Container $c ): DesignerRetirement => new DesignerRetirement(
@@ -783,6 +797,12 @@ final class ProductDesignerModule implements Module {
 			}
 		);
 		add_action(
+			DesignerCloseUpCleanup::HOOK,
+			static function ( mixed $after = 0 ) use ( $container ): void {
+				$container->get( DesignerCloseUpCleanup::class )->run( $after );
+			}
+		);
+		add_action(
 			DesignerRetirement::HOOK,
 			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
 				$container->get( DesignerRetirement::class )->run( $product, $attempt );
@@ -900,6 +920,11 @@ final class ProductDesignerModule implements Module {
 				// " - " before the creator's addition in the names from before (ADR-102), once.
 				if ( DesignerNameSeparator::due() ) {
 					$container->get( DesignerNameSeparator::class )->start();
+				}
+
+				// Phase 77: the embroidery close-ups out of the products in the shop, once.
+				if ( DesignerCloseUpCleanup::due() ) {
+					$container->get( DesignerCloseUpCleanup::class )->start();
 				}
 
 				// Phase 71: base products without a weight get one from the rules, once.
