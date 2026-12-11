@@ -11,8 +11,40 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–77 (senest 2.14.1 med fase 77; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | Ingen |
-| Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (78) og skrives her under overblikket |
+| I gang | 78 (hele Prodigis katalog som grundprodukter, med alle varianter) |
+| Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (79) og skrives her under overblikket |
+
+---
+
+## Fase 78 – Hele Prodigis katalog som grundprodukter, med alle varianter (projektejerens ønske 2026-12-11)
+
+**Ønsket:** "Lige nu kan vi ikke tilføje alle andre produkter, så vi kun kan tilføje musemåtten". Senere samme dag: "Vi skal kunne hente alle produkter ind fra Prodigi" og "så vi kan oprette alle produkter med alle varianter muligt hvis creator ønsker det".
+
+**Undersøgelsen** (kun læsekald, runs/2026-12-11-prodigi-catalogue) omfatter alle 273 produkter. Siderne blev læst, men:
+- 131 produkter blev ét grundprodukt pr. trykstørrelse;
+- tøj fik én størrelse (94);
+- ramme, glas, passepartout og papir tabte 1.854 SKU'er (81);
+- 24 produkter blev afvist på grund af tomme trykområder, mål der mangler, over 2.000 mm eller over 24 formater;
+- 6 produkter har ingen SKU'er hos Prodigi.
+
+**Projektejerens valg:**
+- Ekstra valg bliver til alle kombinationer sammen med farven.
+- Der må være over 60, både på grundproduktet og for creatoren.
+- Der er stadig én WooCommerce-variant pr. farve og størrelse, og varianterne skrives i portioner med en målt grænse (omkring 2.000).
+
+**Trin:**
+- ✅ **78.1 Katalogdata** (0936a576): størrelser fra `attributeOptions`, kombinationer som første akse, formatsider (ADR-115) via en fælles `FormatGroups`. SKU'er uden trykområde springes over, og mål, der mangler, tages fra produktets mål.
+- ✅ **78.2 Importen** (0936a576): flade sider beholder farver og formater. Tryk op til 5.000 mm, op til 200 formatsider, og importformularen viser antal. Varianter ud over 200 sider udelades og tælles. Designeren viser mere end 8 sider i en rullemenu. Genafspilningen af de 273 gemte svar gav et brugbart produkt for 266; de 6 uden SKU'er og ansigtsmasken uden trykområde afvises.
+- **78.3 Alle varianter:** grundprodukt op til 250 kombinationer og 1.000 størrelser. Varianter skrives i portioner, variantgrænse for creatoren og billeder pr. unikt udseende.
+- **78.4 Mockups:** SKU pr. sides størrelse; et afvist trykområde beholder creatorens billede.
+  - Tilføjet af projektejeren 2026-12-11: kun de mockup-scener, produktet faktisk har, hentes og tilbydes.
+  - Prodigis API kan ikke liste et produkts scener; det er tjekket i OpenAPI-filen fra 2026-12-11. De fem kendte (HeadOn, Angled, HeadOnTech, AngledTech, CloseUp) blev fundet ved at prøve på musemåtten.
+  - Prodigis egen liste (prodigi.com/mockups/#availability, læst 2026-12-11) nævner cirka 60 produkter med mockups, fx rammer, lærreder, plakater, krus, puder, tæpper og notesbøger. Den har ingen scenenavne.
+  - Projektejerens svar 2026-12-11: importen må prøve 5–15 scener og registrere resultatet på grundproduktet.
+  - Importen beder derfor først om Prodigis standardscene (`default`), hvis svar navngiver produktets egen scene. Derefter prøver den op til 15 kendte og sandsynlige scenenavne én gang pr. trykområde på startværdiens SKU med et blankt ark.
+  - Scener, der giver `mockup_unavailable` (422), gemmes som ikke tilgængelige på grundproduktet. Testmockups og arket slettes igen.
+  - Admin ser kun de tilgængelige scener. Mockups bestilles kun for dem, og en scene, der senere afvises, fjernes fra listen. Et produkt uden scener får ingen Prodigi-mockups, og creatorens billeder bruges.
+- **78.5 Tests, docs og udgivelse:** ADR-137, review og 2.15.0-testpakke. Tag efter projektejerens OK på stg og grøn CI.
 
 ---
 
