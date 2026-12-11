@@ -69,9 +69,20 @@ final class ProdigiScenesTest extends TestCase {
 				'products' => array(
 					'prod-mat'  => array( 'scenes' => array( 'HeadOn', 'Angled' ) ),
 					'prod-ball' => array( 'none' => true ),
+					'prod-pad'  => array( 'count' => 6 ),
 				),
 			)
 		);
+
+		// A base product from before 2.15 keeps its chosen scenes until they are found (review 78.5).
+		$before = array(
+			'ref'            => 'prod-pad',
+			'prodigi_scenes' => array( 'HeadOn', 'CloseUp' ),
+		);
+
+		self::assertSame( array( 'HeadOn', 'CloseUp' ), ProdigiScenes::offered( $before ) );
+		self::assertSame( array( 'CloseUp' ), ProdigiScenes::offered( array_merge( $before, array( 'prodigi_available' => array( 'CloseUp' ) ) ) ) );
+		self::assertSame( array(), ProdigiScenes::offered( array( 'ref' => 'prod-pad' ) ) );
 
 		self::assertSame( array( 'HeadOn', 'Angled' ), ProdigiScenes::offered( array( 'ref' => 'prod-mat' ) ) );
 		self::assertSame(

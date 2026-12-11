@@ -998,7 +998,7 @@ class PrintfulCatalog implements CatalogRenderer {
 			$mm_h   = (int) round( $sizes[ $placement ][1] * 25.4 );
 			$name   = mb_substr( trim( sanitize_text_field( is_string( $row['display_name'] ?? null ) ? $row['display_name'] : ucfirst( str_replace( '_', ' ', $placement ) ) ) ), 0, 60 );
 
-			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::MAX_MM || max( $width, $height ) > DesignerFiles::MAX_PIXELS ) {
+			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::CATALOG_MM || max( $width, $height ) > DesignerFiles::MAX_PIXELS ) {
 				continue;
 			}
 
@@ -1374,7 +1374,7 @@ class PrintfulCatalog implements CatalogRenderer {
 			$mm_w   = (int) round( $width * 25.4 / $dpi );
 			$mm_h   = (int) round( $height * 25.4 / $dpi );
 
-			if ( ! is_string( $placement ) || '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::MAX_MM ) {
+			if ( ! is_string( $placement ) || '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::CATALOG_MM ) {
 				continue;
 			}
 

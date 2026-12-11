@@ -158,6 +158,12 @@ final readonly class BaseView {
 	public const MAX_MM = 5000;
 
 	/**
+	 * Largest print size the other catalogs (Printful, Gelato, Printify)
+	 * import: their print files keep DesignerFiles::MAX_PIXELS.
+	 */
+	public const CATALOG_MM = 2000;
+
+	/**
 	 * Most guides on a side (ADR-122).
 	 */
 	public const MAX_GUIDES = 12;

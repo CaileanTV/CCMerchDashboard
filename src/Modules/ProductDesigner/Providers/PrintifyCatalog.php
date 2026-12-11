@@ -1086,7 +1086,7 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 			$dpi     = $longest > 0 ? max( BaseView::MIN_DPI, min( self::DPI, (int) floor( DesignerFiles::MAX_PIXELS * 25.4 / $longest ) ) ) : BaseView::MIN_DPI;
 			$name    = mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', (string) $position ) ) ) ), 0, 60 );
 
-			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || $longest > BaseView::MAX_MM ) {
+			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || $longest > BaseView::CATALOG_MM ) {
 				continue;
 			}
 

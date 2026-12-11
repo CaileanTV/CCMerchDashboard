@@ -139,7 +139,8 @@ final class ProdigiScenes {
 	/**
 	 * The scenes the administrator can choose for a base product: those
 	 * found at Prodigi (`prodigi_available`, CatalogPhotos), else the listed
-	 * ones of the product.
+	 * ones of the product, else the ones chosen before (a base product from
+	 * before 2.15 whose scenes are not named in the list).
 	 *
 	 * @param array<string, mixed> $provider The base product's provider data.
 	 * @return list<string>
@@ -153,7 +154,15 @@ final class ProdigiScenes {
 
 		$found = $provider['prodigi_available'] ?? null;
 
-		return is_array( $found ) ? self::names( $found ) : self::listed( $ref );
+		if ( is_array( $found ) ) {
+			return self::names( $found );
+		}
+
+		$listed = self::listed( $ref );
+		$before = $provider['prodigi_scenes'] ?? null;
+
+		// A base product from before 2.15 keeps the scenes chosen then until its scenes are found (the mouse mat has a count only).
+		return array() === $listed && is_array( $before ) ? self::names( $before ) : $listed;
 	}
 
 	/**

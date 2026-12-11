@@ -241,6 +241,170 @@ final class ProdigiTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_clothing_is_one_sku_in_every_colour_and_size(): void {
+		// As Prodigi answered for the American Apparel 1301 tee on 2026-12-11 (phase 78).
+		$this->catalogue(
+			'prod-american-apparel-1301',
+			array(
+				array(
+					'id'               => 'TEE-AA-1301',
+					'attributes'       => array( 'color' => 'black', 'gender' => 'unisex', 'size' => '2xl', 'brand' => 'american apparel' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+					'dimensions'       => self::dimensions( 381, 431.8 ),
+					'printAreas'       => array( self::print_area( 'front', 210.82, 297.18 ), self::print_area( 'back', 210.82, 297.18 ) ),
+					'attributeOptions' => array(
+						'color'  => array( 'black', 'heather grey', 'white' ),
+						'gender' => array( 'unisex' ),
+						'size'   => array( '2xl', '3xl', 'l', 'm', 's', 'xl' ),
+						'brand'  => array( 'american apparel' ),
+					),
+				),
+			)
+		);
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-american-apparel-1301' );
+
+		self::assertSame( array( 'S', 'M', 'L', 'XL', '2XL', '3XL' ), $choice['sizes'] );
+		self::assertSame( array( 'Black', 'Heather grey', 'White' ), array_column( $choice['colors'], 'name' ) );
+		self::assertSame( 'Colour', $choice['axes']['color'], 'A choice with one value is no axis.' );
+		self::assertFalse( $choice['grouped'] );
+		self::assertSame( array( 'front', 'back' ), array_column( $choice['sides'], 'placement' ) );
+		self::assertSame( 'TEE-AA-1301', $choice['variants']['Heather grey']['3XL'] ?? null );
+		self::assertSame( 18, array_sum( array_map( 'count', $choice['variants'] ) ) );
+	}
+
+	public function test_a_frame_s_choices_join_the_colour_and_its_sizes_are_format_sides(): void {
+		$frame = static fn( string $sku, string $mount, string $size, float $width, float $height ): array => array(
+			'id'               => $sku,
+			'attributes'       => array(
+				'color' => 'black',
+				'glaze' => 'acrylic / perspex',
+				'mount' => $mount,
+				'size'  => $size,
+			),
+			'dimensions'       => self::dimensions( $width, $height ),
+			'sizeLabel'        => array(
+				'metric'   => $size,
+				'imperial' => '',
+			),
+			'printAreas'       => $width > 0 ? array( self::print_area( 'default', $width, $height ) ) : array(),
+			'attributeOptions' => array(
+				'color' => array( 'black', 'white' ),
+				'glaze' => array( 'acrylic / perspex' ),
+				'mount' => array( $mount ),
+			),
+		);
+
+		// As Prodigi's aluminium frames on 2026-12-11, with a mount on one size and an SKU without a print area.
+		$this->catalogue(
+			'prod-frames',
+			array(
+				$frame( 'FRA-25', 'no mount / mat', '25x25cm', 250, 250 ),
+				$frame( 'FRA-25-M', '2.4mm', '25x25cm', 250, 250 ),
+				$frame( 'FRA-EMPTY', 'no mount / mat', '40x50cm', 0, 0 ),
+				$frame( 'FRA-30', 'no mount / mat', '30x40cm', 300, 400 ),
+			)
+		);
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-frames' );
+
+		self::assertSame( array( 'Black / No mount', 'White / No mount', 'Black / 2.4 mm mount', 'White / 2.4 mm mount' ), array_column( $choice['colors'], 'name' ) );
+		self::assertSame( 'Colour / Mount', $choice['axes']['color'] );
+		self::assertSame( array( '25x25cm', '30x40cm' ), $choice['sizes'], 'The SKU without a print area is left out, not the product.' );
+		self::assertSame( array( '25x25cm' => 'FRA-25-M' ), $choice['variants']['Black / 2.4 mm mount'] ?? null );
+		self::assertSame( 'FRA-30', $choice['variants']['White / No mount']['30x40cm'] ?? null );
+		self::assertSame( array( 0, 0 ), array( $choice['duplicates'], $choice['left_out'] ) );
+		self::assertTrue( $choice['grouped'], 'A square and an upright size are two formats.' );
+		self::assertCount( 2, $choice['sides'] );
+
+		$sides = array_column( $choice['sides'], null, 'group' );
+
+		foreach ( $sides as $side ) {
+			self::assertSame( array_column( $choice['colors'], 'name' ), $side['colors'] );
+		}
+
+		$upright = array_values( array_filter( $sides, static fn( array $side ): bool => array( '30x40cm' ) === $side['sizes'] ) )[0] ?? array();
+
+		self::assertSame( array( 300, 400 ), array( $upright['width_mm'] ?? null, $upright['height_mm'] ?? null ) );
+	}
+
+	public function test_a_print_area_without_a_size_is_the_sku_s_and_a_spine_with_a_height_only_is_left_out(): void {
+		// As Prodigi answered for a diary and wall stickers on 2026-12-11.
+		$this->catalogue(
+			'prod-academic-diaries',
+			array(
+				array(
+					'id'         => 'AD-A4-PB-C-P',
+					'attributes' => array( 'size' => 'a4' ),
+					'dimensions' => self::dimensions( 210, 297 ),
+					'printAreas' => array(
+						self::print_area( 'back', 210, 297 ),
+						array(
+							'name'           => 'spine',
+							'required'       => false,
+							'heightMm'       => 297,
+							'recommendedDpi' => 300,
+						),
+						self::print_area( 'front', 210, 297 ),
+					),
+				),
+			)
+		);
+		$this->catalogue(
+			'prod-wall-stickers',
+			array(
+				array(
+					'id'         => 'WALL-STICKER-30',
+					'attributes' => array( 'size' => '30x30cm' ),
+					'dimensions' => self::dimensions( 300, 300 ),
+					'printAreas' => array(
+						array(
+							'name'     => 'default',
+							'required' => true,
+						),
+					),
+				),
+			)
+		);
+
+		$catalog = new ProdigiCatalog( $this->api );
+		$diary   = $catalog->choice( 'prod-academic-diaries' );
+		$sticker = $catalog->choice( 'prod-wall-stickers' );
+
+		self::assertSame( array( 'back', 'front' ), array_column( $diary['sides'], 'placement' ), 'The spine\'s width depends on the pages.' );
+		self::assertSame( array( 'default', 300, 300 ), array( $sticker['sides'][0]['placement'] ?? null, $sticker['sides'][0]['width_mm'] ?? null, $sticker['sides'][0]['height_mm'] ?? null ) );
+	}
+
+	public function test_a_large_canvas_gets_the_most_pixels_a_print_file_may_have(): void {
+		// Prodigi's 26 × 38" stretched canvas: rounding the pixels must not pass the limit.
+		$this->catalogue(
+			'prod-stretched-canvas',
+			array(
+				array(
+					'id'         => 'CAN-38MM-SC-26X38',
+					'attributes' => array( 'size' => '26x38"' ),
+					'dimensions' => self::dimensions( 660.4, 965.2 ),
+					'printAreas' => array( self::print_area( 'default', 665, 970 ) ),
+				),
+			)
+		);
+
+		$side = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-stretched-canvas' )['sides'][0] ?? array();
+
+		self::assertSame( 252, $side['dpi'] ?? null );
+		self::assertTrue( DesignerFiles::print_fits( (int) ( $side['width'] ?? 0 ), (int) ( $side['height'] ?? 0 ) ) );
+	}
+
+	public function test_a_product_without_skus_says_so(): void {
+		$this->catalogue( 'prod-golf-balls', array() );
+
+		try {
+			( new ProdigiCatalog( $this->api ) )->choice( 'prod-golf-balls' );
+			self::fail( 'No SKUs.' );
+		} catch ( ProdigiException $e ) {
+			self::assertSame( ProdigiException::NO_SKUS, $e->reason() );
+		}
+	}
+
 	public function test_a_base_product_is_a_white_sheet_in_the_shape_of_the_print_area(): void {
 		$id   = $this->import();
 		$view = $this->bases->find( $id )->views[0] ?? null;
@@ -1832,6 +1996,56 @@ final class ProdigiTest extends IntegrationTestCase {
 			$post . '/assets'                           => self::answer( array( 'uploadUrl' => self::UPLOAD, 'uploadExpires' => '2026-11-28T12:46:54+00:00' ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			'PUT ' . self::UPLOAD                       => self::answer( array( 'data' => array( 'id' => 'ref1', 'status' => 'ready' ) ), 201 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		) + $this->asset_answers( 'ref1', 'refmock1' );
+	}
+
+	/**
+	 * Prodigi's answers for a catalogue product and its SKUs.
+	 *
+	 * @param string             $ref  Catalogue product.
+	 * @param list<array<mixed>> $rows SKUs.
+	 */
+	private function catalogue( string $ref, array $rows ): void {
+		$this->answers[ 'GET ' . self::API . '/catalogue/products/' . $ref ]                                  = self::answer(
+			array(
+				'data' => array(
+					'id'   => $ref,
+					'name' => $ref,
+				),
+			)
+		);
+		$this->answers[ 'GET ' . self::API . '/catalogue/products/' . $ref . '/variants?limit=100&offset=0' ] = self::answer( array( 'data' => $rows ) );
+	}
+
+	/**
+	 * An SKU's dimensions as Prodigi gives them.
+	 *
+	 * @param float $width  Width in mm.
+	 * @param float $height Height in mm.
+	 * @return array<string, array<string, float>>
+	 */
+	private static function dimensions( float $width, float $height ): array {
+		return array(
+			'width'  => array( 'mm' => $width ),
+			'height' => array( 'mm' => $height ),
+		);
+	}
+
+	/**
+	 * A print area as Prodigi gives it.
+	 *
+	 * @param string $name   Name.
+	 * @param float  $width  Width in mm.
+	 * @param float  $height Height in mm.
+	 * @return array<string, mixed>
+	 */
+	private static function print_area( string $name, float $width, float $height ): array {
+		return array(
+			'name'           => $name,
+			'required'       => true,
+			'widthMm'        => $width,
+			'heightMm'       => $height,
+			'recommendedDpi' => 300,
+		);
 	}
 
 	/**

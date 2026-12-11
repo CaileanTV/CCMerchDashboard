@@ -880,6 +880,8 @@ final class BaseProductsTest extends IntegrationTestCase {
 		self::assertSame( array( 'S', 'M', 'XL' ), BaseProductService::sizes( "S, M\nXL ," ) );
 		self::assertSame( '#aabbcc', BaseProductService::colors( "Light blue, AABBCC\n" )[0]['hex'] );
 		self::assertSame( 'light-blue', BaseProductService::colors( 'Light blue #aabbcc' )[0]['key'] );
+		self::assertSame( 'hahnemuhle-photo-rag-308-g-m', BaseProductService::colors( 'Hahnemühle photo rag / 308 g/m² #ffffff' )[0]['key'], 'A paper\'s weight (phase 78) is a valid key.' );
+		self::assertMatchesRegularExpression( '/^c-[0-9a-f]{8}$/', BaseProductService::colors( '²² #ffffff' )[0]['key'] );
 		self::assertSame( 1499500, SalesAmount::parse( '149.95' ) );
 	}
 

@@ -1770,9 +1770,9 @@ class ProdigiMockups {
 	/**
 	 * The SKU of each chosen colour (the first chosen size it has), with the
 	 * colour as an attribute unless it is "Standard". `fromConfig` takes the
-	 * SKU only (phase 62). For a side (step 78.4), the first chosen size the
-	 * side belongs to: a format side has its own sizes, so its mockup shows
-	 * its own format.
+	 * SKU only (phase 62). For a side (step 78.4), only the colours on the side
+	 * and the first chosen size the side belongs to: a format side has its own
+	 * values and sizes, so its mockup shows its own format.
 	 *
 	 * @param array<string, mixed>                 $version Version.
 	 * @param BaseProduct                          $base    Base product.
@@ -1788,6 +1788,11 @@ class ProdigiMockups {
 		$map    = array();
 
 		foreach ( is_array( $chosen ) ? $chosen : array() as $key ) {
+			// A format side is on its own values only (a mount makes another print area at the same size).
+			if ( null !== $view && ! $view->on_color( (string) $key ) ) {
+				continue;
+			}
+
 			foreach ( is_array( $sizes ) ? $sizes : array() as $size ) {
 				$sku  = $known[ (string) $key ][ (string) $size ] ?? null;
 				$name = (string) ( $names[ (string) $key ] ?? '' );

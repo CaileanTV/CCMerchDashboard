@@ -966,7 +966,7 @@ class GelatoCatalog implements CatalogRenderer {
 			$width_mm  = (int) round( (float) ( $placeholder['width'] ?? 0 ) );
 			$height_mm = (int) round( (float) ( $placeholder['height'] ?? 0 ) );
 
-			if ( '' === $name || $width_mm < 1 || $height_mm < 1 || max( $width_mm, $height_mm ) > BaseView::MAX_MM || count( $sides ) >= self::MAX_SIDES ) {
+			if ( '' === $name || $width_mm < 1 || $height_mm < 1 || max( $width_mm, $height_mm ) > BaseView::CATALOG_MM || count( $sides ) >= self::MAX_SIDES ) {
 				continue;
 			}
 

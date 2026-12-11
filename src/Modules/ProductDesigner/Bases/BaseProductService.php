@@ -1155,7 +1155,9 @@ class BaseProductService {
 
 			$name  = trim( sanitize_text_field( $match[1] ) );
 			$lower = mb_strtolower( $name );
-			$slug  = sanitize_title( $name );
+			// sanitize_title() keeps what remove_accents() does not know as octets ("g/m²" ends in %c2%b2), and a key has none.
+			$slug = trim( (string) preg_replace( '/-{2,}/', '-', (string) preg_replace( '/%[0-9a-f]{2}/', '', sanitize_title( $name ) ) ), '-' );
+			$slug = '' === $slug && '' !== $name ? 'c-' . substr( md5( $lower ), 0, 8 ) : $slug;
 
 			if ( '' === $name || '' === $slug || isset( $rows[ $lower ] ) ) {
 				self::reject( DesignerException::BASE_COLORS );

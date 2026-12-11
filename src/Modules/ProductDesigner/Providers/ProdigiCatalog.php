@@ -528,7 +528,8 @@ class ProdigiCatalog implements CatalogRenderer {
 
 	/**
 	 * An SKU's print areas with a size: Prodigi's, else the SKU's own
-	 * dimensions (phase 78: wall stickers name no print size).
+	 * dimensions when the area has no size at all (phase 78: wall stickers
+	 * name no print size). An area with one edge only is left out.
 	 *
 	 * @param array<mixed> $variant SKU.
 	 * @return list<array{0: string, 1: float, 2: float, 3: int}> Name, width and height in mm, dpi.
@@ -547,8 +548,11 @@ class ProdigiCatalog implements CatalogRenderer {
 				continue;
 			}
 
-			$width  = is_numeric( $area['widthMm'] ?? null ) ? (float) $area['widthMm'] : $own['width'];
-			$height = is_numeric( $area['heightMm'] ?? null ) ? (float) $area['heightMm'] : $own['height'];
+			$sized = is_numeric( $area['widthMm'] ?? null ) || is_numeric( $area['heightMm'] ?? null );
+
+			// Only an area without any size is the SKU's own (a journal's spine has a height only: its width depends on the pages).
+			$width  = is_numeric( $area['widthMm'] ?? null ) ? (float) $area['widthMm'] : ( $sized ? 0.0 : $own['width'] );
+			$height = is_numeric( $area['heightMm'] ?? null ) ? (float) $area['heightMm'] : ( $sized ? 0.0 : $own['height'] );
 
 			if ( $width > 0 && $height > 0 ) {
 				$areas[] = array( $area['name'], $width, $height, is_numeric( $area['recommendedDpi'] ?? null ) ? (int) $area['recommendedDpi'] : self::DPI );
@@ -603,6 +607,13 @@ class ProdigiCatalog implements CatalogRenderer {
 		$dpi     = max( BaseView::MIN_DPI, min( BaseView::MAX_DPI, $wanted, $by_edge, $by_area ) );
 		$width   = (int) round( $mm_w * $dpi / 25.4 );
 		$height  = (int) round( $mm_h * $dpi / 25.4 );
+
+		// Rounding the pixels up can pass the limit by a few (a 665 × 970 mm canvas): one dpi less then.
+		while ( ! DesignerFiles::print_fits( $width, $height ) && $dpi > BaseView::MIN_DPI ) {
+			--$dpi;
+			$width  = (int) round( $mm_w * $dpi / 25.4 );
+			$height = (int) round( $mm_h * $dpi / 25.4 );
+		}
 
 		if ( ! DesignerFiles::print_fits( $width, $height ) ) {
 			return null;
