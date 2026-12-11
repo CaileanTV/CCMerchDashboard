@@ -43,15 +43,18 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - Creatoren kan højst vælge 2.000 varianter. Dashboardet tæller varianterne, og lange lister kan søges.
   - Farver, der ser ens ud, tegnes én gang. Det gælder både katalogbillederne og mockups ved indsendelse; ved indsendelse får de andre farver en kopi.
   - Grænsen på 2.000 er ikke målt, fordi integrationsmiljøet ikke har WooCommerce. Den og produktsidens hastighed ses i stg-testen.
-- **78.4 Mockups:** SKU pr. sides størrelse; et afvist trykområde beholder creatorens billede.
+- ✅ **78.4 Mockups** (ed1a2fa5): SKU pr. sides størrelse; et afvist trykområde beholder creatorens billede. Intet er kørt mod Prodigi; scenerne ses i stg-testen.
   - Tilføjet af projektejeren 2026-12-11: kun de mockup-scener, produktet faktisk har, hentes og tilbydes.
   - Prodigis API kan ikke liste et produkts scener; det er tjekket i OpenAPI-filen fra 2026-12-11. De fem kendte (HeadOn, Angled, HeadOnTech, AngledTech, CloseUp) blev fundet ved at prøve på musemåtten.
   - Prodigis egen liste (prodigi.com/mockups/#availability, læst 2026-12-11) nævner cirka 60 produkter med mockups, fx rammer, lærreder, plakater, krus, puder, tæpper og notesbøger. Den har ingen scenenavne.
-  - Projektejerens svar 2026-12-11: importen må prøve 5–15 scener og registrere resultatet på grundproduktet.
-  - Importen beder derfor først om Prodigis standardscene (`default`), hvis svar navngiver produktets egen scene. Derefter prøver den de kendte scenenavne én gang pr. trykområde på startværdiens SKU med et blankt ark.
-  - Prøvet på hele kataloget 2026-12-11 (runs/2026-12-11-prodigi-scenes; arket og alle testmockups er slettet): 71 af 273 produkter giver mockups. Standardscenen er oftest HeadOn, men også fx Cover, FrontHeadOn, HeadOnFront, AngledLow, Chair, Bathtub og RolledHeadOn. Af 15 prøvede navne virkede kun Angled, HeadOn, CloseUp, Back, Flat, HeadOnTech, AngledTech og Front. Importen prøver derfor standardscenen og de 8 navne.
-  - Scener, der giver `mockup_unavailable` (422), gemmes som ikke tilgængelige på grundproduktet. Testmockups og arket slettes igen.
-  - Admin ser kun de tilgængelige scener. Mockups bestilles kun for dem, og en scene, der senere afvises, fjernes fra listen. Et produkt uden scener får ingen Prodigi-mockups, og creatorens billeder bruges.
+  - Prøvet på hele kataloget 2026-12-11 (runs/2026-12-11-prodigi-scenes; arket og alle testmockups er slettet): 71 af 273 produkter giver mockups.
+  - **Projektejerens beslutning 2026-12-11:** i stedet for at gætte navne bruges projektejerens kortlægning `prodigi-mockups/produkter-scener.json` som fast kilde. Den har scenerne pr. SKU, parametre, krav og danske navne. Prodigis billedtjeneste lister ikke længere scener (ukendte scener giver 204), så listen kan kun opdateres med kortlægningens `opdater.js`.
+  - Plugin'et har en kompakt udgave, `Providers/prodigi-scenes.json`, bygget med `node bin/prodigi-scenes.mjs <produkter-scener.json>`. Den har 50 produkter med navngivne scener, 24 med kun et antal, og 195 uden mockups eller SKU'er. Et produkt, listen ikke kender, får Prodigis standardscene.
+  - "Hent billeder af det blanke produkt" prøver kun de listede scener på startfarvens SKU (helst en kortlagt SKU) med et blankt ark. For de 24 produkter med kun et antal prøves kandidaterne (`scenenavne_set_uden_produkt`), indtil antallet er nået. Scener, Prodigi laver, gemmes som `prodigi_available`. En scene, der giver 422, er ikke med. Testmockups og arket slettes igen.
+  - Admin vælger blandt de fundne scener, eller blandt de listede, før billederne er hentet. Navnene er på dansk fra listen. CloseUpTech er nu med.
+  - Mockups bestilles kun for valgte scener, som er listet for varianten. Afviser Prodigi en scene (422) eller et trykområde (400) for en SKU, beholder siden creatorens billede, og scenen huskes som afvist for den SKU (`prodigi_refused`). Produkter uden mockups spørges aldrig.
+  - Hver side bruger en SKU i en størrelse, siden hører til.
+  - Prodigis v5 `mockups:fromConfig` tager kun SKU, trykområde og scene. Kortlægningens parametre (color, mountColor, wrap, orientation) kan derfor ikke sendes med.
 - **78.5 Tests, docs og udgivelse:** ADR-137, review og 2.15.0-testpakke. Tag efter projektejerens OK på stg og grøn CI.
 
 ---
