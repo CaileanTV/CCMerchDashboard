@@ -13,6 +13,7 @@ use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
@@ -255,16 +256,37 @@ class ProdigiMockups {
 
 	/**
 	 * The scenes to make of a base product, in their order: the
-	 * administrator's (step 62.4), else Prodigi's default (`''`); none when
-	 * the administrator ticked none.
+	 * administrator's (step 62.4) among the product's scenes (step 78.4),
+	 * else Prodigi's default (`''`); none when the administrator ticked none
+	 * or Prodigi makes no mockups of the product. For an SKU, only the scenes
+	 * listed for it and not refused for it before.
 	 *
 	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $sku      Prodigi's SKU, or '' for the product.
 	 * @return list<string>
 	 */
-	private static function scenes( array $provider ): array {
+	private static function scenes( array $provider, string $sku = '' ): array {
+		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
 		$chosen = $provider['prodigi_scenes'] ?? null;
 
-		return is_array( $chosen ) ? array_values( array_intersect( ProdigiCatalog::SCENES, $chosen ) ) : array( '' );
+		if ( ProdigiScenes::none( $ref ) ) {
+			return array();
+		}
+
+		if ( ! is_array( $chosen ) ) {
+			return array( '' );
+		}
+
+		$scenes = array_values( array_intersect( ProdigiScenes::offered( $provider ), $chosen ) );
+
+		if ( '' === $sku ) {
+			return $scenes;
+		}
+
+		$listed  = ProdigiScenes::listed( $ref, $sku );
+		$refused = is_array( $provider['prodigi_refused'] ?? null ) ? $provider['prodigi_refused'] : array();
+
+		return array_values( array_filter( $scenes, static fn( string $scene ): bool => ( array() === $listed || in_array( $scene, $listed, true ) ) && ! in_array( $sku . '|' . $scene, $refused, true ) ) );
 	}
 
 	/**
@@ -513,32 +535,38 @@ class ProdigiMockups {
 		$base     = null === $version ? null : $this->bases->find( (int) $version['base_id'] );
 		$color    = null === $version || null === $provider || null === $base ? null : ( $this->chosen( $version, $base, $provider['variants'] )[ (string) ( $state['color'] ?? '' ) ] ?? null );
 
-		if ( null === $version || null === $provider || null === $color ) {
+		if ( null === $version || null === $provider || null === $base || null === $color ) {
 			self::fail( ProdigiException::INVALID );
 		}
 
 		$wanted = array();
 
 		foreach ( is_array( $state['assets'] ?? null ) ? $state['assets'] : array() as $side => $asset ) {
-			foreach ( self::scenes( $provider ) as $scene ) {
+			// Step 78.4: the side in a size it belongs to.
+			$sku = $this->chosen( $version, $base, $provider['variants'], (string) $side )[ (string) ( $state['color'] ?? '' ) ]['sku'] ?? $color['sku'];
+
+			foreach ( self::scenes( $provider, $sku ) as $scene ) {
 				$wanted[] = array(
 					'side'  => (string) $side,
 					'color' => (string) ( $state['color'] ?? '' ),
 					'asset' => (string) $asset,
-					'sku'   => $color['sku'],
+					'sku'   => $sku,
 					'area'  => $provider['placements'][ (string) $side ] ?? '',
 					'scene' => $scene,
 				);
 			}
 		}
 
-		return $this->start_mockups(
+		$state = $this->start_mockups(
 			$state,
 			$wanted,
 			static function ( array $kept ) use ( $id ): void {
 				set_transient( self::PREVIEW . $id, $kept, self::PREVIEW_TTL );
 			}
 		);
+		$this->refused( (int) $version['base_id'], $state );
+
+		return $state;
 	}
 
 	/**
@@ -586,6 +614,12 @@ class ProdigiMockups {
 
 				// Prodigi has no mockup of it: the creator's image stays for this side.
 				$made[ $key ] = false;
+
+				// Step 78.4: a scene refused for an SKU is not asked for again (refused()).
+				if ( ProdigiException::UNAVAILABLE === $e->reason() && self::SHAPE !== $entry['side'] && '' !== $entry['scene'] ) {
+					$map['refused']   = is_array( $map['refused'] ?? null ) ? $map['refused'] : array();
+					$map['refused'][] = $entry['sku'] . '|' . $entry['scene'];
+				}
 				$this->logger->info(
 					self::SHAPE === $entry['side'] ? 'Prodigi made no mockup of a scene\'s reference; its images keep their backdrop.' : 'Prodigi has no mockup of a side; the creator\'s image stays.',
 					array(
@@ -1214,21 +1248,25 @@ class ProdigiMockups {
 		}
 
 		$missing = array();
-		$areas   = array();
+		$seen    = array();
 
 		foreach ( array_unique( $sides ) as $side ) {
 			$area = $provider['placements'][ $side ] ?? '';
 
-			// One reference per print area: two sides on one area share its shapes (review 63).
-			if ( '' === $area || isset( $areas[ $area ] ) ) {
+			if ( '' === $area ) {
 				continue;
 			}
 
-			$areas[ $area ] = true;
-
-			foreach ( $this->chosen( $version, $base, $provider['variants'] ) as $chosen ) {
-				foreach ( self::scenes( $provider ) as $scene ) {
+			foreach ( $this->chosen( $version, $base, $provider['variants'], $side ) as $chosen ) {
+				foreach ( self::scenes( $provider, $chosen['sku'] ) as $scene ) {
 					$key = ProdigiMasks::key( $chosen['sku'], $area, $scene );
+
+					// One reference per shape: two sides on one area in one SKU share it (review 63); a format side's own SKU gets its own (step 78.4).
+					if ( isset( $seen[ $key ] ) ) {
+						continue;
+					}
+
+					$seen[ $key ] = true;
 
 					// A key the base product cannot keep would be asked for again with every design.
 					if ( 1 === preg_match( BaseProductRepository::PRODIGI_MASK, $key ) && ! $this->masks->known( $provider['prodigi_masks'], $key ) ) {
@@ -1378,6 +1416,7 @@ class ProdigiMockups {
 		$parts  = ColorDesigns::parts( $design, array_map( 'strval', array_keys( $colors ) ) );
 		$assets = is_array( $map['assets'] ?? null ) ? $map['assets'] : array();
 		$wanted = array();
+		$skus   = array();
 
 		foreach ( $parts as $part => $keys ) {
 			$own = array_intersect_key( $colors, array_flip( $keys ) );
@@ -1389,13 +1428,23 @@ class ProdigiMockups {
 					continue;
 				}
 
-				foreach ( $own as $color => $chosen ) {
-					foreach ( self::scenes( $provider ) as $scene ) {
+				// Step 78.4: each side in a size it belongs to.
+				$skus[ $side ] ??= $this->chosen( $version, $base, $provider['variants'], $side );
+
+				foreach ( array_keys( $own ) as $color ) {
+					$sku = $skus[ $side ][ (string) $color ]['sku'] ?? null;
+
+					// The colour has no size the side belongs to.
+					if ( null === $sku ) {
+						continue;
+					}
+
+					foreach ( self::scenes( $provider, $sku ) as $scene ) {
 						$wanted[] = array(
 							'side'  => $side,
 							'color' => (string) $color,
 							'asset' => (string) $asset,
-							'sku'   => $chosen['sku'],
+							'sku'   => $sku,
 							'area'  => $provider['placements'][ $side ] ?? '',
 							'scene' => $scene,
 						);
@@ -1422,7 +1471,7 @@ class ProdigiMockups {
 			}
 		}
 
-		return $this->start_mockups(
+		$map = $this->start_mockups(
 			$map,
 			$wanted,
 			function ( array $kept ) use ( $task ): void {
@@ -1430,6 +1479,31 @@ class ProdigiMockups {
 			},
 			$late
 		);
+		$this->refused( (int) $version['base_id'], $map );
+
+		return $map;
+	}
+
+	/**
+	 * Remembers the scenes Prodigi refused for an SKU (step 78.4) on the base
+	 * product, so later designs do not ask for them; only logged when it
+	 * cannot be stored.
+	 *
+	 * @param int                  $base_id Base product.
+	 * @param array<string, mixed> $map     What the preview or task keeps; `refused` holds `sku|scene`.
+	 */
+	private function refused( int $base_id, array $map ): void {
+		$refused = array_values( array_filter( is_array( $map['refused'] ?? null ) ? $map['refused'] : array(), 'is_string' ) );
+
+		if ( array() === $refused ) {
+			return;
+		}
+
+		try {
+			$this->bases->add_prodigi_refused( $base_id, $refused );
+		} catch ( DatabaseException ) {
+			$this->logger->warning( 'The scenes Prodigi refused could not be stored.', array( 'base_id' => $base_id ) );
+		}
 	}
 
 	/**
@@ -1696,23 +1770,31 @@ class ProdigiMockups {
 	/**
 	 * The SKU of each chosen colour (the first chosen size it has), with the
 	 * colour as an attribute unless it is "Standard". `fromConfig` takes the
-	 * SKU only (phase 62).
+	 * SKU only (phase 62). For a side (step 78.4), the first chosen size the
+	 * side belongs to: a format side has its own sizes, so its mockup shows
+	 * its own format.
 	 *
 	 * @param array<string, mixed>                 $version Version.
 	 * @param BaseProduct                          $base    Base product.
 	 * @param array<string, array<string, string>> $known   SKU by colour key and size.
+	 * @param string                               $side    A side's key, or '' for any size.
 	 * @return array<string, array{sku: string, attributes: array<string, string>}>
 	 */
-	private function chosen( array $version, BaseProduct $base, array $known ): array {
+	private function chosen( array $version, BaseProduct $base, array $known, string $side = '' ): array {
 		$chosen = json_decode( (string) $version['colors'], true );
 		$sizes  = json_decode( (string) $version['sizes'], true );
 		$names  = array_column( $base->colors, 'name', 'key' );
+		$view   = '' === $side ? null : ( array_values( array_filter( $base->views, static fn( BaseView $view ): bool => $view->key === $side ) )[0] ?? null );
 		$map    = array();
 
 		foreach ( is_array( $chosen ) ? $chosen : array() as $key ) {
 			foreach ( is_array( $sizes ) ? $sizes : array() as $size ) {
 				$sku  = $known[ (string) $key ][ (string) $size ] ?? null;
 				$name = (string) ( $names[ (string) $key ] ?? '' );
+
+				if ( null !== $view && ! $view->on_size( (string) $size ) ) {
+					continue;
+				}
 
 				if ( null !== $sku && ! isset( $map[ (string) $key ] ) ) {
 					$map[ (string) $key ] = array(

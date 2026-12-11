@@ -21,6 +21,7 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
 use MerchBoard\Modules\WooCommerce\Pricing\PricingMath;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
@@ -546,7 +547,8 @@ class BaseProductService {
 
 	/**
 	 * Which of Prodigi's scenes make the mockups (step 62.4): the ticked
-	 * ones among the known scenes, in their order. Nothing a design was made
+	 * ones among the product's scenes (ProdigiScenes::offered(), step 78.4),
+	 * in their order. Nothing a design was made
 	 * on changes: no new version.
 	 *
 	 * @phpstan-param list<string> $scenes
@@ -566,9 +568,11 @@ class BaseProductService {
 			return;
 		}
 
-		$chosen = array_values( array_intersect( ProdigiCatalog::SCENES, $scenes ) );
-		// Before the administrator chose, Prodigi's default is its head-on view.
-		$before = $provider['prodigi_scenes'] ?? array( ProdigiCatalog::SCENES[0] );
+		// Step 78.4: the product's own scenes, in their order.
+		$offered = ProdigiScenes::offered( $provider );
+		$chosen  = array_values( array_intersect( $offered, $scenes ) );
+		// Before the administrator chose, the page shows the product's first scene ticked.
+		$before = $provider['prodigi_scenes'] ?? array_slice( $offered, 0, 1 );
 
 		if ( $before === $chosen ) {
 			return;

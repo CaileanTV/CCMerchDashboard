@@ -461,6 +461,11 @@ class ProdigiApi {
 			self::fail( ProdigiException::UNAVAILABLE, $call, $detail );
 		}
 
+		// Step 78.4: a mockup of a variant, print area or scene Prodigi refuses outright is no mockup either; the creator's image stays.
+		if ( 400 === $status && str_ends_with( $call, '/mockups:fromConfig' ) ) {
+			self::fail( ProdigiException::UNAVAILABLE, $call, $detail );
+		}
+
 		if ( $status < 200 || $status > 299 ) {
 			self::fail( ProdigiException::FAILED, $call, $detail );
 		}

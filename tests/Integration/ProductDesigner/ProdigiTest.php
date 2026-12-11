@@ -46,6 +46,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMasks;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
@@ -154,6 +155,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		delete_transient( ProdigiCatalog::PRODUCTS . md5( 'wall-art' ) );
 		Settings::save( array_merge( Settings::all(), array( Settings::DESIGNER_ENABLED => false, Settings::PRODIGI_ENABLED => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		DesignerFiles::remove_all();
+		ProdigiScenes::replace( null );
 		parent::tearDown();
 	}
 
@@ -511,16 +513,17 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertFalse( $photos->start( $id ) );
 	}
 
-	public function test_a_refused_later_scene_still_removes_the_mockups_made_before_it(): void {
+	public function test_a_failed_later_scene_still_removes_the_mockups_made_before_it(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled' ) );
 		$id = $this->import();
 		$this->base_service()->set_prodigi_scenes( $id, array( 'HeadOn', 'Angled' ) );
 
-		// HeadOn is made; Angled is refused (review of f216505).
+		// HeadOn is made; Angled fails (review of f216505; a refusal only leaves the scene out, step 78.4).
 		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = function (): array {
 			$last = end( $this->calls );
 
 			return 'Angled' === ( json_decode( (string) ( $last[2]['body'] ?? '' ), true )['scene'] ?? '' )
-				? self::answer( array( 'type' => 'mockup_unavailable' ), 422 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				? self::answer( array( 'type' => 'server_error' ), 500 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 				: self::answer( array( 'data' => array( 'id' => 'refmock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		};
 		$photos = $this->catalog_photos();
@@ -538,6 +541,111 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( CatalogPhotos::FAILED, $base->provider_photos['state'] ?? null );
 		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'The scene made before the refusal is removed.' );
 		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ) );
+	}
+
+	public function test_the_blank_product_s_photos_try_the_listed_scenes_and_leave_out_the_refused_ones(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled', 'CloseUp' ) );
+		$id = $this->import();
+
+		// Step 78.4: Prodigi has no angled photo of this product.
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing( array( 'Angled' ) );
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
+		self::assertSame( array( 'HeadOn', 'Angled', 'CloseUp' ), $this->scenes_asked(), 'Only the listed scenes, each once.' );
+		self::assertSame( array( 'HeadOn', 'CloseUp' ), $this->bases->provider( $id )['prodigi_available'] ?? null, 'The refused scene is left out.' );
+		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'Without a choice, the product\'s first scene is shown.' );
+		self::assertSame( 2, $this->calls_of( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'Every scene made is removed at Prodigi.' );
+
+		// The administrator chooses among the scenes found.
+		$this->base_service()->set_prodigi_scenes( $id, array( 'Angled', 'CloseUp' ) );
+		self::assertSame( array( 'CloseUp' ), $this->bases->provider( $id )['prodigi_scenes'] ?? null );
+	}
+
+	public function test_scenes_without_names_are_found_among_the_candidates_until_there_are_as_many_as_listed(): void {
+		$this->list_scenes( array(), 2 );
+		$id = $this->import();
+
+		// "Open" is refused outright (400), "Cover" and "Spine" are made, so "Back" is never asked.
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing( array(), array( 'Open' ) );
+		$this->run_catalog_photos( $id );
+
+		self::assertSame( array( 'Open', 'Cover', 'Spine' ), $this->scenes_asked() );
+		self::assertSame( array( 'Cover', 'Spine' ), $this->bases->provider( $id )['prodigi_available'] ?? null );
+		self::assertSame( CatalogPhotos::READY, $this->bases->find( $id )?->provider_photos['state'] ?? null );
+	}
+
+	public function test_a_product_prodigi_makes_no_mockups_of_is_never_asked_for_them(): void {
+		ProdigiScenes::replace( array( 'products' => array( 'prod-tee' => array( 'none' => true ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$version = $this->submit();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$uploads = $this->calls_of( 'POST', self::API . '/assets' );
+
+		$this->run_catalog_photos( $base );
+
+		self::assertSame( ProdigiException::UNAVAILABLE, $this->bases->find( $base )?->provider_photos['error'] ?? null );
+		self::assertSame( $uploads, $this->calls_of( 'POST', self::API . '/assets' ), 'Nothing is uploaded for the photos.' );
+
+		$ingests = $this->calls_of( 'POST', self::API . '/assets:ingest' );
+		$mockups = $this->mockups();
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( $ingests, $this->calls_of( 'POST', self::API . '/assets:ingest' ), 'Nor for the design\'s mockups.' );
+	}
+
+	/**
+	 * A fake answer to a mockup of the reference: 422 for the refused scenes,
+	 * 400 for those refused outright, else made.
+	 *
+	 * @phpstan-param list<string> $refused
+	 * @phpstan-param list<string> $outright
+	 *
+	 * @param string[] $refused  Scenes without a mockup (422).
+	 * @param string[] $outright Scenes refused with 400.
+	 * @return callable(): array<string, mixed>
+	 */
+	private function refusing( array $refused, array $outright = array() ): callable {
+		return function () use ( $refused, $outright ): array {
+			$last  = end( $this->calls );
+			$scene = (string) ( json_decode( (string) ( $last[2]['body'] ?? '' ), true )['scene'] ?? '' );
+
+			if ( in_array( $scene, $outright, true ) ) {
+				return self::answer( array( 'type' => 'invalid_print_area' ), 400 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			}
+
+			return in_array( $scene, $refused, true )
+				? self::answer( array( 'type' => 'mockup_unavailable' ), 422 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				: self::answer( array( 'data' => array( 'id' => 'refmock1', 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+	}
+
+	/**
+	 * Runs the photos of the blank product to their end.
+	 *
+	 * @param int $id Base product.
+	 */
+	private function run_catalog_photos( int $id ): void {
+		$photos = $this->catalog_photos();
+
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			40
+		);
+	}
+
+	/**
+	 * The scenes asked of the reference, in order.
+	 *
+	 * @return list<string>
+	 */
+	private function scenes_asked(): array {
+		return array_map( static fn( array $call ): string => (string) ( json_decode( (string) ( $call[2]['body'] ?? '' ), true )['scene'] ?? '' ), array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/assets/ref1/mockups:fromConfig' === $call[1] ) ) );
 	}
 
 	public function test_starting_a_job_that_stopped_answering_again_removes_what_it_left_and_ends_its_steps(): void {
@@ -649,13 +757,14 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	public function test_the_administrator_s_scenes_give_the_side_s_image_and_extra_shop_images(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled', 'CloseUpTech' ) );
 		$version = $this->submit();
 		$mockups = $this->mockups();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
 		$made    = 0;
 
 		$this->base_service()->set_prodigi_scenes( $base, array( 'Angled', 'HeadOn', 'Nonsense' ) );
-		self::assertSame( array( 'HeadOn', 'Angled' ), $this->bases->provider( $base )['prodigi_scenes'] ?? null, 'Known scenes only, in their own order.' );
+		self::assertSame( array( 'HeadOn', 'Angled' ), $this->bases->provider( $base )['prodigi_scenes'] ?? null, 'The product\'s scenes only, in their own order.' );
 
 		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = static function () use ( &$made ): array {
 			return self::answer( array( 'data' => array( 'id' => 'mock' . ( ++$made ), 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
@@ -681,6 +790,7 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	public function test_the_first_scene_prodigi_has_takes_the_side_s_place(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled' ) );
 		$version = $this->submit();
 		$mockups = $this->mockups();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
@@ -704,9 +814,19 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'The angled photo replaces the side\'s image.' );
 		self::assertArrayNotHasKey( SubmissionFiles::SCENE . '0', $files['mockups'], 'No extra image.' );
+		self::assertSame( array( 'TEE-S|HeadOn' ), $this->bases->provider( $base )['prodigi_refused'] ?? null, 'Step 78.4: the refused scene is remembered for the SKU.' );
+
+		// The next design does not ask for it again.
+		$asked = $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' );
+		$next  = $this->submit( false, true, false, $base );
+		$mockups->submitted( $next );
+		$this->drain( $mockups );
+
+		self::assertSame( $asked + 1, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Only the angled scene.' );
 	}
 
 	public function test_no_scene_ticked_keeps_the_designer_s_images_and_sends_nothing(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled' ) );
 		$version = $this->submit();
 		$mockups = $this->mockups();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
@@ -1365,6 +1485,24 @@ final class ProdigiTest extends IntegrationTestCase {
 		foreach ( $this->calls as $call ) {
 			self::assertDoesNotMatchRegularExpression( '#/v5/(orders|quotes|sales-channels|billing|merchant)#', $call[1] );
 		}
+	}
+
+	/**
+	 * Lists the tee's scenes (step 78.4); tearDown() reads the real list again.
+	 *
+	 * @phpstan-param list<string> $scenes
+	 *
+	 * @param string[] $scenes Scene names.
+	 * @param int      $count  How many scenes the tee has whose names are not known (then none is listed).
+	 */
+	private function list_scenes( array $scenes, int $count = 0 ): void {
+		ProdigiScenes::replace(
+			array(
+				'candidates' => array( 'Open', 'Cover', 'Spine', 'Back' ),
+				'labels'     => array( 'HeadOn' => array( 'Head On', 'Forfra' ) ),
+				'products'   => array( 'prod-tee' => 0 === $count ? array( 'scenes' => $scenes ) : array( 'count' => $count ) ),
+			)
+		);
 	}
 
 	/**

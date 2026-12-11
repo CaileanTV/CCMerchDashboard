@@ -67,6 +67,12 @@ final class CatalogPhotos {
 	public const MAX_PHOTOS = 6;
 
 	/**
+	 * Prodigi's scenes refused per step while its scenes are tried (step
+	 * 78.4): a refusal makes nothing, so several are tried in one step.
+	 */
+	private const REFUSALS_PER_STEP = 10;
+
+	/**
 	 * The colours downloaded and kept per step: at most 2 × MAX_PHOTOS
 	 * downloads in one request.
 	 */
@@ -691,6 +697,13 @@ final class CatalogPhotos {
 					'colors'  => $colors,
 				);
 			case ProdigiCatalog::SOURCE:
+				$ref = (string) ( $provider['ref'] ?? '' );
+
+				// Step 78.4: a product Prodigi makes no mockups of is not asked.
+				if ( ProdigiScenes::none( $ref ) ) {
+					throw new ProdigiException( ProdigiException::UNAVAILABLE );
+				}
+
 				[ $width, $height ] = $sides[0]->print_pixels();
 				$png                = ProdigiMasks::reference( $width, $height, true );
 
@@ -698,15 +711,23 @@ final class CatalogPhotos {
 					throw new ProdigiException( ProdigiException::INVALID );
 				}
 
-				$chosen = $provider['prodigi_scenes'] ?? null;
+				// An SKU of the start colour whose scenes were surveyed, else its first.
+				$skus = is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array();
+				$sku  = array_values( array_filter( $skus, static fn( string $sku ): bool => ProdigiScenes::surveyed( $ref, $sku ) ) )[0] ?? $colors[ $start ];
+
+				[ $scenes, $want ] = ProdigiScenes::to_try( $ref, $sku );
+				$chosen            = $provider['prodigi_scenes'] ?? null;
 
 				return array(
 					'asset'   => $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' ),
-					'sku'     => $colors[ $start ],
+					'sku'     => $sku,
 					'area'    => (string) $placements[ $sides[0]->key ],
-					'scenes'  => is_array( $chosen ) ? array_values( array_intersect( ProdigiCatalog::SCENES, $chosen ) ) : array( '' ),
+					// Every listed scene is tried (or the candidates until the product's number is found); a product the list does not know gets Prodigi's default.
+					'scenes'  => array() === $scenes ? array( '' ) : $scenes,
+					'want'    => array() === $scenes ? 1 : $want,
+					'chosen'  => is_array( $chosen ) ? $chosen : null,
 					'mockups' => array(),
-					'colors'  => array( $start => $colors[ $start ] ),
+					'colors'  => array( $start => $sku ),
 				);
 			case PrintifyCatalog::SOURCE:
 				return $this->printify_product( $provider, $colors, $sides );
@@ -739,7 +760,7 @@ final class CatalogPhotos {
 			case GelatoCatalog::SOURCE:
 				return array( $task, $this->gelato_photos( $provider, $colors, $task ) );
 			case ProdigiCatalog::SOURCE:
-				return $this->prodigi_photos( $task, (string) array_key_first( $colors ) );
+				return $this->prodigi_photos( $task, (string) array_key_first( $colors ), (int) $base->id );
 			case PrintifyCatalog::SOURCE:
 				return array( $task, $this->printify_photos( $provider, $colors, $task ) );
 		}
@@ -929,32 +950,75 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * Prodigi's scenes: starts the mockups not started yet, and gives their
-	 * URLs in the start colour once each is completed.
+	 * Prodigi's scenes (step 78.4): tries the product's listed scenes, or the
+	 * candidates until the product's number of scenes is found, and keeps the
+	 * ones Prodigi made as the scenes the administrator can choose (a refusal,
+	 * 422, leaves the scene out). Then gives the URLs of the chosen ones
+	 * (Prodigi's first without a choice) in the start colour once each is
+	 * completed.
 	 *
-	 * @param array<string, mixed> $task  The asset and its mockups.
+	 * @param array<string, mixed> $task  The asset and its mockups; `false` for a scene Prodigi refused.
 	 * @param string               $color The start colour.
+	 * @param int                  $id    Base product.
 	 * @return array{0: array<string, mixed>, 1: array<string, list<array{label: string, url: string}>>|null}
-	 * @throws ProdigiException When Prodigi refuses or fails (NOT_READY: asked again).
+	 * @throws ProdigiException When Prodigi refuses or fails (NOT_READY: asked again); a DatabaseException when the scenes found cannot be stored.
 	 */
-	private function prodigi_photos( array $task, string $color ): array {
+	private function prodigi_photos( array $task, string $color, int $id ): array {
 		$api     = $this->api( $this->prodigi );
 		$asset   = (string) ( $task['asset'] ?? '' );
 		$mockups = is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array();
+		$scenes  = array_map( 'strval', is_array( $task['scenes'] ?? null ) ? $task['scenes'] : array() );
+		// A task of 2.14 or before tried its chosen scenes only, and showed each.
+		$probe   = array_key_exists( 'want', $task );
+		$want    = $probe ? (int) $task['want'] : min( count( $scenes ), self::MAX_PHOTOS );
+		$refused = 0;
 
-		foreach ( array_slice( is_array( $task['scenes'] ?? null ) ? $task['scenes'] : array(), 0, self::MAX_PHOTOS ) as $scene ) {
-			if ( ! isset( $mockups[ (string) $scene ] ) ) {
+		foreach ( $scenes as $scene ) {
+			if ( count( array_filter( $mockups, static fn( mixed $mockup ): bool => false !== $mockup ) ) >= $want || $refused >= self::REFUSALS_PER_STEP ) {
+				break;
+			}
+
+			if ( array_key_exists( $scene, $mockups ) ) {
+				continue;
+			}
+
+			try {
 				// One per step, stored before Prodigi is asked again: a refusal of a later call must not lose its id (a mockup outlives its asset).
-				$mockups[ (string) $scene ] = $api->create_mockup( $asset, (string) ( $task['sku'] ?? '' ), (string) ( $task['area'] ?? '' ), (string) $scene );
-				$task['mockups']            = $mockups;
+				$mockups[ $scene ] = $api->create_mockup( $asset, (string) ( $task['sku'] ?? '' ), (string) ( $task['area'] ?? '' ), $scene );
+				$task['mockups']   = $mockups;
 
 				return array( $task, null );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
+					throw $e;
+				}
+
+				// No mockup of this scene: nothing was made, so the next is tried in the same step.
+				$mockups[ $scene ] = false;
+				$task['mockups']   = $mockups;
+				++$refused;
 			}
 		}
 
+		if ( $refused >= self::REFUSALS_PER_STEP ) {
+			return array( $task, null );
+		}
+
+		$made = array_keys( array_filter( $mockups, static fn( mixed $mockup ): bool => false !== $mockup ) );
+		$made = array_map( 'strval', $made );
+
+		// Named scenes only: Prodigi's default ('') of a product the list does not know is no choice.
+		if ( $probe && ! isset( $task['found'] ) && array( '' ) !== $scenes ) {
+			$this->bases->set_prodigi_available( $id, $made );
+			$task['found'] = true;
+		}
+
+		$chosen = $probe && is_array( $task['chosen'] ?? null ) ? array_values( array_intersect( array_map( 'strval', $task['chosen'] ), $made ) ) : null;
+		$shown  = array_slice( $chosen ?? ( $probe ? array_slice( $made, 0, 1 ) : $made ), 0, self::MAX_PHOTOS );
 		$photos = array();
 
-		foreach ( $mockups as $scene => $mockup ) {
+		foreach ( $shown as $scene ) {
+			$mockup = $mockups[ $scene ];
 			$answer = $api->mockup( $asset, (string) $mockup );
 			$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
 			$url    = is_array( $answer['result'] ?? null ) && is_string( $answer['result']['url'] ?? null ) ? $answer['result']['url'] : '';
@@ -1110,8 +1174,9 @@ final class CatalogPhotos {
 		if ( ProdigiCatalog::SOURCE === $source && null !== $prodigi && is_string( $task['asset'] ?? null ) ) {
 			$asset = $task['asset'];
 
-			foreach ( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array() as $mockup ) {
-				$calls[] = static fn() => $prodigi->delete_mockup( $asset, (string) $mockup );
+			// A refused scene (false) made nothing.
+			foreach ( array_filter( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array(), 'is_string' ) as $mockup ) {
+				$calls[] = static fn() => $prodigi->delete_mockup( $asset, $mockup );
 			}
 
 			$calls[] = static fn() => $prodigi->delete_asset( $asset );

@@ -1451,6 +1451,9 @@ class CatalogImport {
 					'prodigi_scenes'    => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
 					'prodigi_masks'     => $this->bases->provider( $id )['prodigi_masks'] ?? array(),
+					// Step 78.4: the scenes found and refused stay until the blank product's photos are made again.
+					'prodigi_available' => $provider['prodigi_available'] ?? null,
+					'prodigi_refused'   => $provider['prodigi_refused'] ?? array(),
 				)
 			)
 		);

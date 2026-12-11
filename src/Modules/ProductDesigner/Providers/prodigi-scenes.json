@@ -1,0 +1,1915 @@
+{
+	"source": "ccmerch.prodigi-mockups/1",
+	"fetched": "2026-12-11T16:53:33.086Z",
+	"candidates": [
+		"Open",
+		"Spine",
+		"Upright",
+		"Covers",
+		"Cover",
+		"BackCover",
+		"Front",
+		"Back",
+		"Left",
+		"Right",
+		"SideOn",
+		"AngledTech",
+		"HeadOnTech",
+		"CloseUpTech",
+		"AngledBoth",
+		"HeadOnBoth",
+		"AngledFaceUp",
+		"HeadOnFaceUp",
+		"AngledStack",
+		"HeadOnStack",
+		"AngledHigh",
+		"AngledLow",
+		"AngledMiddle",
+		"HeadOnHigh",
+		"HeadOnLow",
+		"HeadOnMiddle",
+		"LeftHigh",
+		"LeftLow",
+		"LeftMiddle",
+		"RightHigh",
+		"RightLow",
+		"RightMiddle",
+		"HeadOnDeck",
+		"MountedAngled",
+		"MountedHeadOn",
+		"StandOnly",
+		"January",
+		"February",
+		"March",
+		"April",
+		"May",
+		"June",
+		"July",
+		"August",
+		"September",
+		"October",
+		"November",
+		"December"
+	],
+	"labels": {
+		"Angled": [
+			"Angled",
+			"Skråt"
+		],
+		"HeadOn": [
+			"Head On",
+			"Forfra"
+		],
+		"CloseUp": [
+			"Close Up",
+			"Nærbillede"
+		],
+		"AngledRolled": [
+			"Angled Rolled",
+			"Skråt rullet"
+		],
+		"AngledDark": [
+			"Angled Dark",
+			"Skråt i mørke"
+		],
+		"AngledEnvelope": [
+			"Angled Envelope",
+			"Skråt med kuvert"
+		],
+		"CloseUpDark": [
+			"Close Up Dark",
+			"Nærbillede i mørke"
+		],
+		"HeadOnBack": [
+			"Head On Back",
+			"Forfra bagside"
+		],
+		"HeadOnDark": [
+			"Head On Dark",
+			"Forfra i mørke"
+		],
+		"HeadOnFront": [
+			"Head On Front",
+			"Forfra forside"
+		],
+		"AngledBoth": [
+			"Angled Both",
+			"Skråt begge"
+		],
+		"BackAngled": [
+			"Back Angled",
+			"Bagside skråt"
+		],
+		"BackAngledLandscape": [
+			"Back Angled Landscape",
+			"Bagside skråt vandret"
+		],
+		"BackHeadOn": [
+			"Back Head On",
+			"Bagside forfra"
+		],
+		"BackHeadOnLandscape": [
+			"Back Head On Landscape",
+			"Bagside forfra vandret"
+		],
+		"Chair": [
+			"Chair",
+			"På stol"
+		],
+		"Flat": [
+			"Flat",
+			"Fladt"
+		],
+		"FrontAngled": [
+			"Front Angled",
+			"Forside skråt"
+		],
+		"FrontAngledLandscape": [
+			"Front Angled Landscape",
+			"Forside skråt vandret"
+		],
+		"FrontHeadOn": [
+			"Front Head On",
+			"Forside forfra"
+		],
+		"FrontHeadOnLandscape": [
+			"Front Head On Landscape",
+			"Forside forfra vandret"
+		],
+		"HeadOnBoth": [
+			"Head On Both",
+			"Forfra begge"
+		],
+		"MediumShot": [
+			"Medium Shot",
+			"Halvnært"
+		],
+		"OpenAngled": [
+			"Open Angled",
+			"Åben skråt"
+		],
+		"OpenAngledLandscape": [
+			"Open Angled Landscape",
+			"Åben skråt vandret"
+		],
+		"OpenHeadOn": [
+			"Open Head On",
+			"Åben forfra"
+		],
+		"OpenHeadOnLandscape": [
+			"Open Head On Landscape",
+			"Åben forfra vandret"
+		],
+		"SideOn": [
+			"Side On",
+			"Fra siden"
+		],
+		"Wide": [
+			"Wide",
+			"Bredt"
+		],
+		"AngledBack": [
+			"Angled Back",
+			"Skråt bagside"
+		],
+		"AngledFront": [
+			"Angled Front",
+			"Skråt forside"
+		],
+		"AngledPins": [
+			"Angled Pins",
+			"Skråt med nåle"
+		],
+		"AngledRolledDark": [
+			"Angled Rolled Dark",
+			"Skråt rullet i mørke"
+		],
+		"AngledTech": [
+			"Angled Tech",
+			"Skråt med tastatur og mus"
+		],
+		"Bathtub": [
+			"Bathtub",
+			"Ved badekar"
+		],
+		"CloseUpTech": [
+			"Close Up Tech",
+			"Nærbillede med tastatur og mus"
+		],
+		"Flat_Angled": [
+			"Flat Angled",
+			"Fladt skråt"
+		],
+		"Flat_HeadOn": [
+			"Flat Head On",
+			"Fladt forfra"
+		],
+		"FlatCloseUp": [
+			"Flat Close Up",
+			"Fladt nærbillede"
+		],
+		"FlatHeadOn": [
+			"Flat Head On",
+			"Fladt forfra"
+		],
+		"Folded": [
+			"Folded",
+			"Foldet"
+		],
+		"Hanging": [
+			"Hanging",
+			"Hængende"
+		],
+		"HeadOnEnvelope": [
+			"Head On Envelope",
+			"Forfra med kuvert"
+		],
+		"HeadOnPins": [
+			"Head On Pins",
+			"Forfra med nåle"
+		],
+		"HeadOnTech": [
+			"Head On Tech",
+			"Forfra med tastatur og mus"
+		],
+		"Left_Quarter": [
+			"Left Quarter",
+			"venstre kvart"
+		],
+		"Right_Quarter": [
+			"Right Quarter",
+			"højre kvart"
+		],
+		"Rolled_Angled": [
+			"Rolled Angled",
+			"Rullet skråt"
+		],
+		"Rolled_HeadOn": [
+			"Rolled Head On",
+			"Rullet forfra"
+		],
+		"RolledAngled": [
+			"Rolled Angled",
+			"Rullet skråt"
+		],
+		"RolledCloseUp": [
+			"Rolled Close Up",
+			"Rullet nærbillede"
+		],
+		"RolledHeadOn": [
+			"Rolled Head On",
+			"Rullet forfra"
+		]
+	},
+	"products": {
+		"prod-canvas-tote-bags": {
+			"none": true
+		},
+		"prod-shopping-bags": {
+			"none": true
+		},
+		"prod-stanley-stella-stau760": {
+			"none": true
+		},
+		"prod-stanley-stella-stau773": {
+			"none": true
+		},
+		"prod-woven-tote-bags": {
+			"none": true
+		},
+		"prod-premium-face-mask": {
+			"none": true
+		},
+		"prod-ankle-socks": {
+			"none": true
+		},
+		"prod-tube-socks": {
+			"none": true
+		},
+		"prod-pendants": {
+			"none": true
+		},
+		"prod-pin-badge": {
+			"none": true
+		},
+		"prod-patches": {
+			"count": 2
+		},
+		"prod-hardcover-photo-book": {
+			"none": true
+		},
+		"prod-layflat-photo-book": {
+			"none": true
+		},
+		"prod-magazines": {
+			"none": true
+		},
+		"prod-softcover-photo-book": {
+			"none": true
+		},
+		"prod-economy-banners": {
+			"none": true
+		},
+		"prod-outdoor-banners": {
+			"none": true
+		},
+		"prod-retractable-banners": {
+			"none": true
+		},
+		"prod-magnetic-signs": {
+			"none": true
+		},
+		"prod-pedestal-signs": {
+			"none": true
+		},
+		"prod-pvc-signs": {
+			"none": true
+		},
+		"prod-clear-window-clings": {
+			"none": true
+		},
+		"prod-frosted-window-clings": {
+			"none": true
+		},
+		"prod-opaque-window-clings": {
+			"none": true
+		},
+		"prod-metal-yard-signs": {
+			"none": true
+		},
+		"prod-plastic-yard-signs": {
+			"none": true
+		},
+		"prod-compliment-slips": {
+			"none": true
+		},
+		"prod-calendars": {
+			"count": 15
+		},
+		"prod-elastic-notebooks": {
+			"none": true
+		},
+		"prod-hardback-notebooks-custom-cover": {
+			"count": 5
+		},
+		"prod-spiral-notebooks-custom-cover": {
+			"count": 4
+		},
+		"prod-hardback-notebooks": {
+			"none": true
+		},
+		"prod-paperback-notebooks": {
+			"count": 6
+		},
+		"prod-spiral-notebooks": {
+			"count": 6
+		},
+		"prod-classic-greetings-cards": {
+			"scenes": [
+				"FrontHeadOn",
+				"FrontAngled",
+				"BackAngled",
+				"OpenAngled",
+				"BackHeadOn",
+				"OpenHeadOn",
+				"FrontHeadOnLandscape",
+				"FrontAngledLandscape",
+				"OpenAngledLandscape",
+				"BackHeadOnLandscape",
+				"OpenHeadOnLandscape",
+				"BackAngledLandscape"
+			],
+			"skus": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": [
+					"FrontHeadOn",
+					"FrontAngled",
+					"BackAngled",
+					"OpenAngled",
+					"BackHeadOn",
+					"OpenHeadOn",
+					"FrontHeadOnLandscape",
+					"FrontAngledLandscape",
+					"OpenAngledLandscape",
+					"BackHeadOnLandscape",
+					"OpenHeadOnLandscape",
+					"BackAngledLandscape"
+				]
+			}
+		},
+		"prod-fine-art-greetings-cards": {
+			"scenes": [
+				"FrontHeadOn",
+				"FrontAngled",
+				"BackAngled",
+				"OpenAngled",
+				"BackHeadOn",
+				"OpenHeadOn",
+				"FrontHeadOnLandscape",
+				"FrontAngledLandscape",
+				"BackAngledLandscape",
+				"OpenAngledLandscape",
+				"BackHeadOnLandscape",
+				"OpenHeadOnLandscape"
+			],
+			"skus": {
+				"GLOBAL-GRE-GLOS-6X4-BLA": [
+					"FrontHeadOn",
+					"FrontAngled",
+					"BackAngled",
+					"OpenAngled",
+					"BackHeadOn",
+					"OpenHeadOn",
+					"FrontHeadOnLandscape",
+					"FrontAngledLandscape",
+					"BackAngledLandscape",
+					"OpenAngledLandscape",
+					"BackHeadOnLandscape",
+					"OpenHeadOnLandscape"
+				],
+				"GLOBAL-GRE-MOH-6X6-BLA": [
+					"FrontHeadOn",
+					"FrontAngled",
+					"OpenAngled",
+					"BackHeadOn",
+					"OpenHeadOn",
+					"FrontHeadOnLandscape",
+					"OpenAngledLandscape",
+					"BackHeadOnLandscape",
+					"OpenHeadOnLandscape",
+					"BackAngled",
+					"BackAngledLandscape",
+					"FrontAngledLandscape"
+				]
+			}
+		},
+		"prod-invitations": {
+			"scenes": [
+				"HeadOnFront",
+				"HeadOnBack",
+				"HeadOnEnvelope",
+				"AngledFront",
+				"AngledBack",
+				"AngledEnvelope"
+			],
+			"skus": {
+				"CLASSIC-INV-GLOS-6X6": [
+					"HeadOnFront",
+					"HeadOnBack",
+					"HeadOnEnvelope",
+					"AngledFront",
+					"AngledBack",
+					"AngledEnvelope"
+				],
+				"CLASSIC-INV-GLOS-6X6-10": [
+					"HeadOnFront",
+					"HeadOnBack",
+					"HeadOnEnvelope",
+					"AngledFront",
+					"AngledBack",
+					"AngledEnvelope"
+				]
+			}
+		},
+		"prod-classic-postcards": {
+			"scenes": [
+				"HeadOnFront",
+				"HeadOnBack",
+				"HeadOnBoth",
+				"AngledBoth",
+				"AngledEnvelope"
+			],
+			"skus": {
+				"CLASSIC-POST-GLOS-6X4": [
+					"HeadOnFront",
+					"HeadOnBack",
+					"HeadOnBoth",
+					"AngledBoth",
+					"AngledEnvelope"
+				]
+			}
+		},
+		"prod-fine-art-postcards": {
+			"scenes": [
+				"HeadOnFront",
+				"HeadOnBack",
+				"HeadOnBoth",
+				"AngledBoth",
+				"AngledEnvelope"
+			],
+			"skus": {
+				"GLOBAL-POST-GLOS-6X4": [
+					"HeadOnFront",
+					"HeadOnBack",
+					"HeadOnBoth",
+					"AngledBoth",
+					"AngledEnvelope"
+				],
+				"GLOBAL-POST-MOH-7X5-BLA-20": [
+					"AngledBoth",
+					"AngledEnvelope",
+					"HeadOnBack",
+					"HeadOnBoth",
+					"HeadOnFront"
+				]
+			}
+		},
+		"prod-academic-diaries": {
+			"count": 6
+		},
+		"prod-daily-diaries": {
+			"count": 6
+		},
+		"prod-finance-planners": {
+			"count": 6
+		},
+		"prod-gratitude-journals": {
+			"count": 6
+		},
+		"prod-reading-journals": {
+			"count": 6
+		},
+		"prod-sleep-journals": {
+			"count": 6
+		},
+		"prod-travel-journals": {
+			"count": 6
+		},
+		"prod-wellness-journals": {
+			"count": 6
+		},
+		"prod-kraft-wrapping-paper": {
+			"none": true
+		},
+		"prod-wrapping-paper": {
+			"scenes": [
+				"RolledHeadOn",
+				"FlatHeadOn",
+				"RolledCloseUp",
+				"FlatCloseUp",
+				"RolledAngled"
+			],
+			"skus": {
+				"WRAP-1-50X70": [
+					"RolledHeadOn",
+					"FlatHeadOn",
+					"RolledCloseUp",
+					"FlatCloseUp"
+				],
+				"WRAP-ROL-70X200": [
+					"RolledHeadOn",
+					"FlatHeadOn",
+					"RolledCloseUp",
+					"RolledAngled",
+					"FlatCloseUp"
+				]
+			}
+		},
+		"prod-bath-mats": {
+			"none": true
+		},
+		"prod-shower-curtains": {
+			"none": true
+		},
+		"prod-towels": {
+			"scenes": [
+				"Bathtub",
+				"Hanging",
+				"Folded"
+			],
+			"skus": {
+				"H-TOW-SHWR": [
+					"Bathtub",
+					"Hanging",
+					"Folded"
+				]
+			}
+		},
+		"prod-microfibre-duvet-covers": {
+			"none": true
+		},
+		"prod-microfibre-pillow-shams": {
+			"none": true
+		},
+		"prod-pillow-cases": {
+			"none": true
+		},
+		"prod-quilted-bed-runners": {
+			"none": true
+		},
+		"prod-quilted-bedspreads": {
+			"none": true
+		},
+		"prod-quilted-pillow-shams": {
+			"none": true
+		},
+		"prod-aluminium-christmas-tree-ornaments": {
+			"none": true
+		},
+		"prod-ceramic-christmas-tree-ornaments": {
+			"none": true
+		},
+		"prod-christmas-baubles": {
+			"none": true
+		},
+		"prod-christmas-sacks": {
+			"none": true
+		},
+		"prod-glass-christmas-tree-ornaments": {
+			"none": true
+		},
+		"prod-canvas-cushions": {
+			"scenes": [
+				"Wide",
+				"CloseUp",
+				"MediumShot",
+				"HeadOn",
+				"Angled"
+			],
+			"skus": {
+				"GLOBAL-CUSH-12X12-CAN": [
+					"Wide",
+					"CloseUp",
+					"MediumShot",
+					"HeadOn",
+					"Angled"
+				],
+				"GLOBAL-CUSH-24X24-CAN-DUAL": [
+					"MediumShot",
+					"Wide",
+					"CloseUp",
+					"HeadOn",
+					"Angled"
+				]
+			}
+		},
+		"prod-cushion-covers": {
+			"none": true
+		},
+		"prod-cushions": {
+			"scenes": [
+				"Wide",
+				"CloseUp",
+				"MediumShot",
+				"HeadOn",
+				"Angled"
+			],
+			"skus": {
+				"GLOBAL-CUSH-12X12-LIN": [
+					"Wide",
+					"CloseUp",
+					"MediumShot",
+					"HeadOn",
+					"Angled"
+				],
+				"GLOBAL-CUSH-24X24-SUE-DUAL": [
+					"MediumShot",
+					"Wide",
+					"CloseUp",
+					"HeadOn",
+					"Angled"
+				]
+			}
+		},
+		"prod-woven-pillows": {
+			"none": true
+		},
+		"prod-11oz-double-walled-tumblers": {
+			"none": true
+		},
+		"prod-12oz-copper-insulated-travel-mugs": {
+			"none": true
+		},
+		"prod-20oz-copper-insulated-tumblers": {
+			"none": true
+		},
+		"prod-22oz-copper-insulated-tumblers": {
+			"none": true
+		},
+		"prod-copper-water-bottles": {
+			"none": true
+		},
+		"prod-32oz-copper-insulated-water-bottles": {
+			"none": true
+		},
+		"prod-can-koozies": {
+			"none": true
+		},
+		"prod-coloured-photo-mugs": {
+			"count": 4
+		},
+		"prod-large-ceramic-mugs": {
+			"none": true
+		},
+		"prod-latte-mugs": {
+			"none": true
+		},
+		"prod-magic-photo-mugs": {
+			"count": 12
+		},
+		"prod-metal-travel-mugs": {
+			"none": true
+		},
+		"prod-photo-mugs": {
+			"count": 4
+		},
+		"prod-candles": {
+			"none": true
+		},
+		"prod-clocks": {
+			"scenes": [
+				"HeadOn",
+				"Angled",
+				"CloseUp"
+			],
+			"skus": {
+				"WALL-CLOCK-10X10": [
+					"HeadOn",
+					"Angled",
+					"CloseUp"
+				]
+			}
+		},
+		"prod-curtains": {
+			"none": true
+		},
+		"prod-personalised-tins": {
+			"none": true
+		},
+		"prod-plant-pots": {
+			"none": true
+		},
+		"prod-wall-tapestries": {
+			"none": true
+		},
+		"prod-woven-wall-hangings": {
+			"none": true
+		},
+		"prod-aprons": {
+			"none": true
+		},
+		"prod-glass-cutting-boards": {
+			"none": true
+		},
+		"prod-quilted-placemats": {
+			"none": true
+		},
+		"prod-quilted-table-runners": {
+			"none": true
+		},
+		"prod-tea-towels": {
+			"none": true
+		},
+		"prod-drink-coasters": {
+			"count": 6
+		},
+		"prod-placemats": {
+			"count": 3
+		},
+		"prod-dog-bandanas": {
+			"none": true
+		},
+		"prod-metal-pet-tags": {
+			"none": true
+		},
+		"prod-area-rugs": {
+			"none": true
+		},
+		"prod-jacquard-woven-blankets": {
+			"scenes": [
+				"Flat",
+				"Chair"
+			],
+			"skus": {
+				"H-BLANKET-WOVEN-PHOTO-37X52": [
+					"Flat",
+					"Chair"
+				],
+				"H-BLANKET-WOVEN-ART-60X80": [
+					"Flat",
+					"Chair"
+				]
+			}
+		},
+		"prod-outdoor-area-rugs": {
+			"none": true
+		},
+		"prod-premium-fleece-blankets": {
+			"scenes": [
+				"Chair",
+				"Flat"
+			],
+			"skus": {
+				"GLOBAL-BLANKET-PREMIUM-FLEECE-30X40": [
+					"Chair",
+					"Flat"
+				],
+				"GLOBAL-BLANKET-PREMIUM-FLEECE-60X80": [
+					"Chair",
+					"Flat"
+				]
+			}
+		},
+		"prod-quilted-throws": {
+			"none": true
+		},
+		"prod-acrylic-prism": {
+			"scenes": [
+				"Right_Quarter",
+				"Left_Quarter"
+			],
+			"skus": {
+				"GLOBAL-MOU-PRISM-4X4": [
+					"Right_Quarter",
+					"Left_Quarter"
+				],
+				"GLOBAL-MOU-PRISM-8X8-TRANS": [
+					"Right_Quarter",
+					"Left_Quarter"
+				]
+			}
+		},
+		"prod-gallery-board-with-stand": {
+			"scenes": [
+				"SideOn",
+				"Angled",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-BOARD-10X10-STAND-2": [
+					"SideOn",
+					"Angled",
+					"HeadOn"
+				],
+				"GLOBAL-BOARD-8X8-STAND-2": [
+					"SideOn",
+					"Angled",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-gallery-boards": {
+			"scenes": [
+				"SideOn",
+				"Angled",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-BOARD-10X10": [
+					"SideOn",
+					"Angled",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-wooden-picture-stands": {
+			"count": 4
+		},
+		"prod-lat-apparel-1004": {
+			"none": true
+		},
+		"prod-lat-apparel-4400": {
+			"none": true
+		},
+		"prod-lat-apparel-4411": {
+			"none": true
+		},
+		"prod-lat-apparel-4424": {
+			"none": true
+		},
+		"prod-bella-canvas-3001b": {
+			"none": true
+		},
+		"prod-lat-apparel-3322": {
+			"none": true
+		},
+		"prod-awdis-jh001j": {
+			"none": true
+		},
+		"prod-gildan-18500b": {
+			"none": true
+		},
+		"prod-gildan-18600b": {
+			"none": true
+		},
+		"prod-stanley-stella-mini-cruiser-stsk911": {
+			"none": true
+		},
+		"prod-awdis-jh030j": {
+			"none": true
+		},
+		"prod-gildan-18000b": {
+			"none": true
+		},
+		"prod-stanley-stella-mini-changer-stsk913": {
+			"none": true
+		},
+		"prod-bella-canvas-3001t": {
+			"none": true
+		},
+		"prod-bella-canvas-3001ycvc": {
+			"none": true
+		},
+		"prod-bella-canvas-3413y": {
+			"none": true
+		},
+		"prod-gildan-5000b": {
+			"none": true
+		},
+		"prod-gildan-5400b": {
+			"none": true
+		},
+		"prod-gildan-64000b": {
+			"none": true
+		},
+		"prod-gildan-67000b": {
+			"none": true
+		},
+		"prod-gildan-8000b": {
+			"none": true
+		},
+		"prod-lat-apparel-3321": {
+			"none": true
+		},
+		"prod-lat-apparel-6101": {
+			"none": true
+		},
+		"prod-stanley-stella-mini-creator-sttk909": {
+			"none": true
+		},
+		"prod-awdis-jh001": {
+			"none": true
+		},
+		"prod-bella-canvas-3719": {
+			"none": true
+		},
+		"prod-delta-99200": {
+			"none": true
+		},
+		"prod-gildan-18500": {
+			"none": true
+		},
+		"prod-independent-trading-co-ss4500": {
+			"none": true
+		},
+		"prod-stanley-stella-cruiser-stsu822": {
+			"none": true
+		},
+		"prod-stanley-stella-drummer-stsu812": {
+			"none": true
+		},
+		"prod-awdis-jh050": {
+			"none": true
+		},
+		"prod-delta-99300": {
+			"none": true
+		},
+		"prod-gildan-18600": {
+			"none": true
+		},
+		"prod-awdis-jh030": {
+			"none": true
+		},
+		"prod-delta-97100": {
+			"none": true
+		},
+		"prod-delta-99100": {
+			"none": true
+		},
+		"prod-gildan-18000": {
+			"none": true
+		},
+		"prod-independent-trading-co-ss3000": {
+			"none": true
+		},
+		"prod-stanley-stella-changer-stsu823": {
+			"none": true
+		},
+		"prod-sport-tek-st340": {
+			"none": true
+		},
+		"prod-gildan-5700": {
+			"none": true
+		},
+		"prod-american-apparel-1301": {
+			"none": true
+		},
+		"prod-american-apparel-2001": {
+			"none": true
+		},
+		"prod-as-colour-5001": {
+			"none": true
+		},
+		"prod-bella-canvas-3001": {
+			"none": true
+		},
+		"prod-bella-canvas-3001cvc": {
+			"none": true
+		},
+		"prod-bella-canvas-3003": {
+			"none": true
+		},
+		"prod-comfort-colors-1717": {
+			"none": true
+		},
+		"prod-district-clothing-dt6000": {
+			"none": true
+		},
+		"prod-gildan-2000": {
+			"none": true
+		},
+		"prod-gildan-5000": {
+			"none": true
+		},
+		"prod-gildan-64000": {
+			"none": true
+		},
+		"prod-hanes-5180": {
+			"none": true
+		},
+		"prod-stanley-stella-blaster-sttu959": {
+			"none": true
+		},
+		"prod-stanley-stella-creator-sttu755": {
+			"none": true
+		},
+		"prod-stanley-stella-rocker-sttu758": {
+			"none": true
+		},
+		"prod-stanley-stella-sparker-sttm559": {
+			"none": true
+		},
+		"prod-bella-canvas-3501": {
+			"none": true
+		},
+		"prod-comfort-colors-6014": {
+			"none": true
+		},
+		"prod-gildan-2400": {
+			"none": true
+		},
+		"prod-gildan-5400": {
+			"none": true
+		},
+		"prod-gildan-64400": {
+			"none": true
+		},
+		"prod-stanley-stella-creator-sttu199": {
+			"none": true
+		},
+		"prod-gildan-8800": {
+			"none": true
+		},
+		"prod-paragon-100": {
+			"none": true
+		},
+		"prod-portco-kp1500": {
+			"none": true
+		},
+		"prod-bella-canvas-3480": {
+			"none": true
+		},
+		"prod-district-clothing-dt5300": {
+			"none": true
+		},
+		"prod-gildan-2200": {
+			"none": true
+		},
+		"prod-gildan-5200": {
+			"none": true
+		},
+		"prod-gildan-64200": {
+			"none": true
+		},
+		"prod-bella-canvas-3413": {
+			"none": true
+		},
+		"prod-bella-canvas-3005": {
+			"none": true
+		},
+		"prod-gildan-64v00": {
+			"none": true
+		},
+		"prod-budget-art-paper": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"ART-FAP-BAP-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"ART-FAP-BAP-8X12": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-cold-press-watercolour-paper": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"ART-FAP-CPWP-10X12": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-enhanced-matte-art": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-FAP-100X50": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"GLOBAL-FAP-45X60": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-hahnemuhle-german-etching": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-HGE-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"GLOBAL-HGE-28X56": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-smooth-art-paper": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"ART-FAP-SAP-10X12": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"ART-FAP-SAP-8X20": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-c-types": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-METPHO-10X10-PRO": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-hahnemuhle-photo-rag": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-HPR-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-lustre-photo-paper": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-PAP-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-art-print-with-hanger": {
+			"scenes": [
+				"Angled",
+				"HeadOn",
+				"CloseUp"
+			],
+			"skus": {
+				"POSTER-HANGER-20-6X8-PORT": [
+					"Angled",
+					"HeadOn",
+					"CloseUp"
+				],
+				"POSTER-HANGER-80-A1-LAND": [
+					"Angled",
+					"HeadOn",
+					"CloseUp"
+				]
+			}
+		},
+		"prod-canvas-print-with-hanger": {
+			"scenes": [
+				"Angled",
+				"HeadOn",
+				"CloseUp"
+			],
+			"skus": {
+				"POSTER-HANGER-20-CAN-ROL-8X10-PORT": [
+					"Angled",
+					"HeadOn",
+					"CloseUp"
+				]
+			}
+		},
+		"prod-height-chart": {
+			"scenes": [
+				"Angled",
+				"HeadOn",
+				"CloseUp"
+			],
+			"skus": {
+				"POSTER-HANGER-20-CAN-ROL-SC-8X48": [
+					"Angled",
+					"HeadOn",
+					"CloseUp"
+				],
+				"POSTER-HANGER-30-CAN-ROL-SC-12X60": [
+					"Angled",
+					"HeadOn",
+					"CloseUp"
+				]
+			}
+		},
+		"prod-budget-poster": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"GLOBAL-BLP-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"GLOBAL-BLP-A4": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-glow-in-the-dark-posters": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled",
+				"AngledDark",
+				"CloseUpDark",
+				"HeadOnDark",
+				"AngledRolledDark"
+			],
+			"skus": {
+				"ART-GITD-16X16": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled",
+					"AngledDark",
+					"CloseUpDark",
+					"HeadOnDark",
+					"AngledRolledDark"
+				],
+				"ART-GITD-36X48": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled",
+					"AngledDark",
+					"CloseUpDark",
+					"HeadOnDark",
+					"AngledRolledDark"
+				]
+			}
+		},
+		"prod-metallic-foil-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledRolled"
+			],
+			"skus": {
+				"ART-FOIL-GOL-10X20": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				],
+				"ART-FOIL-SIL-30X45": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledRolled"
+				]
+			}
+		},
+		"prod-fine-art-sample-pack": {
+			"none": true
+		},
+		"prod-float-frames-sample-pack": {
+			"none": true
+		},
+		"prod-frames-sample-pack": {
+			"none": true
+		},
+		"prod-beer-pong-tables": {
+			"none": true
+		},
+		"prod-golf-balls": {
+			"none": true
+		},
+		"prod-hockey-pucks": {
+			"none": true
+		},
+		"prod-jigsaw-puzzles": {
+			"none": true
+		},
+		"prod-pickleball-paddles": {
+			"none": true
+		},
+		"prod-playing-cards": {
+			"count": 4
+		},
+		"prod-pro-pickleball-paddles": {
+			"none": true
+		},
+		"prod-skateboards": {
+			"count": 5
+		},
+		"prod-furniture-decals": {
+			"none": true
+		},
+		"prod-kiss-cut-stickers": {
+			"none": true
+		},
+		"prod-magnets": {
+			"none": true
+		},
+		"prod-temporary-tattoos": {
+			"none": true
+		},
+		"prod-wall-stickers": {
+			"none": true
+		},
+		"prod-gaming-mats": {
+			"scenes": [
+				"HeadOn",
+				"Angled",
+				"CloseUp",
+				"HeadOnTech",
+				"AngledTech",
+				"CloseUpTech"
+			],
+			"skus": {
+				"GLOBAL-GAMINGMAT": [
+					"HeadOn",
+					"Angled",
+					"CloseUp",
+					"HeadOnTech",
+					"AngledTech",
+					"CloseUpTech"
+				]
+			}
+		},
+		"prod-laptop-sleeves": {
+			"none": true
+		},
+		"prod-mouse-mats": {
+			"count": 6
+		},
+		"prod-clear-phone-case": {
+			"none": true
+		},
+		"prod-eco-phone-case": {
+			"none": true
+		},
+		"prod-flexi-phone-case": {
+			"none": true
+		},
+		"prod-folio-wallet-case": {
+			"none": true
+		},
+		"prod-snap-phone-case": {
+			"none": true
+		},
+		"prod-tough-phone-case": {
+			"count": 3
+		},
+		"prod-apple-watch-strap": {
+			"none": true
+		},
+		"prod-acrylic-panels": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-MOU-ACRY-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				],
+				"GLOBAL-MOU-ACRY-6X6": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-classic-framed-canvas": {
+			"none": true
+		},
+		"prod-eco-framed-canvas": {
+			"scenes": [
+				"HeadOn",
+				"CloseUp",
+				"Angled"
+			],
+			"skus": {
+				"ECO-FRA-CAN-12X12": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				],
+				"ECO-FRA-CAN-8X8": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				]
+			}
+		},
+		"prod-framed-canvas": {
+			"scenes": [
+				"HeadOn",
+				"CloseUp",
+				"Angled"
+			],
+			"skus": {
+				"GLOBAL-FRA-CAN-10X10": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				],
+				"CAN-38MM-FRA-SC-8X32": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				]
+			}
+		},
+		"prod-eco-rolled-canvas": {
+			"none": true
+		},
+		"prod-rolled-canvas": {
+			"scenes": [
+				"Flat_HeadOn",
+				"Flat_Angled",
+				"Rolled_Angled",
+				"Rolled_HeadOn"
+			],
+			"skus": {
+				"GLOBAL-CAN-ROL-SC-10X10": [
+					"Flat_HeadOn",
+					"Flat_Angled",
+					"Rolled_Angled",
+					"Rolled_HeadOn"
+				]
+			}
+		},
+		"prod-eco-canvas": {
+			"scenes": [
+				"HeadOn",
+				"CloseUp",
+				"Angled"
+			],
+			"skus": {
+				"ECO-CAN-12X12": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				],
+				"ECO-CAN-8X8": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				]
+			}
+		},
+		"prod-slim-canvas": {
+			"scenes": [
+				"HeadOn",
+				"CloseUp",
+				"Angled"
+			],
+			"skus": {
+				"GLOBAL-SLIMCAN-10X10": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				],
+				"GLOBAL-SLIMCAN-36X50": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				]
+			}
+		},
+		"prod-stretched-canvas": {
+			"scenes": [
+				"HeadOn",
+				"CloseUp",
+				"Angled"
+			],
+			"skus": {
+				"GLOBAL-CAN-12X15": [
+					"HeadOn",
+					"CloseUp",
+					"Angled"
+				]
+			}
+		},
+		"prod-display-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-MINI-11X14": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-exoboard": {
+			"none": true
+		},
+		"prod-mounted-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-MOUNTED-MINI-11X14": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-aluminium-frames": {
+			"none": true
+		},
+		"prod-backloader-frames": {
+			"none": true
+		},
+		"prod-box-framed-glow-in-the-dark-posters": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledDark",
+				"CloseUpDark",
+				"HeadOnDark"
+			],
+			"skus": {
+				"FRA-BOX-GITD-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledDark",
+					"CloseUpDark",
+					"HeadOnDark"
+				],
+				"FRA-BOX-GITD-40X60": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledDark",
+					"CloseUpDark",
+					"HeadOnDark"
+				]
+			}
+		},
+		"prod-box-framed-metallic-foil-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"FRA-BOX-FOIL-GOL-12X18": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-box-frames": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-BOX-10X10": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				],
+				"GLOBAL-BOX-610X610": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-budget-framed-poster": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-BFP-11X14": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				],
+				"GLOBAL-BFP-6X8": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-framed-glow-in-the-dark-posters": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledDark",
+				"CloseUpDark",
+				"HeadOnDark"
+			],
+			"skus": {
+				"FRA-BOX-GITD-457X610": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledDark",
+					"CloseUpDark",
+					"HeadOnDark"
+				]
+			}
+		},
+		"prod-framed-metallic-foil-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"FRA-CLA-FOIL-SIL-A0": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-classic-frames": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"FRA-CLA-SAP-NM-ACRY-A4": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-framed-cork-pin-boards": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn",
+				"AngledPins",
+				"HeadOnPins"
+			],
+			"skus": {
+				"CORK-20X15": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledPins",
+					"HeadOnPins"
+				],
+				"CORK-90X60": [
+					"Angled",
+					"CloseUp",
+					"HeadOn",
+					"AngledPins",
+					"HeadOnPins"
+				]
+			}
+		},
+		"prod-instagram-framed-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"FRA-INSTA-30X30": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				],
+				"FRA-INSTA-40X40": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-medal-frames": {
+			"none": true
+		},
+		"prod-multi-photo-frames": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-MPFM-12X12": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				],
+				"GLOBAL-MPFM-24X36": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-aluminium-prints": {
+			"none": true
+		},
+		"prod-dibond": {
+			"none": true
+		},
+		"prod-maple-wood-prints": {
+			"scenes": [
+				"Angled",
+				"CloseUp",
+				"HeadOn"
+			],
+			"skus": {
+				"GLOBAL-WOOD-10X10-NAT-HALFBDR": [
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			}
+		},
+		"prod-awdis-jh001f": {
+			"none": true
+		},
+		"prod-comfort-colors-1566": {
+			"none": true
+		},
+		"prod-bella-canvas-6004": {
+			"none": true
+		},
+		"prod-comfort-colors-6030": {
+			"none": true
+		},
+		"prod-gildan-5000l": {
+			"none": true
+		},
+		"prod-gildan-64000l": {
+			"none": true
+		},
+		"prod-bella-canvas-1010": {
+			"none": true
+		},
+		"prod-bella-canvas-8882": {
+			"none": true
+		},
+		"prod-as-colour-4008": {
+			"none": true
+		},
+		"prod-bella-canvas-1012": {
+			"none": true
+		},
+		"prod-bella-canvas-1013": {
+			"none": true
+		},
+		"prod-bella-canvas-1019": {
+			"none": true
+		},
+		"prod-bella-canvas-6008": {
+			"none": true
+		},
+		"prod-bella-canvas-8800": {
+			"none": true
+		},
+		"prod-bella-canvas-8803": {
+			"none": true
+		},
+		"prod-gildan-64200l": {
+			"none": true
+		},
+		"prod-bella-canvas-8413": {
+			"none": true
+		},
+		"prod-bella-canvas-6005": {
+			"none": true
+		},
+		"prod-bella-canvas-6035": {
+			"none": true
+		},
+		"prod-gildan-5v00l": {
+			"none": true
+		},
+		"prod-gildan-64v00l": {
+			"none": true
+		}
+	}
+}

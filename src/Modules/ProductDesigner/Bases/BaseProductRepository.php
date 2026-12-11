@@ -12,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner\Bases;
 use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Tables;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
 use wpdb;
 
@@ -32,7 +33,17 @@ class BaseProductRepository {
 	 * The key of a Prodigi scene's shape (phase 63): `sku|print area|scene`,
 	 * the scene empty for Prodigi's default.
 	 */
-	public const PRODIGI_MASK = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z]{0,40}$/D';
+	public const PRODIGI_MASK = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z_]{0,40}$/D';
+
+	/**
+	 * A scene Prodigi refused for an SKU (step 78.4): `sku|scene`.
+	 */
+	public const PRODIGI_REFUSED = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z_]{1,40}$/D';
+
+	/**
+	 * Most refused scenes kept per base product.
+	 */
+	private const MAX_REFUSED = 500;
 
 	/**
 	 * A shape's file: a PNG in the designer's folder.
@@ -446,7 +457,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -500,10 +511,23 @@ class BaseProductRepository {
 			'printify_photos'   => $current && is_array( $decoded['printify_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['printify_photos'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ) : null,
 			'printify_drawings' => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
-			'prodigi_scenes'    => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_scenes'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( '/^[A-Za-z]{1,40}$/', $name ) ) ) ) : null,
+			'prodigi_scenes'    => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
 			'prodigi_masks'     => self::masks( $current && is_array( $decoded['prodigi_masks'] ?? null ) ? $decoded['prodigi_masks'] : array() ),
+			// Step 78.4: the scenes Prodigi made of the blank product (null until its photos were made), and those it refused per SKU (`SKU|scene`).
+			'prodigi_available' => $current && is_array( $decoded['prodigi_available'] ?? null ) ? self::scene_names( $decoded['prodigi_available'] ) : null,
+			'prodigi_refused'   => $current && is_array( $decoded['prodigi_refused'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_refused'], static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) ) ) : array(),
 		);
+	}
+
+	/**
+	 * Prodigi's scene names, valid and once each.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return list<string>
+	 */
+	private static function scene_names( array $value ): array {
+		return array_values( array_unique( array_filter( $value, static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( ProdigiScenes::NAME, $name ) ) ) );
 	}
 
 	/**
@@ -637,6 +661,40 @@ class BaseProductRepository {
 	 */
 	public function set_prodigi_scenes( int $id, array $scenes ): void {
 		$this->set_template_field( $id, 'prodigi_scenes', $scenes );
+	}
+
+	/**
+	 * Stores the scenes Prodigi made of the blank product (step 78.4).
+	 *
+	 * @phpstan-param list<string> $scenes
+	 *
+	 * @param int      $id     Id.
+	 * @param string[] $scenes Scene names.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_available( int $id, array $scenes ): void {
+		$this->set_template_field( $id, 'prodigi_available', $scenes );
+	}
+
+	/**
+	 * Adds scenes Prodigi refused for an SKU (step 78.4), `sku|scene` each;
+	 * the newest MAX_REFUSED are kept.
+	 *
+	 * @phpstan-param list<string> $keys
+	 *
+	 * @param int      $id   Id.
+	 * @param string[] $keys Refused scenes.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function add_prodigi_refused( int $id, array $keys ): void {
+		$known = $this->provider( $id )['prodigi_refused'] ?? null;
+		$keys  = array_filter( $keys, static fn( string $key ): bool => 1 === preg_match( self::PRODIGI_REFUSED, $key ) );
+
+		if ( null === $known || array() === array_diff( $keys, $known ) ) {
+			return;
+		}
+
+		$this->set_template_field( $id, 'prodigi_refused', array_slice( array_values( array_unique( array_merge( $known, $keys ) ) ), -self::MAX_REFUSED ) );
 	}
 
 	/**

@@ -35,6 +35,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
@@ -566,22 +567,27 @@ final class BaseProductsPage {
 
 		// Step 62.4: which of Prodigi's scenes make the mockups.
 		if ( null !== $gelato && ProdigiCatalog::SOURCE === $gelato['source'] ) {
-			$labels = array(
-				'HeadOn'     => __( 'Head-on', 'merchboard' ),
-				'Angled'     => __( 'Angled', 'merchboard' ),
-				'HeadOnTech' => __( 'Head-on with keyboard and mouse', 'merchboard' ),
-				'AngledTech' => __( 'Angled with keyboard and mouse', 'merchboard' ),
-				'CloseUp'    => __( 'Close-up', 'merchboard' ),
-			);
-			$chosen = $gelato['prodigi_scenes'] ?? array( ProdigiCatalog::SCENES[0] );
+			// Step 78.4: the product's own scenes, from the fixed list or as Prodigi made them of the blank product.
+			$offered = ProdigiScenes::offered( $gelato );
+			$chosen  = $gelato['prodigi_scenes'] ?? array_slice( $offered, 0, 1 );
 
-			echo '<tr><th scope="row">' . esc_html__( 'Mockups from Prodigi', 'merchboard' ) . '</th><td><input type="hidden" name="prodigi_scenes_shown" value="1"><fieldset>';
+			echo '<tr><th scope="row">' . esc_html__( 'Mockups from Prodigi', 'merchboard' ) . '</th><td>';
 
-			foreach ( ProdigiCatalog::SCENES as $scene ) {
-				echo '<label style="display:block;margin-bottom:4px"><input type="checkbox" name="prodigi_scenes[]" value="' . esc_attr( $scene ) . '"' . checked( in_array( $scene, $chosen, true ), true, false ) . '> ' . esc_html( $labels[ $scene ] ) . '</label>';
+			if ( ProdigiScenes::none( $gelato['ref'] ) ) {
+				echo '<p class="description">' . esc_html__( 'Prodigi makes no mockups of this product: the designer\'s images are used.', 'merchboard' ) . '</p>';
+			} elseif ( array() === $offered ) {
+				echo '<p class="description">' . esc_html__( 'Prodigi\'s scenes of this product are not known yet. Prodigi\'s default scene is used. Fetch the photos of the blank product below to find its scenes.', 'merchboard' ) . '</p>';
+			} else {
+				echo '<input type="hidden" name="prodigi_scenes_shown" value="1"><fieldset>';
+
+				foreach ( $offered as $scene ) {
+					echo '<label style="display:block;margin-bottom:4px"><input type="checkbox" name="prodigi_scenes[]" value="' . esc_attr( $scene ) . '"' . checked( in_array( $scene, $chosen, true ), true, false ) . '> ' . esc_html( ProdigiScenes::label( $scene ) ) . '</label>';
+				}
+
+				echo '</fieldset>';
 			}
 
-			echo '</fieldset><p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for this product is left out. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for a variant is left out and not asked for again. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p>';
 
 			// Phase 63: the fixed shapes that cut the backdrop away.
 			// A scene without background ('') cuts nothing: only the stored shapes count.
