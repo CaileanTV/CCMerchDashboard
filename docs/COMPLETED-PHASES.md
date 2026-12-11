@@ -2275,6 +2275,18 @@ Et design broderet på flere sider, fx kasketten med front, bag og sider, viste 
 
 ---
 
+## Fase 77 – Broderiets nærbilleder kommer ikke på produkterne ✅ (projektejerens ønske 2026-12-08; ADR-136; version 2.14.1, tagget på b7d62b7a)
+
+**Ønsket:** "På f.eks. Caps ligger den billedet af broderingen ind for hver variant - billedet af selve broderingen må ikke kommet med på produkterne". Præciseret samme dag: "Alle close ups, som viser kun broderiet skal ikke på produktet".
+
+**Trin:**
+- **77.1 Rettelsen** ✅ (85c00f50): `DesignerImages::order()` springer alle nærbilleder (`_close-<side>`) over, ved godkendelse, valg af hovedbillede og "Hent syede billeder". Nærbillederne vises stadig i godkendelsen og i dashboardet.
+- **77.2 Produkter i butikken** ✅ (85c00f50): engangsjobbet `merchboard_designer_close_ups` (`DesignerCloseUpCleanup`) skriver billederne om på produkter med nærbilleder.
+- **77.3 Tests og docs** ✅ (85c00f50): unit- og integrationstests, ADR-136, CHANGELOG og product-designer.md.
+- **77.4 Udgivelse:** 2.14.1: versions-bump b7d62b7a og testpakke sha256 `57e56a7f…` (runs/2026-12-08-test-package-2-14-1); ✅ tagget `v2.14.1` på b7d62b7a 2026-12-08 efter projektejerens OK på stg og grøn CI.
+
+---
+
 ## Community Features (MitCCMerch): punkt 1–3, bygget
 
 Flyttet fra "Senere" i ROADMAP.md 2026-12-08. Projektejerens model og valg for de tre første Community Features; de er bygget i fase 43–47 (se ovenfor). Punkt 4 og 5 står stadig i ROADMAP.md.

@@ -520,13 +520,18 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.14.1 – fase 77: broderiets nærbilleder kommer ikke på produkterne (projektejerens ønske 2026-12-08)
+
+- [x] 77.1–77.3 Nærbillederne (`_close-<side>`) springes over i produktets billeder, og engangsjobbet `merchboard_designer_close_ups` retter produkter i butikken (85c00f50, ADR-136).
+- [x] Versions-bump b7d62b7a, CI grøn, testpakke sha256 `57e56a7f…` testet ✅ på stg (projektejeren: "OK"). Tagget `v2.14.1` på b7d62b7a 2026-12-08; draft-releasens ZIP er identisk med testpakken (runs/2026-12-08-test-package-2-14-1).
+
 ### Version 2.14.0 – fase 74, 75 og 76: broderet design på et andet produkt, produktønsker, syede billeder på alle sider (projektejerens ønsker 2026-12-07/08)
 
 - [x] 74.1–74.4 Samme broderi, ét gebyr (form med 10 % tolerance, migration 62); "Brug på et andet produkt"; "Hent design fra et andet produkt" (d6b352a, ADR-133; uafhængigt review, fund rettet før commit).
 - [x] 76.1–76.3 Gelatos syede billeder på alle broderede sider: en kladdelinje pr. farve og side, hver sides syede broderi som nærbillede, produktbilledet kun forfra (d378a8c, ADR-134; prøve i runs/2026-12-07-gelato-multi-side-probe; uafhængigt review, fund rettet før commit).
 - [x] 75.1–75.4 Creatorens produktønsker: formular og "Mine ønsker" i dashboardet (højst 5 pr. døgn, ét privat billede, https-link), fanen "Produktønsker" på "Forslag" med grupper (+1), svar til hele gruppen og klokke-beskeder, "Lavet", når basisproduktet aktiveres (438faaf, ADR-135, migration 63; uafhængigt review, fund rettet før commit).
 - [x] Versions-bump 86922a02 og testpakke sha256 `3b0bb60f…` (runs/2026-12-08-test-package-2-14-0).
-- [ ] Projektejerens test på stg; tag efter OK og grøn CI.
+- [x] Testet ✅ på stg; tagget `v2.14.0` på 86922a02 2026-12-08 efter projektejerens OK og grøn CI; draft-releasens ZIP er identisk med testpakken.
 
 ### Version 2.13.1 – fase 73: broderede Gelato-sider findes uanset trådfarve (projektejerens ønske 2026-12-07)
 

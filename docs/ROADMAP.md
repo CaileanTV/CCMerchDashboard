@@ -10,21 +10,9 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 | Status | Faser |
 | --- | --- |
-| Færdige | 1–76 (senest 2.14.0 med fase 74–76; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 77 (broderiets nærbilleder kommer ikke på produkterne) |
+| Færdige | 1–77 (senest 2.14.1 med fase 77; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
+| I gang | Ingen |
 | Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (78) og skrives her under overblikket |
-
----
-
-## Fase 77 – Broderiets nærbilleder kommer ikke på produkterne (projektejerens ønske 2026-12-08; ADR-136)
-
-**Ønsket:** "På f.eks. Caps ligger den billedet af broderingen ind for hver variant - billedet af selve broderingen må ikke kommet med på produkterne". Præciseret samme dag: "Alle close ups, som viser kun broderiet skal ikke på produktet".
-
-**Trin:**
-- **77.1 Rettelsen** ✅: `DesignerImages::order()` springer alle nærbilleder (`_close-<side>`) over, ved godkendelse, valg af hovedbillede og "Hent syede billeder". Nærbillederne vises stadig i godkendelsen og i dashboardet.
-- **77.2 Produkter i butikken** ✅: engangsjobbet `merchboard_designer_close_ups` (`DesignerCloseUpCleanup`) skriver billederne om på produkter med nærbilleder.
-- **77.3 Tests og docs** ✅: unit- og integrationstests, ADR-136, CHANGELOG og product-designer.md.
-- **77.4 Udgivelse:** 2.14.1: versions-bump b7d62b7a og testpakke sha256 `57e56a7f…` (runs/2026-12-08-test-package-2-14-1). Tag efter projektejerens OK på stg og grøn CI.
 
 ---
 
