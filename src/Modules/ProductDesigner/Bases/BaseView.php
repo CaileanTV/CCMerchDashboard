@@ -152,9 +152,10 @@ final readonly class BaseView {
 	public const MAX_DPI = 600;
 
 	/**
-	 * Largest print size in millimetres.
+	 * Largest print size in millimetres: Prodigi's pillow shams are 4 m wide
+	 * (phase 78; 2000 before).
 	 */
-	public const MAX_MM = 2000;
+	public const MAX_MM = 5000;
 
 	/**
 	 * Most guides on a side (ADR-122).

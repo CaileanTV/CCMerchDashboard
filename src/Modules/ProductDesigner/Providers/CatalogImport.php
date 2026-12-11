@@ -1606,7 +1606,13 @@ class CatalogImport {
 			'remove'      => false,
 			'clear'       => array(),
 			'uploads'     => $uploads,
-		) + ( is_array( $side['sizes'] ?? null ) && array() !== $side['sizes'] ? array( 'sizes' => array_values( array_filter( $side['sizes'], 'is_string' ) ) ) : array() );
+		) + ( is_array( $side['sizes'] ?? null ) && array() !== $side['sizes'] ? array( 'sizes' => array_values( array_filter( $side['sizes'], 'is_string' ) ) ) : array() )
+			// Phase 78: a flat format side (Prodigi's canvases and frames) keeps its values and each size's print size,
+			// so a design is cut per size and the side shows only on its own values, as a Gelato poster's does.
+			+ ( is_array( $side['formats'] ?? null ) && array() !== $side['formats'] ? array(
+				'colors'  => array_values( array_map( 'strval', is_array( $side['colors'] ?? null ) ? $side['colors'] : array() ) ),
+				'formats' => self::formats( $side, $data ),
+			) : array() );
 	}
 
 	/**

@@ -153,8 +153,8 @@ class GelatoCatalog implements CatalogRenderer {
 			$size    = self::size_of( $variant, $size_option );
 			$color   = self::value_of( $variant, $color_option, $others );
 			$tinted  = $tinted || null !== self::attribute( $variant, 'gco' );
-			$full    = ! isset( $colors[ $color ] ) && count( $colors ) >= BaseProduct::MAX_COLORS;
-			$too_big = ! in_array( $size, $sizes, true ) && count( $sizes ) >= BaseProduct::MAX_SIZES;
+			$full    = ! isset( $colors[ $color ] ) && count( $colors ) >= BaseProduct::CATALOG_COLORS;
+			$too_big = ! in_array( $size, $sizes, true ) && count( $sizes ) >= BaseProduct::CATALOG_SIZES;
 
 			if ( isset( $map[ $color ][ $size ] ) ) {
 				++$duplicates;
@@ -359,48 +359,15 @@ class GelatoCatalog implements CatalogRenderer {
 				}
 			}
 
-			// Largest first: a group's largest size is its print file, which each of its sizes is cut from.
-			$order = array_map( 'strval', array_keys( $own ) );
-			usort( $order, static fn( string $a, string $b ): int => self::area_of( $own[ $b ] ) <=> self::area_of( $own[ $a ] ) );
+			$shapes = FormatGroups::of(
+				$own,
+				static fn( string $largest, string $size ): float => self::apart( $own[ $largest ], $own[ $size ], $finished[ $color ][ $largest ] ?? null, $finished[ $color ][ $size ] ?? null ),
+				self::SHAPE_TOLERANCE
+			);
 
-			$groups = array();
-			$member = array();
-
-			foreach ( $order as $size ) {
-				$placements = implode( "\0", array_column( $own[ $size ], 'placement' ) );
-				$best       = null;
-				$closest    = INF;
-
-				// The group whose print file is closest in shape, within SHAPE_TOLERANCE.
-				foreach ( $groups as $index => $group ) {
-					$apart = $group['placements'] === $placements ? self::apart( $own[ $group['largest'] ], $own[ $size ], $finished[ $color ][ $group['largest'] ] ?? null, $finished[ $color ][ $size ] ?? null ) : INF;
-
-					if ( $apart <= self::SHAPE_TOLERANCE && $apart < $closest ) {
-						$best    = $index;
-						$closest = $apart;
-					}
-				}
-
-				if ( null === $best ) {
-					$best            = count( $groups );
-					$groups[ $best ] = array(
-						'placements' => $placements,
-						'largest'    => $size,
-					);
-				}
-
-				$member[ $size ] = $best;
-			}
-
-			// Each group's sizes in the product's order; the groups numbered by their smallest size.
-			$lists = array();
-
-			foreach ( array_keys( $own ) as $size ) {
-				$lists[ $member[ (string) $size ] ][] = (string) $size;
-			}
-
-			foreach ( array_values( $lists ) as $index => $list ) {
-				$largest = $groups[ $member[ $list[0] ] ]['largest'];
+			foreach ( $shapes as $index => $shape ) {
+				$list    = $shape['sizes'];
+				$largest = $shape['largest'];
 				$key     = 'g' . ( ++$number );
 
 				foreach ( $own[ $largest ] as $at => $side ) {
@@ -436,7 +403,7 @@ class GelatoCatalog implements CatalogRenderer {
 			}
 		}
 
-		return array_slice( $sides, 0, BaseProduct::MAX_VIEWS );
+		return array_slice( $sides, 0, BaseProduct::CATALOG_VIEWS );
 	}
 
 	/**
@@ -455,13 +422,7 @@ class GelatoCatalog implements CatalogRenderer {
 			return abs( self::upright( $first_finished, $first[0]['mm'] ) / self::upright( $other_finished, $other[0]['mm'] ) - 1 );
 		}
 
-		$apart = 0.0;
-
-		foreach ( $first as $at => $side ) {
-			$apart = max( $apart, abs( ( $side['mm'][0] / $side['mm'][1] ) / ( $other[ $at ]['mm'][0] / $other[ $at ]['mm'][1] ) - 1 ) );
-		}
-
-		return $apart;
+		return FormatGroups::shape_apart( $first, $other );
 	}
 
 	/**
@@ -475,15 +436,6 @@ class GelatoCatalog implements CatalogRenderer {
 		$ratio = $finished[0] / $finished[1];
 
 		return ( $ratio >= 1 ) === ( $area[0] >= $area[1] ) ? $ratio : 1 / $ratio;
-	}
-
-	/**
-	 * A variant's print area in mm², its sides together.
-	 *
-	 * @param list<array{mm: array{0: float, 1: float}}> $sides The variant's sides.
-	 */
-	private static function area_of( array $sides ): float {
-		return array_sum( array_map( static fn( array $side ): float => $side['mm'][0] * $side['mm'][1], $sides ) );
 	}
 
 	/**

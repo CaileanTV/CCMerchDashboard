@@ -145,7 +145,7 @@ class BaseProductService {
 		$name     = trim( sanitize_text_field( $fields['name'] ?? '' ) );
 		$price    = $this->price( $fields['base_price'] ?? '' );
 		$category = self::category( $fields['category_id'] ?? '' );
-		$colors   = self::colors( $fields['colors'] ?? '' );
+		$colors   = self::colors( $fields['colors'] ?? '', array_column( array_map( static fn( array $color ): array => array( mb_strtolower( $color['name'] ), $color['key'] ), $existing->colors ?? array() ), 1, 0 ) );
 		$sizes    = self::sizes( $fields['sizes'] ?? '' );
 		$extra    = isset( $fields['extra_side_price'] ) ? $this->extra_price( $fields['extra_side_price'] ) : ( $existing->extra_side_units ?? 0 );
 		$by_size  = isset( $fields['size_prices'] ) ? $this->size_prices( $fields['size_prices'], $sizes ) : array_intersect_key( $existing->size_prices ?? array(), array_flip( $sizes ) );
@@ -1123,12 +1123,18 @@ class BaseProductService {
 	/**
 	 * The colours of a text: one per line, a name and a #rrggbb colour.
 	 *
-	 * @param string $text Text.
+	 * Phase 78: a key is the name's slug cut to 32 characters. Long names that cut to the same
+	 * key (Prodigi's combinations such as "Black / Gloss / 2.4mm Snow White Mount …") get the
+	 * first 25 characters and a short hash of the whole slug instead of being refused, and a
+	 * name the base product already has keeps its key, so removing a colour never renames another.
+	 *
+	 * @param string                $text  Text.
+	 * @param array<string, string> $known Keys the base product already has, by lower-case name.
 	 * @return list<array{key: string, name: string, hex: string}>
 	 * @throws DesignerException When a line is not a name and a colour, or names repeat.
 	 */
-	public static function colors( string $text ): array {
-		$colors = array();
+	public static function colors( string $text, array $known = array() ): array {
+		$rows = array();
 
 		$lines = preg_split( '/\R/u', $text );
 
@@ -1143,21 +1149,55 @@ class BaseProductService {
 				self::reject( DesignerException::BASE_COLORS );
 			}
 
-			$name = trim( sanitize_text_field( $match[1] ) );
-			$key  = substr( sanitize_title( $name ), 0, 32 );
+			$name  = trim( sanitize_text_field( $match[1] ) );
+			$lower = mb_strtolower( $name );
+			$slug  = sanitize_title( $name );
 
-			if ( '' === $name || '' === $key || isset( $colors[ $key ] ) ) {
+			if ( '' === $name || '' === $slug || isset( $rows[ $lower ] ) ) {
 				self::reject( DesignerException::BASE_COLORS );
 			}
 
-			$colors[ $key ] = array(
-				'key'  => $key,
-				'name' => $name,
-				'hex'  => '#' . strtolower( $match[2] ),
+			$rows[ $lower ] = array( $name, $slug, '#' . strtolower( $match[2] ) );
+		}
+
+		// The names the base product already has take their keys first, then the new ones.
+		$keys = array();
+
+		foreach ( $rows as $lower => $row ) {
+			if ( isset( $known[ $lower ] ) && ! in_array( $known[ $lower ], $keys, true ) ) {
+				$keys[ $lower ] = $known[ $lower ];
+			}
+		}
+
+		foreach ( $rows as $lower => $row ) {
+			if ( isset( $keys[ $lower ] ) ) {
+				continue;
+			}
+
+			$key = substr( $row[1], 0, 32 );
+
+			if ( in_array( $key, $keys, true ) ) {
+				$key = substr( $row[1], 0, 25 ) . '-' . substr( md5( $row[1] ), 0, 6 );
+			}
+
+			if ( in_array( $key, $keys, true ) ) {
+				self::reject( DesignerException::BASE_COLORS );
+			}
+
+			$keys[ $lower ] = $key;
+		}
+
+		$colors = array();
+
+		foreach ( $rows as $lower => $row ) {
+			$colors[] = array(
+				'key'  => $keys[ $lower ],
+				'name' => $row[0],
+				'hex'  => $row[2],
 			);
 		}
 
-		return array_values( $colors );
+		return $colors;
 	}
 
 	/**
@@ -1410,7 +1450,7 @@ class BaseProductService {
 		}
 
 		// The creator's browser renders the print file, which is stored like any designer file (step 30.9).
-		if ( max( $view->print_pixels() ) > DesignerFiles::MAX_PIXELS ) {
+		if ( ! DesignerFiles::print_fits( ...$view->print_pixels() ) ) {
 			self::reject( DesignerException::BASE_VIEW );
 		}
 

@@ -266,36 +266,115 @@ class ProdigiCatalog implements CatalogRenderer {
 	}
 
 	/**
-	 * What the administrator can pick from a product: its SKUs in the group
-	 * of sizes.
+	 * What the administrator can pick from a product (phase 78, ADR-137): all
+	 * of it in one base product.
+	 *
+	 * - The sizes are each SKU's size, or every size it offers as an option
+	 *   (clothing is one SKU in all sizes), in order (SizeOrder).
+	 * - The first axis is every combination of the colour and the other
+	 *   choices that differ (frame, glaze, mount, wrap …), their values joined
+	 *   by " / ", so no SKU is lost; "Standard" without any.
+	 * - When every combination and size has the same print areas, they are the
+	 *   sides, as before. Otherwise the product is grouped (ADR-115): the
+	 *   combinations that never disagree on a size's print areas share their
+	 *   sides, and their sizes form format groups of one shape.
+	 *
+	 * An SKU without a print area is left out; a print area without a size
+	 * gets the SKU's own dimensions.
 	 *
 	 * @param string $ref   Catalogue product.
-	 * @param int    $group The group of sizes with the same print sizes.
-	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int}>, variants: array<string, array<string, string>>, flat: bool, groups: list<string>, group: int, options: list<array{name: string, value: string}>}
+	 * @param int    $group Not used: everything is one base product.
+	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array<string, mixed>>, variants: array<string, array<string, string>>, flat: bool, grouped: bool, axes: array{color: string, size: string}, duplicates: int, left_out: int, options: list<array{name: string, value: string}>}
 	 * @throws ProdigiException When Prodigi refuses or fails, or the product cannot be a base product.
 	 */
 	public function choice( string $ref, int $group = 0 ): array {
-		$product = $this->api->product( $ref );
-		$rows    = array();
+		unset( $group );
 
-		foreach ( $this->api->variants( $ref ) as $row ) {
-			if ( is_array( $row ) ) {
-				$rows[ (string) wp_json_encode( self::areas( $row ) ) ][] = $row;
+		$product = $this->api->product( $ref );
+		$rows    = array_values( array_filter( $this->api->variants( $ref ), 'is_array' ) );
+
+		if ( array() === $rows ) {
+			self::fail( ProdigiException::NO_SKUS );
+		}
+
+		$axes       = self::axes( $rows );
+		$map        = array();
+		$geo        = array();
+		$areas      = array();
+		$sizes      = array();
+		$names      = array();
+		$duplicates = 0;
+
+		foreach ( $rows as $row ) {
+			$sku = self::sku_of( $row );
+			$own = self::areas( $row );
+
+			if ( '' === $sku || array() === $own ) {
+				continue;
+			}
+
+			foreach ( self::values_of( $row, $axes ) as $full ) {
+				$value = $names[ $full ] ?? self::unique_name( $full, $names );
+
+				foreach ( self::sizes_of( $row ) as $size ) {
+					if ( isset( $map[ $value ][ $size ] ) ) {
+						++$duplicates;
+						continue;
+					}
+
+					$full_values = ! isset( $map[ $value ] ) && count( $map ) >= BaseProduct::MAX_COLORS;
+					$full_sizes  = ! in_array( $size, $sizes, true ) && count( $sizes ) >= BaseProduct::MAX_SIZES;
+
+					if ( $full_values || $full_sizes ) {
+						continue;
+					}
+
+					$names[ $full ]         = $value;
+					$map[ $value ][ $size ] = $sku;
+					$geo[ $value ][ $size ] = $own;
+					$area                   = array_sum( array_map( static fn( array $one ): float => $one[1] * $one[2], $own ) );
+					$areas[ $size ]         = min( $areas[ $size ] ?? $area, $area );
+
+					if ( ! in_array( $size, $sizes, true ) ) {
+						$sizes[] = $size;
+					}
+				}
 			}
 		}
 
-		if ( array() === $rows ) {
+		if ( array() === $map ) {
 			self::fail( ProdigiException::INVALID );
 		}
 
-		$groups = array_values( $rows );
-		$group  = isset( $groups[ $group ] ) ? $group : 0;
-		$sides  = self::sides( $groups[ $group ][0] );
+		$sizes  = SizeOrder::sort( $sizes, $areas );
+		$shapes = array();
 
-		[ $colors, $sizes, $variants ] = self::variant_map( $groups[ $group ] );
+		foreach ( $geo as $by_size ) {
+			foreach ( $by_size as $own ) {
+				$shapes[ (string) wp_json_encode( $own ) ] = $own;
+			}
+		}
 
-		if ( array() === $colors || array() === $sizes || array() === $sides ) {
+		$grouped = 1 < count( $shapes );
+		$sides   = $grouped ? self::format_sides( $geo, $map, $sizes ) : self::sides( array_values( $shapes )[0] ?? array() );
+		$all     = array_sum( array_map( 'count', $map ) );
+
+		if ( $grouped ) {
+			$map   = self::covered( $map, $sides );
+			$sizes = array_values( array_filter( $sizes, static fn( string $size ): bool => array() !== array_filter( $map, static fn( array $by_size ): bool => isset( $by_size[ $size ] ) ) ) );
+		}
+
+		if ( array() === $sides || array() === $map ) {
 			self::fail( ProdigiException::INVALID );
+		}
+
+		$colors = array();
+
+		foreach ( array_keys( $map ) as $value ) {
+			$colors[] = array(
+				'name' => (string) $value,
+				'hex'  => '#ffffff',
+			);
 		}
 
 		return array(
@@ -305,10 +384,15 @@ class ProdigiCatalog implements CatalogRenderer {
 			'colors'      => $colors,
 			'sizes'       => $sizes,
 			'sides'       => $sides,
-			'variants'    => $variants,
+			'variants'    => $map,
 			'flat'        => true,
-			'groups'      => 1 < count( $groups ) ? array_map( static fn( array $skus ): string => implode( ', ', self::variant_map( $skus )[1] ), $groups ) : array(),
-			'group'       => $group,
+			'grouped'     => $grouped,
+			'axes'        => array(
+				'color' => self::axis_label( $axes ),
+				'size'  => __( 'Size', 'merchboard' ),
+			),
+			'duplicates'  => $duplicates,
+			'left_out'    => $all - array_sum( array_map( 'count', $map ) ),
 			'options'     => array(),
 		);
 	}
@@ -441,17 +525,42 @@ class ProdigiCatalog implements CatalogRenderer {
 	}
 
 	/**
-	 * An SKU's print areas with a known size.
+	 * An SKU's id.
+	 *
+	 * @param array<mixed> $row SKU.
+	 */
+	private static function sku_of( array $row ): string {
+		$sku = is_string( $row['id'] ?? null ) ? $row['id'] : ( is_string( $row['sku'] ?? null ) ? $row['sku'] : '' );
+
+		return mb_substr( trim( $sku ), 0, 100 );
+	}
+
+	/**
+	 * An SKU's print areas with a size: Prodigi's, else the SKU's own
+	 * dimensions (phase 78: wall stickers name no print size).
 	 *
 	 * @param array<mixed> $variant SKU.
 	 * @return list<array{0: string, 1: float, 2: float, 3: int}> Name, width and height in mm, dpi.
 	 */
 	private static function areas( array $variant ): array {
-		$areas = array();
+		$areas      = array();
+		$dimensions = is_array( $variant['dimensions'] ?? null ) ? $variant['dimensions'] : array();
+		$own        = array();
+
+		foreach ( array( 'width', 'height' ) as $edge ) {
+			$own[ $edge ] = is_array( $dimensions[ $edge ] ?? null ) && is_numeric( $dimensions[ $edge ]['mm'] ?? null ) ? (float) $dimensions[ $edge ]['mm'] : 0.0;
+		}
 
 		foreach ( is_array( $variant['printAreas'] ?? null ) ? $variant['printAreas'] : array() as $area ) {
-			if ( is_array( $area ) && is_string( $area['name'] ?? null ) && is_numeric( $area['widthMm'] ?? null ) && is_numeric( $area['heightMm'] ?? null ) ) {
-				$areas[] = array( $area['name'], (float) $area['widthMm'], (float) $area['heightMm'], (int) ( $area['recommendedDpi'] ?? self::DPI ) );
+			if ( ! is_array( $area ) || ! is_string( $area['name'] ?? null ) || '' === trim( $area['name'] ) ) {
+				continue;
+			}
+
+			$width  = is_numeric( $area['widthMm'] ?? null ) ? (float) $area['widthMm'] : $own['width'];
+			$height = is_numeric( $area['heightMm'] ?? null ) ? (float) $area['heightMm'] : $own['height'];
+
+			if ( $width > 0 && $height > 0 ) {
+				$areas[] = array( $area['name'], $width, $height, is_numeric( $area['recommendedDpi'] ?? null ) ? (int) $area['recommendedDpi'] : self::DPI );
 			}
 		}
 
@@ -459,111 +568,437 @@ class ProdigiCatalog implements CatalogRenderer {
 	}
 
 	/**
-	 * The sides of an SKU: each print area, at the highest resolution up to
-	 * the recommended one that fits the designer's largest image.
+	 * The sides of print areas: each one, at the highest resolution up to
+	 * the recommended one that gives a print file the designer can make.
 	 *
-	 * @param array<mixed> $variant SKU.
-	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int}>
+	 * @param list<array{0: string, 1: float, 2: float, 3: int}> $areas Print areas.
+	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}}>
 	 */
-	private static function sides( array $variant ): array {
+	private static function sides( array $areas ): array {
 		$sides = array();
 
-		foreach ( array_slice( self::areas( $variant ), 0, self::MAX_SIDES ) as [ $placement, $width_mm, $height_mm, $wanted ] ) {
-			$longest = max( $width_mm, $height_mm );
-			$dpi     = $longest > 0 ? max( BaseView::MIN_DPI, min( BaseView::MAX_DPI, $wanted, (int) floor( DesignerFiles::MAX_PIXELS * 25.4 / $longest ) ) ) : BaseView::MIN_DPI;
-			$mm_w    = (int) round( $width_mm );
-			$mm_h    = (int) round( $height_mm );
-			$name    = mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', $placement ) ) ) ), 0, 60 );
+		foreach ( array_slice( $areas, 0, self::MAX_SIDES ) as [ $placement, $width_mm, $height_mm, $wanted ] ) {
+			$side = self::side( $placement, self::side_name( $placement ), $width_mm, $height_mm, $wanted );
 
-			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::MAX_MM ) {
-				continue;
+			if ( null !== $side ) {
+				$sides[] = $side;
 			}
-
-			$sides[] = array(
-				'placement' => $placement,
-				'name'      => $name,
-				'width_mm'  => $mm_w,
-				'height_mm' => $mm_h,
-				'dpi'       => $dpi,
-				'width'     => (int) round( $mm_w * $dpi / 25.4 ),
-				'height'    => (int) round( $mm_h * $dpi / 25.4 ),
-			);
 		}
 
 		return $sides;
 	}
 
 	/**
-	 * Colours, sizes and the SKU of each colour and size. Prodigi's catalogue
-	 * has no colour codes: every colour starts white.
+	 * A print area as a side, or null when it cannot be one.
 	 *
-	 * @param array<array<mixed>> $rows SKUs.
-	 * @return array{0: list<array{name: string, hex: string}>, 1: list<string>, 2: array<string, array<string, string>>}
+	 * @param string $placement Prodigi's print area.
+	 * @param string $name      The side's name.
+	 * @param float  $width_mm  Width in mm.
+	 * @param float  $height_mm Height in mm.
+	 * @param int    $wanted    Prodigi's recommended dpi.
+	 * @return array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}}|null
 	 */
-	private static function variant_map( array $rows ): array {
-		$colors   = array();
-		$sizes    = array();
-		$variants = array();
+	private static function side( string $placement, string $name, float $width_mm, float $height_mm, int $wanted ): ?array {
+		$mm_w = (int) round( $width_mm );
+		$mm_h = (int) round( $height_mm );
 
-		foreach ( $rows as $row ) {
-			$sku  = is_string( $row['id'] ?? null ) ? $row['id'] : ( is_string( $row['sku'] ?? null ) ? $row['sku'] : '' );
-			$size = self::size_of( $row );
-
-			if ( '' === $sku || '' === $size ) {
-				continue;
-			}
-
-			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::MAX_SIZES ) {
-				$sizes[] = $size;
-			}
-
-			foreach ( self::colors_of( $row ) as $color ) {
-				if ( ! isset( $colors[ $color ] ) && count( $colors ) < BaseProduct::MAX_COLORS ) {
-					$colors[ $color ] = array(
-						'name' => $color,
-						'hex'  => '#ffffff',
-					);
-				}
-
-				$variants[ $color ][ $size ] ??= $sku;
-			}
+		if ( '' === $name || $mm_w < 1 || $mm_h < 1 || max( $mm_w, $mm_h ) > BaseView::MAX_MM ) {
+			return null;
 		}
 
-		return array( array_values( $colors ), $sizes, $variants );
+		// The print file: at most MAX_PRINT_EDGE pixels long and MAX_PRINT_AREA pixels in all (phase 78).
+		$by_edge = (int) floor( DesignerFiles::MAX_PRINT_EDGE * 25.4 / max( $mm_w, $mm_h ) );
+		$by_area = (int) floor( sqrt( DesignerFiles::MAX_PRINT_AREA / ( ( $mm_w / 25.4 ) * ( $mm_h / 25.4 ) ) ) );
+		$dpi     = max( BaseView::MIN_DPI, min( BaseView::MAX_DPI, $wanted, $by_edge, $by_area ) );
+		$width   = (int) round( $mm_w * $dpi / 25.4 );
+		$height  = (int) round( $mm_h * $dpi / 25.4 );
+
+		if ( ! DesignerFiles::print_fits( $width, $height ) ) {
+			return null;
+		}
+
+		return array(
+			'placement' => $placement,
+			'name'      => $name,
+			'width_mm'  => $mm_w,
+			'height_mm' => $mm_h,
+			'dpi'       => $dpi,
+			'width'     => $width,
+			'height'    => $height,
+			'mm'        => array( $width_mm, $height_mm ),
+		);
 	}
 
 	/**
-	 * An SKU's size: its label, its attribute, or its own id.
+	 * A print area's name as a side's: "neck_label" becomes "Neck label".
+	 *
+	 * @param string $placement Prodigi's print area.
+	 */
+	private static function side_name( string $placement ): string {
+		return mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', $placement ) ) ) ), 0, 60 );
+	}
+
+	/**
+	 * The sides of a product whose sizes differ in print areas (ADR-115, phase
+	 * 78): the values that never disagree on a size's print areas share their
+	 * sides (the most sizes first), and each such set's sizes form format
+	 * groups of one shape (FormatGroups). Each group's print area is a side
+	 * with the print size of its largest size and each size's own (`formats`).
+	 *
+	 * @phpstan-param list<string> $sizes
+	 *
+	 * @param array<string, array<string, list<array{0: string, 1: float, 2: float, 3: int}>>> $geo   Print areas by value and size.
+	 * @param array<string, array<string, string>>                                             $map   SKU by value and size.
+	 * @param string[]                                                                         $sizes The sizes in order.
+	 * @return list<array<string, mixed>>
+	 */
+	private static function format_sides( array $geo, array $map, array $sizes ): array {
+		$values = array_map( 'strval', array_keys( $geo ) );
+
+		usort( $values, static fn( string $a, string $b ): int => count( $geo[ $b ] ) <=> count( $geo[ $a ] ) );
+
+		$sets = array();
+
+		foreach ( $values as $value ) {
+			foreach ( $sets as $at => $set ) {
+				if ( self::agree( $set['geo'], $geo[ $value ] ) ) {
+					$sets[ $at ]['geo']     += $geo[ $value ];
+					$sets[ $at ]['values'][] = $value;
+					continue 2;
+				}
+			}
+
+			$sets[] = array(
+				'geo'    => $geo[ $value ],
+				'values' => array( $value ),
+			);
+		}
+
+		$order  = array_map( 'strval', array_keys( $map ) );
+		$sides  = array();
+		$number = 0;
+
+		foreach ( $sets as $set ) {
+			$own = array();
+
+			foreach ( $sizes as $size ) {
+				$list = array();
+
+				foreach ( $set['geo'][ $size ] ?? array() as $area ) {
+					$list[] = array(
+						'placement' => (string) $area[0],
+						'mm'        => array( (float) $area[1], (float) $area[2] ),
+					);
+				}
+
+				if ( array() !== $list ) {
+					$own[ $size ] = $list;
+				}
+			}
+
+			$colors = array_values( array_intersect( $order, $set['values'] ) );
+			$groups = FormatGroups::of( $own, static fn( string $largest, string $size ): float => FormatGroups::shape_apart( $own[ $largest ], $own[ $size ] ), GelatoCatalog::SHAPE_TOLERANCE );
+
+			foreach ( $groups as $group ) {
+				$largest = $group['largest'];
+				$areas   = $set['geo'][ $largest ];
+				$found   = array();
+				++$number;
+
+				foreach ( $areas as $at => [ $placement, $width_mm, $height_mm, $wanted ] ) {
+					/* translators: 1: a side, e.g. "Front"; 2: the number of a group of sizes with one shape. */
+					$label = 1 < count( $areas ) ? sprintf( __( '%1$s – format %2$d', 'merchboard' ), self::side_name( $placement ), $number ) : sprintf( /* translators: %d: the number of a group of sizes with one shape. */ __( 'Format %d', 'merchboard' ), $number );
+					$side  = self::side( $placement, mb_substr( $label, 0, 60 ), $width_mm, $height_mm, $wanted );
+
+					if ( null === $side ) {
+						continue;
+					}
+
+					$formats = array();
+
+					foreach ( $group['sizes'] as $size ) {
+						$formats[ $size ] = array(
+							'width_mm'  => round( $set['geo'][ $size ][ $at ][1], 1 ),
+							'height_mm' => round( $set['geo'][ $size ][ $at ][2], 1 ),
+						);
+					}
+
+					$found[] = array_merge(
+						$side,
+						array(
+							'sizes'   => $group['sizes'],
+							'colors'  => $colors,
+							'group'   => 'g' . $number,
+							'variant' => $map[ $colors[0] ?? '' ][ $largest ] ?? '',
+							'formats' => $formats,
+						)
+					);
+				}
+
+				// A group comes whole or not at all: its sizes are then left out (choice() counts them).
+				if ( count( $sides ) + count( $found ) <= BaseProduct::MAX_VIEWS ) {
+					$sides = array_merge( $sides, $found );
+				}
+			}
+		}
+
+		return $sides;
+	}
+
+	/**
+	 * The SKUs that a side covers: a value at a size with no side (beyond
+	 * BaseProduct::MAX_VIEWS, or whose print areas are refused) cannot be designed.
+	 *
+	 * @param array<string, array<string, string>> $map   SKU by value and size.
+	 * @param list<array<string, mixed>>           $sides Format sides.
+	 * @return array<string, array<string, string>>
+	 */
+	private static function covered( array $map, array $sides ): array {
+		$covered = array();
+
+		foreach ( $sides as $side ) {
+			foreach ( is_array( $side['colors'] ?? null ) ? $side['colors'] : array() as $value ) {
+				foreach ( is_array( $side['sizes'] ?? null ) ? $side['sizes'] : array() as $size ) {
+					if ( isset( $map[ (string) $value ][ (string) $size ] ) ) {
+						$covered[ (string) $value ][ (string) $size ] = $map[ (string) $value ][ (string) $size ];
+					}
+				}
+			}
+		}
+
+		// In the product's order.
+		$ordered = array();
+
+		foreach ( $map as $value => $by_size ) {
+			foreach ( $by_size as $size => $sku ) {
+				if ( isset( $covered[ $value ][ $size ] ) ) {
+					$ordered[ $value ][ $size ] = $sku;
+				}
+			}
+		}
+
+		return $ordered;
+	}
+
+	/**
+	 * Whether two values never disagree on a size's print areas.
+	 *
+	 * @param array<string, list<array{0: string, 1: float, 2: float, 3: int}>> $one   Print areas by size.
+	 * @param array<string, list<array{0: string, 1: float, 2: float, 3: int}>> $other Print areas by size.
+	 */
+	private static function agree( array $one, array $other ): bool {
+		foreach ( $other as $size => $areas ) {
+			if ( isset( $one[ $size ] ) && $one[ $size ] !== $areas ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * The choices besides the size whose values differ between the SKUs or
+	 * within one (a canvas's wrap is an option of its SKU): the colour first,
+	 * then the others in Prodigi's order.
+	 *
+	 * @param list<array<mixed>> $rows SKUs.
+	 * @return list<string>
+	 */
+	private static function axes( array $rows ): array {
+		$seen = array();
+
+		foreach ( $rows as $row ) {
+			foreach ( array( 'attributes', 'attributeOptions' ) as $field ) {
+				foreach ( is_array( $row[ $field ] ?? null ) ? $row[ $field ] : array() as $name => $value ) {
+					$name = (string) $name;
+
+					if ( 1 === preg_match( '/^sizes?$/i', $name ) ) {
+						continue;
+					}
+
+					foreach ( is_array( $value ) ? $value : array( $value ) as $one ) {
+						if ( is_scalar( $one ) && '' !== trim( (string) $one ) ) {
+							$seen[ $name ][ self::display( (string) $one ) ] = true;
+						}
+					}
+				}
+			}
+		}
+
+		$axes   = array_map( 'strval', array_keys( array_filter( $seen, static fn( array $values ): bool => count( $values ) > 1 ) ) );
+		$colour = array_values( array_filter( $axes, static fn( string $name ): bool => 1 === preg_match( '/^colou?r$/i', $name ) ) );
+
+		return array_merge( $colour, array_values( array_diff( $axes, $colour ) ) );
+	}
+
+	/**
+	 * The values an SKU has on the first axis: every combination of its
+	 * choices, joined by " / ", or "Standard" without any. Not cut to length.
+	 *
+	 * @phpstan-param list<string> $axes
+	 *
+	 * @param array<mixed> $row  SKU.
+	 * @param string[]     $axes The choices.
+	 * @return list<string>
+	 */
+	private static function values_of( array $row, array $axes ): array {
+		$names = array( array() );
+
+		foreach ( $axes as $axis ) {
+			$next = array();
+
+			foreach ( $names as $parts ) {
+				foreach ( self::options_of( $row, $axis ) as $option ) {
+					$next[] = '' === $option ? $parts : array_merge( $parts, array( $option ) );
+				}
+			}
+
+			$names = $next;
+		}
+
+		return array_values( array_unique( array_map( static fn( array $parts ): string => array() === $parts ? GelatoCatalog::STANDARD_COLOR : implode( ' / ', $parts ), $names ) ) );
+	}
+
+	/**
+	 * An SKU's values of a choice: its options when it offers several, else
+	 * its own value, else '' (none).
+	 *
+	 * @param array<mixed> $row  SKU.
+	 * @param string       $axis The choice.
+	 * @return non-empty-list<string>
+	 */
+	private static function options_of( array $row, string $axis ): array {
+		$options = is_array( $row['attributeOptions'] ?? null ) && is_array( $row['attributeOptions'][ $axis ] ?? null ) ? $row['attributeOptions'][ $axis ] : array();
+		$list    = array();
+
+		foreach ( $options as $option ) {
+			if ( is_scalar( $option ) && '' !== trim( (string) $option ) ) {
+				$list[] = self::display( (string) $option );
+			}
+		}
+
+		$list = array_values( array_unique( $list ) );
+
+		if ( count( $list ) > 1 ) {
+			return $list;
+		}
+
+		$own = is_array( $row['attributes'] ?? null ) && is_scalar( $row['attributes'][ $axis ] ?? null ) ? trim( (string) $row['attributes'][ $axis ] ) : '';
+
+		return array( '' !== $own ? self::display( $own ) : ( $list[0] ?? '' ) );
+	}
+
+	/**
+	 * A value as creators and customers read it: "acrylic / perspex" becomes
+	 * "Acrylic / perspex".
+	 *
+	 * @param string $value Prodigi's value.
+	 */
+	private static function display( string $value ): string {
+		$text = trim( sanitize_text_field( $value ) );
+
+		return mb_strtoupper( mb_substr( $text, 0, 1 ) ) . mb_substr( $text, 1 );
+	}
+
+	/**
+	 * A value's name of at most 60 characters, numbered when a longer one
+	 * cut to the same name is there already.
+	 *
+	 * @param string                $full  The whole name.
+	 * @param array<string, string> $names Whole name => name given.
+	 */
+	private static function unique_name( string $full, array $names ): string {
+		$taken = array_flip( $names );
+		$name  = trim( mb_substr( $full, 0, 60 ) );
+
+		for ( $number = 2; isset( $taken[ $name ] ); $number++ ) {
+			$suffix = ' (' . $number . ')';
+			$name   = trim( mb_substr( $full, 0, 60 - mb_strlen( $suffix ) ) ) . $suffix;
+		}
+
+		return $name;
+	}
+
+	/**
+	 * The name of the first axis, e.g. "Colour / Frame / Glaze".
+	 *
+	 * @phpstan-param list<string> $axes
+	 *
+	 * @param string[] $axes The choices.
+	 */
+	private static function axis_label( array $axes ): string {
+		$labels = array_map(
+			static fn( string $axis ): string => match ( strtolower( $axis ) ) {
+				'color', 'colour'  => __( 'Colour', 'merchboard' ),
+				'frame'            => __( 'Frame', 'merchboard' ),
+				'glaze'            => __( 'Glaze', 'merchboard' ),
+				'mount'            => __( 'Mount', 'merchboard' ),
+				'mountcolor'       => __( 'Mount colour', 'merchboard' ),
+				'wrap'             => __( 'Wrap', 'merchboard' ),
+				'papertype'        => __( 'Paper', 'merchboard' ),
+				'substrateweight'  => __( 'Paper weight', 'merchboard' ),
+				'finish'           => __( 'Finish', 'merchboard' ),
+				'style'            => __( 'Style', 'merchboard' ),
+				'edge'             => __( 'Edge', 'merchboard' ),
+				'brand'            => __( 'Brand', 'merchboard' ),
+				'gender'           => __( 'Fit', 'merchboard' ),
+				default            => self::display( $axis ),
+			},
+			$axes
+		);
+
+		return array() === $labels ? __( 'Colour', 'merchboard' ) : mb_substr( implode( ' / ', $labels ), 0, 60 );
+	}
+
+	/**
+	 * An SKU's sizes: every size it offers as an option (clothing), else its
+	 * own one.
+	 *
+	 * @param array<mixed> $row SKU.
+	 * @return list<string>
+	 */
+	private static function sizes_of( array $row ): array {
+		$options = is_array( $row['attributeOptions'] ?? null ) && is_array( $row['attributeOptions']['size'] ?? null ) ? $row['attributeOptions']['size'] : array();
+		$list    = array();
+
+		foreach ( $options as $option ) {
+			$name = is_scalar( $option ) ? self::size_name( (string) $option ) : '';
+
+			if ( '' !== $name && ! in_array( $name, $list, true ) ) {
+				$list[] = $name;
+			}
+		}
+
+		if ( count( $list ) > 1 ) {
+			return $list;
+		}
+
+		$own = self::size_of( $row );
+
+		return '' === $own ? array() : array( $own );
+	}
+
+	/**
+	 * An SKU's own size: its label, its attribute, or its own id.
 	 *
 	 * @param array<mixed> $row SKU.
 	 */
 	private static function size_of( array $row ): string {
 		$label = is_array( $row['sizeLabel'] ?? null ) ? ( $row['sizeLabel']['metric'] ?? $row['sizeLabel']['imperial'] ?? null ) : null;
-		$value = is_string( $label ) ? $label : ( self::attribute( $row, '/^size$/i' ) ?? ( is_string( $row['id'] ?? null ) ? $row['id'] : '' ) );
+		$value = is_string( $label ) ? $label : ( self::attribute( $row, '/^size$/i' ) ?? self::sku_of( $row ) );
 
-		return mb_substr( trim( sanitize_text_field( str_replace( ',', ' ', $value ) ) ), 0, 20 );
+		return self::size_name( $value );
 	}
 
 	/**
-	 * The colours an SKU comes in: its options, its one value, or "Standard".
+	 * A size's name as stored (ADR-115), clothing sizes in capitals.
 	 *
-	 * @param array<mixed> $row SKU.
-	 * @return list<string>
+	 * @param string $value Prodigi's size.
 	 */
-	private static function colors_of( array $row ): array {
-		foreach ( is_array( $row['attributeOptions'] ?? null ) ? $row['attributeOptions'] : array() as $name => $values ) {
-			if ( 1 === preg_match( '/^colou?r$/i', (string) $name ) && is_array( $values ) ) {
-				$list = array_filter( array_map( static fn( mixed $value ): string => mb_substr( trim( sanitize_text_field( is_scalar( $value ) ? (string) $value : '' ) ), 0, 60 ), $values ), static fn( string $value ): bool => '' !== $value );
+	private static function size_name( string $value ): string {
+		$name = BaseProduct::size_name( $value );
 
-				if ( array() !== $list ) {
-					return array_values( $list );
-				}
-			}
-		}
-
-		$one = self::attribute( $row, '/^colou?r$/i' );
-
-		return array( null === $one ? GelatoCatalog::STANDARD_COLOR : mb_substr( trim( sanitize_text_field( $one ) ), 0, 60 ) );
+		return null === SizeOrder::rank( $name ) ? $name : strtoupper( $name );
 	}
 
 	/**

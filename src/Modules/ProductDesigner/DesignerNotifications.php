@@ -607,6 +607,7 @@ final class DesignerNotifications {
 			ProdigiException::NOT_FOUND             => __( 'Prodigi does not know the product.', 'merchboard' ),
 			ProdigiException::INVALID               => __( 'Prodigi answered with something that cannot be used.', 'merchboard' ),
 			ProdigiException::FAILED                => __( 'Prodigi could not be reached or answered with an error.', 'merchboard' ),
+			ProdigiException::NO_SKUS               => __( 'Prodigi\'s catalogue lists no SKUs for the product.', 'merchboard' ),
 			PrintifyException::NOT_CONFIGURED       => __( 'Printify is switched off or has no access token (Settings → Product designer).', 'merchboard' ),
 			PrintifyException::UNAUTHORIZED         => __( 'Printify refused the access token. Enter a new one under Settings → Product designer.', 'merchboard' ),
 			PrintifyException::NOT_FOUND            => __( 'Printify does not know the product.', 'merchboard' ),

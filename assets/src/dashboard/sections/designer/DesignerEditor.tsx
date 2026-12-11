@@ -161,6 +161,56 @@ const DISPLAY_LIMITS = [ 280, 760 ] as const;
 
 const ZOOMS = [ 0.5, 0.75, 1, 1.5, 2, 3 ] as const;
 
+/** More sides than this are a list to choose from, not buttons (phase 78). */
+export const SIDE_BUTTONS = 8;
+
+/** The most chosen sizes an entry of that list names before "…". */
+const SIDE_OPTION_SIZES = 6;
+
+/**
+ * A side's entry in the list: its name, and for a format side its shape and
+ * the chosen sizes it prints.
+ *
+ * @param side             The side.
+ * @param side.name        Name.
+ * @param side.sizes       The sizes it prints (none: all).
+ * @param side.format      Whether it is a format side (ADR-115).
+ * @param side.printWidth  Print file width.
+ * @param side.printHeight Print file height.
+ * @param side.trims       What each size keeps of the print file.
+ * @param chosen           The chosen sizes.
+ */
+export function sideOption(
+	side: {
+		readonly name: string;
+		readonly sizes: readonly string[];
+		readonly format?: unknown;
+		readonly printWidth: number;
+		readonly printHeight: number;
+		readonly trims?: Readonly<
+			Record<
+				string,
+				{ readonly width: number; readonly height: number }
+			>
+		>;
+	},
+	chosen: readonly string[]
+): string {
+	const own = side.sizes.filter( ( size ) => chosen.includes( size ) );
+
+	if ( own.length === 0 ) {
+		return side.name;
+	}
+
+	const listed =
+		own.slice( 0, SIDE_OPTION_SIZES ).join( ', ' ) +
+		( own.length > SIDE_OPTION_SIZES ? ', …' : '' );
+
+	return `${ side.name } (${
+		side.format ? `${ shapeOf( side ) } · ` : ''
+	}${ listed })`;
+}
+
 export interface DesignerEditorProps {
 	readonly overview: DesignerOverview;
 	readonly product: DesignerProduct;
@@ -2225,33 +2275,57 @@ function Editor( props: EditorProps ) {
 						role="group"
 						aria-label={ __( 'Sides', 'merchboard' ) }
 					>
-						<span className="merchboard-product-designer__segment">
-							{ shownViews.map( ( candidate ) => (
-								<button
-									key={ candidate.key }
-									type="button"
-									aria-pressed={ candidate.key === view.key }
-									onClick={ () => {
-										setSide( candidate.key );
-										setSelected( null );
-									} }
-								>
-									{ candidate.name }
-									{ candidate.sizes.length > 0 ? (
-										<span className="merchboard-product-designer__side-sizes">
-											{ candidate.format
-												? `${ shapeOf( candidate ) } · `
-												: '' }
-											{ candidate.sizes
-												.filter( ( size ) =>
-													sizes.includes( size )
-												)
-												.join( ', ' ) }
-										</span>
-									) : null }
-								</button>
-							) ) }
-						</span>
+						{ shownViews.length > SIDE_BUTTONS ? (
+							// Phase 78: some frames and canvases have up to 200 format sides.
+							<select
+								className="merchboard-product-designer__side-choice"
+								aria-label={ __( 'Side', 'merchboard' ) }
+								value={ view.key }
+								onChange={ ( event ) => {
+									setSide( event.target.value );
+									setSelected( null );
+								} }
+							>
+								{ shownViews.map( ( candidate ) => (
+									<option
+										key={ candidate.key }
+										value={ candidate.key }
+									>
+										{ sideOption( candidate, sizes ) }
+									</option>
+								) ) }
+							</select>
+						) : (
+							<span className="merchboard-product-designer__segment">
+								{ shownViews.map( ( candidate ) => (
+									<button
+										key={ candidate.key }
+										type="button"
+										aria-pressed={
+											candidate.key === view.key
+										}
+										onClick={ () => {
+											setSide( candidate.key );
+											setSelected( null );
+										} }
+									>
+										{ candidate.name }
+										{ candidate.sizes.length > 0 ? (
+											<span className="merchboard-product-designer__side-sizes">
+												{ candidate.format
+													? `${ shapeOf( candidate ) } · `
+													: '' }
+												{ candidate.sizes
+													.filter( ( size ) =>
+														sizes.includes( size )
+													)
+													.join( ', ' ) }
+											</span>
+										) : null }
+									</button>
+								) ) }
+							</span>
+						) }
 						{ base.shareFormats && view.format ? (
 							<span className="merchboard-product-designer__design-status">
 								<select

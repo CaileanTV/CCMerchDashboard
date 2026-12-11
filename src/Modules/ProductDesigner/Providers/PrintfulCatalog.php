@@ -863,7 +863,7 @@ class PrintfulCatalog implements CatalogRenderer {
 				continue;
 			}
 
-			if ( ! isset( $colors[ $color ] ) && count( $colors ) < BaseProduct::MAX_COLORS ) {
+			if ( ! isset( $colors[ $color ] ) && count( $colors ) < BaseProduct::CATALOG_COLORS ) {
 				$hex              = is_string( $variant['color_code'] ?? null ) && 1 === preg_match( '/^#?([0-9a-fA-F]{6})$/', $variant['color_code'], $match ) ? '#' . strtolower( $match[1] ) : '#ffffff';
 				$colors[ $color ] = array(
 					'name' => $color,
@@ -871,7 +871,7 @@ class PrintfulCatalog implements CatalogRenderer {
 				);
 			}
 
-			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::MAX_SIZES ) {
+			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::CATALOG_SIZES ) {
 				$sizes[] = $size;
 			}
 

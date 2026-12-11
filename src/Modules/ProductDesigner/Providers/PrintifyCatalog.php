@@ -1141,11 +1141,11 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 				continue;
 			}
 
-			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::MAX_SIZES ) {
+			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::CATALOG_SIZES ) {
 				$sizes[] = $size;
 			}
 
-			if ( ! isset( $colors[ $color ] ) && count( $colors ) < BaseProduct::MAX_COLORS ) {
+			if ( ! isset( $colors[ $color ] ) && count( $colors ) < BaseProduct::CATALOG_COLORS ) {
 				$colors[ $color ] = array(
 					'name' => $color,
 					'hex'  => '#ffffff',

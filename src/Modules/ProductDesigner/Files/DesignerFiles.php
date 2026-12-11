@@ -47,6 +47,29 @@ class DesignerFiles {
 	public const MAX_PIXELS = 8000;
 
 	/**
+	 * A print file's longest edge in pixels (phase 78): a duvet cover or a
+	 * pillow sham is long and low, so it may be longer than MAX_PIXELS as long
+	 * as it has no more pixels than MAX_PRINT_AREA.
+	 */
+	public const MAX_PRINT_EDGE = 12000;
+
+	/**
+	 * A print file's pixels in all: as many as a file of MAX_PIXELS ×
+	 * MAX_PIXELS, so the designer's browser needs no more memory than before.
+	 */
+	public const MAX_PRINT_AREA = 64000000;
+
+	/**
+	 * Whether a print file of a size can be made and stored.
+	 *
+	 * @param int $width  Width in pixels.
+	 * @param int $height Height in pixels.
+	 */
+	public static function print_fits( int $width, int $height ): bool {
+		return $width > 0 && $height > 0 && max( $width, $height ) <= self::MAX_PRINT_EDGE && $width * $height <= self::MAX_PRINT_AREA;
+	}
+
+	/**
 	 * A stored file's name.
 	 */
 	public const NAME_PATTERN = '/^[a-f0-9]{32}\.(png|jpg|webp)$/';
@@ -109,10 +132,11 @@ class DesignerFiles {
 	 *
 	 * @param array<mixed> $file     Upload (one entry of $_FILES).
 	 * @param bool         $png_only Whether only PNG is accepted (template layers).
+	 * @param bool         $is_print Whether it is a print file, which may be as large as print_fits() allows.
 	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
 	 * @throws DesignerException When the file is refused (it is deleted again).
 	 */
-	public function store( array $file, bool $png_only = false ): array {
+	public function store( array $file, bool $png_only = false, bool $is_print = false ): array {
 		$error = $file['error'] ?? null;
 
 		if ( UPLOAD_ERR_INI_SIZE === $error || UPLOAD_ERR_FORM_SIZE === $error ) {
@@ -149,7 +173,9 @@ class DesignerFiles {
 
 		$image = wp_getimagesize( $path );
 
-		if ( ! is_array( $image ) || self::IMAGE_TYPES[ $type ][0] !== $image[2] || $image[0] <= 0 || $image[1] <= 0 || $image[0] > self::MAX_PIXELS || $image[1] > self::MAX_PIXELS ) {
+		$fits = is_array( $image ) && ( $is_print ? self::print_fits( (int) $image[0], (int) $image[1] ) : $image[0] > 0 && $image[1] > 0 && $image[0] <= self::MAX_PIXELS && $image[1] <= self::MAX_PIXELS );
+
+		if ( ! is_array( $image ) || self::IMAGE_TYPES[ $type ][0] !== $image[2] || ! $fits ) {
 			wp_delete_file( $path );
 			self::refuse( is_array( $image ) && self::IMAGE_TYPES[ $type ][0] === $image[2] ? DesignerException::FILE_TOO_LARGE : DesignerException::FILE_TYPE );
 		}

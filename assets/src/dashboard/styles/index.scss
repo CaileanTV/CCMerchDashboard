@@ -2794,6 +2794,14 @@ input:disabled + .merchboard-sounds__upload {
 	font-size: 0.8125rem;
 }
 
+/* Phase 78: many format sides are a list, as wide as the stage allows. */
+.merchboard-product-designer__side-choice {
+	width: auto;
+	max-width: 100%;
+	padding-block: 0.25rem;
+	font-size: 0.875rem;
+}
+
 .merchboard-product-designer__design-prices {
 	display: grid;
 	gap: 0.25rem;

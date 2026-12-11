@@ -37,14 +37,27 @@ final readonly class BaseProduct {
 	public const SOURCES = array( 'own', 'printful', 'gelato', 'prodigi', 'printify' );
 
 	/**
-	 * Most colours, sizes and sides: a poster has 29 sizes in two directions,
-	 * in 16 groups of print sizes (ADR-115).
+	 * Most colours, sizes and sides (phase 78, ADR-137): Prodigi's classic
+	 * frames come in 464 combinations of colour, mount and glaze, its rolled
+	 * canvas in 644 sizes, and its frames need 149 format sides (more are
+	 * left out of an import). A creator's product is limited by the number
+	 * of its variations instead (step 78.3).
 	 */
-	public const MAX_COLORS = 60;
+	public const MAX_COLORS = 500;
 
-	public const MAX_SIZES = 60;
+	public const MAX_SIZES = 1000;
 
-	public const MAX_VIEWS = 24;
+	public const MAX_VIEWS = 200;
+
+	/**
+	 * Most colours, sizes and format sides the other catalogs import (the
+	 * limits before phase 78).
+	 */
+	public const CATALOG_COLORS = 60;
+
+	public const CATALOG_SIZES = 60;
+
+	public const CATALOG_VIEWS = 24;
 
 	/**
 	 * The longest size name, e.g. `50x70 cm / 20x28"` (ADR-115).

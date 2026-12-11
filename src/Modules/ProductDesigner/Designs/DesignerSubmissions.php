@@ -133,7 +133,7 @@ class DesignerSubmissions {
 
 		$size  = SubmissionFiles::PRINT === $parts[0] ? $view->print_pixels() : $view->mockup_size();
 		$size  = $close ? array( SubmissionFiles::CLOSE_SIZE, SubmissionFiles::CLOSE_SIZE ) : $size;
-		$file  = $this->files->store( $upload, SubmissionFiles::PRINT === $parts[0] && ! $view->flat );
+		$file  = $this->files->store( $upload, SubmissionFiles::PRINT === $parts[0] && ! $view->flat, SubmissionFiles::PRINT === $parts[0] );
 		$stamp = SubmissionFiles::stamp( $draft );
 
 		if ( $size[0] !== $file['width'] || $size[1] !== $file['height'] ) {

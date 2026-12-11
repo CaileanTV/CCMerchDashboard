@@ -292,7 +292,8 @@ final class BaseProductsPage {
 			ProdigiException::RATE_LIMITED          => array( __( 'Prodigi asks us to wait a minute. Please try again shortly.', 'merchboard' ), 'error' ),
 			ProdigiException::INVALID               => array( __( 'The Prodigi product has no SKUs or print areas that can be used.', 'merchboard' ), 'error' ),
 			ProdigiException::FAILED                => array( __( 'Prodigi could not be reached. Please try again later.', 'merchboard' ), 'error' ),
-			'retired'                               => array( __( 'The base product is retired. Its products are being taken out of the shop, and the creators are told.', 'merchboard' ), 'success' ),
+			ProdigiException::NO_SKUS               => array( __( 'Prodigi\'s catalogue lists no SKUs for this product, so it cannot be made. Ask Prodigi whether it can still be ordered.', 'merchboard' ), 'error' ),
+			'retired'                              => array( __( 'The base product is retired. Its products are being taken out of the shop, and the creators are told.', 'merchboard' ), 'success' ),
 			'retire_unconfirmed'                    => array( __( 'Tick the confirmation to retire the base product.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_RETIRED         => array( __( 'The base product is retired and cannot be changed.', 'merchboard' ), 'error' ),
 			'clipart_added'                         => array( __( 'The clipart was added.', 'merchboard' ), 'success' ),
@@ -307,7 +308,7 @@ final class BaseProductsPage {
 			DesignerException::BASE_WEIGHT          => array( __( 'Enter a weight in kg between 0.001 and 100, such as 0.35, or leave it empty.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_COLORS          => array( __( 'Enter one colour per line: a name and a colour code such as #1a2b3c. Names must differ.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_SIZES           => array( __( 'Sizes must differ and have at most 60 characters.', 'merchboard' ), 'error' ),
-			DesignerException::BASE_VIEW            => array( __( 'Check the sides: each needs a unique name, a background or colour mask, a print area inside the template and a print size of 1–2000 mm at 72–600 dpi that gives a print file of at most 8000 × 8000 pixels.', 'merchboard' ), 'error' ),
+			DesignerException::BASE_VIEW            => array( __( 'Check the sides: each needs a unique name, a background or colour mask, a print area inside the template and a print size of 1–5000 mm at 72–600 dpi that gives a print file of at most 12000 pixels on the longest edge and 64 megapixels in all.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_LAYER_SIZE      => array( __( 'All layers of a side must have the same size in pixels.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_INCOMPLETE      => array( __( 'An active base product needs at least one colour, one size and one side.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_UNKNOWN         => array( __( 'The base product no longer exists.', 'merchboard' ), 'error' ),
@@ -1534,6 +1535,19 @@ final class BaseProductsPage {
 
 		if ( $grouped ) {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'The sizes of each value are grouped by the shape of their print area (at most 3 % apart). Each group is a side of its own with its own photo, so creators make one design per group, and every size is offered. The print file has the largest size of its group and is cut to the shape of each size.', 'merchboard' ) . '</p></div>';
+		}
+
+		if ( (int) ( $choice['left_out'] ?? 0 ) > 0 ) {
+			/* translators: 1: variants left out, 2: the most sides of a base product. */
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%1$d variant is left out: its print area would be side number %2$d or more, or it is too large to print.', '%1$d variants are left out: their print areas would be side number %2$d or more, or they are too large to print.', (int) $choice['left_out'], 'merchboard' ), (int) $choice['left_out'], BaseProduct::MAX_VIEWS + 1 ) ) . '</p></div>';
+		}
+
+		// Phase 78: how big the whole product is (Prodigi's frames have thousands of variants).
+		$pairs = array_sum( array_map( static fn( mixed $by_size ): int => is_array( $by_size ) ? count( $by_size ) : 0, is_array( $choice['variants'] ?? null ) ? $choice['variants'] : array() ) );
+
+		if ( $pairs > 0 ) {
+			/* translators: 1: values of the first axis, 2: sizes, 3: sides, 4: variants that exist. */
+			echo '<p>' . esc_html( sprintf( __( 'In all: %1$d values, %2$d sizes, %3$d sides and %4$d variants that can be made.', 'merchboard' ), count( $choice['colors'] ), count( $choice['sizes'] ), count( $choice['sides'] ), $pairs ) ) . '</p>';
 		}
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';

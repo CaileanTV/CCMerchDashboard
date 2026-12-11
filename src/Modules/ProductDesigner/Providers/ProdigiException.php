@@ -43,6 +43,9 @@ final class ProdigiException extends RuntimeException {
 	/** A download or answer that is not what we accept. */
 	public const INVALID = 'prodigi_invalid';
 
+	/** Prodigi's catalogue lists no SKU with a print area for this product (phase 78): nothing to make. */
+	public const NO_SKUS = 'prodigi_no_skus';
+
 	/**
 	 * Constructor.
 	 *
