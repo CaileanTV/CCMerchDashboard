@@ -173,6 +173,13 @@ export interface DesignerBase {
 	readonly colorLabel: string;
 	/** Whether a poster's formats can share one design (ADR-118). */
 	readonly shareFormats: boolean;
+	/**
+	 * The sizes made of each colour key (phase 78); null when every colour is
+	 * made in every size.
+	 */
+	readonly pairs?: Readonly< Record< string, readonly string[] > > | null;
+	/** The most variants one product can have (phase 78). */
+	readonly maxVariations?: number;
 	readonly currency: string;
 	/** The template's version: a new one may change how the product looks. */
 	readonly version: number;
@@ -750,6 +757,56 @@ function parseProviderPhotos(
 			};
 }
 
+/** The most variants of one product when the server names none (phase 78). */
+export const MAX_VARIATIONS = 2000;
+
+/**
+ * The sizes made of each colour key, or null when every pair is made.
+ *
+ * @param value Value.
+ */
+function parsePairs(
+	value: unknown
+): Readonly< Record< string, readonly string[] > > | null {
+	if ( ! isRecord( value ) ) {
+		return null;
+	}
+
+	const pairs: Record< string, readonly string[] > = {};
+
+	for ( const [ key, sizes ] of Object.entries( value ) ) {
+		pairs[ key ] = strings( sizes ) ?? [];
+	}
+
+	return pairs;
+}
+
+/**
+ * How many variants the chosen colours and sizes make (phase 78).
+ *
+ * @param colors The chosen colour keys.
+ * @param sizes  The chosen sizes.
+ * @param pairs  The sizes made of each colour key; null for every pair.
+ */
+export function variantCount(
+	colors: readonly string[],
+	sizes: readonly string[],
+	pairs: Readonly< Record< string, readonly string[] > > | null | undefined
+): number {
+	if ( pairs === null || pairs === undefined ) {
+		return colors.length * sizes.length;
+	}
+
+	return colors.reduce(
+		( count, color ) =>
+			count +
+			( pairs[ color ] ?? [] ).filter( ( size ) =>
+				sizes.includes( size )
+			).length,
+		0
+	);
+}
+
 /**
  * A base product.
  *
@@ -802,6 +859,10 @@ function parseBase( value: unknown ): DesignerBase | null {
 					? value.color_label
 					: '',
 				shareFormats: value.share_formats === true,
+				pairs: parsePairs( value.pairs ),
+				maxVariations: isInt( value.max_variations, 1 )
+					? value.max_variations
+					: MAX_VARIATIONS,
 				currency: value.currency,
 				version: isInt( value.version, 1 ) ? value.version : 1,
 				defaultColor:

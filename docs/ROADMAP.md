@@ -41,7 +41,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - Prodigis API kan ikke liste et produkts scener; det er tjekket i OpenAPI-filen fra 2026-12-11. De fem kendte (HeadOn, Angled, HeadOnTech, AngledTech, CloseUp) blev fundet ved at prøve på musemåtten.
   - Prodigis egen liste (prodigi.com/mockups/#availability, læst 2026-12-11) nævner cirka 60 produkter med mockups, fx rammer, lærreder, plakater, krus, puder, tæpper og notesbøger. Den har ingen scenenavne.
   - Projektejerens svar 2026-12-11: importen må prøve 5–15 scener og registrere resultatet på grundproduktet.
-  - Importen beder derfor først om Prodigis standardscene (`default`), hvis svar navngiver produktets egen scene. Derefter prøver den op til 15 kendte og sandsynlige scenenavne én gang pr. trykområde på startværdiens SKU med et blankt ark.
+  - Importen beder derfor først om Prodigis standardscene (`default`), hvis svar navngiver produktets egen scene. Derefter prøver den de kendte scenenavne én gang pr. trykområde på startværdiens SKU med et blankt ark.
+  - Prøvet på hele kataloget 2026-12-11 (runs/2026-12-11-prodigi-scenes; arket og alle testmockups er slettet): 71 af 273 produkter giver mockups. Standardscenen er oftest HeadOn, men også fx Cover, FrontHeadOn, HeadOnFront, AngledLow, Chair, Bathtub og RolledHeadOn. Af 15 prøvede navne virkede kun Angled, HeadOn, CloseUp, Back, Flat, HeadOnTech, AngledTech og Front. Importen prøver derfor standardscenen og de 8 navne.
   - Scener, der giver `mockup_unavailable` (422), gemmes som ikke tilgængelige på grundproduktet. Testmockups og arket slettes igen.
   - Admin ser kun de tilgængelige scener. Mockups bestilles kun for dem, og en scene, der senere afvises, fjernes fra listen. Et produkt uden scener får ingen Prodigi-mockups, og creatorens billeder bruges.
 - **78.5 Tests, docs og udgivelse:** ADR-137, review og 2.15.0-testpakke. Tag efter projektejerens OK på stg og grøn CI.

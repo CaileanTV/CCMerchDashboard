@@ -27,6 +27,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNames;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
@@ -1561,7 +1562,8 @@ final class MeDesignerController extends RestController {
 	private function base_data( BaseProduct $base ): array {
 		$figures   = $this->guide_figures( $base );
 		$previewer = $this->previewer( $base );
-		$provider  = $previewer instanceof PrintifyMockups ? $this->bases->provider( (int) $base->id ) : null;
+		$stored    = null === $base->id ? null : $this->bases->provider( $base->id );
+		$provider  = $previewer instanceof PrintifyMockups ? $stored : null;
 
 		return array(
 			'id'               => (int) $base->id,
@@ -1580,9 +1582,12 @@ final class MeDesignerController extends RestController {
 			'small_side_price' => SalesAmount::format( $base->small_side_units ),
 			'background_color' => $base->background_color,
 			// The first axis's name, e.g. "Orientation" (ADR-115); '' for colours.
-			'color_label'      => null === $base->id ? '' : ( $this->bases->provider( $base->id )['axes']['color'] ?? '' ),
+			'color_label'      => $stored['axes']['color'] ?? '',
 			// ADR-118: whether the formats of a poster can share one design.
-			'share_formats'    => null !== $base->id && array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats ) && ( $this->bases->provider( $base->id )['share_formats'] ?? false ),
+			'share_formats'    => array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats ) && ( $stored['share_formats'] ?? false ),
+			// Phase 78: the sizes made of each colour key, null when every pair is made; and the most variations.
+			'pairs'            => self::pairs( $base, $stored ),
+			'max_variations'   => DesignerVariations::MAX,
 			'currency'         => $base->currency,
 			// Phase 65: the colour the catalog shows the blank product in, and the administrator's own image.
 			'default_color'    => $base->default_color,
@@ -1596,6 +1601,19 @@ final class MeDesignerController extends RestController {
 			'version'          => $base->version,
 			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures ), $base->views ),
 		);
+	}
+
+	/**
+	 * The sizes made of each colour key as a JSON object, or null when every
+	 * colour is made in every size (phase 78).
+	 *
+	 * @param BaseProduct               $base   Base product.
+	 * @param array<string, mixed>|null $stored Its provider data.
+	 */
+	private static function pairs( BaseProduct $base, ?array $stored ): ?object {
+		$pairs = DesignerVariations::pairs( $base, $stored );
+
+		return null === $pairs ? null : (object) $pairs;
 	}
 
 	/**

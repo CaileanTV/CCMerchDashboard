@@ -34,7 +34,9 @@ import {
 	setShopPublished,
 	startChange,
 	uploadDesignerImage,
+	variantCount,
 	withdrawDesign,
+	MAX_VARIATIONS,
 } from '../../api/designer';
 import type {
 	DesignerAsset,
@@ -166,6 +168,9 @@ export const SIDE_BUTTONS = 8;
 
 /** The most chosen sizes an entry of that list names before "…". */
 const SIDE_OPTION_SIZES = 6;
+
+/** Longer colour and size lists than this can be searched (phase 78). */
+const SEARCH_FROM = 12;
 
 /**
  * A side's entry in the list: its name, and for a format side its shape and
@@ -3265,6 +3270,15 @@ function saveError( reason: string | undefined ): string {
 				'Choose at least one colour and one size.',
 				'merchboard'
 			);
+		case 'design_variations':
+			return sprintf(
+				/* translators: %d: the most variants of one product. */
+				__(
+					'A product can have at most %d variants. Choose fewer colours or sizes.',
+					'merchboard'
+				),
+				MAX_VARIATIONS
+			);
 		case 'design_name_taken':
 			return __(
 				'A product with this name already exists. Add something to the name to tell them apart, or use the same name anyway.',
@@ -3644,8 +3658,31 @@ function stitchName( stitch: string ): string {
  */
 export function ProductPanel( props: ProductPanelProps ) {
 	const { base, design, onDesign } = props;
+	const [ colorSearch, setColorSearch ] = useState( '' );
+	const [ sizeSearch, setSizeSearch ] = useState( '' );
 	const chosen = props.colors.flatMap( ( key ) =>
 		base.colors.filter( ( color ) => color.key === key )
+	);
+	// Phase 78: a product has at most this many variants (DesignerVariations::MAX).
+	const pairs = base.pairs ?? null;
+	const max = base.maxVariations ?? MAX_VARIATIONS;
+	const variants = variantCount( props.colors, props.sizes, pairs );
+	const fits = ( colors: readonly string[], sizes: readonly string[] ) =>
+		variantCount( colors, sizes, pairs ) <= max;
+	const shownColors = base.colors.filter( ( color ) =>
+		matches( color.name, colorSearch )
+	);
+	const shownSizes = base.sizes.filter( ( size ) =>
+		matches( size, sizeSearch )
+	);
+	const allColors = [
+		...props.colors,
+		...shownColors
+			.map( ( color ) => color.key )
+			.filter( ( key ) => ! props.colors.includes( key ) ),
+	];
+	const allSizes = base.sizes.filter(
+		( size ) => props.sizes.includes( size ) || shownSizes.includes( size )
 	);
 	const toggle = (
 		list: readonly string[],
@@ -3675,6 +3712,10 @@ export function ProductPanel( props: ProductPanelProps ) {
 					id={ id }
 					type="checkbox"
 					checked={ props.sizes.includes( size ) }
+					disabled={
+						! props.sizes.includes( size ) &&
+						! fits( props.colors, [ ...props.sizes, size ] )
+					}
 					onChange={ () =>
 						props.onSizes( toggle( props.sizes, size, base.sizes ) )
 					}
@@ -3726,7 +3767,14 @@ export function ProductPanel( props: ProductPanelProps ) {
 						? base.colorLabel
 						: __( 'Colours', 'merchboard' ) }
 				</legend>
-				{ base.colors.map( ( color ) => (
+				{ base.colors.length > SEARCH_FROM ? (
+					<ListSearch
+						label={ __( 'Find a colour', 'merchboard' ) }
+						value={ colorSearch }
+						onChange={ setColorSearch }
+					/>
+				) : null }
+				{ shownColors.map( ( color ) => (
 					<Labelled
 						key={ color.key }
 						className="merchboard-product-designer__option"
@@ -3746,6 +3794,13 @@ export function ProductPanel( props: ProductPanelProps ) {
 								id={ id }
 								type="checkbox"
 								checked={ props.colors.includes( color.key ) }
+								disabled={
+									! props.colors.includes( color.key ) &&
+									! fits(
+										[ ...props.colors, color.key ],
+										props.sizes
+									)
+								}
 								onChange={ () =>
 									props.onColors(
 										props.colors.includes( color.key )
@@ -3762,22 +3817,37 @@ export function ProductPanel( props: ProductPanelProps ) {
 				<Button
 					variant="secondary"
 					size="sm"
-					disabled={ base.colors.every( ( color ) =>
-						props.colors.includes( color.key )
-					) }
-					onClick={ () =>
-						props.onColors( [
-							...props.colors,
-							...base.colors
-								.map( ( color ) => color.key )
-								.filter(
-									( key ) => ! props.colors.includes( key )
-								),
-						] )
+					disabled={
+						allColors.length === props.colors.length ||
+						! fits( allColors, props.sizes )
 					}
+					onClick={ () => props.onColors( allColors ) }
 				>
 					{ __( 'Select all', 'merchboard' ) }
 				</Button>
+				{ base.colors.length > SEARCH_FROM ? (
+					<Button
+						variant="secondary"
+						size="sm"
+						disabled={
+							! shownColors.some( ( color ) =>
+								props.colors.includes( color.key )
+							)
+						}
+						onClick={ () =>
+							props.onColors(
+								props.colors.filter(
+									( key ) =>
+										! shownColors.some(
+											( color ) => color.key === key
+										)
+								)
+							)
+						}
+					>
+						{ __( 'Select none', 'merchboard' ) }
+					</Button>
+				) : null }
 			</fieldset>
 			{ base.stitches.length > 1 ? (
 				<fieldset className="merchboard-product-designer__options">
@@ -3847,13 +3917,28 @@ export function ProductPanel( props: ProductPanelProps ) {
 				<legend className="merchboard-field__label">
 					{ __( 'Sizes', 'merchboard' ) }
 				</legend>
+				{ base.sizes.length > SEARCH_FROM ? (
+					<ListSearch
+						label={ __( 'Find a size', 'merchboard' ) }
+						value={ sizeSearch }
+						onChange={ setSizeSearch }
+					/>
+				) : null }
 				{ groups.length === 0
-					? base.sizes.map( sizeBox )
+					? shownSizes.map( sizeBox )
 					: [
 							...groups.map( ( group, index ) => {
 								const own = base.sizes.filter( ( size ) =>
 									group.sizes.includes( size )
 								);
+								const shownOwn = own.filter( ( size ) =>
+									shownSizes.includes( size )
+								);
+
+								if ( shownOwn.length === 0 ) {
+									return null;
+								}
+
 								const all = own.every( ( size ) =>
 									props.sizes.includes( size )
 								);
@@ -3888,6 +3973,13 @@ export function ProductPanel( props: ProductPanelProps ) {
 													id={ id }
 													type="checkbox"
 													checked={ all }
+													disabled={
+														! all &&
+														! fits( props.colors, [
+															...props.sizes,
+															...own,
+														] )
+													}
 													ref={ ( element ) => {
 														if (
 															element !== null
@@ -3919,11 +4011,11 @@ export function ProductPanel( props: ProductPanelProps ) {
 												/>
 											) }
 										</Labelled>
-										{ own.map( sizeBox ) }
+										{ shownOwn.map( sizeBox ) }
 									</div>
 								);
 							} ),
-							...base.sizes
+							...shownSizes
 								.filter(
 									( size ) =>
 										! groups.some( ( group ) =>
@@ -3932,8 +4024,105 @@ export function ProductPanel( props: ProductPanelProps ) {
 								)
 								.map( sizeBox ),
 						] }
+				{ base.sizes.length > SEARCH_FROM ? (
+					<>
+						<Button
+							variant="secondary"
+							size="sm"
+							disabled={
+								allSizes.length === props.sizes.length ||
+								! fits( props.colors, allSizes )
+							}
+							onClick={ () => props.onSizes( allSizes ) }
+						>
+							{ __( 'Select all', 'merchboard' ) }
+						</Button>
+						<Button
+							variant="secondary"
+							size="sm"
+							disabled={
+								! shownSizes.some( ( size ) =>
+									props.sizes.includes( size )
+								)
+							}
+							onClick={ () =>
+								props.onSizes(
+									props.sizes.filter(
+										( size ) =>
+											! shownSizes.includes( size )
+									)
+								)
+							}
+						>
+							{ __( 'Select none', 'merchboard' ) }
+						</Button>
+					</>
+				) : null }
 			</fieldset>
+			<p
+				className={
+					variants > max
+						? 'merchboard-product-designer__hint merchboard-product-designer__hint--error'
+						: 'merchboard-product-designer__hint'
+				}
+				aria-live="polite"
+			>
+				{ sprintf(
+					/* translators: 1: the variants the chosen colours and sizes make, 2: the most a product can have. */
+					__( '%1$d variants of at most %2$d', 'merchboard' ),
+					variants,
+					max
+				) }
+			</p>
 		</div>
+	);
+}
+
+/**
+ * Whether a name contains the search text, ignoring case.
+ *
+ * @param name   The name.
+ * @param search The search text.
+ */
+function matches( name: string, search: string ): boolean {
+	const text = search.trim().toLocaleLowerCase();
+
+	return text === '' || name.toLocaleLowerCase().includes( text );
+}
+
+/**
+ * A search field above a long list of choices (phase 78).
+ *
+ * @param props          Props.
+ * @param props.label    What it finds.
+ * @param props.value    The search text.
+ * @param props.onChange Called with the new text.
+ */
+function ListSearch( props: {
+	readonly label: string;
+	readonly value: string;
+	readonly onChange: ( value: string ) => void;
+} ) {
+	return (
+		<Labelled
+			className="merchboard-field merchboard-product-designer__list-search"
+			before
+			label={
+				<span className="merchboard-field__label">{ props.label }</span>
+			}
+		>
+			{ ( id ) => (
+				<input
+					id={ id }
+					type="search"
+					className="merchboard-input"
+					value={ props.value }
+					onChange={ ( event ) =>
+						props.onChange( event.target.value )
+					}
+				/>
+			) }
+		</Labelled>
 	);
 }
 

@@ -64,6 +64,7 @@ use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerMedia;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerOrderFiles;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerProductGuard;
+use MerchBoard\Modules\ProductDesigner\Shop\WooCommerceDesignerWriter;
 use MerchBoard\Modules\WooCommerce\CreatorCategoryRepository;
 use MerchBoard\Tests\Integration\Alerts\AlertImagesTest;
 use MerchBoard\Tests\Integration\IntegrationTestCase;
@@ -633,6 +634,34 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( 'superseded', $this->state( $second )[0] );
 		self::assertSame( (string) $third, (string) ( $this->products->find( $this->creator->id, $product )['live_version_id'] ?? '' ) );
 		self::assertCount( $contents, $this->writer->contents, 'The shop is not written.' );
+	}
+
+	public function test_many_variations_are_written_in_portions_and_published_when_all_are_written(): void {
+		$product                = $this->submitted();
+		$version                = $this->pending_id( $product );
+		$this->writer->portions = 2;
+
+		$this->review->approve( $version );
+		$this->drain();
+
+		self::assertSame( array( WooCommerceDesignerWriter::BATCH, WooCommerceDesignerWriter::BATCH, WooCommerceDesignerWriter::BATCH ), $this->writer->budgets, 'One portion per run.' );
+		self::assertSame( 'done', $this->state( $version )[1] );
+		self::assertCount( 1, $this->writer->created, 'The same product in every run.' );
+		self::assertCount( 1, $this->writer->contents );
+		self::assertCount( 1, $this->writer->published, 'Published once, after the last portion.' );
+	}
+
+	public function test_a_version_whose_portions_never_end_is_written_at_once_after_the_last_round(): void {
+		$product                = $this->submitted();
+		$version                = $this->pending_id( $product );
+		$this->writer->portions = -1;
+
+		$this->review->approve( $version );
+		$this->drain();
+
+		self::assertCount( DesignerApply::ROUNDS + 1, $this->writer->budgets );
+		self::assertSame( PHP_INT_MAX, $this->writer->budgets[ DesignerApply::ROUNDS ], 'Never queued again for ever.' );
+		self::assertSame( 'done', $this->state( $version )[1] );
 	}
 
 	public function test_a_stuck_apply_can_be_tried_again_and_a_busy_product_is_queued_again(): void {

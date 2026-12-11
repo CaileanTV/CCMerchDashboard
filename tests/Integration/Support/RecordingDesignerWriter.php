@@ -122,6 +122,21 @@ final class RecordingDesignerWriter extends WooCommerceDesignerWriter {
 	public int $fail_content = 0;
 
 	/**
+	 * Calls of set_content() that write a portion and leave the rest for the
+	 * next one (phase 78); below 0, every call does.
+	 *
+	 * @var int
+	 */
+	public int $portions = 0;
+
+	/**
+	 * The budget of each set_content() (phase 78).
+	 *
+	 * @var list<int>
+	 */
+	public array $budgets = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DesignerProductGuard $proof The real guard.
@@ -152,19 +167,31 @@ final class RecordingDesignerWriter extends WooCommerceDesignerWriter {
 	}
 
 	/**
-	 * Records the content, or fails while $fail_content is above 0.
+	 * Records the content, or fails while $fail_content is above 0; writes
+	 * only a portion while $portions is not 0 and the budget is not unlimited.
 	 *
 	 * @param GuardedProduct  $product Proof.
 	 * @param DesignerContent $content Content.
+	 * @param int             $budget  The most variations saved.
 	 * @throws DatabaseException While failing.
 	 */
-	public function set_content( GuardedProduct $product, DesignerContent $content ): void {
+	public function set_content( GuardedProduct $product, DesignerContent $content, int $budget = PHP_INT_MAX ): bool {
 		if ( $this->fail_content > 0 ) {
 			--$this->fail_content;
 			throw new DatabaseException( 'Interrupted.' );
 		}
 
+		$this->budgets[] = $budget;
+
+		if ( 0 !== $this->portions && PHP_INT_MAX !== $budget ) {
+			--$this->portions;
+
+			return false;
+		}
+
 		$this->contents[] = array( $product->wc_product_id, $content );
+
+		return true;
 	}
 
 	/**
@@ -175,11 +202,16 @@ final class RecordingDesignerWriter extends WooCommerceDesignerWriter {
 	 * @param int                               $decimals    Decimals.
 	 * @param array<string, int>                $size_prices Price by size.
 	 * @param array<string, array<string, int>> $color_prices Price by colour and size.
+	 * @param int                               $budget       Not used: all at once.
 	 */
-	public function set_prices( GuardedProduct $product, int $price_units, int $decimals, array $size_prices = array(), array $color_prices = array() ): void {
+	public function set_prices( GuardedProduct $product, int $price_units, int $decimals, array $size_prices = array(), array $color_prices = array(), int $budget = PHP_INT_MAX ): bool {
+		unset( $budget );
+
 		$this->prices[]       = array( $product->wc_product_id, $price_units );
 		$this->size_prices[]  = $size_prices;
 		$this->color_prices[] = $color_prices;
+
+		return true;
 	}
 
 	/**

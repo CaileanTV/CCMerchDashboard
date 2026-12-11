@@ -2622,6 +2622,15 @@ input:disabled + .merchboard-sounds__upload {
 	color: var(--merchboard-text);
 }
 
+// Phase 78: more variants than a product can have.
+.merchboard-product-designer__hint--error {
+	color: var(--merchboard-danger);
+}
+
+.merchboard-product-designer__list-search {
+	flex-basis: 100%;
+}
+
 .merchboard-product-designer__swatches {
 	display: inline-flex;
 	gap: var(--merchboard-space-2);

@@ -55,6 +55,11 @@ class DesignerRepricing {
 	private const RETRY_DELAY = 600;
 
 	/**
+	 * Seconds before the next portion of a product's variations (phase 78).
+	 */
+	private const PORTION_DELAY = 5;
+
+	/**
 	 * Products to reprice at the end of this request (no queue).
 	 *
 	 * @var list<int>
@@ -216,7 +221,13 @@ class DesignerRepricing {
 			return;
 		}
 
-		$this->writer->set_prices( $proof, $units, $this->decimals, array_map( static fn( DesignerPrice $size ): int => $size->price_units(), $by_size ), array_map( static fn( array $sizes ): array => array_map( static fn( DesignerPrice $size ): int => $size->price_units(), $sizes ), $by_color ) );
+		// Phase 78: thousands of variations get their price in portions; the price used for the settlement is stored once all have it.
+		if ( ! $this->writer->set_prices( $proof, $units, $this->decimals, array_map( static fn( DesignerPrice $size ): int => $size->price_units(), $by_size ), array_map( static fn( array $sizes ): array => array_map( static fn( DesignerPrice $size ): int => $size->price_units(), $sizes ), $by_color ), WooCommerceDesignerWriter::BATCH ) ) {
+			$this->schedule( $id, 1, self::PORTION_DELAY );
+
+			return;
+		}
+
 		$this->products->set_shop_price( $id, SalesAmount::format( $units ), SalesAmount::format( $price->base_units ), $bases );
 
 		// Audited also when only a size's own price changed (30.15 review); the creator hears of the main price.

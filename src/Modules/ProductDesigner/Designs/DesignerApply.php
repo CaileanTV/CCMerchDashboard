@@ -84,6 +84,13 @@ class DesignerApply {
 	private const LOCK = 'merchboard_designer_product_';
 
 	/**
+	 * The most runs that write a portion of the variations (phase 78): the
+	 * portions of DesignerVariations::MAX and two more. Later runs write the
+	 * rest at once.
+	 */
+	public const ROUNDS = 12;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param wpdb                      $wpdb        Database (the named lock).
@@ -221,8 +228,23 @@ class DesignerApply {
 		$files = SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null );
 		$media = $this->media->import( $id, $files, $product->wc_product_id, $title );
 
-		$step = $this->step( $id, 'content' );
-		$this->writer->set_content( $product, $this->content( $version, $base, $files, $media, $creator_id, $price->price_units() ) );
+		$step    = $this->step( $id, 'content' );
+		$content = $this->content( $version, $base, $files, $media, $creator_id, $price->price_units() );
+
+		// Phase 78: thousands of variations are written in portions, one per run; the next run goes on (every step before repeats harmlessly).
+		// The round is kept in the step; after ROUNDS the rest is written at once, so a version can never be queued again for ever.
+		$round = self::round( $version );
+
+		while ( ! $this->writer->set_content( $product, $content, $round < self::ROUNDS ? WooCommerceDesignerWriter::BATCH : PHP_INT_MAX ) ) {
+			++$round;
+			$step = $this->step( $id, 'content-' . $round );
+
+			if ( null !== $this->requeue ) {
+				( $this->requeue )( $id );
+
+				return;
+			}
+		}
 
 		// Checked again under the lock: retired or deactivated meanwhile, the product is not put in the shop.
 		$step = $this->step( $id, 'live' );
@@ -296,6 +318,7 @@ class DesignerApply {
 		$category = array_map( static fn( $category ): int => $category->term_id, $this->categories->for_creator( $creator_id ) );
 		$category = array() !== $category ? array( min( $category ) ) : ( null === $base->category_id ? array() : array( $base->category_id ) );
 		$in_order = self::in_base_order( is_array( $sizes ) ? array_values( array_filter( $sizes, 'is_string' ) ) : array(), $base );
+		$provider = null === $base->id ? null : $this->bases->provider( $base->id );
 		// Phase 59: what the shop shows first.
 		$defaults = DesignerDefaults::of( $base, $chosen, $in_order, is_string( $version['primary_image'] ?? null ) ? $version['primary_image'] : null );
 
@@ -324,11 +347,13 @@ class DesignerApply {
 			// The base product's product tags; tags set by hand stay (ADR-100).
 			$base->tag_ids,
 			// A Gelato template's first axis, e.g. "Orientation" (ADR-115).
-			null === $base->id ? '' : ( $this->bases->provider( $base->id )['axes']['color'] ?? '' ),
+			$provider['axes']['color'] ?? '',
 			$defaults['color'],
 			$defaults['size'],
 			// Phase 71: the shipping weight on the product and every variation.
-			$base->weight_grams
+			$base->weight_grams,
+			// Phase 78: only the colour × size pairs Prodigi makes.
+			DesignerVariations::pairs( $base, $provider )
 		);
 	}
 
@@ -489,6 +514,16 @@ class DesignerApply {
 		} catch ( InvalidArgumentException | OverflowException ) {
 			self::refuse( DesignerException::DESIGN_PROFIT );
 		}
+	}
+
+	/**
+	 * How many portions of variations earlier runs wrote (phase 78): the
+	 * round kept in the step, "content-3".
+	 *
+	 * @param array<string, mixed> $version The version as the run found it.
+	 */
+	private static function round( array $version ): int {
+		return 1 === preg_match( '/^content-(\d+)$/', (string) ( $version['apply_step'] ?? '' ), $match ) ? (int) $match[1] : 0;
 	}
 
 	/**

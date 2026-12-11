@@ -546,6 +546,17 @@ class DesignerDrafts {
 			self::refuse( DesignerException::DESIGN_OPTIONS );
 		}
 
+		// Phase 78: only the pairs the provider makes are variations, and at most DesignerVariations::MAX.
+		$variations = DesignerVariations::count( $colors, $sizes, DesignerVariations::pairs( $base, null === $base->id ? null : $this->bases->provider( $base->id ) ) );
+
+		if ( 0 === $variations ) {
+			self::refuse( DesignerException::DESIGN_OPTIONS );
+		}
+
+		if ( $variations > DesignerVariations::MAX ) {
+			self::refuse( DesignerException::DESIGN_VARIATIONS );
+		}
+
 		try {
 			$price = DesignerPrices::compute( 1, SalesAmount::format( DesignerPrices::secured_base( $base, $design, $sizes, null, $colors ) ), $kind, SalesAmount::format( $value ), $base->currency, $this->decimals );
 		} catch ( InvalidArgumentException | OverflowException ) {

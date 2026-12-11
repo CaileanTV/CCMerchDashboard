@@ -322,6 +322,76 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertNotContains( 21, WcProductStorage::$saved );
 	}
 
+	public function test_the_variations_are_written_in_portions_and_an_unchanged_one_is_not_saved_again(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		$writer  = $this->writer();
+		$proof   = new GuardedProduct( 3, 10, 7 );
+		$content = self::content( true );
+
+		self::assertFalse( $writer->set_content( $proof, $content, 3 ), 'Four variations, three per portion.' );
+		self::assertCount( 3, self::variations() );
+		self::assertTrue( $writer->set_content( $proof, $content, 3 ) );
+		self::assertCount( 4, self::variations() );
+
+		WcProductStorage::$saved = array();
+
+		self::assertTrue( $writer->set_content( $proof, $content, 0 ), 'Nothing left to write.' );
+		self::assertSame( array( 10 ), WcProductStorage::$saved, 'Only the product itself.' );
+	}
+
+	public function test_attributes_read_back_in_another_order_are_unchanged(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee', '', 'publish' );
+		WcProductStorage::add( 11, array(), 'variation', 10, '', '', 'publish' );
+		WcProductStorage::set( 11, array( 'attributes' => array( 'size' => 'S', 'colour' => 'Black' ), 'regular_price' => '249.00', 'image_id' => 501 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		WcProductStorage::$meta[11] = array( array( 'id' => 1, 'key' => DesignerPrices::COLOR_META, 'value' => 'black' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->attribute_stubs();
+
+		self::assertTrue( $this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( false, array( 'black' ), array( 'S' ) ), 0 ) );
+		self::assertNotContains( 11, WcProductStorage::$saved );
+	}
+
+	public function test_only_the_pairs_the_provider_makes_become_variations(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		$plain = self::content( true );
+		$this->writer()->set_content(
+			new GuardedProduct( 3, 10, 7 ),
+			new DesignerContent(
+				$plain->name,
+				$plain->description,
+				$plain->category_ids,
+				$plain->colors,
+				$plain->sizes,
+				$plain->images,
+				$plain->color_images,
+				$plain->price_units,
+				$plain->decimals,
+				true,
+				pairs: array(
+					'black' => array( 'M' ),
+					'sand'  => array( 'S', 'M' ),
+				)
+			)
+		);
+
+		self::assertSame(
+			array( array( 'Black', 'M' ), array( 'Sand', 'S' ), array( 'Sand', 'M' ) ),
+			array_map( static fn( array $row ): array => array( $row['attributes']['colour'] ?? null, $row['attributes']['size'] ?? null ), self::variations() )
+		);
+	}
+
+	/**
+	 * The stored variations of any product.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private static function variations(): array {
+		return array_values( array_filter( WcProductStorage::$products, static fn( array $row ): bool => 'variation' === $row['type'] ) );
+	}
+
 	public function test_content_is_refused_when_the_store_enters_prices_excluding_vat(): void {
 		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee' );
 		Functions\when( 'wc_prices_include_tax' )->justReturn( false );

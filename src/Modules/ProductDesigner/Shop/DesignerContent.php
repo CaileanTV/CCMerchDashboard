@@ -46,6 +46,7 @@ final readonly class DesignerContent {
 	 * @param string                                  $default_color The colour key the product shows first (phase 59); '' for none.
 	 * @param string                                  $default_size  The size it shows first; '' for none.
 	 * @param int|null                                $weight_grams  The base product's shipping weight in grams (phase 71); null leaves the weight alone.
+	 * @param array<string, list<string>>|null        $pairs         The sizes the provider makes of each colour key (phase 78); null: every colour in every size.
 	 */
 	public function __construct(
 		public string $name,
@@ -65,7 +66,8 @@ final readonly class DesignerContent {
 		public string $color_label = '',
 		public string $default_color = '',
 		public string $default_size = '',
-		public ?int $weight_grams = null
+		public ?int $weight_grams = null,
+		public ?array $pairs = null
 	) {
 	}
 }

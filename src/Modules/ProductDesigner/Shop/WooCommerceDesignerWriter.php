@@ -67,6 +67,13 @@ class WooCommerceDesignerWriter {
 	public const TAGS_META = '_merchboard_designer_tags';
 
 	/**
+	 * The most variations one call of set_content() or set_prices() saves
+	 * (phase 78): a product with thousands of variations is written over
+	 * several runs of its job. Unchanged variations are not saved and do not count.
+	 */
+	public const BATCH = 200;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DesignerProductGuard $guard The legacy guard.
@@ -104,11 +111,13 @@ class WooCommerceDesignerWriter {
 	 * @param int                               $decimals    Store price decimals.
 	 * @param array<string, int>                $size_prices Price by size; empty with one price for all.
 	 * @param array<string, array<string, int>> $color_prices Price by colour key and size; empty unless colours have designs of their own (ADR-096).
+	 * @param int                               $budget       The most variations to save (BATCH in a job).
+	 * @return bool Whether every variation has its price; false: call again.
 	 * @throws DesignerException When the store enters prices excluding VAT, or the product is neither simple nor variable.
 	 * @throws DatabaseException When it cannot be saved.
 	 * @throws InvalidArgumentException When the price cannot be written with the store precision.
 	 */
-	public function set_prices( GuardedProduct $product, int $price_units, int $decimals, array $size_prices = array(), array $color_prices = array() ): void {
+	public function set_prices( GuardedProduct $product, int $price_units, int $decimals, array $size_prices = array(), array $color_prices = array(), int $budget = PHP_INT_MAX ): bool {
 		if ( wc_tax_enabled() && ! wc_prices_include_tax() ) {
 			self::refuse( DesignerException::PRICES_EXCL_TAX );
 		}
@@ -122,7 +131,7 @@ class WooCommerceDesignerWriter {
 				self::save( $parent );
 			}
 
-			return;
+			return true;
 		}
 
 		if ( ! $parent instanceof WC_Product_Variable ) {
@@ -130,27 +139,34 @@ class WooCommerceDesignerWriter {
 		}
 
 		if ( array() !== $color_prices ) {
-			$this->set_color_prices( $parent, $color_prices, $decimals );
-
-			return;
+			return $this->set_color_prices( $parent, $color_prices, $decimals, $budget );
 		}
 
 		if ( array() !== $size_prices ) {
-			$this->set_size_prices( $parent, $size_prices, $decimals );
-
-			return;
+			return $this->set_size_prices( $parent, $size_prices, $decimals, $budget );
 		}
+
+		$saved = 0;
 
 		foreach ( $parent->get_children() as $child_id ) {
 			$variation = wc_get_product( (int) $child_id );
 
 			if ( $variation instanceof WC_Product_Variation && $variation->get_parent_id( 'edit' ) === $product->wc_product_id && $variation->get_regular_price( 'edit' ) !== $price ) {
+				if ( $saved >= $budget ) {
+					WC_Product_Variable::sync( $product->wc_product_id );
+
+					return false;
+				}
+
 				$variation->set_regular_price( $price );
 				$variation->save();
+				++$saved;
 			}
 		}
 
 		WC_Product_Variable::sync( $product->wc_product_id );
+
+		return true;
 	}
 
 	/**
@@ -160,12 +176,19 @@ class WooCommerceDesignerWriter {
 	 * choice, 2026-10-31). A simple product that gets more values becomes
 	 * variable. A variable product stays so: orders point at its variations.
 	 *
+	 * Phase 78: only the colour × size pairs the provider makes become
+	 * variations (DesignerContent::$pairs), and at most `$budget` variations
+	 * are saved per call; unchanged ones are not saved. Variations no longer
+	 * offered are hidden only when all the others are written.
+	 *
 	 * @param GuardedProduct  $product The guard's proof.
 	 * @param DesignerContent $content The version's content.
+	 * @param int             $budget  The most variations to save (BATCH in a job).
+	 * @return bool Whether the whole content is written; false: call again.
 	 * @throws DesignerException When the store enters prices excluding VAT or the product is neither simple nor variable.
 	 * @throws DatabaseException When a product cannot be saved.
 	 */
-	public function set_content( GuardedProduct $product, DesignerContent $content ): void {
+	public function set_content( GuardedProduct $product, DesignerContent $content, int $budget = PHP_INT_MAX ): bool {
 		if ( wc_tax_enabled() && ! wc_prices_include_tax() ) {
 			self::refuse( DesignerException::PRICES_EXCL_TAX );
 		}
@@ -213,7 +236,7 @@ class WooCommerceDesignerWriter {
 
 			self::save( $parent );
 
-			return;
+			return true;
 		}
 
 		// A variable product that has come down to one of each keeps its variation.
@@ -263,39 +286,83 @@ class WooCommerceDesignerWriter {
 			}
 		}
 
+		$saved = 0;
+
 		foreach ( $color_names as $color_key => $name ) {
 			foreach ( $content->sizes as $size ) {
+				// Phase 78: a pair the provider does not make is no variation (an existing one is hidden below).
+				if ( null !== $content->pairs && ! in_array( $size, $content->pairs[ (string) $color_key ] ?? array(), true ) ) {
+					continue;
+				}
+
 				$found     = $key( $name, $size );
 				$variation = $existing[ $found ] ?? new WC_Product_Variation();
 				unset( $existing[ $found ] );
 
-				if ( 0 === $variation->get_id() ) {
+				// Phase 78: each value is compared with the stored one, so an unchanged variation is not saved again.
+				$changed    = 0 === $variation->get_id();
+				$attributes = array_merge( $vary_color ? array( $color_slug => $name ) : array(), $vary_size ? array( $size_slug => $size ) : array() );
+				$image      = (int) ( $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
+
+				if ( $changed ) {
 					$variation->set_parent_id( $product->wc_product_id );
 				}
 
-				$variation->set_attributes( array_merge( $vary_color ? array( $color_slug => $name ) : array(), $vary_size ? array( $size_slug => $size ) : array() ) );
-				$variation->set_status( 'publish' );
-				$variation->set_image_id( $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
+				if ( $changed || ! self::same_attributes( $variation->get_attributes( 'edit' ), $attributes ) ) {
+					$variation->set_attributes( $attributes );
+					$changed = true;
+				}
+
+				if ( $changed || 'publish' !== $variation->get_status( 'edit' ) ) {
+					$variation->set_status( 'publish' );
+					$changed = true;
+				}
+
+				if ( $changed || (int) $variation->get_image_id( 'edit' ) !== $image ) {
+					$variation->set_image_id( $image );
+					$changed = true;
+				}
 
 				$units = $content->color_prices[ $color_key ][ $size ] ?? $content->size_prices[ $size ] ?? null;
 				$own   = null === $units ? $price : PricingMath::price_string( $units, $content->decimals );
 
 				if ( $variation->get_regular_price( 'edit' ) !== $own ) {
 					$variation->set_regular_price( $own );
+					$changed = true;
 				}
+
+				$meta = array( DesignerPrices::COLOR_META => (string) $color_key );
 
 				// An order line finds its price and its print file by this size and colour (ADR-096).
 				if ( array() !== $content->size_prices || array() !== $content->size_images || array() !== $content->color_prices ) {
-					$variation->update_meta_data( DesignerPrices::SIZE_META, $size );
+					$meta = array( DesignerPrices::SIZE_META => $size ) + $meta;
 				}
 
-				$variation->update_meta_data( DesignerPrices::COLOR_META, (string) $color_key );
+				foreach ( $meta as $meta_key => $value ) {
+					if ( (string) $variation->get_meta( $meta_key, true ) !== $value ) {
+						$variation->update_meta_data( $meta_key, $value );
+						$changed = true;
+					}
+				}
 
-				if ( null !== $weight ) {
+				if ( null !== $weight && $variation->get_weight( 'edit' ) !== $weight ) {
 					$variation->set_weight( $weight );
+					$changed = true;
+				}
+
+				// Phase 78: an unchanged variation is not saved again, and a call saves at most $budget.
+				if ( ! $changed ) {
+					continue;
+				}
+
+				if ( $saved >= $budget ) {
+					WC_Product_Variable::sync( $product->wc_product_id );
+
+					return false;
 				}
 
 				self::save( $variation );
+				++$saved;
 			}
 		}
 
@@ -308,6 +375,8 @@ class WooCommerceDesignerWriter {
 		}
 
 		WC_Product_Variable::sync( $product->wc_product_id );
+
+		return true;
 	}
 
 	/**
@@ -318,10 +387,14 @@ class WooCommerceDesignerWriter {
 	 * @param WC_Product_Variable               $product      The product.
 	 * @param array<string, array<string, int>> $color_prices Price by colour key and size.
 	 * @param int                               $decimals     Store price decimals.
+	 * @param int                               $budget       The most variations to save.
+	 * @return bool Whether every variation has its price.
 	 * @throws DatabaseException When a variation cannot be saved.
 	 * @throws InvalidArgumentException When a price cannot be written with the store precision.
 	 */
-	private function set_color_prices( WC_Product_Variable $product, array $color_prices, int $decimals ): void {
+	private function set_color_prices( WC_Product_Variable $product, array $color_prices, int $decimals, int $budget ): bool {
+		$saved = 0;
+
 		foreach ( $product->get_children() as $child_id ) {
 			$variation = wc_get_product( (int) $child_id );
 
@@ -332,14 +405,25 @@ class WooCommerceDesignerWriter {
 			$color = (string) $variation->get_meta( DesignerPrices::COLOR_META, true );
 			$size  = (string) $variation->get_meta( DesignerPrices::SIZE_META, true );
 			$units = $color_prices[ $color ][ $size ] ?? null;
+			$price = null === $units ? null : PricingMath::price_string( $units, $decimals );
 
-			if ( null !== $units ) {
-				$variation->set_regular_price( PricingMath::price_string( $units, $decimals ) );
+			// Phase 78: an unchanged price is not saved again.
+			if ( null !== $price && $variation->get_regular_price( 'edit' ) !== $price ) {
+				if ( $saved >= $budget ) {
+					WC_Product_Variable::sync( $product->get_id() );
+
+					return false;
+				}
+
+				$variation->set_regular_price( $price );
 				self::save( $variation );
+				++$saved;
 			}
 		}
 
 		WC_Product_Variable::sync( $product->get_id() );
+
+		return true;
 	}
 
 	/**
@@ -348,11 +432,14 @@ class WooCommerceDesignerWriter {
 	 * @param WC_Product_Variable $product     The product.
 	 * @param array<string, int>  $size_prices Price by size.
 	 * @param int                 $decimals    Store price decimals.
+	 * @param int                 $budget      The most variations to save.
+	 * @return bool Whether every variation has its price.
 	 * @throws DatabaseException When a variation cannot be saved.
 	 * @throws InvalidArgumentException When a price cannot be written with the store precision.
 	 */
-	private function set_size_prices( WC_Product_Variable $product, array $size_prices, int $decimals ): void {
+	private function set_size_prices( WC_Product_Variable $product, array $size_prices, int $decimals, int $budget ): bool {
 		$size_slug = sanitize_title( self::attribute_names( $product )[1] );
+		$saved     = 0;
 
 		foreach ( $product->get_children() as $child_id ) {
 			$variation = wc_get_product( (int) $child_id );
@@ -364,14 +451,33 @@ class WooCommerceDesignerWriter {
 			$size  = (string) ( $variation->get_attributes( 'edit' )[ $size_slug ] ?? '' );
 			$units = $size_prices[ $size ] ?? ( 1 === count( $size_prices ) ? reset( $size_prices ) : null );
 
-			if ( null !== $units ) {
-				$variation->set_regular_price( PricingMath::price_string( $units, $decimals ) );
-				$variation->update_meta_data( DesignerPrices::SIZE_META, '' === $size ? (string) array_key_first( $size_prices ) : $size );
-				self::save( $variation );
+			if ( null === $units ) {
+				continue;
 			}
+
+			$price = PricingMath::price_string( $units, $decimals );
+			$meta  = '' === $size ? (string) array_key_first( $size_prices ) : $size;
+
+			// Phase 78: an unchanged price is not saved again.
+			if ( $variation->get_regular_price( 'edit' ) === $price && (string) $variation->get_meta( DesignerPrices::SIZE_META, true ) === $meta ) {
+				continue;
+			}
+
+			if ( $saved >= $budget ) {
+				WC_Product_Variable::sync( $product->get_id() );
+
+				return false;
+			}
+
+			$variation->set_regular_price( $price );
+			$variation->update_meta_data( DesignerPrices::SIZE_META, $meta );
+			self::save( $variation );
+			++$saved;
 		}
 
 		WC_Product_Variable::sync( $product->get_id() );
+
+		return true;
 	}
 
 	/**
@@ -699,6 +805,23 @@ class WooCommerceDesignerWriter {
 		$attribute->set_variation( $variation );
 
 		return $attribute;
+	}
+
+	/**
+	 * Whether a variation's stored attributes are the wanted ones, in any
+	 * order: WooCommerce reads them back in the order of the product's
+	 * attributes (phase 78).
+	 *
+	 * @param array<int|string, mixed> $stored The stored attributes.
+	 * @param array<string, string>    $wanted The wanted attributes.
+	 */
+	private static function same_attributes( array $stored, array $wanted ): bool {
+		$stored = array_map( static fn( mixed $value ): string => is_scalar( $value ) ? (string) $value : '', $stored );
+
+		ksort( $stored );
+		ksort( $wanted );
+
+		return $stored === $wanted;
 	}
 
 	/**

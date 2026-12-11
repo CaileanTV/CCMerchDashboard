@@ -119,6 +119,9 @@ final class DesignerException extends RuntimeException {
 
 	public const DESIGN_OPTIONS = 'design_options';
 
+	/** Phase 78: the chosen colours and sizes make more variations than a product may have (Designs\DesignerVariations::MAX). */
+	public const DESIGN_VARIATIONS = 'design_variations';
+
 	/** Phase 74: the design cannot move to that base product (another provider, no embroidered side, nothing to move). */
 	public const DESIGN_TRANSFER = 'design_transfer';
 
