@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-11T18:16:26+00:00\n"
+"PO-Revision-Date: 2026-12-11T20:40:03+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -9097,8 +9097,8 @@ msgstr "Forudvalgt i butikken"
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:214
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:195
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:211
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1001
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1019
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1012
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1030
 #: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:782
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
@@ -12141,12 +12141,12 @@ msgid "Orientation"
 msgstr "Retning"
 
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:261
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1007
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1018
 msgid "Paper"
 msgstr "Papir"
 
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:262
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1002
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1013
 msgid "Frame"
 msgstr "Ramme"
 
@@ -12155,7 +12155,7 @@ msgid "Material"
 msgstr "Materiale"
 
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:264
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1009
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1020
 msgid "Finish"
 msgstr "Overflade"
 
@@ -12176,7 +12176,7 @@ msgstr "%1$s – %2$s – format %3$d"
 #. translators: 1: a value such as "Vertical"; 2: the number of a group of sizes with one shape.
 #. translators: 1: a side, e.g. "Front"; 2: the number of a group of sizes with one shape.
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:388
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:701
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:712
 #, php-format
 msgid "%1$s – format %2$d"
 msgstr "%1$s – format %2$d"
@@ -12211,126 +12211,126 @@ msgid "Clear"
 msgstr "Klar"
 
 #. translators: %d: the number of a group of sizes with one shape.
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:701
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:712
 #, php-format
 msgid "Format %d"
 msgstr "Format %d"
 
 #. translators: %d: grams per square metre of a paper.
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:943
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:954
 #, php-format
 msgid "%d g/m²"
 msgstr "%d g/m²"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:947
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:958
 msgid "Budget art paper"
 msgstr "Budget-kunsttrykpapir"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:948
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:959
 msgid "Enhanced matte art paper"
 msgstr "Forbedret mat kunsttrykpapir"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:949
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:960
 msgid "Hahnemühle German etching"
 msgstr "Hahnemühle German Etching"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:950
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:961
 msgid "Hahnemühle photo rag"
 msgstr "Hahnemühle Photo Rag"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:951
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:962
 msgid "Lustre photo paper"
 msgstr "Lustre-fotopapir"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:952
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:963
 msgid "Smooth art paper"
 msgstr "Glat kunsttrykpapir"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:953
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:964
 msgid "Cold press watercolour paper"
 msgstr "Koldpresset akvarelpapir"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:954
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:965
 msgid "Standard canvas"
 msgstr "Standardlærred"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:955
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:966
 msgid "Image wrap"
 msgstr "Motivet om kanten"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:956
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:967
 msgid "Mirror wrap"
 msgstr "Spejlet kant"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:957
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:968
 msgid "Black edges"
 msgstr "Sorte kanter"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:958
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:969
 msgid "White edges"
 msgstr "Hvide kanter"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:959
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:970
 msgid "Acrylic"
 msgstr "Akryl"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:960
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:971
 msgid "Float glass"
 msgstr "Floatglas"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:961
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:972
 msgid "Motheye acrylic"
 msgstr "Motheye-akryl (antirefleks)"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:962
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:973
 msgid "No glaze"
 msgstr "Uden glas"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:963
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:974
 msgid "No mount"
 msgstr "Uden passepartout"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:964
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:975
 msgid "2.4 mm mount"
 msgstr "2,4 mm passepartout"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:965
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:976
 msgid "No frame"
 msgstr "Uden ramme"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1003
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1014
 msgid "Glaze"
 msgstr "Glas"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1004
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1015
 msgid "Mount"
 msgstr "Passepartout"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1005
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1016
 msgid "Mount colour"
 msgstr "Passepartoutfarve"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1006
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1017
 msgid "Wrap"
 msgstr "Kant"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1008
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1019
 msgid "Paper weight"
 msgstr "Papirvægt"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1010
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1021
 msgid "Style"
 msgstr "Stil"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1011
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1022
 msgid "Edge"
 msgstr "Kant"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1012
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1023
 msgid "Brand"
 msgstr "Mærke"
 
-#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1013
+#: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1024
 msgid "Fit"
 msgstr "Pasform"
 

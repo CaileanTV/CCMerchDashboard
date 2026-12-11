@@ -4,6 +4,17 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-11
+
+Fase 78 (ADR-137): hele Prodigis katalog som grundprodukter, med alle varianter. Ingen databaseændring (schema-version 63).
+
+- **Ændret:** et Prodigi-produkt importeres som ét grundprodukt med alle dets størrelser. Tøj får alle størrelser, og ramme, glas, passepartout, kant og papir lægges sammen med farven, fx "Sort / Ingen passepartout". Har størrelserne forskellige trykmål, bliver de formatsider som Gelatos plakater, og designeren viser mange sider i en rullemenu. Eksisterende grundprodukter røres ikke.
+- **Ændret:** SKU'er uden trykområde springes over i stedet for at afvise produktet, et trykområde uden mål får produktets mål, og et produkt uden SKU'er hos Prodigi siger det.
+- **Ændret:** grundprodukter kan have op til 500 farvekombinationer, 1.000 størrelser og 200 formatsider, og tryk op til 5.000 mm. Printfiler må være op til 12.000 px og 64 megapixel. Printful, Gelato og Printify er uændrede.
+- **Tilføjet:** creatoren kan vælge op til 2.000 varianter af et design. Dashboardet tæller varianterne og kan søge i lange lister. Godkendelse og prisændringer skriver varianterne i portioner på 200, og kun de kombinationer, Prodigi laver, bliver varianter.
+- **Ændret:** farver, der ser ens ud (fx med og uden glas), tegnes én gang i kataloget og ved indsendelse.
+- **Ændret:** Prodigis mockup-scener kommer fra projektejerens kortlægning af Prodigis produkter. "Hent billeder af det blanke produkt" finder produktets scener, admin vælger blandt dem med danske navne, og mockups bestilles kun for scener, varianten har. En scene, Prodigi afviser, huskes for SKU'en, og produkter uden mockups spørges aldrig. Hver side bruger en SKU i en størrelse, siden hører til. Grundprodukter fra før 2.15 (fx musemåtten) beholder de valgte scener, til billederne af det blanke produkt er hentet igen.
+
 ## [2.14.1] - 2026-12-08
 
 Fase 77 (ADR-136). Ingen databaseændring (schema-version 63).
