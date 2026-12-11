@@ -35,7 +35,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 **Trin:**
 - ✅ **78.1 Katalogdata** (0936a576): størrelser fra `attributeOptions`, kombinationer som første akse, formatsider (ADR-115) via en fælles `FormatGroups`. SKU'er uden trykområde springes over, og mål, der mangler, tages fra produktets mål.
 - ✅ **78.2 Importen** (0936a576): flade sider beholder farver og formater. Tryk op til 5.000 mm, op til 200 formatsider, og importformularen viser antal. Varianter ud over 200 sider udelades og tælles. Designeren viser mere end 8 sider i en rullemenu. Genafspilningen af de 273 gemte svar gav et brugbart produkt for 266; de 6 uden SKU'er og ansigtsmasken uden trykområde afvises.
-- **78.3 Alle varianter:** grundprodukt op til 250 kombinationer og 1.000 størrelser. Varianter skrives i portioner, variantgrænse for creatoren og billeder pr. unikt udseende.
+- **78.3 Alle varianter:** grundprodukt op til 500 kombinationer og 1.000 størrelser (sat i 78.1). Prodigis koder i kombinationsnavnene (fx papiret "Bap") oversættes til læsbare navne (projektejeren 2026-12-11). Varianter skrives i portioner, variantgrænse for creatoren og billeder pr. unikt udseende.
 - **78.4 Mockups:** SKU pr. sides størrelse; et afvist trykområde beholder creatorens billede.
   - Tilføjet af projektejeren 2026-12-11: kun de mockup-scener, produktet faktisk har, hentes og tilbydes.
   - Prodigis API kan ikke liste et produkts scener; det er tjekket i OpenAPI-filen fra 2026-12-11. De fem kendte (HeadOn, Angled, HeadOnTech, AngledTech, CloseUp) blev fundet ved at prøve på musemåtten.

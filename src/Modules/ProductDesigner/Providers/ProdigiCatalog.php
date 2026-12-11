@@ -818,7 +818,7 @@ class ProdigiCatalog implements CatalogRenderer {
 
 					foreach ( is_array( $value ) ? $value : array( $value ) as $one ) {
 						if ( is_scalar( $one ) && '' !== trim( (string) $one ) ) {
-							$seen[ $name ][ self::display( (string) $one ) ] = true;
+							$seen[ $name ][ self::display( (string) $one, $name ) ] = true;
 						}
 					}
 				}
@@ -827,8 +827,55 @@ class ProdigiCatalog implements CatalogRenderer {
 
 		$axes   = array_map( 'strval', array_keys( array_filter( $seen, static fn( array $values ): bool => count( $values ) > 1 ) ) );
 		$colour = array_values( array_filter( $axes, static fn( string $name ): bool => 1 === preg_match( '/^colou?r$/i', $name ) ) );
+		$axes   = array_merge( $colour, array_values( array_diff( $axes, $colour ) ) );
 
-		return array_merge( $colour, array_values( array_diff( $axes, $colour ) ) );
+		// A choice the others and the size always decide (the paper's weight by the paper) only makes names longer.
+		for ( $at = count( $axes ) - 1; $at >= 0; $at-- ) {
+			if ( ! in_array( $axes[ $at ], $colour, true ) && self::decided( $rows, $axes[ $at ], array_values( array_diff( $axes, array( $axes[ $at ] ) ) ) ) ) {
+				array_splice( $axes, $at, 1 );
+			}
+		}
+
+		return $axes;
+	}
+
+	/**
+	 * Whether a choice that is never an option within an SKU is decided by
+	 * one other choice that every SKU has, with each SKU's sizes (the paper's
+	 * weight by the paper).
+	 *
+	 * @phpstan-param list<string> $others
+	 *
+	 * @param list<array<mixed>> $rows   SKUs.
+	 * @param string             $axis   The choice.
+	 * @param string[]           $others The other choices.
+	 */
+	private static function decided( array $rows, string $axis, array $others ): bool {
+		foreach ( $others as $other ) {
+			$by = array();
+
+			foreach ( $rows as $row ) {
+				$own   = self::options_of( $row, $axis );
+				$value = self::options_of( $row, $other );
+
+				// An option within an SKU is the customer's choice; an SKU without the other one (a frame without a mount has no mount colour) would be named by what is missing.
+				if ( count( $own ) > 1 || array( '' ) === $value ) {
+					continue 2;
+				}
+
+				$key = (string) wp_json_encode( array( $value, self::sizes_of( $row ) ) );
+
+				if ( isset( $by[ $key ] ) && $by[ $key ] !== $own[0] ) {
+					continue 2;
+				}
+
+				$by[ $key ] = $own[0];
+			}
+
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
@@ -873,7 +920,7 @@ class ProdigiCatalog implements CatalogRenderer {
 
 		foreach ( $options as $option ) {
 			if ( is_scalar( $option ) && '' !== trim( (string) $option ) ) {
-				$list[] = self::display( (string) $option );
+				$list[] = self::display( (string) $option, $axis );
 			}
 		}
 
@@ -885,23 +932,54 @@ class ProdigiCatalog implements CatalogRenderer {
 
 		$own = is_array( $row['attributes'] ?? null ) && is_scalar( $row['attributes'][ $axis ] ?? null ) ? trim( (string) $row['attributes'][ $axis ] ) : '';
 
-		return array( '' !== $own ? self::display( $own ) : ( $list[0] ?? '' ) );
+		return array( '' !== $own ? self::display( $own, $axis ) : ( $list[0] ?? '' ) );
 	}
 
 	/**
-	 * A value as creators and customers read it: "acrylic / perspex" becomes
-	 * "Acrylic / perspex".
+	 * A value as creators and customers read it (phase 78): Prodigi's codes
+	 * get names ("bap" is "Budget art paper", "170gsm" is "170 g/m²"), and
+	 * the rest starts with a capital ("acrylic / perspex" is "Acrylic").
 	 *
 	 * @param string $value Prodigi's value.
+	 * @param string $axis  The choice it belongs to, e.g. `paperType`.
 	 */
-	private static function display( string $value ): string {
+	private static function display( string $value, string $axis = '' ): string {
 		$text = trim( sanitize_text_field( $value ) );
+		$code = strtolower( $text );
 
-		return mb_strtoupper( mb_substr( $text, 0, 1 ) ) . mb_substr( $text, 1 );
+		if ( 1 === preg_match( '/^(\d+)\s*gsm$/', $code, $match ) ) {
+			/* translators: %d: grams per square metre of a paper. */
+			return sprintf( __( '%d g/m²', 'merchboard' ), (int) $match[1] );
+		}
+
+		$name = match ( strtolower( $axis ) . '|' . $code ) {
+			'papertype|bap'                  => __( 'Budget art paper', 'merchboard' ),
+			'papertype|ema'                  => __( 'Enhanced matte art paper', 'merchboard' ),
+			'papertype|hge'                  => __( 'Hahnemühle German etching', 'merchboard' ),
+			'papertype|hpr'                  => __( 'Hahnemühle photo rag', 'merchboard' ),
+			'papertype|lpp'                  => __( 'Lustre photo paper', 'merchboard' ),
+			'papertype|sap'                  => __( 'Smooth art paper', 'merchboard' ),
+			'papertype|cpwp'                 => __( 'Cold press watercolour paper', 'merchboard' ),
+			'papertype|standard canvas (sc)' => __( 'Standard canvas', 'merchboard' ),
+			'wrap|imagewrap'                 => __( 'Image wrap', 'merchboard' ),
+			'wrap|mirrorwrap'                => __( 'Mirror wrap', 'merchboard' ),
+			'wrap|black'                     => __( 'Black edges', 'merchboard' ),
+			'wrap|white'                     => __( 'White edges', 'merchboard' ),
+			'glaze|acrylic / perspex'        => __( 'Acrylic', 'merchboard' ),
+			'glaze|float glass'              => __( 'Float glass', 'merchboard' ),
+			'glaze|motheye'                  => __( 'Motheye acrylic', 'merchboard' ),
+			'glaze|none'                     => __( 'No glaze', 'merchboard' ),
+			'mount|no mount / mat'           => __( 'No mount', 'merchboard' ),
+			'mount|2.4mm'                    => __( '2.4 mm mount', 'merchboard' ),
+			'frame|rolled / no frame'        => __( 'No frame', 'merchboard' ),
+			default                          => null,
+		};
+
+		return $name ?? mb_strtoupper( mb_substr( $text, 0, 1 ) ) . mb_substr( $text, 1 );
 	}
 
 	/**
-	 * A value's name of at most 60 characters, numbered when a longer one
+	 * A value's name of at most BaseProduct::MAX_COLOR_LENGTH characters, numbered when a longer one
 	 * cut to the same name is there already.
 	 *
 	 * @param string                $full  The whole name.
@@ -909,11 +987,11 @@ class ProdigiCatalog implements CatalogRenderer {
 	 */
 	private static function unique_name( string $full, array $names ): string {
 		$taken = array_flip( $names );
-		$name  = trim( mb_substr( $full, 0, 60 ) );
+		$name  = trim( mb_substr( $full, 0, BaseProduct::MAX_COLOR_LENGTH ) );
 
 		for ( $number = 2; isset( $taken[ $name ] ); $number++ ) {
 			$suffix = ' (' . $number . ')';
-			$name   = trim( mb_substr( $full, 0, 60 - mb_strlen( $suffix ) ) ) . $suffix;
+			$name   = trim( mb_substr( $full, 0, BaseProduct::MAX_COLOR_LENGTH - mb_strlen( $suffix ) ) ) . $suffix;
 		}
 
 		return $name;

@@ -65,6 +65,12 @@ final readonly class BaseProduct {
 	public const MAX_SIZE_LENGTH = 60;
 
 	/**
+	 * The longest colour name (phase 78): Prodigi's combinations such as
+	 * "Black / Hahnemühle German etching / 2.4 mm mount / Acrylic / Snow white".
+	 */
+	public const MAX_COLOR_LENGTH = 100;
+
+	/**
 	 * The heaviest shipping weight of one product (phase 71): 100 kg.
 	 */
 	public const MAX_WEIGHT_GRAMS = 100000;
@@ -156,7 +162,7 @@ final readonly class BaseProduct {
 		$keys = array_column( $colors, 'key' );
 
 		foreach ( $colors as $color ) {
-			if ( 1 !== preg_match( '/^[a-z0-9][a-z0-9-]{0,31}$/', $color['key'] ) || '' === $color['name'] || mb_strlen( $color['name'] ) > 60 || 1 !== preg_match( '/^#[0-9a-f]{6}$/', $color['hex'] ) ) {
+			if ( 1 !== preg_match( '/^[a-z0-9][a-z0-9-]{0,31}$/', $color['key'] ) || '' === $color['name'] || mb_strlen( $color['name'] ) > self::MAX_COLOR_LENGTH || 1 !== preg_match( '/^#[0-9a-f]{6}$/', $color['hex'] ) ) {
 				throw new InvalidArgumentException( 'Invalid colour.' );
 			}
 		}
