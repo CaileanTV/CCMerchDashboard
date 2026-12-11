@@ -55,7 +55,17 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - Mockups bestilles kun for valgte scener, som er listet for varianten. Afviser Prodigi en scene (422) eller et trykområde (400) for en SKU, beholder siden creatorens billede, og scenen huskes som afvist for den SKU (`prodigi_refused`). Produkter uden mockups spørges aldrig.
   - Hver side bruger en SKU i en størrelse, siden hører til.
   - Prodigis v5 `mockups:fromConfig` tager kun SKU, trykområde og scene. Kortlægningens parametre (color, mountColor, wrap, orientation) kan derfor ikke sendes med.
-- **78.5 Tests, docs og udgivelse:** ADR-137, review og 2.15.0-testpakke. Tag efter projektejerens OK på stg og grøn CI.
+- ✅ **78.5 Tests, docs og udgivelse** (c78d8e60): ADR-137, review og 2.15.0-testpakke. Tag efter projektejerens OK på stg og grøn CI.
+  - Tests med Prodigis rigtige dataformer: tøj som én SKU i alle størrelser, rammer med passepartout som formatsider, SKU uden trykområde, trykområde uden mål, stort lærred og produkt uden SKU'er.
+  - Det uafhængige review fandt fire fejl, som er rettet:
+    - en formatsides mockups blev også bestilt for værdier uden for siden;
+    - "g/m²" i et navn gav en ugyldig farvenøgle;
+    - de andre leverandører fik den nye grænse på 5.000 mm og har fået 2.000 mm igen;
+    - gamle grundprodukter mistede deres valgte scener.
+  - To fejl blev fundet ved testene:
+    - dagbøgernes ryg (kun højde) fik bogens fulde bredde og udelades nu;
+    - lærredet på 665 × 970 mm blev afvist på grund af en afrunding.
+  - Udkast til spørgsmål til Prodigi (6 produkter uden SKU'er, sceneliste, attributter i `fromConfig`, ryggens bredde, ansigtsmasken) ligger i runs/2026-12-11-prodigi-question.
 
 ---
 

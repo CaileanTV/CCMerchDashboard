@@ -520,6 +520,14 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.15.0 – fase 78: hele Prodigis katalog som grundprodukter, med alle varianter (projektejerens ønske 2026-12-11)
+
+- [x] 78.1–78.2 Kataloget læses, som Prodigi har det, og importeres som ét grundprodukt med kombinationer og formatsider (0936a576).
+- [x] 78.3 Alle varianter: læsbare kombinationsnavne, op til 2.000 varianter skrevet i portioner, ens udseende tegnes én gang (ba4c684f, a4fae778, dff5376d).
+- [x] 78.4 Prodigis scener fra projektejerens kortlægning, SKU pr. sides størrelse (ed1a2fa5).
+- [x] 78.5 Tests med Prodigis rigtige dataformer, uafhængigt review med fire fund rettet (c78d8e60), ADR-137 og docs.
+- [ ] Versions-bump og testpakke; stg-test af projektejeren; tag efter OK og grøn CI. Grænsen på 2.000 varianter og Prodigis scener er ikke afprøvet live endnu.
+
 ### Version 2.14.1 – fase 77: broderiets nærbilleder kommer ikke på produkterne (projektejerens ønske 2026-12-08)
 
 - [x] 77.1–77.3 Nærbillederne (`_close-<side>`) springes over i produktets billeder, og engangsjobbet `merchboard_designer_close_ups` retter produkter i butikken (85c00f50, ADR-136).

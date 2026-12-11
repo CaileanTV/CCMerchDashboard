@@ -8079,3 +8079,69 @@ En broderet side har et nærbillede pr. farve (`_close-<side>`, fx `_close-front
 
 ## Related
 ADR-085, ADR-096, ADR-127, ADR-128, ADR-134.
+
+---
+
+# ADR-137: Hele Prodigis katalog som grundprodukter, med alle varianter og produktets egne scener
+
+## Date
+2026-12-11
+
+## Status
+Accepteret af projektejeren 2026-12-11 (fase 78): "Vi skal kunne hente alle produkter ind fra Prodigi", "så vi kan oprette alle produkter med alle varianter muligt hvis creator ønsker det", og for scenerne: kortlægningen `prodigi-mockups/produkter-scener.json` er den faste kilde.
+
+## Context
+Prodigis katalog har 273 produkter (læst 2026-12-11, runs/2026-12-11-prodigi-catalogue). Importen var bygget til musemåtten og læste resten forkert:
+- én størrelse pr. trykmål blev ét grundprodukt (131 produkter);
+- tøj er én SKU med alle størrelser i `attributeOptions.size` og fik én størrelse (94);
+- ramme, glas, passepartout, kant og papir blev ikke læst, så 1.854 SKU'er forsvandt (81);
+- tomme trykområder, trykområder uden mål, tryk over 2.000 mm og over 24 formater afviste 24 produkter.
+
+Prodigis API kan heller ikke liste et produkts mockup-scener, og de fem faste navne fra fase 62 passer kun på musemåtten.
+
+## Decision
+1. **Ét grundprodukt pr. Prodigi-produkt.**
+   - Størrelserne er SKU'ens `attributeOptions.size`, ellers `sizeLabel`, ellers `attributes.size`, sorteret med `SizeOrder`.
+   - De andre valg, der varierer, lægges sammen med farven til første akse, fx "Sort / Ingen passepartout". Prodigis koder får læsbare navne, og et valg, som et andet altid afgør (papirets vægt af papiret), udelades af navnene.
+   - `variants[værdi][størrelse]` peger på SKU'en.
+2. **Formatsider (ADR-115).** Har størrelserne forskellige trykmål, bliver produktet `grouped`: værdier med ens trykmål deler sider, og størrelser med samme form inden for 1 % bliver én formatside med den største størrelses mål. Grupperingen er flyttet fra Gelato til den fælles `FormatGroups`.
+3. **Robusthed.**
+   - En SKU uden trykområde springes over.
+   - Et trykområde helt uden mål får SKU'ens egne mål (vægstickers). Et trykområde med kun det ene mål (dagbøgernes ryg, hvis bredde afhænger af sidetallet) udelades.
+   - Et produkt uden SKU'er hos Prodigi får sin egen årsag (`NO_SKUS`).
+4. **Grænser.**
+
+   | Grænse | Værdi |
+   | --- | --- |
+   | Værdier på første akse | 500 |
+   | Størrelser | 1.000 |
+   | Formatsider | 200 |
+   | Tryk | 5.000 mm |
+   | Printfil | 12.000 px på den længste led og 64 megapixel i alt (dpi sænkes, til filen passer, ned til 72) |
+   | Farvenavne | 100 tegn |
+
+   Printful, Gelato og Printify beholder deres grænser. Hvad der ikke kan være der, udelades og tælles (`left_out`); det gælder 5 SKU'er: rullet lærred over 9 m² og 5 m gavepapir.
+5. **Alle varianter for creatoren.**
+   - Kun de par af værdi og størrelse, Prodigi laver, bliver WooCommerce-varianter.
+   - En kladde må højst have 2.000 varianter (`DesignerVariations::MAX`), ellers afvises den med `design_variations`.
+   - Godkendelsen og prisændringer skriver 200 varianter pr. kørsel (`WooCommerceDesignerWriter::BATCH`). Efter 12 runder (`DesignerApply::ROUNDS`) skrives resten på én gang.
+   - Dashboardet tæller varianterne, og lange lister kan søges.
+6. **Ens udseende tegnes én gang.** Værdier, der kun adskiller sig ved usynlige valg (glas, passepartout), deler katalogbilleder og browserens mockups ved indsendelse; de andre farver får en kopi.
+7. **Scenerne kommer fra projektejerens kortlægning.**
+   - Plugin'et har en kompakt udgave, `Providers/prodigi-scenes.json`, bygget med `node bin/prodigi-scenes.mjs <produkter-scener.json>`.
+   - "Hent billeder af det blanke produkt" prøver de listede scener på startfarvens SKU. Produkter med kun et antal scener prøver kandidaterne, indtil antallet er nået.
+   - Fundne scener gemmes som `prodigi_available`. Admin vælger blandt dem med danske navne.
+   - Mockups bestilles kun for valgte scener, der er listet for varianten. En scene eller et trykområde, Prodigi afviser for en SKU, huskes som `prodigi_refused` (højst 500), og siden beholder creatorens billede.
+   - Produkter uden mockups spørges aldrig, og produkter, listen ikke kender, får Prodigis standardscene.
+   - Hver side bruger en SKU i en størrelse, siden hører til.
+
+## Consequences
+- **Ingen databaseændring** (schema-version 63). De nye felter ligger i grundproduktets leverandørdata.
+- **Eksisterende grundprodukter** røres ikke. En ny import af et Prodigi-produkt giver det nye format. Et grundprodukt fra før 2.15, hvis scener ikke er navngivet i listen (fx musemåtten), beholder de scener, admin valgte, indtil "Hent billeder af det blanke produkt" har fundet dem.
+- **Kortlægningens parametre** (color, mountColor, wrap, orientation) kan ikke sendes, fordi v5's `mockups:fromConfig` kun tager SKU, trykområde og scene. En mockup viser derfor Prodigis egen farve.
+- **Ikke målt:** grænsen på 2.000 varianter er sat, men ikke målt, fordi integrationsmiljøet ikke har WooCommerce. Den og produktsidens hastighed ses i stg-testen.
+- **Scenelisten** opdateres kun med kortlægningens `opdater.js` og en ny kørsel af `bin/prodigi-scenes.mjs`.
+- **6 produkter** har ingen SKU'er hos Prodigi og kan ikke importeres. Prodigi skal spørges.
+
+## Related
+ADR-084, ADR-102, ADR-115, ADR-118, ADR-125, ADR-129.
