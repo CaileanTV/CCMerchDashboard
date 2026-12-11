@@ -664,6 +664,40 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( 'done', $this->state( $version )[1] );
 	}
 
+	public function test_a_colour_that_looks_the_same_gets_a_copy_of_the_sent_mockup(): void {
+		$fields           = $this->base_fields( '149,95' );
+		$fields['colors'] = "Black #111111\nSand #d8c8a8\nBlack / Glass #111111";
+		$this->bases->save( $this->base, $fields, $this->base_views() );
+
+		$product = $this->drafts->create( $this->creator, $this->base );
+		$this->save( $product, '20', array( 'front' ), array( 'black', 'sand', 'black-glass' ) );
+		$this->submissions->attach( $this->creator, $product, 'print:front', AlertImagesTest::upload( AlertImagesTest::png( 118, 157 ), 'print.png' ) );
+
+		foreach ( array( 'black', 'sand' ) as $color ) {
+			$this->submissions->attach( $this->creator, $product, 'mockup:front:' . $color, AlertImagesTest::upload( AlertImagesTest::png( 400, 400 ), 'mockup.png' ) );
+		}
+
+		// Sand does not look like black: no copy.
+		foreach ( array( array( 'mockup:front:sand', 'mockup:front:black' ), array( 'mockup:front:black-glass', 'mockup:front:sand' ), array( 'print:front', 'mockup:front:black' ) ) as [ $slot, $same ] ) {
+			try {
+				$this->submissions->attach( $this->creator, $product, $slot, array(), $same );
+				self::fail( 'Not alike: ' . $slot );
+			} catch ( DesignerException $e ) {
+				self::assertSame( DesignerException::SUBMISSION_FILE, $e->reason() );
+			}
+		}
+
+		$this->submissions->attach( $this->creator, $product, 'mockup:front:black-glass', array(), 'mockup:front:black' );
+		$files = SubmissionFiles::decode( (string) ( $this->products->draft( $product )['files'] ?? '' ) );
+		$black = $files['mockups']['front']['black'] ?? array();
+		$glass = $files['mockups']['front']['black-glass'] ?? array();
+
+		self::assertNotSame( $black['file'] ?? null, $glass['file'] ?? null, 'A file of its own.' );
+		self::assertSame( array( $black['width'] ?? 0, $black['bytes'] ?? 0 ), array( $glass['width'] ?? 1, $glass['bytes'] ?? 1 ) );
+		$this->submissions->submit( $this->creator, $product );
+		self::assertNotNull( $this->products->pending( $product ) );
+	}
+
 	public function test_a_stuck_apply_can_be_tried_again_and_a_busy_product_is_queued_again(): void {
 		$product = $this->submitted();
 		$version = $this->pending_id( $product );

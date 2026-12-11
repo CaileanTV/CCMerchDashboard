@@ -76,7 +76,8 @@ defined( 'ABSPATH' ) || exit;
  * - `POST /me/designer/products` `{ base_id }`, `GET|PUT|DELETE
  *   /me/designer/products/{id}`: start, read, save the draft of and delete a
  *   designer product.
- * - `POST …/products/{id}/files` (multipart `file` and `slot`), `POST
+ * - `POST …/products/{id}/files` (multipart `file` and `slot`, or `slot`
+ *   and `same`: a copy of an alike colour's mockup, phase 78), `POST
  *   …/submit`, `POST …/withdraw` (step 30.9): the submission's files, the
  *   submission and its withdrawal (DesignerSubmissions); each answers the
  *   product. During "view as creator" the administrator may send them in the
@@ -894,9 +895,11 @@ final class MeDesignerController extends RestController {
 				$id    = (int) $request->get_param( 'id' );
 				$files = $request->get_file_params();
 				$slot  = $request->get_param( 'slot' );
+				// Phase 78: a copy of the mockup of a colour that looks the same, instead of a file.
+				$same = $request->get_param( 'same' );
 
 				try {
-					$this->submissions->attach( $creator, $id, is_string( $slot ) ? $slot : '', is_array( $files['file'] ?? null ) ? $files['file'] : array() );
+					$this->submissions->attach( $creator, $id, is_string( $slot ) ? $slot : '', is_array( $files['file'] ?? null ) ? $files['file'] : array(), is_string( $same ) ? $same : '' );
 				} catch ( DesignerException $e ) {
 					return self::refused( $e );
 				}

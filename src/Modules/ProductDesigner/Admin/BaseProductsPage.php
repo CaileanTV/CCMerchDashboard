@@ -425,9 +425,7 @@ final class BaseProductsPage {
 		$waiting = array();
 
 		foreach ( $bases as $base ) {
-			$slots = BlankImages::slots( $base );
-
-			if ( BaseProduct::RETIRED !== $base->status && array() !== array_filter( array_keys( $slots ), static fn( string $key ): bool => in_array( $key, BlankImages::stale( $base ), true ) ) ) {
+			if ( BaseProduct::RETIRED !== $base->status && array() !== BlankImages::stale( $base ) ) {
 				$waiting[] = BlankImagesActions::urls( (int) $base->id );
 			}
 		}
@@ -723,14 +721,22 @@ final class BaseProductsPage {
 			return;
 		}
 
-		$slots = BlankImages::slots( $base );
-		$made  = count( array_filter( array_keys( $slots ), static fn( string $key ): bool => ! in_array( $key, BlankImages::stale( $base ), true ) ) );
+		// Phase 78: counted in looks, the pictures the browser draws (colours that look alike share one).
+		$looks = array();
+		$stale = array_flip( BlankImages::stale( $base ) );
+
+		foreach ( BlankImages::slots( $base ) as $key => $slot ) {
+			$look           = BlankImages::look( $slot );
+			$looks[ $look ] = ( $looks[ $look ] ?? true ) && ! isset( $stale[ $key ] );
+		}
+
+		$made = count( array_filter( $looks ) );
 
 		echo '<hr><h2>' . esc_html__( 'Pictures in the catalog', 'merchboard' ) . '</h2>';
 		echo '<p class="description">' . esc_html__( 'Creators see the blank product on every side in every colour before they start a design. Your browser draws the pictures once, as the designer draws the product, when the base product is saved; creators only load the finished pictures.', 'merchboard' ) . '</p>';
 		$urls = BlankImagesActions::urls( (int) $base->id );
 		/* translators: 1: pictures made, 2: pictures needed. */
-		echo '<div data-merchboard-blank-images data-auto="1" data-job="' . esc_url( $urls['job'] ) . '" data-upload="' . esc_url( $urls['upload'] ) . '"><p data-merchboard-blank-status role="status">' . esc_html( sprintf( __( '%1$d of %2$d pictures are made.', 'merchboard' ), $made, count( $slots ) ) ) . '</p>';
+		echo '<div data-merchboard-blank-images data-auto="1" data-job="' . esc_url( $urls['job'] ) . '" data-upload="' . esc_url( $urls['upload'] ) . '"><p data-merchboard-blank-status role="status">' . esc_html( sprintf( __( '%1$d of %2$d pictures are made.', 'merchboard' ), $made, count( $looks ) ) ) . '</p>';
 		echo '<p><button type="button" class="button" data-merchboard-blank-redo>' . esc_html__( 'Make all pictures again', 'merchboard' ) . '</button></p></div>';
 
 		$this->render_provider_photos( $base );

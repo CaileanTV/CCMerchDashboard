@@ -115,11 +115,12 @@ class DesignerSubmissions {
 	 * @param Creator              $creator The creator.
 	 * @param int                  $product Designer product.
 	 * @param string               $slot    `print:<side>` or `mockup:<side>:<colour>`.
-	 * @param array<string, mixed> $upload  The upload (`$_FILES` entry).
+	 * @param array<string, mixed> $upload  The upload (`$_FILES` entry); not used with $same.
+	 * @param string               $same    Phase 78: the mockup slot of a colour that looks the same on the side, whose file is copied instead of an upload; '' for an upload.
 	 * @throws DesignerException When the product, slot or file is refused.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	public function attach( Creator $creator, int $product, string $slot, array $upload ): void {
+	public function attach( Creator $creator, int $product, string $slot, array $upload, string $same = '' ): void {
 		$row   = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 		$parts = SubmissionFiles::slot( $slot ) ?? self::refuse( DesignerException::SUBMISSION_FILE );
 		$draft = $this->products->draft( $product ) ?? self::refuse( DesignerException::DESIGN_NOT_DRAFT );
@@ -133,7 +134,7 @@ class DesignerSubmissions {
 
 		$size  = SubmissionFiles::PRINT === $parts[0] ? $view->print_pixels() : $view->mockup_size();
 		$size  = $close ? array( SubmissionFiles::CLOSE_SIZE, SubmissionFiles::CLOSE_SIZE ) : $size;
-		$file  = $this->files->store( $upload, SubmissionFiles::PRINT === $parts[0] && ! $view->flat, SubmissionFiles::PRINT === $parts[0] );
+		$file  = '' === $same ? $this->files->store( $upload, SubmissionFiles::PRINT === $parts[0] && ! $view->flat, SubmissionFiles::PRINT === $parts[0] ) : $this->copy_alike( $base, $draft, $parts, $same );
 		$stamp = SubmissionFiles::stamp( $draft );
 
 		if ( $size[0] !== $file['width'] || $size[1] !== $file['height'] ) {
@@ -371,6 +372,56 @@ class DesignerSubmissions {
 		}
 
 		return $base;
+	}
+
+	/**
+	 * A copy of the mockup of a colour that looks the same on the side
+	 * (phase 78): the same hex, the same own background and the same design.
+	 * The browser draws such colours once; each still gets a file of its own.
+	 *
+	 * @param BaseProduct                                 $base  Base product.
+	 * @param array<string, mixed>                        $draft Draft version.
+	 * @param array{0: string, 1: string, 2: string|null} $parts The slot to fill.
+	 * @param string                                      $same  The slot to copy.
+	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
+	 * @throws DesignerException When the colours do not look the same or the mockup is not sent yet.
+	 */
+	private function copy_alike( BaseProduct $base, array $draft, array $parts, string $same ): array {
+		$from = SubmissionFiles::slot( $same );
+
+		if ( null === $from || SubmissionFiles::MOCKUP !== $parts[0] || SubmissionFiles::MOCKUP !== $from[0] || $from[1] !== $parts[1] || SubmissionFiles::is_close( $parts[1] ) || null === $parts[2] || null === $from[2] || $from[2] === $parts[2] ) {
+			self::refuse( DesignerException::SUBMISSION_FILE );
+		}
+
+		$view   = $this->used_view( $base, $draft, $from );
+		$design = json_decode( (string) $draft['design'], true );
+		$design = is_array( $design ) ? $design : array();
+		$hex    = array_column( $base->colors, 'hex', 'key' );
+		$own    = $view->color_backgrounds();
+
+		if ( ( $hex[ $parts[2] ] ?? null ) !== ( $hex[ $from[2] ] ?? '' ) || ( $own[ $parts[2] ] ?? null ) !== ( $own[ $from[2] ] ?? null ) || ColorDesigns::part_of( $design, $parts[2] ) !== ColorDesigns::part_of( $design, $from[2] ) ) {
+			self::refuse( DesignerException::SUBMISSION_FILE );
+		}
+
+		$files  = SubmissionFiles::decode( is_string( $draft['files'] ?? null ) ? $draft['files'] : null );
+		$source = SubmissionFiles::stamp( $draft ) === $files['stamp'] ? ( $files['mockups'][ $from[1] ][ $from[2] ] ?? null ) : null;
+		$path   = is_string( $source['file'] ?? null ) ? $this->files->path( $source['file'] ) : null;
+		$body   = null === $path ? false : file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A private file of the plugin.
+
+		if ( ! is_array( $source ) || false === $body || '' === $body ) {
+			self::refuse( DesignerException::SUBMISSION_FILE );
+		}
+
+		$name = bin2hex( random_bytes( 16 ) ) . ( 'image/png' === ( $source['mime'] ?? '' ) ? '.png' : '.jpg' );
+		$this->files->write( $name, $body );
+
+		return array(
+			'file'   => $name,
+			'mime'   => (string) $source['mime'],
+			'width'  => (int) $source['width'],
+			'height' => (int) $source['height'],
+			'bytes'  => strlen( $body ),
+		);
 	}
 
 	/**

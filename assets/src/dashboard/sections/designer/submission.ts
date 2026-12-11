@@ -8,7 +8,11 @@
  * to the saved draft. An embroidered side sends a close-up per colour too
  * (ADR-085).
  */
-import { submitDesign, uploadSubmissionFile } from '../../api/designer';
+import {
+	copySubmissionFile,
+	submitDesign,
+	uploadSubmissionFile,
+} from '../../api/designer';
 import type {
 	DesignerBase,
 	DesignerPreview,
@@ -566,6 +570,9 @@ async function uploadPart(
 			return { ok: false, reason: 'render' };
 		}
 
+		// Phase 78: colours that look the same here (a frame's glazes) are drawn and sent once.
+		const drawn = new Map< string, string >();
+
 		// A side of some colours only has images of those (ADR-115).
 		for ( const colorKey of input.colors.filter(
 			( own ) => view.colors.length === 0 || view.colors.includes( own )
@@ -573,6 +580,30 @@ async function uploadPart(
 			const color = input.base.colors.find(
 				( candidate ) => candidate.key === colorKey
 			);
+			const look = `${ color?.hex ?? colorKey }|${
+				view.backgrounds[ colorKey ] ?? ''
+			}`;
+			const alike = hasStitches( view ) ? undefined : drawn.get( look );
+
+			if ( alike !== undefined ) {
+				const copied = await copySubmissionFile(
+					input.product,
+					`mockup:${ key }:${ colorKey }`,
+					`mockup:${ key }:${ alike }`
+				);
+
+				if ( ! copied.ok ) {
+					return {
+						ok: false,
+						reason: copied.error.reason ?? 'upload',
+					};
+				}
+
+				tick();
+				continue;
+			}
+
+			drawn.set( look, colorKey );
 			const colorLayers = await colorLayersOf(
 				input.image,
 				view,

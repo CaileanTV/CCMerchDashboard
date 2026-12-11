@@ -183,6 +183,30 @@ final class BlankImagesTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_colours_that_look_alike_share_one_picture(): void {
+		$id = $this->base();
+		// Phase 78: a frame's glazes look alike, so "Black / Glass" is drawn once with "Black".
+		$this->service->save( $id, array_merge( self::fields(), array( 'colors' => "Black #111111\nSand #D8C8A8\nBlack / Glass #111111", 'default_color' => 'sand' ) ), array( self::existing( 'front' ), array_merge( self::existing( 'back' ), array( 'colors' => array( 'black' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short change.
+		$base = $this->bases->find( $id );
+		self::assertNotNull( $base );
+
+		$job = $this->images->job( $id );
+		self::assertSame( array( 'front:black', 'back:black', 'front:sand', '_card:front:sand' ), array_column( $job['slots'], 'key' ), 'No picture of its own for the glass.' );
+
+		$this->images->store( $id, 'front:black', $base->version, self::upload( 1000 ) );
+		$images = $this->bases->find( $id )->blank_images ?? array();
+		self::assertSame( $images['front:black']['asset'] ?? null, $images['front:black-glass']['asset'] ?? 0 );
+		self::assertNotContains( 'front:black-glass', BlankImages::stale( $this->bases->find( $id ) ?? $base ) );
+
+		// A new picture replaces both; the old one goes once.
+		$old = $images['front:black']['asset'] ?? 0;
+		$this->images->store( $id, 'front:black', $base->version, self::upload( 900 ) );
+		$images = $this->bases->find( $id )->blank_images ?? array();
+		self::assertNull( $this->assets->find( $old ) );
+		self::assertSame( $images['front:black']['asset'] ?? null, $images['front:black-glass']['asset'] ?? 0 );
+		self::assertCount( 1, array_unique( BlankImages::assets( $this->bases->find( $id ) ?? $base ) ) );
+	}
+
 	public function test_a_deleted_base_product_takes_its_pictures_along(): void {
 		$id   = $this->base();
 		$base = $this->bases->find( $id );

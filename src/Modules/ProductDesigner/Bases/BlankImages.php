@@ -134,6 +134,17 @@ final class BlankImages {
 	}
 
 	/**
+	 * What a picture looks like (phase 78): the side, the colour's hex, its
+	 * own background and the size. Colours that look alike on a side (a
+	 * frame's glazes and mounts) share one picture, drawn once.
+	 *
+	 * @param array{view: BaseView, color: array{key: string, name: string, hex: string}, size: int} $slot The picture.
+	 */
+	public static function look( array $slot ): string {
+		return $slot['view']->key . '|' . $slot['color']['hex'] . '|' . ( $slot['view']->color_backgrounds()[ $slot['color']['key'] ] ?? '' ) . '|' . $slot['size'];
+	}
+
+	/**
 	 * The pictures that are missing or drawn from something that changed.
 	 *
 	 * @param BaseProduct $base Base product.
@@ -190,7 +201,7 @@ final class BlankImages {
 	 * @return list<int>
 	 */
 	public static function assets( BaseProduct $base ): array {
-		return array_values( array_map( static fn( array $entry ): int => $entry['asset'], $base->blank_images ) );
+		return array_values( array_unique( array_map( static fn( array $entry ): int => $entry['asset'], $base->blank_images ) ) );
 	}
 
 	/**
@@ -222,15 +233,25 @@ final class BlankImages {
 			$urls[ $asset ] = DesignerAssetDownload::url( $asset );
 		}
 
+		$first = array();
+		$stale = array();
+
+		// Phase 78: one picture per look, drawn for its first colour; it is stale when any colour of the look lacks it.
+		foreach ( self::slots( $base ) as $key => $slot ) {
+			$look             = self::look( $slot );
+			$first[ $look ] ??= array( $key, $slot );
+			$stale[ $look ]   = ( $stale[ $look ] ?? false ) || ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot );
+		}
+
 		$slots = array();
 
-		foreach ( self::slots( $base ) as $key => $slot ) {
+		foreach ( $first as $look => [ $key, $slot ] ) {
 			$slots[] = array(
-				'key'   => $key,
+				'key'   => (string) $key,
 				'color' => $slot['color']['hex'],
 				'size'  => $slot['size'],
 				'view'  => MeDesignerController::view_data( $base, $slot['view'] ),
-				'stale' => ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot ),
+				'stale' => $stale[ $look ],
 			);
 		}
 
@@ -292,24 +313,32 @@ final class BlankImages {
 						throw new DesignerException( DesignerException::BASE_LAYER_SIZE );
 					}
 
-					$gone = array();
+					// Phase 78: the picture is every colour's that looks the same on the side.
+					$look  = self::look( $slot );
+					$alike = array_keys( array_filter( $slots, static fn( array $other ): bool => self::look( $other ) === $look ) );
+					$gone  = array();
 
 					foreach ( $images as $old => $entry ) {
-						if ( $old === $key || ! isset( $slots[ $old ] ) ) {
+						if ( in_array( $old, $alike, true ) || ! isset( $slots[ $old ] ) ) {
 							$gone[] = $entry['asset'];
 							unset( $images[ $old ] );
 						}
 					}
 
-					$images[ $key ] = array(
+					$entry = array(
 						'asset'   => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – ' . $key, $file ),
 						'version' => $base->version,
 						'stamp'   => self::stamp( $base, $slot ),
 					);
 
+					foreach ( $alike as $same ) {
+						$images[ (string) $same ] = $entry;
+					}
+
 					$this->bases->set_blank_images( $id, $images );
 
-					return $gone;
+					// A picture another look still shows is kept.
+					return array_values( array_diff( array_unique( $gone ), array_column( $images, 'asset' ) ) );
 				}
 			);
 		} catch ( DesignerException | DatabaseException $e ) {

@@ -1725,6 +1725,29 @@ export function uploadSubmissionFile(
 }
 
 /**
+ * Gives a colour a copy of the mockup of a colour that looks the same on
+ * the side (phase 78): nothing is drawn or sent again.
+ *
+ * @param id   Designer product.
+ * @param slot The colour's mockup slot.
+ * @param same The mockup slot already sent.
+ */
+export function copySubmissionFile(
+	id: number,
+	slot: string,
+	same: string
+): Promise< ApiResult< DesignerProduct > > {
+	const body = new FormData();
+	body.append( 'slot', slot );
+	body.append( 'same', same );
+
+	return request(
+		{ path: `${ PATH }/products/${ id }/files`, method: 'POST', body },
+		parseProduct
+	);
+}
+
+/**
  * Sends the draft for approval.
  *
  * @param id Designer product.
