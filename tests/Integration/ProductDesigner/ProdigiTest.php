@@ -817,9 +817,10 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'Without a choice, the product\'s first scene is shown.' );
 		self::assertSame( 2, $this->calls_of( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'Every scene made is removed at Prodigi.' );
 
-		// The administrator chooses among the scenes found.
-		$this->base_service()->set_prodigi_scenes( $id, array( 'Angled', 'CloseUp' ) );
-		self::assertSame( array( 'CloseUp' ), $this->bases->provider( $id )['prodigi_scenes'] ?? null );
+		// The administrator chooses among the listed scenes: the owner's list is
+		// the truth (ADR-138), so one SKU's refusal does not hide a scene from it.
+		$this->base_service()->set_prodigi_scenes( $id, array( 'Angled', 'CloseUp', 'Nowhere' ) );
+		self::assertSame( array( 'Angled', 'CloseUp' ), $this->bases->provider( $id )['prodigi_scenes'] ?? null );
 	}
 
 	public function test_a_product_prodigi_makes_no_mockups_of_is_never_asked_for_them(): void {
@@ -1397,7 +1398,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$state = get_transient( ProdigiMockups::PREVIEW . $version );
 
 		self::assertIsArray( $state );
-		self::assertSame( array( 'asset1|TEE-S|front' => 'mock1' ), $state['made'] ?? null );
+		self::assertSame( array( 'asset1|TEE-S|front|HeadOn' => 'mock1' ), $state['made'] ?? null );
 
 		$mockups->clean_preview( $version, (int) $state['started'] - 1 );
 		self::assertNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ), 'A newer preview is left alone.' );
@@ -1445,7 +1446,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$this->rewind( $version );
 		self::assertSame( 'done', $mockups->preview( $version )['status'] );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'One refused delete does not keep the others.' );
-		self::assertSame( array( array( 'made' => array( 'asset1|TEE-S|front' => 'mock1' ) ) ), get_transient( ProdigiMockups::PREVIEW_LEFT . $version ) );
+		self::assertSame( array( array( 'made' => array( 'asset1|TEE-S|front|HeadOn' => 'mock1' ) ) ), get_transient( ProdigiMockups::PREVIEW_LEFT . $version ) );
 		self::assertContains( array( $version, 0, 1 ), array_column( $this->queue->pending, 'args' ) );
 
 		$mockups->clean_preview( $version, 0, 1 );

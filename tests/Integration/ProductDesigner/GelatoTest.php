@@ -417,6 +417,8 @@ final class GelatoTest extends IntegrationTestCase {
 				'prodigi_masks'     => array(),
 				'prodigi_available' => null,
 				'prodigi_refused'   => array(),
+				'prodigi_removed'   => array(),
+				'sku_regions'       => array(),
 			),
 			$this->bases->provider( $id )
 		);
