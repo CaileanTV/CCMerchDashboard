@@ -102,7 +102,8 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - Importlisten viser "X af Y varianter kan bruges".
   - Importen opretter kun brugbare varianter. De fravalgte vises i admin med årsag.
   - Billed- og startvarianten er altid en SKU med mockups.
-- **79.3 Produktionssted (ADR-139).**
+- ✅ **79.3 Produktionssted (ADR-139)** (22bfe1c3).
+  - Resultat: importen opretter alle SKU'er med mockups; valget skjuler varianter for creatoren og i butikken (jobbet `merchboard_designer_variants`, privat, aldrig slettet). Importlistens valg følger med til importformularen. Danske tekster kommer ved fasens i18n-kørsel.
   - `manufacturingRegions` pr. SKU gemmes på grundproduktet.
   - Flervalget "Produktionssted" har muligheder fra data, danske navne og koden i parentes, "Vælg alle"/"Ryd", mindst ét valg og EU+GB som standard. Prioriteten kan flyttes med pile.
   - Flervalget findes tre steder: Prodigi-indstillingerne (standard), toppen af importlisten (filtrerer straks) og hvert grundprodukt.
