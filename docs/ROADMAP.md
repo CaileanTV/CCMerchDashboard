@@ -11,8 +11,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–77 (senest 2.14.1 med fase 77; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 78 (hele Prodigis katalog som grundprodukter, med alle varianter) |
-| Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (79) og skrives her under overblikket |
+| I gang | 78 (bygget; 2.15.0 venter på OK fra stg) og 79 (Prodigi: kun varianter med mockups, produktionssted, mockups rigtigt første gang) |
+| Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (80) og skrives her under overblikket |
 
 ---
 
@@ -66,6 +66,69 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
     - dagbøgernes ryg (kun højde) fik bogens fulde bredde og udelades nu;
     - lærredet på 665 × 970 mm blev afvist på grund af en afrunding.
   - Udkast til spørgsmål til Prodigi (6 produkter uden SKU'er, sceneliste, attributter i `fromConfig`, ryggens bredde, ansigtsmasken) ligger i runs/2026-12-11-prodigi-question.
+
+---
+
+## Fase 79 – Prodigi: kun varianter med mockups, produktionssted EU før GB, og rigtige mockups og designfelt ved første oprettelse (projektejerens ønske 2026-12-12)
+
+**Målet:** mockups og designfelt er rigtige første gang, et Prodigi-grundprodukt oprettes. Kun varianter, som projektejerens liste siger har mockups, kan vælges og bruges. Varianterne kan prioriteres og begrænses efter produktionssted: EU først, så GB. Fase 78 er færdig og genåbnes ikke.
+
+**Kilden** er projektejerens nye liste i `CCMerch-Elementor/prodigi-mockups/` (kun læsning):
+- `produkter-scener.json` (skema `ccmerch.prodigi-mockups/1`);
+- `varianter-scener.json` (skema `ccmerch.prodigi-varianter/1`). Den afgør, om en SKU må bruges.
+
+| Liste | Antal |
+| --- | --- |
+| Produkter | 273: 86 med mockups, 181 uden, 6 uden SKU'er |
+| Varianter (SKU'er) | 6.332: 3.159 med mockups, 3.173 uden |
+| Scenenavne / scenesæt | 98 / 90 |
+
+Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til ADR-141.
+
+**Trin:**
+- **79.1 Importfil.** `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]`.
+  - Forkert skema afvises tydeligt.
+  - Det nye format pr. produkt er `{ scenes, sets, skus: {SKU: sætnummer | "none"}, area: {SKU}, areas: {SKU: [...]}, regions: {SKU: [...]}, labels }` og `{ none: true }` for produkter uden mockups.
+  - Formatet får et nyt nummer, så en gammel fil afvises.
+  - Scenenavne følger stadig `^[A-Za-z_]{1,40}$`.
+  - Den genererede JSON committes, og scriptet testes med fixtures.
+- **79.2 Kun SKU'er med mockups (ADR-138).**
+  - En SKU med et sæt får sættets scener. En SKU med "none" eller en SKU, listen ikke kender, kan ikke vælges. Den ukendte vises i admin som "Ny variant hos leverandøren – kør mockup-listen igen".
+  - Et produkt, listen ikke kender eller markerer uden mockups, vises ikke som muligt grundprodukt.
+  - Importlisten viser "X af Y varianter kan bruges".
+  - Importen opretter kun brugbare varianter. De fravalgte vises i admin med årsag.
+  - Billed- og startvarianten er altid en SKU med mockups.
+- **79.3 Produktionssted (ADR-139).**
+  - `manufacturingRegions` pr. SKU gemmes på grundproduktet.
+  - Flervalget "Produktionssted" har muligheder fra data, danske navne og koden i parentes, "Vælg alle"/"Ryd", mindst ét valg og EU+GB som standard. Prioriteten kan flyttes med pile.
+  - Flervalget findes tre steder: Prodigi-indstillingerne (standard), toppen af importlisten (filtrerer straks) og hvert grundprodukt.
+  - Tilstandene er "Kun de valgte" (standard) og "Foretræk de valgte".
+  - En ændring på et grundprodukt skjuler varianter uden for valget uden at slette dem, og admin får en liste.
+  - "Laves i: EU" vises pr. variant i admin. Kunder ser det aldrig.
+  - Et pristilbud (`POST /quotes/order`, ingen ordre) til DK pr. region viser `fulfillmentLocation` i admin.
+- **79.4 Mockups rigtigt første gang (ADR-140).**
+  - Billed-SKU'en er den første SKU med mockups i den højest prioriterede region.
+  - Trykområdet tages fra `area[SKU]`, og ved 422 prøves de andre områder. Det område, der virkede, gemmes.
+  - Afvisningsnøglen bliver `sku|trykområde|scene`, og gamle nøgler slettes.
+  - Et tomt svar er ikke endeligt: der prøves igen op til 3 gange med stigende ventetid.
+  - Der prøves igen ved timeout, 5xx, 429 og 409. Pollbudgettet er synligt, og det logges, når det slipper op.
+  - Grundproduktets leverandørdata skrives atomisk.
+- **79.5 Designfelt (ADR-141).**
+  - Admin advarer om sider, der falder ud ved `MAX_SIDES`, om formater over `BaseView::MAX_MM` og om SKU'er uden trykområde. Det logges, når `ProdigiApi::MAX_ROWS` nås.
+  - Ingen bleed i denne fase; felterne viser "uden bleed".
+  - Mockup-området er det område, designfeltet bygges på.
+- **79.6 Tests** (grønne før stg): scriptet, `listed`, SKU-valg på tværs af størrelser og regioner, flervalget og begge tilstande, READY_ACTION → katalogbilleder, nye forsøg ved 409, timeout og 5xx, pollbudgettet, afvisning pr. side og advarslerne. Fixtures er rammer, kalendere og kort.
+- **79.7 stg (aldrig live).**
+  - Ny version på stg. Projektejeren indtaster nøglen. Kun assets, `mockups:fromConfig`, GET af mockups og pristilbud.
+  - Oprettes i første forsøg: rammer, kalender, kort, spillemåtte, Dibond 20×20 og et produkt med flere trykområder.
+  - Scenerne bekræftes pr. scenesæt med projektejerens OK og en grænse pr. minut.
+  - `fulfillmentLocation` for DK og flervalget prøves.
+  - Rapport med skærmbilleder.
+- **79.8 Faste regler.**
+  - Intet på live-siden, før projektejeren har godkendt det konkrete forslag.
+  - Kunder ser aldrig "Prodigi" (tekst, billeder, filnavne, metadata); wp-admin må gerne.
+  - Ingen konti, vilkår eller ordrer, og API-nøgler indtastes kun af projektejeren.
+  - Nye varianter hos Prodigi: projektejeren kører `node opdater.js --alle` og `node liste.js` i `prodigi-mockups/` og derefter `node bin/prodigi-scenes.mjs …` her.
 
 ---
 

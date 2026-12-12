@@ -8145,3 +8145,171 @@ Prodigis API kan heller ikke liste et produkts mockup-scener, og de fem faste na
 
 ## Related
 ADR-084, ADR-102, ADR-115, ADR-118, ADR-125, ADR-129.
+
+---
+
+# ADR-138: Prodigi-varianter kan kun bruges, hvis projektejerens liste giver dem mockups
+
+## Date
+2026-12-12
+
+## Status
+Accepteret af projektejeren 2026-12-12 (fase 79): "Kun varianter, der har mockups ifølge ejerens liste, må kunne vælges og bruges." Reglen gælder pr. SKU, aldrig pr. produkt.
+
+## Context
+ADR-137 tog scenerne fra `produkter-scener.json`, men pr. produkt: en SKU uden scener fik produktets scener, og et produkt, listen ikke kendte, fik Prodigis standardscene. Det gav grundprodukter med varianter, som Prodigi ikke laver mockups for, og katalogbilleder, der fejlede første gang.
+
+Projektejerens nye liste `varianter-scener.json` (skema `ccmerch.prodigi-varianter/1`, 2026-12-12) er lavet ved at prøve alle 6.332 SKU'er:
+- 3.159 SKU'er har mockups og 3.173 har ingen;
+- 86 produkter har mindst én SKU med mockups, 181 har ingen og 6 har ingen SKU'er;
+- der er 98 scenenavne i 90 scenesæt.
+
+Pr. produkt angiver listen `saet` (scenesæt), `skuer` (SKU → sætnummer eller `"ingen_mockups"`), `flade` (første bud på trykområdet) og `trykflader` (alle trykområder).
+
+## Decision
+1. **Den kompakte fil** `Providers/prodigi-scenes.json` bygges med `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]`.
+   - Formatet har nummer 2 (`format: 2`). En fil med et andet nummer afvises, og så gælder alle Prodigi-produkter som uden mockups, indtil filen bygges igen.
+   - Pr. produkt indeholder den `scenes`, `sets`, `skus` (SKU → sætnummer eller `"none"`), `area`, `areas`, `regions` og `labels`. Et produkt uden mockups er `{ "none": true }`.
+   - Scriptet afviser forkert skema med en tydelig fejl. Scenenavne følger `^[A-Za-z_]{1,40}$`.
+2. **En SKU kan bruges,** når listen giver den et scenesæt. En SKU med `"none"` kan ikke bruges. En SKU, listen ikke kender, kan heller ikke bruges og vises i admin som "Ny variant hos leverandøren – kør mockup-listen igen".
+3. **Et produkt kan importeres,** når mindst én SKU kan bruges (og ligger i et valgt produktionssted, ADR-139). Produkter, listen ikke kender eller markerer uden mockups, vises ikke i importlisten. Importlisten viser "X af Y varianter kan bruges".
+4. **Importen opretter kun brugbare varianter.** De fravalgte gemmes på grundproduktet med årsag (`none`, `unknown`, `region`, `no_area`) og vises i admin, så intet forsvinder stille.
+5. **Scenerne** for en SKU er dens sæt. Grundproduktets scener er foreningen af dets SKU'ers sæt. Prodigis standardscene bruges ikke længere til ukendte produkter.
+6. **Billed- og startvarianten** er altid en SKU med mockups (ADR-139 afgør hvilken).
+
+## Consequences
+- Grundprodukter fra før fase 79 beholder deres varianter. Deres SKU'er uden mockups får ingen mockups (siden beholder creatorens billede som i dag), og admin ser dem som ikke brugbare.
+- `count` og `candidates` fra formatet i ADR-137 er fjernet: listen har nu navnene for alle SKU'er med mockups.
+- **Nye varianter hos Prodigi:** projektejeren kører `node opdater.js --alle` og `node liste.js` i `prodigi-mockups/`, derefter `node bin/prodigi-scenes.mjs …` her, og committer den nye JSON.
+
+## Related
+ADR-084, ADR-137, ADR-139, ADR-140.
+
+---
+
+# ADR-139: Prodigis produktionssted vælges og prioriteres, EU før GB
+
+## Date
+2026-12-12
+
+## Status
+Accepteret af projektejeren 2026-12-12 (fase 79): "Varianter skal kunne prioriteres og begrænses efter, hvor de produceres: EU først, derefter GB." Punkt 2 (EU-lande tæller som EU) er min fortolkning og skal bekræftes af projektejeren.
+
+## Context
+Prodigis v5-varianter har `manufacturingRegions` pr. SKU. I kataloget 2026-12-11 er det mest regionerne EU, GB, US, CA og AU, men også enkelte lande: SE, DE, IT, LV, NL og PL (EU-lande) samt MX, NZ, KR, IN og BR.
+
+Blandt de 3.159 SKU'er med mockups har 2.805 "EU" og 2.989 "GB". 74 laves kun i et EU-land og ellers uden for EU, fx 54 med "US,DE" og 6 med kun "NL".
+
+## Decision
+1. **Produktionssteder pr. SKU** gemmes på grundproduktet (`regions` pr. SKU i leverandørdata). De kommer fra v5-varianterne ved import og ligger i den kompakte fil fra `variants.json`.
+2. **EU-lande tæller som EU.** En SKU med DE, NL, PL, SE, IT eller LV er med, når EU er valgt. Admin viser den rigtige kode, fx "Laves i: EU (DE)". Hvis projektejeren hellere vil have landene som egne valg, er det en ændring i én tabel.
+3. **Flervalget "Produktionssted"** har disse regler:
+   - Mulighederne læses fra data og har danske navne med koden i parentes: "EU (EU)", "Storbritannien (GB)", "USA (US)", "Canada (CA)", "Australien (AU)". Andre koder får et dansk navn, hvis det kendes, ellers koden.
+   - Der er "Vælg alle" og "Ryd". Mindst ét skal være valgt, ellers vises en fejl og intet gemmes. Standard er EU+GB.
+   - Rækkefølgen er prioriteten: EU, GB, så resten. Den kan flyttes med pile.
+4. **Tre steder:**
+   - Prodigi-indstillingerne har standarden (`prodigi_regions`, `prodigi_region_mode`).
+   - Toppen af importlisten filtrerer straks uden genindlæsning, og tallene følger valget. Det filter gemmes ikke.
+   - Hvert grundprodukt starter fra standarden og gemmer sit eget valg (`prodigi_regions`, `prodigi_region_mode` i leverandørdata).
+5. **Tilstande:**
+   - "Kun de valgte" (standard): kun SKU'er, der laves i et valgt sted, kan bruges.
+   - "Foretræk de valgte": alle SKU'er med mockups kan bruges, men et valgt sted vælges først.
+6. **Prioritet:**
+   - En SKU med flere steder tæller under det højest prioriterede valgte sted.
+   - Start- og billedvarianten er den første SKU med mockups i det højest prioriterede valgte sted.
+7. **En ændring på et grundprodukt:**
+   - De varianter, der kan vælges, opdateres.
+   - Produkter i butikken skjuler varianter uden for valget (status privat) uden at slette dem. Det sker i et job under produktlåsen, og varianter, der kommer ind i valget igen, vises igen.
+   - Admin får en liste over det, der blev slået fra.
+8. **Kunderne ser aldrig produktionssted eller leverandør.**
+9. **Pristilbud til DK.**
+   - Knappen "Tjek produktionssted for DK" på grundproduktet sender `POST /v5/quotes/order` med én SKU pr. sted og en dansk adresse: butikkens adresse, ellers en neutral DK-adresse.
+   - Svaret viser `fulfillmentLocation` (`countryCode`, `labCode`) i admin. Pristilbud er tilladt efter ADR-084: det er et prisoverslag, ingen ordre.
+   - Hvad Prodigi faktisk vælger, skrives her efter stg-testen.
+
+## Consequences
+- Et grundprodukt fra før fase 79 har ingen steder pr. SKU, før det importeres igen eller "Opdater fra leverandøren" køres. Indtil da gælder alle dets SKU'er som tilladte.
+- Prodigi vælger selv produktionsstedet ved en ordre. Valget her begrænser kun, hvilke SKU'er vi sælger, og Prodigis valg vises af pristilbuddet.
+
+## Related
+ADR-084, ADR-138, ADR-140.
+
+---
+
+# ADR-140: Prodigis mockups er rigtige første gang, et grundprodukt oprettes
+
+## Date
+2026-12-12
+
+## Status
+Accepteret af projektejeren 2026-12-12 (fase 79): "Målet er, at mockups og designfelt er rigtige første gang, et Prodigi-grundprodukt oprettes."
+
+## Context
+Flowet ved oprettelse er:
+1. `BaseProductActions` kalder `CatalogImport::create`;
+2. derefter flatten og finish;
+3. `READY_ACTION` udløses;
+4. `CatalogPhotos::start` henter katalogbilleder.
+
+I ADR-137 kunne flere ting gå galt:
+- Billed-SKU'en kunne være en SKU uden mockups.
+- Trykområdet var altid den første sides område.
+- Et tomt svar blev gemt som endeligt.
+- 5xx og timeout gav en fejl uden nyt forsøg.
+- Pollbudgettet (45) kunne slippe op uden at blive set.
+- `prodigi_refused` brugte `sku|scene`, så en afvisning på én side ramte alle sider.
+- Grundproduktets leverandørdata blev læst, ændret og skrevet uden lås, så to samtidige job kunne overskrive hinanden.
+
+## Decision
+1. **Billed-SKU'en** er den første SKU med mockups i det højest prioriterede produktionssted (ADR-139).
+2. **Trykområdet** er listens `area[SKU]`. Ved 422 prøves de andre områder (`areas[SKU]`, ellers v5-variantens trykområder), før scenen tæller som afvist. Det område, der virkede, gemmes pr. SKU.
+3. **Afvisningsnøglen** bliver `sku|trykområde|scene`. Gamle nøgler (`sku|scene`) slettes ved næste skrivning. En afvisning på én side påvirker ikke en anden side.
+4. **Et tomt svar er ikke endeligt.**
+   - Der gemmes "prøv igen" med et tidspunkt, og der prøves igen op til 3 gange med stigende ventetid (10 min, 30 min, 2 timer).
+   - Først derefter gemmes "ingen mockups", og varianten vises som ikke brugbar.
+   - Admin ser "i gang", "prøver igen kl. …", "ingen mockups for denne variant" eller "afvist af leverandøren".
+5. **Nye forsøg** sker ved timeout, 5xx, 429 og 409 `asset_not_ready`, med stigende ventetid. `ProdigiException` fortæller, om en fejl kan prøves igen.
+6. **Pollbudgettet** vises i admin og logges, når det slipper op.
+7. **Atomiske skrivninger.** `set_template_field` læser, ændrer og skriver leverandørdata med compare-and-set: `UPDATE … WHERE id = … AND provider_template = <den læste værdi>`. Ved konflikt læses der igen, op til 5 gange.
+8. **Produkter uden mockups** kan ikke importeres og vises derfor aldrig som fejlede.
+
+## Consequences
+- Ingen databaseændring: de nye felter ligger i leverandørdata.
+- Et nyt jobhook for de nye forsøg (`merchboard_designer_catalog_photos_retry`) kommer på de faste lister (ScheduledJobs, Uninstaller).
+
+## Related
+ADR-102, ADR-137, ADR-138, ADR-139, ADR-141.
+
+---
+
+# ADR-141: Prodigis designfelt: advarsler og ingen bleed
+
+## Date
+2026-12-12
+
+## Status
+Accepteret af projektejeren 2026-12-12 (fase 79).
+
+## Context
+Importen af Prodigi-produkter skærer tavst ned:
+- sider ud over `ProdigiCatalog::MAX_SIDES` (6);
+- formater over `BaseView::MAX_MM`;
+- SKU'er uden trykområde;
+- rækker ud over `ProdigiApi::MAX_ROWS` (1.000).
+
+Admin kunne ikke se det. Prodigis trykområder har ingen oplysning om bleed.
+
+## Decision
+1. **Importen gemmer advarsler,** og admin viser dem på grundproduktet:
+   - sider, der faldt ud ved `MAX_SIDES`, med navn;
+   - formater over `MAX_MM`;
+   - SKU'er uden trykområde.
+2. **`MAX_ROWS`:** når grænsen nås, logges en advarsel, og admin ser den.
+3. **Ingen bleed i denne fase.** Prodigi-felterne viser "uden bleed" i admin. Bleed kræver Prodigis svar på, hvordan de skærer, og er en senere beslutning.
+4. **Samme trykområde.** Det område, mockups laves på, er det område, designfeltet er bygget på (ADR-140 punkt 2 vælger kun mellem SKU'ens egne områder).
+
+## Consequences
+- Ingen ændring for creatorer. Advarslerne ses kun i wp-admin.
+
+## Related
+ADR-115, ADR-137, ADR-140.
