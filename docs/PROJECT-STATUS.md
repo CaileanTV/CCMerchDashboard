@@ -520,6 +520,16 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.16.0 – fase 79: Prodigi kun med mockups, produktionssted EU før GB, og rigtige mockups første gang (projektejerens ønske 2026-12-12)
+
+- [x] 79.1–79.2 Mockup-listen pr. SKU og kun SKU'er med mockups (f5953f0b, 88c6ab0e, ADR-138).
+- [x] 79.3–79.3a Produktionssted og egne SKU-valg (22bfe1c3, 08b7860d, ADR-139).
+- [x] 79.4 Mockups rigtigt første gang: billed-SKU efter sted, trykområder, afvisning pr. side, nye forsøg og compare-and-set (db0d8a64, ADR-140).
+- [x] 79.5 Advarsler fra importen og "Uden bleed" (d1e1603f, ADR-141).
+- [x] 79.6 Tests (e1186db4) og 79.8 faste regler i README og DECISIONS (465941e9). Danske tekster (091f9252).
+- [x] Uafhængigt review: ingen vigtige fund; to mindre fund og en sikring rettet (145e4978). Versions-bump 2.16.0.
+- [ ] 79.7 stg-test af projektejeren (aldrig live); tag efter OK og grøn CI. Projektejeren mangler også at bekræfte, at lande i EU tæller som EU (ADR-139).
+
 ### Version 2.15.0 – fase 78: hele Prodigis katalog som grundprodukter, med alle varianter (projektejerens ønske 2026-12-11)
 
 - [x] 78.1–78.2 Kataloget læses, som Prodigi har det, og importeres som ét grundprodukt med kombinationer og formatsider (0936a576).

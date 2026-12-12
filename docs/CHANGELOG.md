@@ -4,6 +4,18 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-12
+
+Fase 79 (ADR-138–ADR-141). Ingen databaseændring (schema-version 63). Bygger på 2.15.0, som ikke er tagget endnu.
+
+- **Ændret:** kun Prodigi-varianter, som projektejerens mockup-liste giver mockups, kan importeres og bruges. Produkter uden vises ikke i importlisten. De fravalgte varianter vises i admin med årsag, og ældre grundprodukter beholder deres varianter.
+- **Tilføjet:** produktionssted for Prodigi (standard EU, så GB): i indstillingerne, i importlisten og på hvert grundprodukt, med tilstandene "Kun de valgte" og "Foretræk de valgte". Varianter uden for valget skjules for creatoren og i butikken, men slettes aldrig. Et pristilbud uden ordre viser, hvor Prodigi ville lave en variant til Danmark.
+- **Tilføjet:** hver SKU kan slås til eller fra manuelt på grundproduktet, uanset produktionsstedet. Valget bliver stående, når stedet ændres.
+- **Ændret:** Prodigis mockups laves på den SKU, der laves på det højest prioriterede sted, og på det trykområde, listen angiver. Ved afvisning prøves SKU'ens andre områder. En afvisning gælder kun den side, den skete på.
+- **Ændret:** et tomt svar fra Prodigi på billederne af det blanke produkt prøves igen efter 10 min, 30 min og 2 timer. Timeout, 5xx, 429 og 409 prøves igen med stigende ventetid. Admin viser, hvor langt jobbet er, og hvornår der spørges igen.
+- **Ændret:** grundproduktets leverandørdata skrives med compare-and-set, så to samtidige job ikke overskriver hinanden.
+- **Tilføjet:** admin ser, hvad en Prodigi-import udelod: sider ud over seks, for store trykområder, formatgrupper ud over grænsen og en SKU-liste, der blev afkortet. Prodigis sider viser "Uden bleed".
+
 ## [2.15.0] - 2026-12-11
 
 Fase 78 (ADR-137): hele Prodigis katalog som grundprodukter, med alle varianter. Ingen databaseændring (schema-version 63).
