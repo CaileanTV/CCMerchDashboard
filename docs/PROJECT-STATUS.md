@@ -528,7 +528,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 79.5 Advarsler fra importen og "Uden bleed" (d1e1603f, ADR-141).
 - [x] 79.6 Tests (e1186db4) og 79.8 faste regler i README og DECISIONS (465941e9). Danske tekster (091f9252).
 - [x] Uafhængigt review: ingen vigtige fund; to mindre fund og en sikring rettet (145e4978). Versions-bump 974c1a93 og testpakke sha256 `11131c7c…` (dist/merchboard-mvp-2.16.0.zip).
-- [x] Fra projektejerens stg-test: notesbogens to størrelser dækket af en test (cd23ccaf), og leverandørens billeder af det blanke produkt vises i wp-admin (05ba3237), og en bjælke viser hvor langt de er og tiden tilbage (39076640). Ny testpakke sha256 `b700e29a…` (dist/merchboard-mvp-2.16.0.zip).
+- [x] Fra projektejerens stg-test: notesbogens to størrelser dækket af en test (cd23ccaf), og leverandørens billeder af det blanke produkt vises i wp-admin (05ba3237), og en bjælke viser hvor langt de er og tiden tilbage (39076640). En mockup, Prodigi aldrig gør færdig, venter kun ca. 10 trin, hvorefter de færdige scener bruges (e2993703). Ny testpakke sha256 `3003e832…` (dist/merchboard-mvp-2.16.0.zip).
 - [ ] 79.7 stg-test af projektejeren (aldrig live); tag efter OK og grøn CI. Projektejeren mangler også at bekræfte, at lande i EU tæller som EU (ADR-139).
 
 ### Version 2.15.0 – fase 78: hele Prodigis katalog som grundprodukter, med alle varianter (projektejerens ønske 2026-12-11)
