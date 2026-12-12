@@ -86,13 +86,17 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til ADR-141.
 
 **Trin:**
-- **79.1 Importfil.** `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]`.
+- ✅ **79.1 Importfil** (f5953f0b). `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]`.
+  - Resultat 2026-12-12: 273 produkter, 86 med mockups, 3.159 SKU'er med mockups og 98 scenenavne. Alle SKU'er har produktionssted fra v5-snapshottet 2026-12-11.
+  - Projektejeren 2026-12-12: listen er sandheden. Kandidatnavnene og Prodigis standardscene er fjernet, og katalogbillederne bestiller listens scener direkte.
   - Forkert skema afvises tydeligt.
   - Det nye format pr. produkt er `{ scenes, sets, skus: {SKU: sætnummer | "none"}, area: {SKU}, areas: {SKU: [...]}, regions: {SKU: [...]}, labels }` og `{ none: true }` for produkter uden mockups.
   - Formatet får et nyt nummer, så en gammel fil afvises.
   - Scenenavne følger stadig `^[A-Za-z_]{1,40}$`.
   - Den genererede JSON committes, og scriptet testes med fixtures.
-- **79.2 Kun SKU'er med mockups (ADR-138).**
+- ✅ **79.2 Kun SKU'er med mockups (ADR-138)** (88c6ab0e).
+  - Importlisten viser alle produkter med mockups på én side (86), og produkter uden vises ikke. Et produkt uden brugbar SKU afvises med `prodigi_no_mockups`.
+  - De fravalgte varianter gemmes som `prodigi_removed` og vises før og efter importen, sammen med stederne pr. SKU (`sku_regions`). Et ældre grundprodukt viser sine varianter uden mockups. De beholdes, og deres sider får designerens billede.
   - En SKU med et sæt får sættets scener. En SKU med "none" eller en SKU, listen ikke kender, kan ikke vælges. Den ukendte vises i admin som "Ny variant hos leverandøren – kør mockup-listen igen".
   - Et produkt, listen ikke kender eller markerer uden mockups, vises ikke som muligt grundprodukt.
   - Importlisten viser "X af Y varianter kan bruges".
