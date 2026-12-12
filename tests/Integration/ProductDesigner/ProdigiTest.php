@@ -494,6 +494,85 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( 'Banner', 4000, 6000 ), array( $provider['prodigi_warnings'][0]['name'] ?? null, $provider['prodigi_warnings'][0]['width_mm'] ?? null, $provider['prodigi_warnings'][0]['height_mm'] ?? null ) );
 	}
 
+	public function test_the_spiral_notebook_comes_in_with_both_its_sizes(): void {
+		// As Prodigi answered on stg, 2026-12-12: A5 and A4 graph and lined have mockups; the US notebooks have none.
+		$row  = static fn( string $sku, string $style, string $size, string $label, float $width, float $height ): array => array(
+			'id'                   => $sku,
+			'sku'                  => $sku,
+			'attributes'           => array(
+				'style'           => $style,
+				'edge'            => 'spiral-bound',
+				'substrateWeight' => '90gsm',
+				'size'            => $size,
+			),
+			'sizeLabel'            => str_ends_with( $label, 'cm' ) ? array( 'metric' => $label ) : array( 'imperial' => $label ),
+			'printAreas'           => array( self::print_area( 'default', $width, $height ) ),
+			'manufacturingRegions' => array( 'GB', 'EU', 'US' ),
+			'attributeOptions'     => array(
+				'style'           => array( $style ),
+				'edge'            => array( 'spiral-bound' ),
+				'substrateWeight' => array( '90gsm' ),
+				'size'            => array( $size ),
+			),
+		);
+		$rows = array(
+			$row( 'NB-BULLET-A4-HARD', 'bullet', 'a4', '8.5x11"', 222.25, 285.75 ),
+			$row( 'NB-GRAPH', 'graph', 'a5', '14.8x21cm', 153.2, 214.5 ),
+			$row( 'NB-GRAPH-A4', 'graph', 'a4', '21x29.7cm', 212, 299 ),
+			$row( 'NB-LINED', 'lined', 'a5', '14.8x21cm', 153.2, 214.5 ),
+			$row( 'NB-LINED-A4', 'lined', 'a4', '21x29.7cm', 212, 299 ),
+			$row( 'NB-LINED-A4-HARD', 'college rule', 'a4', '8.5x11"', 222.25, 285.75 ),
+		);
+		$ref  = 'prod-spiral-notebooks-custom-cover';
+
+		$this->catalogue( $ref, $rows, false );
+		$this->listed[ $ref ] = self::listed_product( array( 'NB-GRAPH', 'NB-LINED', 'NB-GRAPH-A4', 'NB-LINED-A4' ), array( 'Angled', 'HeadOn', 'Upright', 'Open' ), 'default', array( 'NB-BULLET-A4-HARD', 'NB-LINED-A4-HARD' ) );
+		$this->replace_list();
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( $ref );
+
+		self::assertSame( array( '14.8x21cm', '21x29.7cm' ), $choice['sizes'] );
+		self::assertSame(
+			array(
+				'graph' => array(
+					'14.8x21cm' => 'NB-GRAPH',
+					'21x29.7cm' => 'NB-GRAPH-A4',
+				),
+				'lined' => array(
+					'14.8x21cm' => 'NB-LINED',
+					'21x29.7cm' => 'NB-LINED-A4',
+				),
+			),
+			array_change_key_case( $choice['variants'] )
+		);
+
+		$catalog = new CatalogImport( $this->wpdb, $this->bases, $this->base_service(), $this->files, $this->queue, $this->service( Logger::class ), 2, 'https://shop.example/assets/', null, null, new ProdigiCatalog( $this->api ) );
+		$id      = $catalog->create(
+			'prodigi',
+			$ref,
+			array(
+				'colors'           => array_column( $choice['colors'], 'name' ),
+				'sizes'            => $choice['sizes'],
+				'sides'            => array_values( array_unique( array_column( $choice['sides'], 'placement' ) ) ),
+				'base_price'       => '199',
+				'extra_side_price' => '0',
+			)
+		);
+
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $catalog ): void {
+				$catalog->run( $args[0] ?? 0 );
+			},
+			20
+		);
+
+		$provider = $this->bases->provider( $id );
+
+		self::assertNotNull( $provider );
+		self::assertSame( array( 2, 2 ), array_values( array_map( 'count', $provider['variants'] ) ), 'Both sizes of both styles.' );
+		self::assertSame( array( '14.8x21cm', '21x29.7cm' ), $this->bases->find( $id )?->sizes );
+	}
+
 	public function test_a_product_without_skus_says_so(): void {
 		$this->catalogue( 'prod-golf-balls', array() );
 
