@@ -194,6 +194,24 @@ final class ProdigiRegionsTest extends TestCase {
 		self::assertSame( array( 'A', 'B' ), ProdigiRegions::skus( array( 'A', 'B', 'A', '', 3, str_repeat( 'x', 101 ) ) ) );
 	}
 
+	public function test_the_picture_sku_is_the_first_made_in_the_highest_place(): void {
+		$provider = array(
+			'prodigi_regions'     => array( 'EU', 'GB' ),
+			'prodigi_region_mode' => ProdigiRegions::PREFER,
+			'sku_regions'         => array(
+				'US-ONLY' => array( 'US' ),
+				'GB-ONLY' => array( 'GB' ),
+				'EU-MADE' => array( 'DE', 'GB' ),
+				'EU-OFF'  => array( 'NL' ),
+			),
+			'prodigi_sku_off'     => array( 'EU-OFF' ),
+		);
+
+		// Step 79.4 (ADR-140): EU before GB, places not known next, places not chosen after them, switched off last.
+		self::assertSame( array( 'EU-MADE', 'GB-ONLY', 'NEW', 'US-ONLY', 'EU-OFF' ), ProdigiRegions::ranked( array( 'US-ONLY', 'EU-OFF', 'GB-ONLY', 'EU-MADE', 'NEW', 'GB-ONLY' ), $provider ) );
+		self::assertSame( array( 'B', 'A' ), ProdigiRegions::ranked( array( 'B', 'A' ), null ), 'No places known: the order given.' );
+	}
+
 	public function test_the_import_list_counts_the_variants_the_choice_allows(): void {
 		$counts = array(
 			'EU GB' => 10,

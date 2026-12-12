@@ -8293,6 +8293,16 @@ I ADR-137 kunne flere ting gå galt:
 - Ingen databaseændring: de nye felter ligger i leverandørdata.
 - Et nyt jobhook for de nye forsøg (`merchboard_designer_catalog_photos_retry`) kommer på de faste lister (ScheduledJobs, Uninstaller).
 
+## Implementering (trin 79.4)
+- **SKU-rækkefølge:** `ProdigiRegions::ranked()` sorterer SKU'er: dem i brug før de fravalgte, så efter det første valgte produktionssted, så SKU'er med ukendt sted, så steder uden for valget. Ellers gælder grundproduktets rækkefølge. Både katalogbillederne og creatorens mockups (`ProdigiMockups::chosen()`) bruger den.
+- **Trykområder:** `ProdigiScenes::mockup_areas()` giver rækkefølgen: det område, der virkede før (`prodigi_areas[sku|side]`), listens `area`, listens øvrige `areas` og til sidst sidens eget trykområde. En anden sides område bruges aldrig.
+  - Afviser alle områder en scene (422), gemmes `sku|område|scene` for hvert prøvet område.
+  - Gamle `sku|scene`-nøgler falder bort ved næste skrivning.
+- **Tomt svar:** katalogbillederne får tilstanden `waiting` med tidspunkt og forsøgsnummer (`CatalogPhotos::EMPTY_DELAYS` = 10 min, 30 min, 2 timer). Efter tredje tomme svar bliver de "ingen billeder" (`no_photos`).
+- **Fejl, der kan prøves igen:** gælder kun fejl, hvor `ProdigiException::retryable()` er sand. De prøves op til 4 gange med stigende ventetid (mindst Prodigis `Retry-After`), før jobbet fejler.
+- **Atomiske skrivninger:** `BaseProductRepository::change_template()` laver compare-and-set på `provider_template`. Efter 5 konflikter kastes en databasefejl.
+- **De faste lister:** `merchboard_designer_catalog_photos` og `merchboard_designer_catalog_photos_retry` står nu begge på jobhook-listerne, så afinstallation og planlagte job rydder dem.
+
 ## Related
 ADR-102, ADR-137, ADR-138, ADR-139, ADR-141.
 

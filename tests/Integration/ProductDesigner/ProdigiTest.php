@@ -1059,6 +1059,157 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( 'Angled', 'CloseUp' ), $this->bases->provider( $id )['prodigi_scenes'] ?? null );
 	}
 
+	public function test_the_blank_product_s_photo_is_of_the_sku_made_in_the_first_chosen_place_on_the_area_prodigi_has(): void {
+		// Step 79.4 (ADR-140): TEE-S is made only in the UK, TEE-M in the EU; the list says "default" first, then "front".
+		$this->made_in( 'TEE-S', array( 'GB' ) );
+		$this->list_tee_areas( array( 'default', 'front' ) );
+		$id = $this->import();
+
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing_area( 'default', 'refmock1' );
+		$this->run_catalog_photos( $id );
+
+		$base  = $this->bases->find( $id );
+		$asked = $this->asked( '/assets/ref1/mockups:fromConfig' );
+
+		self::assertSame( CatalogPhotos::READY, $base?->provider_photos['state'] ?? null );
+		self::assertSame(
+			array(
+				array( 'TEE-M', 'default' ),
+				array( 'TEE-M', 'front' ),
+			),
+			array_map( static fn( array $body ): array => array( $body['catalogueVariantId'] ?? '', $body['printArea'] ?? '' ), $asked ),
+			'The EU SKU first; the next print area before the scene counts as refused.'
+		);
+		self::assertSame( array( 'TEE-M|front' => 'front' ), $this->bases->provider( $id )['prodigi_areas'] ?? null, 'The area that worked is kept.' );
+
+		// Next time the area that worked is asked first.
+		$this->run_catalog_photos( $id );
+		self::assertSame( 'front', $this->asked( '/assets/ref1/mockups:fromConfig' )[ count( $asked ) ]['printArea'] ?? null );
+	}
+
+	public function test_an_empty_answer_of_prodigi_is_asked_again_later_and_then_given_up(): void {
+		$id      = $this->import();
+		$photos  = $this->catalog_photos();
+		$later   = array();
+		$uploads = $this->calls_of( 'POST', self::API . '/assets' );
+
+		// Prodigi has no photo of the one scene.
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing( array( 'HeadOn' ) );
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos, &$later ): void {
+				if ( CatalogPhotos::RETRY_HOOK === $hook ) {
+					$later = $args;
+
+					return;
+				}
+
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			20
+		);
+
+		$base  = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$state = $base->provider_photos;
+
+		self::assertSame( array( CatalogPhotos::WAITING, 1 ), array( $state['state'] ?? null, $state['empty'] ?? null ), 'Not final (ADR-140).' );
+		self::assertGreaterThan( time() + 500, (int) ( $state['retry_at'] ?? 0 ) );
+		self::assertSame( array( $id, $state['job'] ?? null ), $later );
+		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ), 'The retry is its own job.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'What was saved goes in between.' );
+
+		// Asked again three times in all, then given up.
+		$photos->retry( ...$later );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				if ( CatalogPhotos::RETRY_HOOK === $hook ) {
+					$photos->retry( $args[0] ?? 0, $args[1] ?? 0 );
+				} else {
+					$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+				}
+			},
+			80
+		);
+
+		$state = $this->bases->find( $id )?->provider_photos;
+
+		self::assertSame( array( CatalogPhotos::FAILED, 'no_photos', count( CatalogPhotos::EMPTY_DELAYS ) ), array( $state['state'] ?? null, $state['error'] ?? null, $state['empty'] ?? null ) );
+		self::assertSame( $uploads + 1 + count( CatalogPhotos::EMPTY_DELAYS ), $this->calls_of( 'POST', self::API . '/assets' ), 'One try and three more.' );
+	}
+
+	public function test_a_server_error_or_timeout_is_asked_again_and_the_photos_are_made(): void {
+		$id    = $this->import();
+		$calls = 0;
+
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = static function () use ( &$calls ): array|WP_Error {
+			++$calls;
+
+			return match ( $calls ) {
+				1 => self::answer( array( 'message' => 'Bad gateway' ), 502 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				2 => new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' ),
+				default => self::answer( array( 'data' => array( 'id' => 'refmock1', 'status' => 'pending' ) ), 202 ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+			};
+		};
+		$this->run_catalog_photos( $id );
+
+		self::assertSame( CatalogPhotos::READY, $this->bases->find( $id )?->provider_photos['state'] ?? null, 'Step 79.4 (ADR-140): a 5xx and a timeout are asked again.' );
+		self::assertSame( 3, $calls );
+		self::assertTrue( ( new ProdigiException( ProdigiException::FAILED, 0, '', '', false, 503 ) )->retryable() );
+		self::assertFalse( ( new ProdigiException( ProdigiException::FAILED, 0, '', '', false, 400 ) )->retryable() );
+	}
+
+	public function test_a_design_s_mockup_tries_the_sku_s_other_print_areas_before_a_scene_counts_as_refused(): void {
+		$this->list_tee_areas( array( 'default', 'front' ) );
+		$version = $this->submit();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$mockups = $this->mockups();
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = $this->refusing_area( 'default', 'mock1' );
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( array( 'default', 'front' ), array_column( $this->asked( '/assets/asset1/mockups:fromConfig' ), 'printArea' ) );
+		self::assertSame( array(), $this->bases->provider( $base )['prodigi_refused'] ?? null, 'Not refused: another print area had it.' );
+		self::assertSame( array( 'TEE-S|front' => 'front' ), $this->bases->provider( $base )['prodigi_areas'] );
+	}
+
+	public function test_the_provider_data_is_changed_by_one_compare_and_set_and_old_refusals_go(): void {
+		$id    = $this->import();
+		$table = Tables::name( $this->wpdb, Tables::DESIGNER_BASES );
+		$raw   = json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT provider_template FROM %i WHERE id = %d', $table, $id ) ), true ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A test reads the row.
+
+		self::assertIsArray( $raw );
+		$raw['prodigi_refused'] = array( 'TEE-S|HeadOn' );
+		$this->wpdb->update( $table, array( 'provider_template' => (string) wp_json_encode( $raw ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A test writes the row.
+		self::assertSame( array(), $this->bases->provider( $id )['prodigi_refused'] ?? null, 'A key of 78.4 is no longer read.' );
+
+		// Another writer changes the row between our read and our write: our write is made again on what it wrote.
+		$done  = false;
+		$sneak = function ( string $query ) use ( &$done, $id ): string {
+			if ( ! $done && str_starts_with( ltrim( $query ), 'UPDATE' ) && str_contains( $query, 'provider_template' ) ) {
+				$done = true;
+				$this->bases->set_prodigi_available( $id, array( 'Angled' ) );
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $sneak );
+
+		try {
+			$this->bases->add_prodigi_refused( $id, array( 'TEE-S|front|HeadOn', 'TEE-S|HeadOn' ) );
+		} finally {
+			remove_filter( 'query', $sneak );
+		}
+
+		$provider = $this->bases->provider( $id );
+
+		self::assertTrue( $done );
+		self::assertSame( array( 'Angled' ), $provider['prodigi_available'] ?? null, 'The other writer\'s change stays.' );
+		self::assertSame( array( 'TEE-S|front|HeadOn' ), $provider['prodigi_refused'], 'Ours is made on top; the old key goes.' );
+	}
+
 	public function test_a_product_prodigi_makes_no_mockups_of_is_never_asked_for_them(): void {
 		$version = $this->submit();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
@@ -1121,6 +1272,60 @@ final class ProdigiTest extends IntegrationTestCase {
 			},
 			40
 		);
+	}
+
+	/**
+	 * The bodies of the mockups asked of an asset, in order.
+	 *
+	 * @param string $path The call's path, e.g. `/assets/ref1/mockups:fromConfig`.
+	 * @return list<array<mixed>>
+	 */
+	private function asked( string $path ): array {
+		$bodies = array();
+
+		foreach ( $this->calls as $call ) {
+			if ( 'POST' === $call[0] && self::API . $path === $call[1] ) {
+				$body     = json_decode( (string) ( $call[2]['body'] ?? '' ), true );
+				$bodies[] = is_array( $body ) ? $body : array();
+			}
+		}
+
+		return $bodies;
+	}
+
+	/**
+	 * A fake answer to a mockup: 422 on one print area, else made.
+	 *
+	 * @param string $area   The print area Prodigi has no mockup on.
+	 * @param string $mockup The id of a mockup made.
+	 * @return callable(): array<string, mixed>
+	 */
+	private function refusing_area( string $area, string $mockup ): callable {
+		return function () use ( $area, $mockup ): array {
+			$last = end( $this->calls );
+			$sent = (string) ( json_decode( (string) ( $last[2]['body'] ?? '' ), true )['printArea'] ?? '' );
+
+			return $sent === $area
+				? self::answer( array( 'type' => 'mockup_unavailable' ), 422 ) // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				: self::answer( array( 'data' => array( 'id' => $mockup, 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+	}
+
+	/**
+	 * Gives the tee's SKUs in the test list these print areas, the first to
+	 * try first (step 79.4).
+	 *
+	 * @phpstan-param list<string> $areas
+	 *
+	 * @param string[] $areas Print areas.
+	 */
+	private function list_tee_areas( array $areas ): void {
+		foreach ( array( 'TEE-S', 'TEE-M', 'TEE-XL' ) as $sku ) {
+			$this->listed['prod-tee']['area'][ $sku ]  = $areas[0];
+			$this->listed['prod-tee']['areas'][ $sku ] = $areas;
+		}
+
+		$this->replace_list();
 	}
 
 	/**
@@ -1298,7 +1503,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'The angled photo replaces the side\'s image.' );
 		self::assertArrayNotHasKey( SubmissionFiles::SCENE . '0', $files['mockups'], 'No extra image.' );
-		self::assertSame( array( 'TEE-S|HeadOn' ), $this->bases->provider( $base )['prodigi_refused'] ?? null, 'Step 78.4: the refused scene is remembered for the SKU.' );
+		self::assertSame( array( 'TEE-S|front|HeadOn' ), $this->bases->provider( $base )['prodigi_refused'] ?? null, 'Step 78.4: the refused scene is remembered for the SKU, on its print area (step 79.4).' );
 
 		// The next design does not ask for it again.
 		$asked = $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' );

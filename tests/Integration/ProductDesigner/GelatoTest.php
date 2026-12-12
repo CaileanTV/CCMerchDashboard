@@ -431,6 +431,7 @@ final class GelatoTest extends IntegrationTestCase {
 				'prodigi_region_mode' => '',
 				'prodigi_sku_on'      => array(),
 				'prodigi_sku_off'     => array(),
+				'prodigi_areas'       => array(),
 				'prodigi_fulfillment' => null,
 			),
 			$this->bases->provider( $id )

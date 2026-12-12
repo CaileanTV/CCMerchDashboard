@@ -514,8 +514,9 @@ class ProdigiApi {
 			self::fail( ProdigiException::UNAVAILABLE, $call, $detail );
 		}
 
+		// Step 79.4: the status goes with it, so a 5xx can be asked again (ProdigiException::retryable()).
 		if ( $status < 200 || $status > 299 ) {
-			self::fail( ProdigiException::FAILED, $call, $detail );
+			throw new ProdigiException( ProdigiException::FAILED, 0, $call, $detail, false, $status );
 		}
 
 		// A delete answers without a body.

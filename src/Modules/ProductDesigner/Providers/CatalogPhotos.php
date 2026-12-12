@@ -62,6 +62,28 @@ final class CatalogPhotos {
 	public const FAILED = 'failed';
 
 	/**
+	 * Prodigi had no photo yet: asked again at `retry_at` (step 79.4, ADR-140).
+	 */
+	public const WAITING = 'waiting';
+
+	/**
+	 * The job that asks Prodigi again after an empty answer.
+	 */
+	public const RETRY_HOOK = 'merchboard_designer_catalog_photos_retry';
+
+	/**
+	 * The waits before Prodigi is asked again after an empty answer, one
+	 * per new try; then the photos are given up (ADR-140).
+	 */
+	public const EMPTY_DELAYS = array( 600, 1800, 7200 );
+
+	/**
+	 * The calls in a row that may fail with a timeout or 5xx before the job
+	 * gives up; each waits longer (ADR-140).
+	 */
+	private const ERROR_TRIES = 4;
+
+	/**
 	 * The photos kept of a base product per colour.
 	 */
 	public const MAX_PHOTOS = 6;
@@ -92,7 +114,10 @@ final class CatalogPhotos {
 
 	private const POLL_DELAY = 20;
 
-	private const MAX_POLLS = 45;
+	/**
+	 * The poll budget: the steps a job may take (shown in admin, logged when spent).
+	 */
+	public const MAX_POLLS = 45;
 
 	/**
 	 * The longest side of the transparent file sent to Printify.
@@ -171,7 +196,8 @@ final class CatalogPhotos {
 		// Review 2.13.0: from the job's last step (`touched`), not its start: downloading colour by colour takes a while.
 		$state = $base->provider_photos;
 
-		if ( self::busy( $state ) ) {
+		// Step 79.4: Prodigi is asked again by its own job.
+		if ( self::busy( $state ) || ( self::WAITING === ( $state['state'] ?? '' ) && (int) ( $state['retry_at'] ?? 0 ) > time() ) ) {
 			return false;
 		}
 
@@ -289,11 +315,12 @@ final class CatalogPhotos {
 	 * Starts (or starts again) a base product's photos. A job at work is left
 	 * alone. The photos it has stay shown until new ones replace them.
 	 *
-	 * @param int $id Base product.
+	 * @param int  $id    Base product.
+	 * @param bool $again Asked again after Prodigi's empty answer (RETRY_HOOK): the tries so far are kept.
 	 * @return bool Whether a job is at work now.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	public function start( int $id ): bool {
+	public function start( int $id, bool $again = false ): bool {
 		$base     = $this->bases->find( $id );
 		$provider = null === $base ? null : $this->bases->provider( $id );
 		$color    = null === $base ? null : BlankImages::start_color( $base );
@@ -304,7 +331,7 @@ final class CatalogPhotos {
 
 		$token = 0;
 		$left  = $this->transaction->run(
-			function () use ( $id, $base, $provider, $color, &$token ): ?array {
+			function () use ( $id, $base, $provider, $color, $again, &$token ): ?array {
 				$state = $this->bases->locked_provider_photos( $id );
 
 				if ( self::busy( $state ) ) {
@@ -326,6 +353,9 @@ final class CatalogPhotos {
 						'task'      => array(),
 						'pending'   => array(),
 						'error'     => '',
+						// Step 79.4: the empty answers so far (EMPTY_DELAYS), and the calls that failed in a row.
+						'empty'     => $again ? (int) ( $state['empty'] ?? 0 ) : 0,
+						'errors'    => 0,
 						// Shown until new ones replace them, colour by colour.
 						'photos'    => self::by_color( $state ),
 					)
@@ -396,6 +426,9 @@ final class CatalogPhotos {
 			if ( in_array( $e->reason(), array( PrintfulException::RATE_LIMITED, GelatoException::RATE_LIMITED, ProdigiException::RATE_LIMITED, PrintifyException::RATE_LIMITED, ProdigiException::NOT_READY ), true ) ) {
 				// The step was counted already, so this ends at MAX_POLLS too.
 				$this->schedule( $id, $token, max( self::POLL_DELAY, $e->retry_after ) );
+			} elseif ( $e instanceof ProdigiException && $e->retryable() ) {
+				// Step 79.4 (ADR-140): a timeout or 5xx is asked again, each time later.
+				$this->retry_later( $id, $token, $e );
 			} else {
 				$this->fail( $id, $token, $e->reason(), $e->call . ( '' === $e->detail ? '' : ': ' . $e->detail ) );
 			}
@@ -459,6 +492,7 @@ final class CatalogPhotos {
 			$state['downloads'] = (int) ( $state['downloads'] ?? 0 ) + 1;
 
 			if ( $state['downloads'] > self::MAX_POLLS ) {
+				$this->spent( $id, 'downloads' );
 				$this->fail( $id, $token, 'timeout', '' );
 
 				return;
@@ -473,6 +507,7 @@ final class CatalogPhotos {
 		$state['attempts'] = (int) ( $state['attempts'] ?? 0 ) + 1;
 
 		if ( $state['attempts'] > self::MAX_POLLS ) {
+			$this->spent( $id, 'polls' );
 			$this->fail( $id, $token, 'timeout', '' );
 
 			return;
@@ -491,6 +526,7 @@ final class CatalogPhotos {
 
 		[ $task, $urls ] = $this->collect( $base, $provider, $task, (string) ( $state['color'] ?? '' ) );
 		$state['task']   = $task;
+		$state['errors'] = 0;
 
 		if ( null === $urls ) {
 			$this->save( $id, $state );
@@ -500,7 +536,8 @@ final class CatalogPhotos {
 		}
 
 		if ( array() === $urls ) {
-			$this->fail( $id, $token, 'no_photos', '' );
+			// Step 79.4 (ADR-140): Prodigi's empty answer is not final; asked again later.
+			$this->no_photos( $id, $token, $base );
 
 			return;
 		}
@@ -711,13 +748,19 @@ final class CatalogPhotos {
 					throw new ProdigiException( ProdigiException::INVALID );
 				}
 
-				// Step 79.1 (ADR-138): an SKU of the start colour with mockups by the list, else one of another colour.
-				$skus = is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array();
-				$sku  = array_values( array_filter( array_merge( $skus, ProdigiScenes::provider_skus( $provider ) ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) )[0] ?? null;
+				// Step 79.1 (ADR-138): an SKU of the start colour with mockups by the list, else one of another colour;
+				// step 79.4 (ADR-140): of those, one in use made in the highest chosen place.
+				$usable = static fn( array $skus ): array => array_values( array_filter( array_unique( $skus ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
+				$skus   = $usable( is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array() );
+				$sku    = ProdigiRegions::ranked( array() === $skus ? $usable( ProdigiScenes::provider_skus( $provider ) ) : $skus, $provider )[0] ?? null;
 
 				if ( null === $sku ) {
 					throw new ProdigiException( ProdigiException::UNAVAILABLE );
 				}
+
+				// The list's print area of the SKU first, then its others (ADR-140).
+				$areas = ProdigiScenes::mockup_areas( $provider, $sku, $sides[0]->key );
+				$areas = array() === $areas ? array( (string) $placements[ $sides[0]->key ] ) : $areas;
 
 				// The list is the truth: its scenes of the SKU are asked for, never looked for.
 				$scenes = ProdigiScenes::listed( $ref, $sku );
@@ -726,7 +769,9 @@ final class CatalogPhotos {
 				return array(
 					'asset'   => $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' ),
 					'sku'     => $sku,
-					'area'    => (string) $placements[ $sides[0]->key ],
+					'area'    => $areas[0],
+					'areas'   => $areas,
+					'side'    => (string) $placements[ $sides[0]->key ],
 					'scenes'  => $scenes,
 					'want'    => count( $scenes ),
 					'chosen'  => is_array( $chosen ) ? $chosen : null,
@@ -984,22 +1029,30 @@ final class CatalogPhotos {
 				continue;
 			}
 
-			try {
-				// One per step, stored before Prodigi is asked again: a refusal of a later call must not lose its id (a mockup outlives its asset).
-				$mockups[ $scene ] = $api->create_mockup( $asset, (string) ( $task['sku'] ?? '' ), (string) ( $task['area'] ?? '' ), $scene );
-				$task['mockups']   = $mockups;
+			// Step 79.4 (ADR-140): the print area that worked first, then the others, before the scene counts as refused.
+			$area  = (string) ( $task['area'] ?? '' );
+			$areas = array_values( array_unique( array_merge( array( $area ), array_map( 'strval', is_array( $task['areas'] ?? null ) ? $task['areas'] : array() ) ) ) );
 
-				return array( $task, null );
-			} catch ( ProdigiException $e ) {
-				if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
-					throw $e;
+			foreach ( $areas as $try ) {
+				try {
+					// One per step, stored before Prodigi is asked again: a refusal of a later call must not lose its id (a mockup outlives its asset).
+					$mockups[ $scene ] = $api->create_mockup( $asset, (string) ( $task['sku'] ?? '' ), $try, $scene );
+					$task['mockups']   = $mockups;
+					$task['area']      = $try;
+
+					return array( $task, null );
+				} catch ( ProdigiException $e ) {
+					if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
+						throw $e;
+					}
+
+					// No mockup of this scene on this print area: nothing was made, so the next is tried in the same step.
+					++$refused;
 				}
-
-				// No mockup of this scene: nothing was made, so the next is tried in the same step.
-				$mockups[ $scene ] = false;
-				$task['mockups']   = $mockups;
-				++$refused;
 			}
+
+			$mockups[ $scene ] = false;
+			$task['mockups']   = $mockups;
 		}
 
 		if ( $refused >= self::REFUSALS_PER_STEP ) {
@@ -1013,6 +1066,11 @@ final class CatalogPhotos {
 		if ( $probe && ! isset( $task['found'] ) && array( '' ) !== $scenes ) {
 			$this->bases->set_prodigi_available( $id, $made );
 			$task['found'] = true;
+
+			// The print area that gave the photos is tried first next time (ADR-140).
+			if ( array() !== $made && '' !== (string) ( $task['side'] ?? '' ) ) {
+				$this->bases->add_prodigi_areas( $id, array( (string) ( $task['sku'] ?? '' ) . '|' . (string) $task['side'] => (string) ( $task['area'] ?? '' ) ) );
+			}
 		}
 
 		$chosen = $probe && is_array( $task['chosen'] ?? null ) ? array_values( array_intersect( array_map( 'strval', $task['chosen'] ), $made ) ) : null;
@@ -1394,6 +1452,166 @@ final class CatalogPhotos {
 				wp_delete_file( $path );
 			}
 		}
+	}
+
+	/**
+	 * The job after Prodigi's empty answer (RETRY_HOOK): starts the photos
+	 * again unless the administrator started them meanwhile; never throws.
+	 *
+	 * @param mixed $base_id Base product.
+	 * @param mixed $token   The token of the job that got the empty answer.
+	 */
+	public function retry( mixed $base_id, mixed $token = 0 ): void {
+		$id = is_numeric( $base_id ) ? (int) $base_id : 0;
+
+		try {
+			$state = $id > 0 ? ( $this->bases->find( $id )->provider_photos ?? array() ) : array();
+
+			if ( self::WAITING === ( $state['state'] ?? '' ) && is_numeric( $token ) && (int) ( $state['job'] ?? 0 ) === (int) $token ) {
+				$this->start( $id, true );
+			}
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'The provider photos of a base product could not be asked for again.',
+				array(
+					'base_id'   => $id,
+					'exception' => $e::class,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Prodigi made no photo of any scene (step 79.4, ADR-140): not final.
+	 * What it saved goes, and it is asked again after EMPTY_DELAYS; after
+	 * the last the photos fail as `no_photos`. Other providers fail at once.
+	 *
+	 * @param int         $id    Base product.
+	 * @param int         $token The job's token.
+	 * @param BaseProduct $base  Base product.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function no_photos( int $id, int $token, BaseProduct $base ): void {
+		$tries = (int) ( $base->provider_photos['empty'] ?? 0 );
+
+		if ( ProdigiCatalog::SOURCE !== $base->source || $tries >= count( self::EMPTY_DELAYS ) ) {
+			$this->fail( $id, $token, 'no_photos', '' );
+
+			return;
+		}
+
+		$delay = self::EMPTY_DELAYS[ $tries ];
+		$task  = $this->transaction->run(
+			function () use ( $id, $token, $tries, $delay ): ?array {
+				$state = $this->bases->locked_provider_photos( $id );
+
+				// Started again meanwhile: that job goes on.
+				if ( (int) ( $state['job'] ?? 0 ) !== $token ) {
+					return null;
+				}
+
+				$task              = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+				$state['state']    = self::WAITING;
+				$state['empty']    = $tries + 1;
+				$state['retry_at'] = time() + $delay;
+				$state['task']     = array();
+				$state['pending']  = array();
+				$state['touched']  = time();
+				$this->bases->set_provider_photos( $id, $state );
+
+				return $task;
+			}
+		);
+
+		if ( null === $task ) {
+			return;
+		}
+
+		if ( array() !== $task ) {
+			$this->clean( $base->source, $task );
+		}
+
+		$this->logger->info(
+			'The provider made no photo of a base product yet; it is asked again later.',
+			array(
+				'base_id' => $id,
+				'try'     => $tries + 1,
+				'delay'   => $delay,
+			)
+		);
+
+		if ( ! $this->queue->enqueue( self::RETRY_HOOK, array( $id, $token ), $delay ) ) {
+			$this->fail( $id, $token, 'no_photos', '' );
+		}
+	}
+
+	/**
+	 * Asks again after a call that may well work later (a timeout or 5xx,
+	 * step 79.4): each time later, at most ERROR_TRIES times in a row; never
+	 * throws.
+	 *
+	 * @param int              $id    Base product.
+	 * @param int              $token The job's token.
+	 * @param ProdigiException $e     The failure.
+	 */
+	private function retry_later( int $id, int $token, ProdigiException $e ): void {
+		try {
+			$errors = $this->transaction->run(
+				function () use ( $id, $token ): int {
+					$state = $this->bases->locked_provider_photos( $id );
+
+					if ( (int) ( $state['job'] ?? 0 ) !== $token ) {
+						return 0;
+					}
+
+					$state['errors']  = (int) ( $state['errors'] ?? 0 ) + 1;
+					$state['touched'] = time();
+					$this->bases->set_provider_photos( $id, $state );
+
+					return $state['errors'];
+				}
+			);
+		} catch ( Throwable ) {
+			$errors = self::ERROR_TRIES + 1;
+		}
+
+		if ( $errors < 1 ) {
+			return;
+		}
+
+		if ( $errors > self::ERROR_TRIES ) {
+			$this->fail( $id, $token, $e->reason(), $e->call . ( '' === $e->detail ? '' : ': ' . $e->detail ) );
+
+			return;
+		}
+
+		$this->logger->info(
+			'The provider did not answer a call for the photos of a base product; it is asked again.',
+			array(
+				'base_id' => $id,
+				'call'    => $e->call,
+				'detail'  => $e->detail,
+				'try'     => $errors,
+			)
+		);
+		$this->schedule( $id, $token, max( $e->retry_after, self::POLL_DELAY * ( 3 ** $errors ) ) );
+	}
+
+	/**
+	 * Logs that a job spent its poll budget (step 79.4, ADR-140).
+	 *
+	 * @param int    $id   Base product.
+	 * @param string $kind `polls` or `downloads`.
+	 */
+	private function spent( int $id, string $kind ): void {
+		$this->logger->warning(
+			'The provider photos of a base product used their whole poll budget.',
+			array(
+				'base_id' => $id,
+				'kind'    => $kind,
+				'budget'  => self::MAX_POLLS,
+			)
+		);
 	}
 
 	/**

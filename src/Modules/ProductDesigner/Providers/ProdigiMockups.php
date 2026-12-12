@@ -259,14 +259,16 @@ class ProdigiMockups {
 	 * administrator's (step 62.4) among the product's scenes by the list
 	 * (step 79.1, ADR-138), else the first of them; none when the
 	 * administrator ticked none or the product has no mockups. For an SKU,
-	 * only the scenes of its set and not refused for it before; none for an
-	 * SKU without mockups by the list.
+	 * only the scenes of its set and not refused for it on the print area
+	 * before (step 79.4: `sku|print area|scene`); none for an SKU without
+	 * mockups by the list.
 	 *
 	 * @param array<string, mixed> $provider The base product's provider data.
 	 * @param string               $sku      Prodigi's SKU, or '' for the product.
+	 * @param string               $area     The print area the SKU is asked on first.
 	 * @return list<string>
 	 */
-	private static function scenes( array $provider, string $sku = '' ): array {
+	private static function scenes( array $provider, string $sku = '', string $area = '' ): array {
 		$ref     = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
 		$chosen  = $provider['prodigi_scenes'] ?? null;
 		$offered = ProdigiScenes::offered( $provider );
@@ -285,7 +287,24 @@ class ProdigiMockups {
 		$listed  = ProdigiScenes::listed( $ref, $sku );
 		$refused = is_array( $provider['prodigi_refused'] ?? null ) ? $provider['prodigi_refused'] : array();
 
-		return array_values( array_filter( $scenes, static fn( string $scene ): bool => in_array( $scene, $listed, true ) && ! in_array( $sku . '|' . $scene, $refused, true ) ) );
+		return array_values( array_filter( $scenes, static fn( string $scene ): bool => in_array( $scene, $listed, true ) && ! in_array( $sku . '|' . $area . '|' . $scene, $refused, true ) ) );
+	}
+
+	/**
+	 * The print areas to ask an SKU's mockup of a side on, first to last
+	 * (step 79.4, ADR-140: ProdigiScenes::mockup_areas()); the side's own
+	 * when the list knows none.
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $sku      Prodigi's SKU.
+	 * @param string               $side     The side.
+	 * @return list<string>
+	 */
+	private static function areas( array $provider, string $sku, string $side ): array {
+		$areas = ProdigiScenes::mockup_areas( $provider, $sku, $side );
+		$own   = is_array( $provider['placements'] ?? null ) ? (string) ( $provider['placements'][ $side ] ?? '' ) : '';
+
+		return array() === $areas ? array( $own ) : $areas;
 	}
 
 	/**
@@ -321,7 +340,7 @@ class ProdigiMockups {
 				self::fail( ProdigiException::INVALID );
 			}
 
-			$colors = $this->chosen( $version, $base, $provider['variants'] );
+			$colors = $this->chosen( $version, $base, $provider['variants'], '', $provider );
 			$color  = array_key_first( $colors );
 			$design = json_decode( (string) $version['design'], true );
 			$part   = null === $color ? ColorDesigns::SHARED : ColorDesigns::part_of( is_array( $design ) ? $design : array(), (string) $color );
@@ -532,7 +551,7 @@ class ProdigiMockups {
 		$version  = $this->products->version( $id );
 		$provider = null === $version ? null : $this->bases->provider( (int) $version['base_id'] );
 		$base     = null === $version ? null : $this->bases->find( (int) $version['base_id'] );
-		$color    = null === $version || null === $provider || null === $base ? null : ( $this->chosen( $version, $base, $provider['variants'] )[ (string) ( $state['color'] ?? '' ) ] ?? null );
+		$color    = null === $version || null === $provider || null === $base ? null : ( $this->chosen( $version, $base, $provider['variants'], '', $provider )[ (string) ( $state['color'] ?? '' ) ] ?? null );
 
 		if ( null === $version || null === $provider || null === $base || null === $color ) {
 			self::fail( ProdigiException::INVALID );
@@ -542,15 +561,20 @@ class ProdigiMockups {
 
 		foreach ( is_array( $state['assets'] ?? null ) ? $state['assets'] : array() as $side => $asset ) {
 			// Step 78.4: the side in a size it belongs to.
-			$sku = $this->chosen( $version, $base, $provider['variants'], (string) $side )[ (string) ( $state['color'] ?? '' ) ]['sku'] ?? $color['sku'];
+			$sku = $this->chosen( $version, $base, $provider['variants'], (string) $side, $provider )[ (string) ( $state['color'] ?? '' ) ]['sku'] ?? $color['sku'];
 
-			foreach ( self::scenes( $provider, $sku ) as $scene ) {
+			// Step 79.4 (ADR-140): the list's print area of the SKU first, the others if Prodigi refuses it.
+			$areas = self::areas( $provider, $sku, (string) $side );
+
+			foreach ( self::scenes( $provider, $sku, $areas[0] ) as $scene ) {
 				$wanted[] = array(
 					'side'  => (string) $side,
 					'color' => (string) ( $state['color'] ?? '' ),
 					'asset' => (string) $asset,
 					'sku'   => $sku,
-					'area'  => $provider['placements'][ (string) $side ] ?? '',
+					'area'  => $areas[0],
+					'areas' => $areas,
+					'own'   => $provider['placements'][ (string) $side ] ?? '',
 					'scene' => $scene,
 				);
 			}
@@ -574,7 +598,7 @@ class ProdigiMockups {
 	 * started mockup is kept at once (`$keep`), so a failure later still
 	 * deletes it.
 	 *
-	 * @phpstan-param list<array{side: string, color: string, asset: string, sku: string, area: string, scene: string}> $wanted
+	 * @phpstan-param list<array{side: string, color: string, asset: string, sku: string, area: string, scene: string, areas?: list<string>, own?: string}> $wanted
 	 * @phpstan-param callable(array<string, mixed>): void $keep
 	 *
 	 * @param array<string, mixed> $map    What the preview or task keeps; `made` holds the mockups by key.
@@ -594,8 +618,11 @@ class ProdigiMockups {
 				continue;
 			}
 
+			// Step 79.4 (ADR-140): the other print areas of the SKU before the scene counts as refused (never for a reference).
+			$tries = self::SHAPE === $entry['side'] ? array( $entry['area'] ) : array_values( array_unique( array_merge( array( $entry['area'] ), $entry['areas'] ?? array() ) ) );
+
 			try {
-				$made[ $key ] = $this->api->create_mockup( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] );
+				$made[ $key ] = $this->create( $entry, $tries, $map );
 			} catch ( ProdigiException $e ) {
 				// A reference's mockup (phase 63) never fails the task: the images then keep their backdrop.
 				$shape = self::SHAPE === $entry['side'] && ProdigiException::RATE_LIMITED !== $e->reason();
@@ -616,8 +643,11 @@ class ProdigiMockups {
 
 				// Step 78.4: a scene refused for an SKU is not asked for again (refused()).
 				if ( ProdigiException::UNAVAILABLE === $e->reason() && self::SHAPE !== $entry['side'] && '' !== $entry['scene'] ) {
-					$map['refused']   = is_array( $map['refused'] ?? null ) ? $map['refused'] : array();
-					$map['refused'][] = $entry['sku'] . '|' . $entry['scene'];
+					$map['refused'] = is_array( $map['refused'] ?? null ) ? $map['refused'] : array();
+
+					foreach ( $tries as $area ) {
+						$map['refused'][] = $entry['sku'] . '|' . $area . '|' . $entry['scene'];
+					}
 				}
 				$this->logger->info(
 					self::SHAPE === $entry['side'] ? 'Prodigi made no mockup of a scene\'s reference; its images keep their backdrop.' : 'Prodigi has no mockup of a side; the creator\'s image stays.',
@@ -647,6 +677,45 @@ class ProdigiMockups {
 		);
 
 		return $map;
+	}
+
+	/**
+	 * Starts a mockup on the first print area Prodigi has it on (step 79.4,
+	 * ADR-140); the one that worked is kept in `areas_ok` by `sku|side's
+	 * print area`.
+	 *
+	 * @phpstan-param array{side: string, color: string, asset: string, sku: string, area: string, scene: string, areas?: list<string>, own?: string} $entry
+	 * @phpstan-param list<string> $areas
+	 *
+	 * @param array                $entry The wanted mockup.
+	 * @param string[]             $areas The print areas, first to last.
+	 * @param array<string, mixed> $map   What the preview or task keeps.
+	 * @return string The mockup.
+	 * @throws ProdigiException When Prodigi refuses or fails; UNAVAILABLE when it has none on any of the areas.
+	 */
+	private function create( array $entry, array $areas, array &$map ): string {
+		$last = count( $areas ) - 1;
+
+		foreach ( $areas as $index => $area ) {
+			try {
+				$mockup = $this->api->create_mockup( $entry['asset'], $entry['sku'], $area, $entry['scene'] );
+			} catch ( ProdigiException $e ) {
+				if ( ProdigiException::UNAVAILABLE !== $e->reason() || $index >= $last ) {
+					throw $e;
+				}
+
+				continue;
+			}
+
+			if ( '' !== ( $entry['own'] ?? '' ) ) {
+				$map['areas_ok']                                        = is_array( $map['areas_ok'] ?? null ) ? $map['areas_ok'] : array();
+				$map['areas_ok'][ $entry['sku'] . '|' . $entry['own'] ] = $area;
+			}
+
+			return $mockup;
+		}
+
+		throw new ProdigiException( ProdigiException::UNAVAILABLE );
 	}
 
 	/**
@@ -1011,7 +1080,7 @@ class ProdigiMockups {
 		} catch ( ProdigiException $e ) {
 			if ( ProdigiException::RATE_LIMITED === $e->reason() ) {
 				$this->schedule( $id, $e->retry_after );
-			} elseif ( ! $e->unreachable || ! $this->retried( $id, $e ) ) {
+			} elseif ( ! $e->retryable() || ! $this->retried( $id, $e ) ) {
 				$this->logger->warning( 'Prodigi refused a call for the mockups of a design.', self::refusal( $id, $e ) );
 				$this->failed( $id, $e->reason() );
 			}
@@ -1129,6 +1198,7 @@ class ProdigiMockups {
 	 * Asks again later after a call that got no answer at all (a timeout or
 	 * a dropped connection), at most UNREACHABLE_TRIES times in a row; three
 	 * designs failed on the first such call on live, 2026-12-01 (phase 64).
+	 * Step 79.4 (ADR-140): a 5xx or a 409 too, each time a little later.
 	 * The round's count goes up too, so MAX_POLLS still ends the task.
 	 *
 	 * @param int              $id Version.
@@ -1161,7 +1231,7 @@ class ProdigiMockups {
 			)
 		);
 		$this->logger->info( 'Prodigi did not answer a call for the mockups of a design; it is asked again.', self::refusal( $id, $e ) );
-		$this->schedule( $id, self::POLL_DELAY );
+		$this->schedule( $id, self::POLL_DELAY * ( 2 ** ( $tries - 1 ) ) );
 
 		return true;
 	}
@@ -1250,14 +1320,15 @@ class ProdigiMockups {
 		$seen    = array();
 
 		foreach ( array_unique( $sides ) as $side ) {
-			$area = $provider['placements'][ $side ] ?? '';
-
-			if ( '' === $area ) {
+			if ( '' === ( $provider['placements'][ $side ] ?? '' ) ) {
 				continue;
 			}
 
-			foreach ( $this->chosen( $version, $base, $provider['variants'], $side ) as $chosen ) {
-				foreach ( self::scenes( $provider, $chosen['sku'] ) as $scene ) {
+			foreach ( $this->chosen( $version, $base, $provider['variants'], $side, $provider ) as $chosen ) {
+				// The print area the design's mockups are asked on first (step 79.4).
+				$area = self::areas( $provider, $chosen['sku'], $side )[0];
+
+				foreach ( self::scenes( $provider, $chosen['sku'], $area ) as $scene ) {
 					$key = ProdigiMasks::key( $chosen['sku'], $area, $scene );
 
 					// One reference per shape: two sides on one area in one SKU share it (review 63); a format side's own SKU gets its own (step 78.4).
@@ -1404,7 +1475,7 @@ class ProdigiMockups {
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	private function make_mockups( array $version, array $provider, BaseProduct $base, array $map, int $task, bool $late = false ): array {
-		$colors = $this->chosen( $version, $base, $provider['variants'] );
+		$colors = $this->chosen( $version, $base, $provider['variants'], '', $provider );
 
 		if ( array() === $colors ) {
 			self::fail( ProdigiException::INVALID );
@@ -1428,7 +1499,7 @@ class ProdigiMockups {
 				}
 
 				// Step 78.4: each side in a size it belongs to.
-				$skus[ $side ] ??= $this->chosen( $version, $base, $provider['variants'], $side );
+				$skus[ $side ] ??= $this->chosen( $version, $base, $provider['variants'], $side, $provider );
 
 				foreach ( array_keys( $own ) as $color ) {
 					$sku = $skus[ $side ][ (string) $color ]['sku'] ?? null;
@@ -1438,13 +1509,18 @@ class ProdigiMockups {
 						continue;
 					}
 
-					foreach ( self::scenes( $provider, $sku ) as $scene ) {
+					// Step 79.4 (ADR-140): the list's print area of the SKU first, the others if Prodigi refuses it.
+					$areas = self::areas( $provider, $sku, $side );
+
+					foreach ( self::scenes( $provider, $sku, $areas[0] ) as $scene ) {
 						$wanted[] = array(
 							'side'  => $side,
 							'color' => (string) $color,
 							'asset' => (string) $asset,
 							'sku'   => $sku,
-							'area'  => $provider['placements'][ $side ] ?? '',
+							'area'  => $areas[0],
+							'areas' => $areas,
+							'own'   => $provider['placements'][ $side ] ?? '',
 							'scene' => $scene,
 						);
 					}
@@ -1489,17 +1565,26 @@ class ProdigiMockups {
 	 * cannot be stored.
 	 *
 	 * @param int                  $base_id Base product.
-	 * @param array<string, mixed> $map     What the preview or task keeps; `refused` holds `sku|scene`.
+	 * @param array<string, mixed> $map     What the preview or task keeps; `refused` holds `sku|print area|scene`, `areas_ok` the print areas that worked (step 79.4).
 	 */
 	private function refused( int $base_id, array $map ): void {
 		$refused = array_values( array_filter( is_array( $map['refused'] ?? null ) ? $map['refused'] : array(), 'is_string' ) );
+		$areas   = array();
 
-		if ( array() === $refused ) {
-			return;
+		foreach ( is_array( $map['areas_ok'] ?? null ) ? $map['areas_ok'] : array() as $key => $area ) {
+			if ( is_string( $area ) ) {
+				$areas[ (string) $key ] = $area;
+			}
 		}
 
 		try {
-			$this->bases->add_prodigi_refused( $base_id, $refused );
+			if ( array() !== $refused ) {
+				$this->bases->add_prodigi_refused( $base_id, $refused );
+			}
+
+			if ( array() !== $areas ) {
+				$this->bases->add_prodigi_areas( $base_id, $areas );
+			}
 		} catch ( DatabaseException ) {
 			$this->logger->warning( 'The scenes Prodigi refused could not be stored.', array( 'base_id' => $base_id ) );
 		}
@@ -1771,20 +1856,25 @@ class ProdigiMockups {
 	 * colour as an attribute unless it is "Standard". `fromConfig` takes the
 	 * SKU only (phase 62). For a side (step 78.4), only the colours on the side
 	 * and the first chosen size the side belongs to: a format side has its own
-	 * values and sizes, so its mockup shows its own format.
+	 * values and sizes, so its mockup shows its own format. With the base
+	 * product's provider data (step 79.4, ADR-140), of the colour's chosen
+	 * sizes the SKU with mockups by the list, in use, made in the highest
+	 * chosen place.
 	 *
-	 * @param array<string, mixed>                 $version Version.
-	 * @param BaseProduct                          $base    Base product.
-	 * @param array<string, array<string, string>> $known   SKU by colour key and size.
-	 * @param string                               $side    A side's key, or '' for any size.
+	 * @param array<string, mixed>                 $version  Version.
+	 * @param BaseProduct                          $base     Base product.
+	 * @param array<string, array<string, string>> $known    SKU by colour key and size.
+	 * @param string                               $side     A side's key, or '' for any size.
+	 * @param array<string, mixed>|null            $provider The base product's provider data.
 	 * @return array<string, array{sku: string, attributes: array<string, string>}>
 	 */
-	private function chosen( array $version, BaseProduct $base, array $known, string $side = '' ): array {
+	private function chosen( array $version, BaseProduct $base, array $known, string $side = '', ?array $provider = null ): array {
 		$chosen = json_decode( (string) $version['colors'], true );
 		$sizes  = json_decode( (string) $version['sizes'], true );
 		$names  = array_column( $base->colors, 'name', 'key' );
 		$view   = '' === $side ? null : ( array_values( array_filter( $base->views, static fn( BaseView $view ): bool => $view->key === $side ) )[0] ?? null );
 		$map    = array();
+		$skus   = array();
 
 		foreach ( is_array( $chosen ) ? $chosen : array() as $key ) {
 			// A format side is on its own values only (a mount makes another print area at the same size).
@@ -1805,6 +1895,23 @@ class ProdigiMockups {
 						'sku'        => $sku,
 						'attributes' => GelatoCatalog::STANDARD_COLOR === $name || '' === $name ? array() : array( 'color' => $name ),
 					);
+				}
+
+				if ( null !== $sku ) {
+					$skus[ (string) $key ][] = (string) $sku;
+				}
+			}
+		}
+
+		// Step 79.4 (ADR-140): of a colour's sizes, an SKU with mockups by the list in use, made in the highest chosen place.
+		if ( null !== $provider ) {
+			$ref = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+
+			foreach ( $skus as $key => $list ) {
+				$usable = array_values( array_filter( $list, static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
+
+				if ( isset( $map[ $key ] ) ) {
+					$map[ $key ]['sku'] = ProdigiRegions::ranked( array() === $usable ? $list : $usable, $provider )[0] ?? $map[ $key ]['sku'];
 				}
 			}
 		}

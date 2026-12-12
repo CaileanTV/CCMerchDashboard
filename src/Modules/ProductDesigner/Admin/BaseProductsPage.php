@@ -696,11 +696,16 @@ final class BaseProductsPage {
 		$count  = CatalogPhotos::colors_with_photos( $base );
 		$all    = count( $base->colors );
 		$status = match ( $state['state'] ?? '' ) {
-			CatalogPhotos::RUNNING => __( 'The provider is making the photos. Reload the page in a minute or two.', 'merchboard' ),
+			/* translators: 1: steps taken, 2: the most steps (the poll budget). */
+			CatalogPhotos::RUNNING => sprintf( __( 'The provider is making the photos (step %1$d of at most %2$d). Reload the page in a minute or two.', 'merchboard' ), (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::MAX_POLLS ),
+			/* translators: 1: date and time, 2: this try, 3: all tries. */
+			CatalogPhotos::WAITING => sprintf( __( 'The provider had no photos yet. They are asked for again at %1$s (try %2$d of %3$d).', 'merchboard' ), wp_date( (string) get_option( 'time_format' ), (int) ( $state['retry_at'] ?? 0 ) ), (int) ( $state['empty'] ?? 0 ), count( CatalogPhotos::EMPTY_DELAYS ) ),
+			CatalogPhotos::FAILED => 'no_photos' === ( $state['error'] ?? '' )
+				? __( 'The provider has no photos of this variant. The drawn pictures are shown.', 'merchboard' )
+				/* translators: %s: reason code. */
+				: sprintf( __( 'The provider refused the photos (%s). The drawn pictures are shown until they are made.', 'merchboard' ), (string) ( $state['error'] ?? '' ) ),
 			/* translators: 1: colours with photos, 2: all colours. */
 			CatalogPhotos::READY => sprintf( _n( '%1$d of %2$d colour has photos from the provider in the catalog.', '%1$d of %2$d colours have photos from the provider in the catalog.', $all, 'merchboard' ), $count, $all ),
-			/* translators: %s: reason code. */
-			CatalogPhotos::FAILED => sprintf( __( 'The photos could not be made (%s). The drawn pictures are shown until they are.', 'merchboard' ), (string) ( $state['error'] ?? '' ) ),
 			default => __( 'No photos from the provider yet: the drawn pictures are shown.', 'merchboard' ),
 		};
 

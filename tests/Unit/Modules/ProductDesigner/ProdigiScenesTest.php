@@ -153,6 +153,37 @@ final class ProdigiScenesTest extends TestCase {
 		self::assertSame( array( 'EU' ), ProdigiScenes::regions( 'prod-wrap', 'WRAP-1' ) );
 	}
 
+	public function test_a_mockup_tries_what_worked_then_the_list_s_areas_then_the_side_s_own(): void {
+		ProdigiScenes::replace(
+			array(
+				'format'   => ProdigiScenes::FORMAT,
+				'products' => array(
+					'prod-tee' => array(
+						'scenes' => array( 'HeadOn' ),
+						'sets'   => array( array( 'HeadOn' ) ),
+						'skus'   => array( 'TEE-S' => 0 ),
+						'area'   => array( 'TEE-S' => 'default' ),
+						'areas'  => array( 'TEE-S' => array( 'default', 'front', 'back' ) ),
+					),
+				),
+			)
+		);
+
+		$provider = array(
+			'ref'        => 'prod-tee',
+			'placements' => array(
+				'front' => 'front',
+				'back'  => 'back',
+			),
+		);
+
+		// Step 79.4 (ADR-140): never the back's area for the front's design.
+		self::assertSame( array( 'default', 'front' ), ProdigiScenes::mockup_areas( $provider, 'TEE-S', 'front' ) );
+		self::assertSame( array( 'front', 'default' ), ProdigiScenes::mockup_areas( array_merge( $provider, array( 'prodigi_areas' => array( 'TEE-S|front' => 'front' ) ) ), 'TEE-S', 'front' ), 'What worked before goes first.' );
+		self::assertSame( array( 'front' ), ProdigiScenes::mockup_areas( $provider, 'NOT-LISTED', 'front' ), 'Not in the list: the side\'s own area.' );
+		self::assertSame( array(), ProdigiScenes::mockup_areas( $provider, 'TEE-S', 'sleeve' ), 'A side without a print area: none.' );
+	}
+
 	public function test_the_administrator_is_offered_the_scenes_of_the_base_product_s_skus(): void {
 		self::fixture();
 

@@ -680,6 +680,15 @@ final class ProductDesignerModule implements Module {
 			10,
 			2
 		);
+		// Step 79.4 (ADR-140): Prodigi is asked again after an empty answer.
+		add_action(
+			CatalogPhotos::RETRY_HOOK,
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( CatalogPhotos::class )->retry( $base, $token );
+			},
+			10,
+			2
+		);
 		add_action(
 			CatalogImport::READY_ACTION,
 			static function ( mixed $base ) use ( $container ): void {

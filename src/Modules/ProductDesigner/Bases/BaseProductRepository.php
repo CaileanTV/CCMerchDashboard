@@ -36,9 +36,33 @@ class BaseProductRepository {
 	public const PRODIGI_MASK = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z_]{0,40}$/D';
 
 	/**
-	 * A scene Prodigi refused for an SKU (step 78.4): `sku|scene`.
+	 * A scene Prodigi refused for an SKU on a print area (step 79.4,
+	 * ADR-140): `sku|print area|scene`. The keys of 78.4 (`sku|scene`)
+	 * no longer match and go at the next write.
 	 */
-	public const PRODIGI_REFUSED = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z_]{1,40}$/D';
+	public const PRODIGI_REFUSED = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z_]{1,40}$/D';
+
+	/**
+	 * The print area that gave an SKU's mockups of a side (step 79.4): the
+	 * key `sku|side's print area`.
+	 */
+	public const PRODIGI_AREA_KEY = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}$/D';
+
+	/**
+	 * A print area's name.
+	 */
+	private const AREA = '/^[A-Za-z0-9._ -]{1,80}$/D';
+
+	/**
+	 * Most print areas that worked kept per base product.
+	 */
+	private const MAX_AREAS = 2000;
+
+	/**
+	 * How often a change of the provider data is tried when another writer
+	 * changed it in between (step 79.4, ADR-140).
+	 */
+	private const CHANGE_TRIES = 5;
 
 	/**
 	 * A Prodigi SKU.
@@ -462,7 +486,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -532,6 +556,8 @@ class BaseProductRepository {
 			// Step 79.3a: SKUs the administrator switched on or off by hand, whatever the places say.
 			'prodigi_sku_on'      => self::sku_list( $current && is_array( $decoded['prodigi_sku_on'] ?? null ) ? $decoded['prodigi_sku_on'] : array() ),
 			'prodigi_sku_off'     => self::sku_list( $current && is_array( $decoded['prodigi_sku_off'] ?? null ) ? $decoded['prodigi_sku_off'] : array() ),
+			// Step 79.4 (ADR-140): the print area that gave an SKU's mockups of a side, tried first next time.
+			'prodigi_areas'       => self::areas( $current && is_array( $decoded['prodigi_areas'] ?? null ) ? $decoded['prodigi_areas'] : array() ),
 			// Where Prodigi would make one SKU per place for a customer in Denmark (a quote, no order); null until checked.
 			'prodigi_fulfillment' => self::fulfillment( $current ? ( $decoded['prodigi_fulfillment'] ?? null ) : null ),
 		);
@@ -545,6 +571,24 @@ class BaseProductRepository {
 	 */
 	private static function codes( array $value ): array {
 		return array_values( array_unique( array_filter( $value, static fn( mixed $code ): bool => is_string( $code ) && 1 === preg_match( '/^[A-Z]{2}$/D', $code ) ) ) );
+	}
+
+	/**
+	 * Print areas that worked, by `sku|side's print area`.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return array<string, string>
+	 */
+	private static function areas( array $value ): array {
+		$areas = array();
+
+		foreach ( $value as $key => $area ) {
+			if ( 1 === preg_match( self::PRODIGI_AREA_KEY, (string) $key ) && is_string( $area ) && 1 === preg_match( self::AREA, $area ) ) {
+				$areas[ (string) $key ] = $area;
+			}
+		}
+
+		return $areas;
 	}
 
 	/**
@@ -667,16 +711,26 @@ class BaseProductRepository {
 			return false;
 		}
 
-		$masks = $this->provider( $id )['prodigi_masks'] ?? null;
-
-		if ( null === $masks || ( array_key_exists( $key, $masks ) && ( null === $stale || $masks[ $key ] !== $stale ) ) ) {
+		if ( null === $this->provider( $id ) ) {
 			return false;
 		}
 
-		$masks[ $key ] = $file;
-		$this->set_template_field( $id, 'prodigi_masks', $masks );
+		// Step 79.4: checked and changed in one write, so two tasks never both keep one.
+		return $this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $key, $file, $stale ): ?array {
+				$masks = self::masks( is_array( $decoded['prodigi_masks'] ?? null ) ? $decoded['prodigi_masks'] : array() );
 
-		return true;
+				if ( array_key_exists( $key, $masks ) && ( null === $stale || $masks[ $key ] !== $stale ) ) {
+					return null;
+				}
+
+				$masks[ $key ]            = $file;
+				$decoded['prodigi_masks'] = $masks;
+
+				return $decoded;
+			}
+		);
 	}
 
 	/**
@@ -780,8 +834,9 @@ class BaseProductRepository {
 	}
 
 	/**
-	 * Adds scenes Prodigi refused for an SKU (step 78.4), `sku|scene` each;
-	 * the newest MAX_REFUSED are kept.
+	 * Adds scenes Prodigi refused for an SKU (step 78.4), `sku|print
+	 * area|scene` each (step 79.4); the newest MAX_REFUSED are kept, and the
+	 * keys of 78.4 (`sku|scene`) go.
 	 *
 	 * @phpstan-param list<string> $keys
 	 *
@@ -790,14 +845,59 @@ class BaseProductRepository {
 	 * @throws DatabaseException When it cannot be read or stored.
 	 */
 	public function add_prodigi_refused( int $id, array $keys ): void {
-		$known = $this->provider( $id )['prodigi_refused'] ?? null;
-		$keys  = array_filter( $keys, static fn( string $key ): bool => 1 === preg_match( self::PRODIGI_REFUSED, $key ) );
+		$keys = array_filter( $keys, static fn( string $key ): bool => 1 === preg_match( self::PRODIGI_REFUSED, $key ) );
 
-		if ( null === $known || array() === array_diff( $keys, $known ) ) {
+		if ( array() === $keys ) {
 			return;
 		}
 
-		$this->set_template_field( $id, 'prodigi_refused', array_slice( array_values( array_unique( array_merge( $known, $keys ) ) ), -self::MAX_REFUSED ) );
+		$this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $keys ): ?array {
+				$known = array_values( array_filter( is_array( $decoded['prodigi_refused'] ?? null ) ? $decoded['prodigi_refused'] : array(), static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) );
+				$all   = array_slice( array_values( array_unique( array_merge( $known, $keys ) ) ), -self::MAX_REFUSED );
+
+				if ( ( $decoded['prodigi_refused'] ?? null ) === $all ) {
+					return null;
+				}
+
+				$decoded['prodigi_refused'] = $all;
+
+				return $decoded;
+			}
+		);
+	}
+
+	/**
+	 * Keeps the print areas that gave an SKU's mockups of a side (step 79.4,
+	 * ADR-140), by `sku|side's print area`; tried first next time.
+	 *
+	 * @param int                   $id    Id.
+	 * @param array<string, string> $areas Print area by key.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function add_prodigi_areas( int $id, array $areas ): void {
+		$areas = self::areas( $areas );
+
+		if ( array() === $areas ) {
+			return;
+		}
+
+		$this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $areas ): ?array {
+				$known = self::areas( is_array( $decoded['prodigi_areas'] ?? null ) ? $decoded['prodigi_areas'] : array() );
+				$all   = array_slice( array_merge( $known, $areas ), -self::MAX_AREAS, null, true );
+
+				if ( $all === $known ) {
+					return null;
+				}
+
+				$decoded['prodigi_areas'] = $all;
+
+				return $decoded;
+			}
+		);
 	}
 
 	/**
@@ -925,25 +1025,61 @@ class BaseProductRepository {
 	 * @throws DatabaseException When it cannot be read or stored.
 	 */
 	private function set_template_fields( int $id, array $fields ): void {
-		$wpdb     = $this->wpdb;
-		$template = $wpdb->get_var( $wpdb->prepare( 'SELECT provider_template FROM %i WHERE id = %d', $this->table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
-		$decoded  = json_decode( (string) $template, true );
+		$this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $fields ): array {
+				if ( array_key_exists( 'photos', $fields ) ) {
+					unset( $decoded['styles'] );
+				}
 
-		if ( '' !== $wpdb->last_error || ! is_array( $decoded ) ) {
-			throw new DatabaseException( 'Could not read the provider of the base product.' );
+				return array_merge( $decoded, $fields );
+			}
+		);
+	}
+
+	/**
+	 * Reads, changes and writes a base product's provider data as one
+	 * compare-and-set (step 79.4, ADR-140): the row is only written while it
+	 * still holds what was read; when another job changed it in between, it
+	 * is read and changed again, at most CHANGE_TRIES times.
+	 *
+	 * @phpstan-param callable(array<mixed>): (array<mixed>|null) $change
+	 *
+	 * @param int      $id     Id.
+	 * @param callable $change The new data from the stored data; null for no change.
+	 * @return bool Whether it changed.
+	 * @throws DatabaseException When it cannot be read or stored, or kept changing.
+	 */
+	private function change_template( int $id, callable $change ): bool {
+		$wpdb = $this->wpdb;
+
+		for ( $try = 0; $try < self::CHANGE_TRIES; $try++ ) {
+			$template = $wpdb->get_var( $wpdb->prepare( 'SELECT provider_template FROM %i WHERE id = %d', $this->table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; read live.
+			$decoded  = is_string( $template ) ? json_decode( $template, true ) : null;
+
+			if ( '' !== $wpdb->last_error || ! is_string( $template ) || ! is_array( $decoded ) ) {
+				throw new DatabaseException( 'Could not read the provider of the base product.' );
+			}
+
+			$changed = $change( $decoded );
+			$json    = null === $changed ? $template : (string) wp_json_encode( $changed );
+
+			if ( $json === $template ) {
+				return false;
+			}
+
+			$done = $wpdb->update( $this->table(), array( 'provider_template' => $json ), array( 'id' => $id, 'provider_template' => $template ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- The designer's own table; written only while it holds what was read.
+
+			if ( false === $done ) {
+				throw new DatabaseException( 'Could not store the provider of the base product.' );
+			}
+
+			if ( $done > 0 ) {
+				return true;
+			}
 		}
 
-		if ( array_key_exists( 'photos', $fields ) ) {
-			unset( $decoded['styles'] );
-		}
-
-		$decoded = array_merge( $decoded, $fields );
-
-		$done = $wpdb->update( $this->table(), array( 'provider_template' => (string) wp_json_encode( $decoded ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
-
-		if ( false === $done ) {
-			throw new DatabaseException( 'Could not store the provider of the base product.' );
-		}
+		throw new DatabaseException( 'The provider of the base product kept changing; the change was not stored.', array( 'base_id' => $id ) );
 	}
 
 	/**

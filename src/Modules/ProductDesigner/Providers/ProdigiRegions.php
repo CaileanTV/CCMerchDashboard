@@ -333,6 +333,34 @@ final class ProdigiRegions {
 	}
 
 	/**
+	 * SKUs in the order to photograph them (step 79.4, ADR-140): those in
+	 * use before those switched off, then by the base product's chosen
+	 * places (the first chosen place first, places not known after them,
+	 * places not chosen last), else in the given order.
+	 *
+	 * @phpstan-param list<string> $skus
+	 *
+	 * @param string[]                  $skus     SKUs, in the base product's order.
+	 * @param array<string, mixed>|null $provider The base product's provider data.
+	 * @return list<string>
+	 */
+	public static function ranked( array $skus, ?array $provider ): array {
+		$made_in = is_array( $provider['sku_regions'] ?? null ) ? $provider['sku_regions'] : array();
+		$off     = self::off( $provider );
+		$chosen  = array() === $made_in ? array() : self::of( $provider )['regions'];
+		$order   = array();
+
+		foreach ( array_values( array_unique( $skus ) ) as $index => $sku ) {
+			$codes         = is_array( $made_in[ $sku ] ?? null ) ? array_values( array_filter( $made_in[ $sku ], 'is_string' ) ) : array();
+			$order[ $sku ] = array( isset( $off[ $sku ] ) ? 1 : 0, self::rank( $codes, $chosen ) ?? count( $chosen ) + 1, $index );
+		}
+
+		uasort( $order, static fn( array $a, array $b ): int => $a <=> $b );
+
+		return array_map( 'strval', array_keys( $order ) );
+	}
+
+	/**
 	 * Whether an SKU can be used under a choice: always when preferring,
 	 * else when it is made in a chosen place (or its places are not known).
 	 *

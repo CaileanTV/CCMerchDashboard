@@ -187,6 +187,39 @@ final class ProdigiScenes {
 	}
 
 	/**
+	 * The print areas to ask a mockup of an SKU's side on (step 79.4,
+	 * ADR-140), first to last: the one that worked before, the list's area
+	 * of the SKU, its other areas, then the side's own print area; never
+	 * another side's print area (the design is this side's).
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $sku      Prodigi's SKU.
+	 * @param string               $side     The side.
+	 * @return list<string>
+	 */
+	public static function mockup_areas( array $provider, string $sku, string $side ): array {
+		$placements = is_array( $provider['placements'] ?? null ) ? array_map( 'strval', $provider['placements'] ) : array();
+		$own        = $placements[ $side ] ?? '';
+
+		if ( '' === $own ) {
+			return array();
+		}
+
+		$others = array_diff( array_values( $placements ), array( $own ) );
+		$worked = is_array( $provider['prodigi_areas'] ?? null ) && is_string( $provider['prodigi_areas'][ $sku . '|' . $own ] ?? null ) ? $provider['prodigi_areas'][ $sku . '|' . $own ] : '';
+		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+		$areas  = array();
+
+		foreach ( array_merge( array( $worked ), self::areas( $ref, $sku ), array( $own ) ) as $area ) {
+			if ( '' !== $area && ! in_array( $area, $others, true ) && ! in_array( $area, $areas, true ) ) {
+				$areas[] = $area;
+			}
+		}
+
+		return $areas;
+	}
+
+	/**
 	 * Where an SKU is made by the list (Prodigi's codes, e.g. EU, GB, DE);
 	 * none when not known.
 	 *
