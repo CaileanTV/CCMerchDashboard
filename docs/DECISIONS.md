@@ -8169,12 +8169,16 @@ Pr. produkt angiver listen `saet` (scenesæt), `skuer` (SKU → sætnummer eller
 ## Decision
 1. **Den kompakte fil** `Providers/prodigi-scenes.json` bygges med `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]`.
    - Formatet har nummer 2 (`format: 2`). En fil med et andet nummer afvises, og så gælder alle Prodigi-produkter som uden mockups, indtil filen bygges igen.
-   - Pr. produkt indeholder den `scenes`, `sets`, `skus` (SKU → sætnummer eller `"none"`), `area`, `areas`, `regions` og `labels`. Et produkt uden mockups er `{ "none": true }`.
+   - Pr. produkt indeholder den `scenes`, `sets`, `skus` (SKU → sætnummer eller `"none"`), `area`, `areas` og `regions`. Et produkt uden mockups er `{ "none": true }`. Scenernes danske og engelske navne står samlet i `labels`.
+   - Produktionsstedet pr. SKU står ikke i listen. Det tages fra et snapshot af Prodigis v5-varianter (valgfri tredje fil); uden snapshot beholdes stederne fra den forrige fil.
    - Scriptet afviser forkert skema med en tydelig fejl. Scenenavne følger `^[A-Za-z_]{1,40}$`.
 2. **En SKU kan bruges,** når listen giver den et scenesæt. En SKU med `"none"` kan ikke bruges. En SKU, listen ikke kender, kan heller ikke bruges og vises i admin som "Ny variant hos leverandøren – kør mockup-listen igen".
 3. **Et produkt kan importeres,** når mindst én SKU kan bruges (og ligger i et valgt produktionssted, ADR-139). Produkter, listen ikke kender eller markerer uden mockups, vises ikke i importlisten. Importlisten viser "X af Y varianter kan bruges".
 4. **Importen opretter kun brugbare varianter.** De fravalgte gemmes på grundproduktet med årsag (`none`, `unknown`, `region`, `no_area`) og vises i admin, så intet forsvinder stille.
-5. **Scenerne** for en SKU er dens sæt. Grundproduktets scener er foreningen af dets SKU'ers sæt. Prodigis standardscene bruges ikke længere til ukendte produkter.
+5. **Listen er sandheden** (projektejeren 2026-12-12: "SANDHEDEN – så du skal følge de scener og produkter som den oplyser, og ikke prøve selv at finde").
+   - Scenerne for en SKU er dens sæt, og grundproduktets scener er foreningen af dets SKU'ers sæt.
+   - Plugin'et leder aldrig selv efter scener: kandidatnavnene og prøverne fra ADR-137 er fjernet, og Prodigis standardscene bruges ikke til ukendte produkter.
+   - Trykområderne er listens `flade` og `trykflader`.
 6. **Billed- og startvarianten** er altid en SKU med mockups (ADR-139 afgør hvilken).
 
 ## Consequences

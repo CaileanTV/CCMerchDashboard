@@ -1,0 +1,136 @@
+{
+	"prod-classic-frames": [
+		{
+			"sku": "GLOBAL-CFP-14X24",
+			"manufacturingRegions": [
+				"GB",
+				"EU",
+				"US",
+				"CA",
+				"AU",
+				"SE"
+			]
+		},
+		{
+			"sku": "GLOBAL-CFP-17X35",
+			"manufacturingRegions": [
+				"GB",
+				"EU",
+				"US",
+				"CA",
+				"AU",
+				"SE"
+			]
+		},
+		{
+			"sku": "GLOBAL-CFP-18X18",
+			"manufacturingRegions": [
+				"GB",
+				"EU",
+				"US",
+				"CA",
+				"AU",
+				"SE"
+			]
+		},
+		{
+			"sku": "GLOBAL-CFP-A4",
+			"manufacturingRegions": [
+				"GB",
+				"EU",
+				"US",
+				"CA",
+				"AU",
+				"SE"
+			]
+		},
+		{
+			"sku": "SET2-GLOBAL-CFP-A4",
+			"manufacturingRegions": [
+				"GB",
+				"EU",
+				"US",
+				"CA",
+				"AU",
+				"SE"
+			]
+		}
+	],
+	"prod-calendars": [
+		{
+			"sku": "CALENDAR-A4-L-DATED",
+			"manufacturingRegions": [
+				"GB",
+				"US",
+				"AU",
+				"DE",
+				"NL"
+			]
+		},
+		{
+			"sku": "CALENDAR-A4-L-UNDATED",
+			"manufacturingRegions": [
+				"GB",
+				"US",
+				"AU",
+				"DE",
+				"NL"
+			]
+		},
+		{
+			"sku": "CALENDAR-A5-L-DATED",
+			"manufacturingRegions": [
+				"GB",
+				"US",
+				"AU",
+				"DE",
+				"NL"
+			]
+		},
+		{
+			"sku": "CALENDAR-A5-L-UNDATED",
+			"manufacturingRegions": [
+				"GB",
+				"US",
+				"AU",
+				"DE",
+				"NL"
+			]
+		}
+	],
+	"prod-classic-greetings-cards": [
+		{
+			"sku": "CLASSIC-GRE-FEDR-7X5-BLA",
+			"manufacturingRegions": [
+				"GB"
+			]
+		},
+		{
+			"sku": "CLASSIC-GRE-FEDR-7X5-BLA-10",
+			"manufacturingRegions": [
+				"GB"
+			]
+		},
+		{
+			"sku": "CLASSIC-GRE-FEDR-A5-BLA",
+			"manufacturingRegions": [
+				"GB"
+			]
+		},
+		{
+			"sku": "CLASSIC-GRE-FEDR-A5-BLA-10",
+			"manufacturingRegions": [
+				"GB"
+			]
+		}
+	],
+	"prod-latte-mugs": [
+		{
+			"sku": "H-MUG-CERAMIC-120Z",
+			"manufacturingRegions": [
+				"US"
+			]
+		}
+	],
+	"prod-golf-balls": []
+}

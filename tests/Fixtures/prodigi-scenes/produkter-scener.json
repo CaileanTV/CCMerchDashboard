@@ -1,0 +1,331 @@
+{
+	"schema": "ccmerch.prodigi-mockups/1",
+	"hentet": "2026-12-11T21:42:59.040Z",
+	"scener": [
+		{
+			"id": "Angled",
+			"navn": "Angled",
+			"navn_da": "Skråt"
+		},
+		{
+			"id": "HeadOn",
+			"navn": "Head On",
+			"navn_da": "Forfra"
+		},
+		{
+			"id": "CloseUp",
+			"navn": "Close Up",
+			"navn_da": "Nærbillede"
+		},
+		{
+			"id": "Cover",
+			"navn": "Cover",
+			"navn_da": "Omslag"
+		},
+		{
+			"id": "BackAngled",
+			"navn": "Back Angled",
+			"navn_da": "Bagside skråt"
+		},
+		{
+			"id": "BackAngledLandscape",
+			"navn": "Back Angled Landscape",
+			"navn_da": "Bagside skråt vandret"
+		},
+		{
+			"id": "BackHeadOn",
+			"navn": "Back Head On",
+			"navn_da": "Bagside forfra"
+		},
+		{
+			"id": "BackHeadOnLandscape",
+			"navn": "Back Head On Landscape",
+			"navn_da": "Bagside forfra vandret"
+		},
+		{
+			"id": "FrontAngled",
+			"navn": "Front Angled",
+			"navn_da": "Forside skråt"
+		},
+		{
+			"id": "FrontAngledLandscape",
+			"navn": "Front Angled Landscape",
+			"navn_da": "Forside skråt vandret"
+		},
+		{
+			"id": "FrontHeadOn",
+			"navn": "Front Head On",
+			"navn_da": "Forside forfra"
+		},
+		{
+			"id": "FrontHeadOnLandscape",
+			"navn": "Front Head On Landscape",
+			"navn_da": "Forside forfra vandret"
+		},
+		{
+			"id": "OpenAngled",
+			"navn": "Open Angled",
+			"navn_da": "Åben skråt"
+		},
+		{
+			"id": "OpenAngledLandscape",
+			"navn": "Open Angled Landscape",
+			"navn_da": "Åben skråt vandret"
+		},
+		{
+			"id": "OpenHeadOn",
+			"navn": "Open Head On",
+			"navn_da": "Åben forfra"
+		},
+		{
+			"id": "OpenHeadOnLandscape",
+			"navn": "Open Head On Landscape",
+			"navn_da": "Åben forfra vandret"
+		},
+		{
+			"id": "April",
+			"navn": "April",
+			"navn_da": "April"
+		},
+		{
+			"id": "August",
+			"navn": "August",
+			"navn_da": "August"
+		},
+		{
+			"id": "BackCover",
+			"navn": "Back Cover",
+			"navn_da": "Bagside"
+		},
+		{
+			"id": "December",
+			"navn": "December",
+			"navn_da": "December"
+		},
+		{
+			"id": "February",
+			"navn": "February",
+			"navn_da": "February"
+		},
+		{
+			"id": "January",
+			"navn": "January",
+			"navn_da": "January"
+		},
+		{
+			"id": "July",
+			"navn": "July",
+			"navn_da": "July"
+		},
+		{
+			"id": "June",
+			"navn": "June",
+			"navn_da": "June"
+		},
+		{
+			"id": "March",
+			"navn": "March",
+			"navn_da": "March"
+		},
+		{
+			"id": "May",
+			"navn": "May",
+			"navn_da": "May"
+		},
+		{
+			"id": "November",
+			"navn": "November",
+			"navn_da": "November"
+		},
+		{
+			"id": "October",
+			"navn": "October",
+			"navn_da": "October"
+		},
+		{
+			"id": "September",
+			"navn": "September",
+			"navn_da": "September"
+		}
+	],
+	"produkter": [
+		{
+			"id": "prod-calendars",
+			"status": "scener",
+			"scener": [
+				{
+					"id": "Cover",
+					"navn": "Cover",
+					"navn_da": "Omslag"
+				},
+				{
+					"id": "January",
+					"navn": "January",
+					"navn_da": "January"
+				},
+				{
+					"id": "BackCover",
+					"navn": "Back Cover",
+					"navn_da": "Bagside"
+				},
+				{
+					"id": "February",
+					"navn": "February",
+					"navn_da": "February"
+				},
+				{
+					"id": "March",
+					"navn": "March",
+					"navn_da": "March"
+				},
+				{
+					"id": "April",
+					"navn": "April",
+					"navn_da": "April"
+				},
+				{
+					"id": "May",
+					"navn": "May",
+					"navn_da": "May"
+				},
+				{
+					"id": "June",
+					"navn": "June",
+					"navn_da": "June"
+				},
+				{
+					"id": "July",
+					"navn": "July",
+					"navn_da": "July"
+				},
+				{
+					"id": "August",
+					"navn": "August",
+					"navn_da": "August"
+				},
+				{
+					"id": "September",
+					"navn": "September",
+					"navn_da": "September"
+				},
+				{
+					"id": "October",
+					"navn": "October",
+					"navn_da": "October"
+				},
+				{
+					"id": "November",
+					"navn": "November",
+					"navn_da": "November"
+				},
+				{
+					"id": "December",
+					"navn": "December",
+					"navn_da": "December"
+				},
+				{
+					"id": "Angled",
+					"navn": "Angled",
+					"navn_da": "Skråt"
+				}
+			]
+		},
+		{
+			"id": "prod-classic-greetings-cards",
+			"status": "scener",
+			"scener": [
+				{
+					"id": "FrontHeadOn",
+					"navn": "Front Head On",
+					"navn_da": "Forside forfra"
+				},
+				{
+					"id": "FrontAngled",
+					"navn": "Front Angled",
+					"navn_da": "Forside skråt"
+				},
+				{
+					"id": "BackAngled",
+					"navn": "Back Angled",
+					"navn_da": "Bagside skråt"
+				},
+				{
+					"id": "OpenAngled",
+					"navn": "Open Angled",
+					"navn_da": "Åben skråt"
+				},
+				{
+					"id": "BackHeadOn",
+					"navn": "Back Head On",
+					"navn_da": "Bagside forfra"
+				},
+				{
+					"id": "OpenHeadOn",
+					"navn": "Open Head On",
+					"navn_da": "Åben forfra"
+				},
+				{
+					"id": "FrontHeadOnLandscape",
+					"navn": "Front Head On Landscape",
+					"navn_da": "Forside forfra vandret"
+				},
+				{
+					"id": "FrontAngledLandscape",
+					"navn": "Front Angled Landscape",
+					"navn_da": "Forside skråt vandret"
+				},
+				{
+					"id": "OpenAngledLandscape",
+					"navn": "Open Angled Landscape",
+					"navn_da": "Åben skråt vandret"
+				},
+				{
+					"id": "BackHeadOnLandscape",
+					"navn": "Back Head On Landscape",
+					"navn_da": "Bagside forfra vandret"
+				},
+				{
+					"id": "OpenHeadOnLandscape",
+					"navn": "Open Head On Landscape",
+					"navn_da": "Åben forfra vandret"
+				},
+				{
+					"id": "BackAngledLandscape",
+					"navn": "Back Angled Landscape",
+					"navn_da": "Bagside skråt vandret"
+				}
+			]
+		},
+		{
+			"id": "prod-latte-mugs",
+			"status": "ingen_mockups",
+			"scener": []
+		},
+		{
+			"id": "prod-golf-balls",
+			"status": "ingen_sku",
+			"scener": []
+		},
+		{
+			"id": "prod-classic-frames",
+			"status": "scener",
+			"scener": [
+				{
+					"id": "Angled",
+					"navn": "Angled",
+					"navn_da": "Skråt"
+				},
+				{
+					"id": "CloseUp",
+					"navn": "Close Up",
+					"navn_da": "Nærbillede"
+				},
+				{
+					"id": "HeadOn",
+					"navn": "Head On",
+					"navn_da": "Forfra"
+				}
+			]
+		}
+	]
+}

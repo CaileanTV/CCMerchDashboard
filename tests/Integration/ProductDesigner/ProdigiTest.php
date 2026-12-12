@@ -146,6 +146,9 @@ final class ProdigiTest extends IntegrationTestCase {
 		$this->products = new DesignerProductRepository( $this->wpdb );
 		$this->queue    = new FakeJobQueue();
 		$this->answers  = $this->prodigi_answers();
+
+		// The tee is not in the owner's list: a test list gives its SKUs one scene (step 79.1).
+		$this->list_scenes( array( 'HeadOn' ) );
 	}
 
 	protected function tearDown(): void {
@@ -430,7 +433,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
 
 		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0 );
-		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front', 'scene' => 'HeadOn' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$ingest = json_decode( (string) ( $this->call( 'POST', self::API . '/assets:ingest' )[2]['body'] ?? '' ), true );
 
@@ -629,7 +632,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $shown );
 		self::assertSame( 'white', $shown['start'] );
 		self::assertSame( array( 'white' ), array_keys( $shown['colors'] ), 'Prodigi: the start colour only (its mockups cannot choose a colour).' );
-		self::assertCount( 1, $shown['colors']['white'], 'Prodigi\'s default scene.' );
+		self::assertCount( 1, $shown['colors']['white'], 'The list\'s one scene.' );
 		self::assertSame( 'image/jpeg', ( new DesignerAssetRepository( $this->wpdb ) )->find( $shown['colors']['white'][0]['id'] )['mime'] ?? null, 'Kept as a JPEG on white.' );
 		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
 
@@ -728,21 +731,13 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( 'CloseUp' ), $this->bases->provider( $id )['prodigi_scenes'] ?? null );
 	}
 
-	public function test_scenes_without_names_are_found_among_the_candidates_until_there_are_as_many_as_listed(): void {
-		$this->list_scenes( array(), 2 );
-		$id = $this->import();
-
-		// "Open" is refused outright (400), "Cover" and "Spine" are made, so "Back" is never asked.
-		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing( array(), array( 'Open' ) );
-		$this->run_catalog_photos( $id );
-
-		self::assertSame( array( 'Open', 'Cover', 'Spine' ), $this->scenes_asked() );
-		self::assertSame( array( 'Cover', 'Spine' ), $this->bases->provider( $id )['prodigi_available'] ?? null );
-		self::assertSame( CatalogPhotos::READY, $this->bases->find( $id )?->provider_photos['state'] ?? null );
-	}
-
 	public function test_a_product_prodigi_makes_no_mockups_of_is_never_asked_for_them(): void {
-		ProdigiScenes::replace( array( 'products' => array( 'prod-tee' => array( 'none' => true ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		ProdigiScenes::replace(
+			array(
+				'format'   => ProdigiScenes::FORMAT,
+				'products' => array( 'prod-tee' => array( 'none' => true ) ),
+			)
+		);
 		$version = $this->submit();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
 		$uploads = $this->calls_of( 'POST', self::API . '/assets' );
@@ -1172,7 +1167,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertContains( ProdigiMockups::PREVIEW_HOOK, $this->queue->pending_hooks(), 'An abandoned preview is cleaned later.' );
 		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
 
-		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front', 'scene' => 'HeadOn' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/asset1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		self::assertNull( $this->call( 'POST', self::API . '/products' ) );
 
 		$calls = count( $this->calls );
@@ -1446,7 +1441,7 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertIsArray( $reference );
 		self::assertSame( $view->print_pixels(), array( $reference[0], $reference[1] ), 'The reference has the print file\'s size.' );
-		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/ref1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'printArea' => 'front', 'scene' => 'HeadOn' ), json_decode( (string) ( $this->call( 'POST', self::API . '/assets/ref1/mockups:fromConfig' )[2]['body'] ?? '' ), true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
 		$front = $files['mockups']['front']['white'] ?? array();
@@ -1457,8 +1452,8 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		$masks = $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? array();
 
-		self::assertSame( array( 'TEE-S|front|' ), array_keys( $masks ) );
-		self::assertNotNull( $this->files->path( $masks['TEE-S|front|'] ) );
+		self::assertSame( array( 'TEE-S|front|HeadOn' ), array_keys( $masks ) );
+		self::assertNotNull( $this->files->path( $masks['TEE-S|front|HeadOn'] ) );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1/mockups/refmock1' ), 'The reference\'s mockup is deleted at Prodigi.' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/ref1' ), 'The reference is deleted at Prodigi.' );
 
@@ -1488,7 +1483,7 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertSame( 0, $this->alpha_at( $files['mockups']['front']['white'] ?? array(), 5, 5 ), 'Nothing is cut.' );
-		self::assertSame( array( 'TEE-S|front|' => '' ), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null, 'Remembered as a scene without a shape, so it is not made again.' );
+		self::assertSame( array( 'TEE-S|front|HeadOn' => '' ), $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks'] ?? null, 'Remembered as a scene without a shape, so it is not made again.' );
 	}
 
 	public function test_a_refused_reference_never_fails_the_mockups(): void {
@@ -1551,7 +1546,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertSame( 2, $puts );
 		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets:ingest' ), 'The design\'s file is sent once.' );
-		self::assertNotSame( '', $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks']['TEE-S|front|'] ?? '' );
+		self::assertNotSame( '', $this->bases->provider( (int) ( $this->products->version( $version )['base_id'] ?? 0 ) )['prodigi_masks']['TEE-S|front|HeadOn'] ?? '' );
 	}
 
 	public function test_a_white_product_is_never_cut_away_and_a_lost_shape_is_made_again(): void {
@@ -1580,7 +1575,7 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		// The shape's file is lost (e.g. a database copied without the files): the next design makes it again.
 		$base = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
-		$lost = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+		$lost = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|HeadOn'] ?? '';
 
 		$this->files->delete( $lost );
 		$this->calls = array();
@@ -1589,7 +1584,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$mockups->submitted( $next );
 		$this->drain( $mockups );
 
-		$again = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+		$again = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|HeadOn'] ?? '';
 
 		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets' ), 'A new reference.' );
 		self::assertNotSame( $lost, $again );
@@ -1625,7 +1620,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		$this->drain( $mockups );
 
 		$base  = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
-		$file  = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|'] ?? '';
+		$file  = $this->bases->provider( $base )['prodigi_masks']['TEE-S|front|HeadOn'] ?? '';
 		$count = $this->base_service()->reset_prodigi_masks( $base );
 
 		self::assertSame( 1, $count );
@@ -1652,19 +1647,29 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	/**
-	 * Lists the tee's scenes (step 78.4); tearDown() reads the real list again.
+	 * Lists the tee's SKUs with one scene set (step 79.1, ADR-138: the
+	 * owner's list decides); tearDown() reads the real list again.
 	 *
 	 * @phpstan-param list<string> $scenes
 	 *
 	 * @param string[] $scenes Scene names.
-	 * @param int      $count  How many scenes the tee has whose names are not known (then none is listed).
 	 */
-	private function list_scenes( array $scenes, int $count = 0 ): void {
+	private function list_scenes( array $scenes ): void {
+		$skus = array( 'TEE-S', 'TEE-M', 'TEE-XL', 'TEE-AA-1301' );
+
 		ProdigiScenes::replace(
 			array(
-				'candidates' => array( 'Open', 'Cover', 'Spine', 'Back' ),
-				'labels'     => array( 'HeadOn' => array( 'Head On', 'Forfra' ) ),
-				'products'   => array( 'prod-tee' => 0 === $count ? array( 'scenes' => $scenes ) : array( 'count' => $count ) ),
+				'format'   => ProdigiScenes::FORMAT,
+				'labels'   => array( 'HeadOn' => array( 'Head On', 'Forfra' ) ),
+				'products' => array(
+					'prod-tee' => array(
+						'scenes' => $scenes,
+						'sets'   => array( $scenes ),
+						'skus'   => array_fill_keys( $skus, 0 ),
+						'area'   => array_fill_keys( $skus, 'front' ),
+						'areas'  => array_fill_keys( $skus, array( 'front' ) ),
+					),
+				),
 			)
 		);
 	}

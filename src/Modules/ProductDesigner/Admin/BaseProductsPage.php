@@ -567,16 +567,14 @@ final class BaseProductsPage {
 
 		// Step 62.4: which of Prodigi's scenes make the mockups.
 		if ( null !== $gelato && ProdigiCatalog::SOURCE === $gelato['source'] ) {
-			// Step 78.4: the product's own scenes, from the fixed list or as Prodigi made them of the blank product.
+			// Step 79.1 (ADR-138): the scenes of the base product's SKUs by the owner's list.
 			$offered = ProdigiScenes::offered( $gelato );
 			$chosen  = $gelato['prodigi_scenes'] ?? array_slice( $offered, 0, 1 );
 
 			echo '<tr><th scope="row">' . esc_html__( 'Mockups from Prodigi', 'merchboard' ) . '</th><td>';
 
-			if ( ProdigiScenes::none( $gelato['ref'] ) ) {
+			if ( ProdigiScenes::none( $gelato['ref'] ) || array() === $offered ) {
 				echo '<p class="description">' . esc_html__( 'Prodigi makes no mockups of this product: the designer\'s images are used.', 'merchboard' ) . '</p>';
-			} elseif ( array() === $offered ) {
-				echo '<p class="description">' . esc_html__( 'Prodigi\'s scenes of this product are not known yet. Prodigi\'s default scene is used. Fetch the photos of the blank product below to find its scenes.', 'merchboard' ) . '</p>';
 			} else {
 				echo '<input type="hidden" name="prodigi_scenes_shown" value="1"><fieldset>';
 

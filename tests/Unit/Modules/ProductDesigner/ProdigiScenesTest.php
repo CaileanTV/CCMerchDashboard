@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for Prodigi's fixed list of scenes (step 78.4).
+ * Tests for Prodigi's fixed list of SKUs with mockups (step 79.1, ADR-138).
  *
  * @package MerchBoard
  */
@@ -22,105 +22,202 @@ final class ProdigiScenesTest extends TestCase {
 		parent::tearDown();
 	}
 
-	public function test_the_bundled_list_has_the_gaming_mat_s_six_scenes_with_close_up_tech(): void {
+	public function test_the_bundled_list_is_the_owner_s_survey(): void {
+		$ids = self::ids( dirname( __DIR__, 4 ) . '/src/Modules/ProductDesigner/Providers/prodigi-scenes.json' );
+
+		self::assertCount( 273, $ids );
+		self::assertSame( 273 - 86, count( array_filter( $ids, static fn( string $id ): bool => ProdigiScenes::none( $id ) ) ), 'Products without any SKU with mockups, or without SKUs.' );
 		self::assertSame( array( 'HeadOn', 'Angled', 'CloseUp', 'HeadOnTech', 'AngledTech', 'CloseUpTech' ), ProdigiScenes::listed( 'prod-gaming-mats', 'GLOBAL-GAMINGMAT' ) );
-		self::assertSame( array( array( 'HeadOn', 'Angled', 'CloseUp', 'HeadOnTech', 'AngledTech', 'CloseUpTech' ), 6 ), ProdigiScenes::to_try( 'prod-gaming-mats', 'GLOBAL-GAMINGMAT' ) );
+		self::assertTrue( ProdigiScenes::usable( 'prod-dibond', 'GLOBAL-DI-20X20' ), 'Dibond 20x20 has mockups by the list.' );
+
+		$usable = 0;
+
+		foreach ( $ids as $id ) {
+			$usable += count( array_filter( ProdigiScenes::skus( $id ) ) );
+		}
+
+		self::assertSame( 3159, $usable, 'SKUs with mockups.' );
 	}
 
-	public function test_the_bundled_list_knows_products_by_count_and_products_without_mockups(): void {
-		self::assertSame( array(), ProdigiScenes::listed( 'prod-patches' ) );
-		self::assertSame( 2, ProdigiScenes::unnamed( 'prod-patches' ) );
+	public function test_frames_only_the_sku_with_mockups_can_be_used(): void {
+		self::fixture();
 
-		[ $candidates, $want ] = ProdigiScenes::to_try( 'prod-calendars', 'ANY-SKU' );
+		self::assertSame( array( 'Angled', 'CloseUp', 'HeadOn' ), ProdigiScenes::listed( 'prod-classic-frames', 'GLOBAL-CFP-A4' ) );
+		self::assertSame( array( 'Angled', 'CloseUp', 'HeadOn' ), ProdigiScenes::listed( 'prod-classic-frames', 'global-cfp-a4' ), 'Any case.' );
+		self::assertSame( ProdigiScenes::USABLE, ProdigiScenes::status( 'prod-classic-frames', 'GLOBAL-CFP-A4' ) );
+		self::assertSame( 'default', ProdigiScenes::area( 'prod-classic-frames', 'GLOBAL-CFP-A4' ) );
 
-		self::assertSame( 15, $want );
-		self::assertContains( 'January', $candidates );
-		self::assertContains( 'CloseUpTech', $candidates );
-		self::assertSame( 189 + 6, count( array_filter( self::ids(), static fn( string $id ): bool => ProdigiScenes::none( $id ) ) ), 'Products without mockups or SKUs.' );
+		foreach ( array( 'GLOBAL-CFP-14X24', 'GLOBAL-CFP-17X35', 'GLOBAL-CFP-18X18', 'SET2-GLOBAL-CFP-A4' ) as $sku ) {
+			self::assertSame( ProdigiScenes::NONE, ProdigiScenes::status( 'prod-classic-frames', $sku ), $sku );
+			self::assertFalse( ProdigiScenes::usable( 'prod-classic-frames', $sku ) );
+			self::assertSame( array(), ProdigiScenes::listed( 'prod-classic-frames', $sku ), 'Never the product\'s scenes.' );
+			self::assertSame( '', ProdigiScenes::area( 'prod-classic-frames', $sku ) );
+		}
+
+		self::assertSame( ProdigiScenes::UNKNOWN, ProdigiScenes::status( 'prod-classic-frames', 'GLOBAL-CFP-NEW' ), 'An SKU Prodigi added after the survey.' );
+		self::assertSame( array(), ProdigiScenes::listed( 'prod-classic-frames', 'GLOBAL-CFP-NEW' ) );
+		self::assertFalse( ProdigiScenes::none( 'prod-classic-frames' ) );
 	}
 
-	public function test_an_sku_s_own_scenes_come_before_the_product_s(): void {
+	public function test_calendars_the_dated_ones_have_fifteen_scenes_and_the_undated_none(): void {
+		self::fixture();
+
+		foreach ( array( 'CALENDAR-A4-L-DATED', 'CALENDAR-A5-L-DATED' ) as $sku ) {
+			$scenes = ProdigiScenes::listed( 'prod-calendars', $sku );
+
+			self::assertCount( 15, $scenes, $sku );
+			self::assertSame( array( 'Cover', 'January', 'BackCover' ), array_slice( $scenes, 0, 3 ) );
+			self::assertSame( 'Angled', $scenes[14] );
+			self::assertSame( 'cover', ProdigiScenes::area( 'prod-calendars', $sku ) );
+			self::assertCount( 14, ProdigiScenes::areas( 'prod-calendars', $sku ) );
+			self::assertSame( array( 'GB', 'US', 'AU', 'DE', 'NL' ), ProdigiScenes::regions( 'prod-calendars', $sku ) );
+		}
+
+		foreach ( array( 'CALENDAR-A4-L-UNDATED', 'CALENDAR-A5-L-UNDATED' ) as $sku ) {
+			self::assertFalse( ProdigiScenes::usable( 'prod-calendars', $sku ), $sku );
+		}
+
+		self::assertSame(
+			array(
+				'CALENDAR-A5-L-DATED'   => true,
+				'CALENDAR-A5-L-UNDATED' => false,
+				'CALENDAR-A4-L-DATED'   => true,
+				'CALENDAR-A4-L-UNDATED' => false,
+			),
+			ProdigiScenes::skus( 'prod-calendars' )
+		);
+	}
+
+	public function test_greeting_cards_the_single_a5_has_none_and_the_packs_twelve(): void {
+		self::fixture();
+
+		self::assertFalse( ProdigiScenes::usable( 'prod-classic-greetings-cards', 'CLASSIC-GRE-FEDR-A5-BLA' ) );
+		self::assertCount( 12, ProdigiScenes::listed( 'prod-classic-greetings-cards', 'CLASSIC-GRE-FEDR-A5-BLA-10' ) );
+		self::assertCount( 12, ProdigiScenes::listed( 'prod-classic-greetings-cards', 'CLASSIC-GRE-FEDR-7X5-BLA' ) );
+		self::assertSame( array( 'GB' ), ProdigiScenes::regions( 'prod-classic-greetings-cards', 'CLASSIC-GRE-FEDR-7X5-BLA' ) );
+	}
+
+	public function test_a_product_without_mockups_without_skus_or_not_in_the_list_cannot_be_used(): void {
+		self::fixture();
+
+		foreach ( array( 'prod-latte-mugs', 'prod-golf-balls', 'prod-not-in-the-list' ) as $product ) {
+			self::assertTrue( ProdigiScenes::none( $product ), $product );
+			self::assertSame( array(), ProdigiScenes::listed( $product ), $product );
+			self::assertSame( array(), ProdigiScenes::offered( array( 'ref' => $product ) ), $product );
+		}
+
+		self::assertSame( ProdigiScenes::NONE, ProdigiScenes::status( 'prod-latte-mugs', 'H-MUG-CERAMIC-120Z' ) );
+		self::assertSame( ProdigiScenes::UNKNOWN, ProdigiScenes::status( 'prod-not-in-the-list', 'ANY' ) );
+	}
+
+	public function test_a_list_in_another_format_counts_as_empty(): void {
 		ProdigiScenes::replace(
 			array(
 				'products' => array(
-					'prod-wrap' => array(
-						'scenes' => array( 'FlatHeadOn', 'RolledAngled', 'Right_Quarter' ),
-						'skus'   => array(
-							'WRAP-ROL-70X200' => array( 'RolledAngled', 'Right_Quarter' ),
-							'WRAP-1-50X70'    => array( 'FlatHeadOn', 'not a scene!' ),
-						),
+					'prod-gaming-mats' => array(
+						'scenes' => array( 'HeadOn' ),
+						'skus'   => array( 'GLOBAL-GAMINGMAT' => array( 'HeadOn' ) ),
 					),
 				),
 			)
 		);
 
-		self::assertSame( array( 'RolledAngled', 'Right_Quarter' ), ProdigiScenes::listed( 'prod-wrap', 'wrap-rol-70x200' ), 'Any case; names with an underscore too.' );
-		self::assertSame( array( 'FlatHeadOn' ), ProdigiScenes::listed( 'prod-wrap', 'WRAP-1-50X70' ), 'Invalid names are left out.' );
-		self::assertSame( array( 'FlatHeadOn', 'RolledAngled', 'Right_Quarter' ), ProdigiScenes::listed( 'prod-wrap', 'WRAP-OTHER' ), 'An SKU not surveyed gets the product\'s.' );
-		self::assertTrue( ProdigiScenes::surveyed( 'prod-wrap', 'WRAP-1-50X70' ) );
-		self::assertFalse( ProdigiScenes::surveyed( 'prod-wrap', 'WRAP-OTHER' ) );
-		self::assertSame( array( array(), 0 ), ProdigiScenes::to_try( 'prod-unknown', 'X' ), 'A product the list does not know: nothing to try.' );
-		self::assertFalse( ProdigiScenes::none( 'prod-unknown' ) );
+		self::assertTrue( ProdigiScenes::none( 'prod-gaming-mats' ), 'A list of format 1 (phase 78) is not read.' );
+		self::assertFalse( ProdigiScenes::usable( 'prod-gaming-mats', 'GLOBAL-GAMINGMAT' ) );
 	}
 
-	public function test_the_administrator_is_offered_the_scenes_found_else_the_listed_ones(): void {
+	public function test_a_set_that_does_not_exist_or_bad_names_are_left_out(): void {
 		ProdigiScenes::replace(
 			array(
+				'format'   => ProdigiScenes::FORMAT,
 				'products' => array(
-					'prod-mat'  => array( 'scenes' => array( 'HeadOn', 'Angled' ) ),
-					'prod-ball' => array( 'none' => true ),
-					'prod-pad'  => array( 'count' => 6 ),
+					'prod-wrap' => array(
+						'scenes'  => array( 'FlatHeadOn', 'Right_Quarter' ),
+						'sets'    => array( array( 'FlatHeadOn', 'not a scene!', 'Right_Quarter' ) ),
+						'skus'    => array(
+							'WRAP-1' => 0,
+							'WRAP-2' => 4,
+						),
+						'area'    => array( 'WRAP-1' => 'front|x' ),
+						'areas'   => array( 'WRAP-1' => array( 'front', 'back' ) ),
+						'regions' => array( 'WRAP-1' => array( 'EU', 'eu', 'GBR' ) ),
+					),
 				),
 			)
 		);
 
-		// A base product from before 2.15 keeps its chosen scenes until they are found (review 78.5).
-		$before = array(
-			'ref'            => 'prod-pad',
-			'prodigi_scenes' => array( 'HeadOn', 'CloseUp' ),
+		self::assertSame( array( 'FlatHeadOn', 'Right_Quarter' ), ProdigiScenes::listed( 'prod-wrap', 'WRAP-1' ), 'Names with an underscore too.' );
+		self::assertFalse( ProdigiScenes::usable( 'prod-wrap', 'WRAP-2' ), 'A set that does not exist.' );
+		self::assertSame( '', ProdigiScenes::area( 'prod-wrap', 'WRAP-1' ), 'A bad area name.' );
+		self::assertSame( array(), ProdigiScenes::areas( 'prod-wrap', 'WRAP-1' ), 'No first area: none to try.' );
+		self::assertSame( array( 'EU' ), ProdigiScenes::regions( 'prod-wrap', 'WRAP-1' ) );
+	}
+
+	public function test_the_administrator_is_offered_the_scenes_of_the_base_product_s_skus(): void {
+		self::fixture();
+
+		$frames = array(
+			'ref'      => 'prod-classic-frames',
+			'variants' => array(
+				'black' => array(
+					'A4'    => 'GLOBAL-CFP-A4',
+					'14x24' => 'GLOBAL-CFP-14X24',
+				),
+			),
 		);
 
-		self::assertSame( array( 'HeadOn', 'CloseUp' ), ProdigiScenes::offered( $before ) );
-		self::assertSame( array( 'CloseUp' ), ProdigiScenes::offered( array_merge( $before, array( 'prodigi_available' => array( 'CloseUp' ) ) ) ) );
-		self::assertSame( array(), ProdigiScenes::offered( array( 'ref' => 'prod-pad' ) ) );
+		self::assertSame( array( 'Angled', 'CloseUp', 'HeadOn' ), ProdigiScenes::offered( $frames ) );
+		self::assertSame( array( 'GLOBAL-CFP-A4', 'GLOBAL-CFP-14X24' ), ProdigiScenes::provider_skus( $frames ) );
 
-		self::assertSame( array( 'HeadOn', 'Angled' ), ProdigiScenes::offered( array( 'ref' => 'prod-mat' ) ) );
-		self::assertSame(
-			array( 'Angled' ),
-			ProdigiScenes::offered(
-				array(
-					'ref'               => 'prod-mat',
-					'prodigi_available' => array( 'Angled' ),
-				)
-			)
+		$undated = array(
+			'ref'      => 'prod-calendars',
+			'variants' => array( 'white' => array( 'A4' => 'CALENDAR-A4-L-UNDATED' ) ),
 		);
+
+		self::assertCount( 15, ProdigiScenes::offered( $undated ), 'No SKU of the list: the product\'s scenes.' );
+		self::assertCount( 15, ProdigiScenes::offered( array( 'ref' => 'prod-calendars' ) ) );
 		self::assertSame(
 			array(),
 			ProdigiScenes::offered(
 				array(
-					'ref'               => 'prod-ball',
+					'ref'               => 'prod-latte-mugs',
 					'prodigi_available' => array( 'HeadOn' ),
 				)
-			)
+			),
+			'Scenes Prodigi made never beat the list.'
 		);
 	}
 
 	public function test_a_scene_is_named_in_the_admin_s_language(): void {
+		self::fixture();
+
 		Functions\when( 'determine_locale' )->justReturn( 'da_DK' );
 		self::assertSame( 'Forfra', ProdigiScenes::label( 'HeadOn' ) );
-		self::assertSame( 'January', ProdigiScenes::label( 'January' ), 'A candidate without a name keeps its own.' );
+		self::assertSame( 'NoSuchScene', ProdigiScenes::label( 'NoSuchScene' ), 'A scene without a name keeps its own.' );
 
 		Functions\when( 'determine_locale' )->justReturn( 'en_US' );
 		self::assertSame( 'Head On', ProdigiScenes::label( 'HeadOn' ) );
 	}
 
 	/**
-	 * The product ids of the bundled list.
+	 * Reads the list built from the fixtures by bin/prodigi-scenes.mjs (its
+	 * test checks the file is what the script makes of them).
+	 */
+	private static function fixture(): void {
+		$data = json_decode( (string) file_get_contents( dirname( __DIR__, 3 ) . '/Fixtures/prodigi-scenes/prodigi-scenes.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test reads its fixture.
+
+		self::assertIsArray( $data );
+		ProdigiScenes::replace( $data );
+	}
+
+	/**
+	 * The product ids of a list.
 	 *
+	 * @param string $file The list.
 	 * @return list<string>
 	 */
-	private static function ids(): array {
-		$data = json_decode( (string) file_get_contents( dirname( __DIR__, 4 ) . '/src/Modules/ProductDesigner/Providers/prodigi-scenes.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test reads the plugin's own file.
+	private static function ids( string $file ): array {
+		$data = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test reads the plugin's own file.
 
 		return is_array( $data ) && is_array( $data['products'] ?? null ) ? array_map( 'strval', array_keys( $data['products'] ) ) : array();
 	}

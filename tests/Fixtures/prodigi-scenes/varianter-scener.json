@@ -1,0 +1,155 @@
+{
+	"schema": "ccmerch.prodigi-varianter/1",
+	"hentet": "2026-12-11T21:42:59.040Z",
+	"forklaring": "skuer[SKU] = nummer i saet (scenerne) eller ingen_mockups; flade[SKU] = første bud på trykflade; trykflader[SKU] = alle trykflader fra kataloget",
+	"produkter": {
+		"prod-classic-frames": {
+			"navn": "Classic frames",
+			"saet": [
+				[
+					"Angled",
+					"CloseUp",
+					"HeadOn"
+				]
+			],
+			"skuer": {
+				"GLOBAL-CFP-A4": 0,
+				"GLOBAL-CFP-14X24": "ingen_mockups",
+				"GLOBAL-CFP-17X35": "ingen_mockups",
+				"GLOBAL-CFP-18X18": "ingen_mockups",
+				"SET2-GLOBAL-CFP-A4": "ingen_mockups"
+			},
+			"flade": {
+				"GLOBAL-CFP-A4": "default"
+			},
+			"trykflader": {
+				"GLOBAL-CFP-A4": [
+					"default"
+				]
+			}
+		},
+		"prod-calendars": {
+			"navn": "Calendars",
+			"saet": [
+				[
+					"Cover",
+					"January",
+					"BackCover",
+					"February",
+					"March",
+					"April",
+					"May",
+					"June",
+					"July",
+					"August",
+					"September",
+					"October",
+					"November",
+					"December",
+					"Angled"
+				]
+			],
+			"skuer": {
+				"CALENDAR-A5-L-DATED": 0,
+				"CALENDAR-A5-L-UNDATED": "ingen_mockups",
+				"CALENDAR-A4-L-DATED": 0,
+				"CALENDAR-A4-L-UNDATED": "ingen_mockups"
+			},
+			"flade": {
+				"CALENDAR-A5-L-DATED": "cover",
+				"CALENDAR-A4-L-DATED": "cover"
+			},
+			"trykflader": {
+				"CALENDAR-A5-L-DATED": [
+					"cover",
+					"back cover",
+					"january",
+					"february",
+					"march",
+					"april",
+					"may",
+					"june",
+					"july",
+					"august",
+					"september",
+					"october",
+					"november",
+					"december"
+				],
+				"CALENDAR-A4-L-DATED": [
+					"cover",
+					"back cover",
+					"january",
+					"february",
+					"march",
+					"april",
+					"may",
+					"june",
+					"july",
+					"august",
+					"september",
+					"october",
+					"november",
+					"december"
+				]
+			}
+		},
+		"prod-classic-greetings-cards": {
+			"navn": "Classic greetings cards",
+			"saet": [
+				[
+					"FrontHeadOn",
+					"FrontAngled",
+					"BackAngled",
+					"OpenAngled",
+					"BackHeadOn",
+					"OpenHeadOn",
+					"FrontHeadOnLandscape",
+					"FrontAngledLandscape",
+					"OpenAngledLandscape",
+					"BackHeadOnLandscape",
+					"OpenHeadOnLandscape",
+					"BackAngledLandscape"
+				]
+			],
+			"skuer": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": 0,
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": 0,
+				"CLASSIC-GRE-FEDR-A5-BLA-10": 0,
+				"CLASSIC-GRE-FEDR-A5-BLA": "ingen_mockups"
+			},
+			"flade": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": "default",
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": "default",
+				"CLASSIC-GRE-FEDR-A5-BLA-10": "default"
+			},
+			"trykflader": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": [
+					"default"
+				],
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": [
+					"default"
+				],
+				"CLASSIC-GRE-FEDR-A5-BLA-10": [
+					"default"
+				]
+			}
+		},
+		"prod-latte-mugs": {
+			"navn": "Latte mugs",
+			"saet": [],
+			"skuer": {
+				"H-MUG-CERAMIC-120Z": "ingen_mockups"
+			},
+			"flade": {},
+			"trykflader": {}
+		},
+		"prod-golf-balls": {
+			"navn": "Golf balls",
+			"saet": [],
+			"skuer": {},
+			"flade": {},
+			"trykflader": {}
+		}
+	}
+}

@@ -711,20 +711,24 @@ final class CatalogPhotos {
 					throw new ProdigiException( ProdigiException::INVALID );
 				}
 
-				// An SKU of the start colour whose scenes were surveyed, else its first.
+				// Step 79.1 (ADR-138): an SKU of the start colour with mockups by the list, else one of another colour.
 				$skus = is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array();
-				$sku  = array_values( array_filter( $skus, static fn( string $sku ): bool => ProdigiScenes::surveyed( $ref, $sku ) ) )[0] ?? $colors[ $start ];
+				$sku  = array_values( array_filter( array_merge( $skus, ProdigiScenes::provider_skus( $provider ) ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) )[0] ?? null;
 
-				[ $scenes, $want ] = ProdigiScenes::to_try( $ref, $sku );
-				$chosen            = $provider['prodigi_scenes'] ?? null;
+				if ( null === $sku ) {
+					throw new ProdigiException( ProdigiException::UNAVAILABLE );
+				}
+
+				// The list is the truth: its scenes of the SKU are asked for, never looked for.
+				$scenes = ProdigiScenes::listed( $ref, $sku );
+				$chosen = $provider['prodigi_scenes'] ?? null;
 
 				return array(
 					'asset'   => $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' ),
 					'sku'     => $sku,
 					'area'    => (string) $placements[ $sides[0]->key ],
-					// Every listed scene is tried (or the candidates until the product's number is found); a product the list does not know gets Prodigi's default.
-					'scenes'  => array() === $scenes ? array( '' ) : $scenes,
-					'want'    => array() === $scenes ? 1 : $want,
+					'scenes'  => $scenes,
+					'want'    => count( $scenes ),
 					'chosen'  => is_array( $chosen ) ? $chosen : null,
 					'mockups' => array(),
 					'colors'  => array( $start => $sku ),
@@ -950,12 +954,10 @@ final class CatalogPhotos {
 	}
 
 	/**
-	 * Prodigi's scenes (step 78.4): tries the product's listed scenes, or the
-	 * candidates until the product's number of scenes is found, and keeps the
-	 * ones Prodigi made as the scenes the administrator can choose (a refusal,
-	 * 422, leaves the scene out). Then gives the URLs of the chosen ones
-	 * (Prodigi's first without a choice) in the start colour once each is
-	 * completed.
+	 * Prodigi's scenes (step 78.4, 79.1): asks for the scenes the list gives
+	 * the SKU and keeps the ones Prodigi made (a refusal, 422, leaves the
+	 * scene out). Then gives the URLs of the chosen ones (the first without a
+	 * choice) in the start colour once each is completed.
 	 *
 	 * @param array<string, mixed> $task  The asset and its mockups; `false` for a scene Prodigi refused.
 	 * @param string               $color The start colour.
@@ -1007,7 +1009,7 @@ final class CatalogPhotos {
 		$made = array_keys( array_filter( $mockups, static fn( mixed $mockup ): bool => false !== $mockup ) );
 		$made = array_map( 'strval', $made );
 
-		// Named scenes only: Prodigi's default ('') of a product the list does not know is no choice.
+		// What Prodigi made of the list's scenes (a task from 2.15 may still hold Prodigi's default, '').
 		if ( $probe && ! isset( $task['found'] ) && array( '' ) !== $scenes ) {
 			$this->bases->set_prodigi_available( $id, $made );
 			$task['found'] = true;

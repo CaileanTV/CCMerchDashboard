@@ -20,7 +20,7 @@
     "lint:css": "wp-scripts lint-style",
     "lint:php": "node bin/composer.mjs lint",
     "analyse:php": "node bin/composer.mjs analyse",
-    "test:js": "wp-scripts test-unit-js",
+    "test:js": "wp-scripts test-unit-js && node --test bin/*.test.mjs",
     "test:php": "node bin/composer.mjs test",
     "format": "wp-scripts format",
     "lint": "npm run lint:js && npm run lint:css && npm run typecheck && npm run lint:php && npm run analyse:php",

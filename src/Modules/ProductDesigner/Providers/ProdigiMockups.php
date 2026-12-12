@@ -256,28 +256,27 @@ class ProdigiMockups {
 
 	/**
 	 * The scenes to make of a base product, in their order: the
-	 * administrator's (step 62.4) among the product's scenes (step 78.4),
-	 * else Prodigi's default (`''`); none when the administrator ticked none
-	 * or Prodigi makes no mockups of the product. For an SKU, only the scenes
-	 * listed for it and not refused for it before.
+	 * administrator's (step 62.4) among the product's scenes by the list
+	 * (step 79.1, ADR-138), else the first of them; none when the
+	 * administrator ticked none or the product has no mockups. For an SKU,
+	 * only the scenes of its set and not refused for it before; none for an
+	 * SKU without mockups by the list.
 	 *
 	 * @param array<string, mixed> $provider The base product's provider data.
 	 * @param string               $sku      Prodigi's SKU, or '' for the product.
 	 * @return list<string>
 	 */
 	private static function scenes( array $provider, string $sku = '' ): array {
-		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
-		$chosen = $provider['prodigi_scenes'] ?? null;
+		$ref     = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+		$chosen  = $provider['prodigi_scenes'] ?? null;
+		$offered = ProdigiScenes::offered( $provider );
 
 		if ( ProdigiScenes::none( $ref ) ) {
 			return array();
 		}
 
-		if ( ! is_array( $chosen ) ) {
-			return array( '' );
-		}
-
-		$scenes = array_values( array_intersect( ProdigiScenes::offered( $provider ), $chosen ) );
+		// The page shows the first scene ticked before the administrator chose.
+		$scenes = is_array( $chosen ) ? array_values( array_intersect( $offered, $chosen ) ) : array_slice( $offered, 0, 1 );
 
 		if ( '' === $sku ) {
 			return $scenes;
@@ -286,7 +285,7 @@ class ProdigiMockups {
 		$listed  = ProdigiScenes::listed( $ref, $sku );
 		$refused = is_array( $provider['prodigi_refused'] ?? null ) ? $provider['prodigi_refused'] : array();
 
-		return array_values( array_filter( $scenes, static fn( string $scene ): bool => ( array() === $listed || in_array( $scene, $listed, true ) ) && ! in_array( $sku . '|' . $scene, $refused, true ) ) );
+		return array_values( array_filter( $scenes, static fn( string $scene ): bool => in_array( $scene, $listed, true ) && ! in_array( $sku . '|' . $scene, $refused, true ) ) );
 	}
 
 	/**

@@ -1,0 +1,117 @@
+{
+	"format": 2,
+	"source": "ccmerch.prodigi-varianter/1",
+	"fetched": "2026-12-11T21:42:59.040Z",
+	"labels": {
+		"Angled": ["Angled", "Skråt"],
+		"HeadOn": ["Head On", "Forfra"],
+		"CloseUp": ["Close Up", "Nærbillede"],
+		"Cover": ["Cover", "Omslag"],
+		"BackAngled": ["Back Angled", "Bagside skråt"],
+		"BackAngledLandscape": ["Back Angled Landscape", "Bagside skråt vandret"],
+		"BackHeadOn": ["Back Head On", "Bagside forfra"],
+		"BackHeadOnLandscape": ["Back Head On Landscape", "Bagside forfra vandret"],
+		"FrontAngled": ["Front Angled", "Forside skråt"],
+		"FrontAngledLandscape": ["Front Angled Landscape", "Forside skråt vandret"],
+		"FrontHeadOn": ["Front Head On", "Forside forfra"],
+		"FrontHeadOnLandscape": ["Front Head On Landscape", "Forside forfra vandret"],
+		"OpenAngled": ["Open Angled", "Åben skråt"],
+		"OpenAngledLandscape": ["Open Angled Landscape", "Åben skråt vandret"],
+		"OpenHeadOn": ["Open Head On", "Åben forfra"],
+		"OpenHeadOnLandscape": ["Open Head On Landscape", "Åben forfra vandret"],
+		"April": ["April", "April"],
+		"August": ["August", "August"],
+		"BackCover": ["Back Cover", "Bagside"],
+		"December": ["December", "December"],
+		"February": ["February", "February"],
+		"January": ["January", "January"],
+		"July": ["July", "July"],
+		"June": ["June", "June"],
+		"March": ["March", "March"],
+		"May": ["May", "May"],
+		"November": ["November", "November"],
+		"October": ["October", "October"],
+		"September": ["September", "September"]
+	},
+	"products": {
+		"prod-classic-frames": {
+			"scenes": ["Angled", "CloseUp", "HeadOn"],
+			"sets": [
+				["Angled", "CloseUp", "HeadOn"]
+			],
+			"skus": {
+				"GLOBAL-CFP-A4": 0,
+				"GLOBAL-CFP-14X24": "none",
+				"GLOBAL-CFP-17X35": "none",
+				"GLOBAL-CFP-18X18": "none",
+				"SET2-GLOBAL-CFP-A4": "none"
+			},
+			"area": {
+				"GLOBAL-CFP-A4": "default"
+			},
+			"areas": {
+				"GLOBAL-CFP-A4": ["default"]
+			},
+			"regions": {
+				"GLOBAL-CFP-A4": ["GB", "EU", "US", "CA", "AU", "SE"]
+			}
+		},
+		"prod-calendars": {
+			"scenes": ["Cover", "January", "BackCover", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Angled"],
+			"sets": [
+				["Cover", "January", "BackCover", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "Angled"]
+			],
+			"skus": {
+				"CALENDAR-A5-L-DATED": 0,
+				"CALENDAR-A5-L-UNDATED": "none",
+				"CALENDAR-A4-L-DATED": 0,
+				"CALENDAR-A4-L-UNDATED": "none"
+			},
+			"area": {
+				"CALENDAR-A5-L-DATED": "cover",
+				"CALENDAR-A4-L-DATED": "cover"
+			},
+			"areas": {
+				"CALENDAR-A5-L-DATED": ["cover", "back cover", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"],
+				"CALENDAR-A4-L-DATED": ["cover", "back cover", "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+			},
+			"regions": {
+				"CALENDAR-A5-L-DATED": ["GB", "US", "AU", "DE", "NL"],
+				"CALENDAR-A4-L-DATED": ["GB", "US", "AU", "DE", "NL"]
+			}
+		},
+		"prod-classic-greetings-cards": {
+			"scenes": ["FrontHeadOn", "FrontAngled", "BackAngled", "OpenAngled", "BackHeadOn", "OpenHeadOn", "FrontHeadOnLandscape", "FrontAngledLandscape", "OpenAngledLandscape", "BackHeadOnLandscape", "OpenHeadOnLandscape", "BackAngledLandscape"],
+			"sets": [
+				["FrontHeadOn", "FrontAngled", "BackAngled", "OpenAngled", "BackHeadOn", "OpenHeadOn", "FrontHeadOnLandscape", "FrontAngledLandscape", "OpenAngledLandscape", "BackHeadOnLandscape", "OpenHeadOnLandscape", "BackAngledLandscape"]
+			],
+			"skus": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": 0,
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": 0,
+				"CLASSIC-GRE-FEDR-A5-BLA-10": 0,
+				"CLASSIC-GRE-FEDR-A5-BLA": "none"
+			},
+			"area": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": "default",
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": "default",
+				"CLASSIC-GRE-FEDR-A5-BLA-10": "default"
+			},
+			"areas": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": ["default"],
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": ["default"],
+				"CLASSIC-GRE-FEDR-A5-BLA-10": ["default"]
+			},
+			"regions": {
+				"CLASSIC-GRE-FEDR-7X5-BLA": ["GB"],
+				"CLASSIC-GRE-FEDR-7X5-BLA-10": ["GB"],
+				"CLASSIC-GRE-FEDR-A5-BLA-10": ["GB"]
+			}
+		},
+		"prod-latte-mugs": {
+			"none": true
+		},
+		"prod-golf-balls": {
+			"none": true
+		}
+	}
+}

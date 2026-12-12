@@ -1,6 +1,6 @@
 <?php
 /**
- * Prodigi's mockup scenes per product, from a fixed list.
+ * Which Prodigi SKUs have mockups, with which scenes, from a fixed list.
  *
  * @package MerchBoard
  */
@@ -12,21 +12,20 @@ namespace MerchBoard\Modules\ProductDesigner\Providers;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Step 78.4 (ADR-137): Prodigi's API cannot list a product's scenes, and its
- * image service answers an unknown scene with an empty 204, so the scenes
- * come from a fixed list, prodigi-scenes.json, built by
- * `bin/prodigi-scenes.mjs` from the owner's survey of Prodigi's products
- * (updated only with the survey's own `opdater.js`). Per product (by
- * Prodigi's product id, the base product's reference) it holds:
+ * Step 79.1 (ADR-138): the owner's survey of Prodigi
+ * (CCMerch-Elementor/prodigi-mockups) is the truth for which SKUs have
+ * mockups and with which scenes. Prodigi's API cannot list a product's
+ * scenes, and the plugin never looks for them itself. prodigi-scenes.json is
+ * built from the survey by `bin/prodigi-scenes.mjs` (format 2); per product
+ * (by Prodigi's product id, the base product's reference) it holds the scene
+ * sets, each SKU's set or "none", the SKU's print areas (the first to try and
+ * all of them) and where it is made. A product without any SKU with mockups
+ * is `{ "none": true }`.
  *
- * - the named scenes of the product and of each surveyed SKU;
- * - or only how many scenes a product has (their names unknown): the
- *   candidates are tried until that many are found (CatalogPhotos);
- * - or that Prodigi makes no mockups of the product.
- *
- * A product the list does not know gets Prodigi's default scene (`''`). Only
- * listed scenes are asked for; one Prodigi refuses (422 `mockup_unavailable`)
- * is removed for the SKU it was refused for.
+ * An SKU can be used only when the list gives it a set: one marked "none" or
+ * not in the list (Prodigi added it since) cannot. A product not in the list
+ * counts as without mockups. A file in another format counts as empty, so
+ * nothing can be used until the list is built again.
  */
 final class ProdigiScenes {
 
@@ -36,14 +35,44 @@ final class ProdigiScenes {
 	public const NAME = '/^[A-Za-z_]{1,40}$/D';
 
 	/**
+	 * The list's format.
+	 */
+	public const FORMAT = 2;
+
+	/**
+	 * An SKU with mockups.
+	 */
+	public const USABLE = 'usable';
+
+	/**
+	 * An SKU the list says has no mockups.
+	 */
+	public const NONE = 'none';
+
+	/**
+	 * An SKU the list does not know: Prodigi added it after the survey.
+	 */
+	public const UNKNOWN = 'unknown';
+
+	/**
 	 * The list.
 	 */
 	private const FILE = __DIR__ . '/prodigi-scenes.json';
 
 	/**
+	 * A print area's name.
+	 */
+	private const AREA = '/^[A-Za-z0-9._ -]{1,80}$/D';
+
+	/**
+	 * A manufacturing region's code.
+	 */
+	private const REGION = '/^[A-Z]{2}$/D';
+
+	/**
 	 * The list, read once.
 	 *
-	 * @var array{candidates: list<string>, labels: array<string, array{0: string, 1: string}>, products: array<string, array<string, mixed>>}|null
+	 * @var array{labels: array<string, array{0: string, 1: string}>, products: array<string, array{none: bool, scenes: list<string>, sets: list<list<string>>, skus: array<string, array{sku: string, set: int|null, area: string, areas: list<string>, regions: list<string>}>}>}|null
 	 */
 	private static ?array $data = null;
 
@@ -57,17 +86,57 @@ final class ProdigiScenes {
 	}
 
 	/**
-	 * Whether Prodigi makes no mockups of a product, by the list.
+	 * Whether a product has no SKU with mockups: the list says so or does not
+	 * know it.
 	 *
 	 * @param string $product Prodigi's product id.
 	 */
 	public static function none( string $product ): bool {
-		return true === ( self::product( $product )['none'] ?? false );
+		$entry = self::product( $product );
+
+		return null === $entry || $entry['none'];
 	}
 
 	/**
-	 * The named scenes of a product's SKU in the list's order, the product's
-	 * when the SKU was not surveyed; none when the names are not known.
+	 * An SKU's state: usable, none or unknown.
+	 *
+	 * @param string $product Prodigi's product id.
+	 * @param string $sku     Prodigi's SKU, in any case.
+	 * @return self::USABLE|self::NONE|self::UNKNOWN
+	 */
+	public static function status( string $product, string $sku ): string {
+		$entry = self::product( $product );
+
+		if ( null === $entry ) {
+			return self::UNKNOWN;
+		}
+
+		if ( $entry['none'] ) {
+			return self::NONE;
+		}
+
+		$listed = $entry['skus'][ strtolower( $sku ) ] ?? null;
+
+		if ( null === $listed ) {
+			return self::UNKNOWN;
+		}
+
+		return null === $listed['set'] ? self::NONE : self::USABLE;
+	}
+
+	/**
+	 * Whether an SKU can be used: the list gives it a scene set.
+	 *
+	 * @param string $product Prodigi's product id.
+	 * @param string $sku     Prodigi's SKU, in any case.
+	 */
+	public static function usable( string $product, string $sku ): bool {
+		return self::USABLE === self::status( $product, $sku );
+	}
+
+	/**
+	 * The scenes of an SKU's set in the list's order; for '' all of the
+	 * product's scenes. None for an SKU that cannot be used.
 	 *
 	 * @param string $product Prodigi's product id.
 	 * @param string $sku     Prodigi's SKU, or '' for the product's.
@@ -75,94 +144,115 @@ final class ProdigiScenes {
 	 */
 	public static function listed( string $product, string $sku = '' ): array {
 		$entry = self::product( $product );
-		$skus  = is_array( $entry['skus'] ?? null ) ? $entry['skus'] : array();
 
-		foreach ( $skus as $listed => $scenes ) {
-			if ( '' !== $sku && 0 === strcasecmp( (string) $listed, $sku ) ) {
-				return self::names( $scenes );
-			}
+		if ( null === $entry || $entry['none'] ) {
+			return array();
 		}
 
-		return self::names( $entry['scenes'] ?? null );
-	}
-
-	/**
-	 * Whether the list has an SKU's own scenes.
-	 *
-	 * @param string $product Prodigi's product id.
-	 * @param string $sku     Prodigi's SKU.
-	 */
-	public static function surveyed( string $product, string $sku ): bool {
-		$skus = self::product( $product )['skus'] ?? null;
-
-		foreach ( is_array( $skus ) ? array_keys( $skus ) : array() as $listed ) {
-			if ( 0 === strcasecmp( (string) $listed, $sku ) ) {
-				return true;
-			}
+		if ( '' === $sku ) {
+			return $entry['scenes'];
 		}
 
-		return false;
+		$set = $entry['skus'][ strtolower( $sku ) ]['set'] ?? null;
+
+		return null === $set ? array() : ( $entry['sets'][ $set ] ?? array() );
 	}
 
 	/**
-	 * How many scenes a product has whose names are not known; 0 otherwise.
+	 * The print area to try first for an SKU's mockups; '' when it cannot be
+	 * used.
 	 *
 	 * @param string $product Prodigi's product id.
+	 * @param string $sku     Prodigi's SKU, in any case.
 	 */
-	public static function unnamed( string $product ): int {
-		$count = self::product( $product )['count'] ?? 0;
-
-		return is_int( $count ) ? max( 0, min( $count, 50 ) ) : 0;
+	public static function area( string $product, string $sku ): string {
+		return self::product( $product )['skus'][ strtolower( $sku ) ]['area'] ?? '';
 	}
 
 	/**
-	 * The scenes to try for a product's SKU and how many of them to find:
-	 * the listed ones, else the candidates until the product's number of
-	 * scenes is found; none for a product the list does not know.
+	 * All of an SKU's print areas by the list, the first to try first.
 	 *
 	 * @param string $product Prodigi's product id.
-	 * @param string $sku     Prodigi's SKU.
-	 * @return array{0: list<string>, 1: int}
+	 * @param string $sku     Prodigi's SKU, in any case.
+	 * @return list<string>
 	 */
-	public static function to_try( string $product, string $sku ): array {
-		$listed = self::listed( $product, $sku );
+	public static function areas( string $product, string $sku ): array {
+		$listed = self::product( $product )['skus'][ strtolower( $sku ) ] ?? null;
 
-		if ( array() !== $listed ) {
-			return array( $listed, count( $listed ) );
+		if ( null === $listed || '' === $listed['area'] ) {
+			return array();
 		}
 
-		$count = self::unnamed( $product );
-
-		return 0 === $count ? array( array(), 0 ) : array( self::data()['candidates'], $count );
+		return array_values( array_unique( array_merge( array( $listed['area'] ), $listed['areas'] ) ) );
 	}
 
 	/**
-	 * The scenes the administrator can choose for a base product: those
-	 * found at Prodigi (`prodigi_available`, CatalogPhotos), else the listed
-	 * ones of the product, else the ones chosen before (a base product from
-	 * before 2.15 whose scenes are not named in the list).
+	 * Where an SKU is made by the list (Prodigi's codes, e.g. EU, GB, DE);
+	 * none when not known.
+	 *
+	 * @param string $product Prodigi's product id.
+	 * @param string $sku     Prodigi's SKU, in any case.
+	 * @return list<string>
+	 */
+	public static function regions( string $product, string $sku ): array {
+		return self::product( $product )['skus'][ strtolower( $sku ) ]['regions'] ?? array();
+	}
+
+	/**
+	 * A product's SKUs in the list with whether each can be used.
+	 *
+	 * @param string $product Prodigi's product id.
+	 * @return array<string, bool> Usable by SKU, in the list's case.
+	 */
+	public static function skus( string $product ): array {
+		$skus = array();
+
+		foreach ( self::product( $product )['skus'] ?? array() as $listed ) {
+			$skus[ $listed['sku'] ] = null !== $listed['set'];
+		}
+
+		return $skus;
+	}
+
+	/**
+	 * The scenes the administrator can choose for a base product: those of
+	 * its SKUs' sets, in the product's order; the product's when it has no
+	 * SKU of the list (a base product from before the list).
 	 *
 	 * @param array<string, mixed> $provider The base product's provider data.
 	 * @return list<string>
 	 */
 	public static function offered( array $provider ): array {
-		$ref = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+		$scenes = array();
 
-		if ( self::none( $ref ) ) {
-			return array();
+		foreach ( self::provider_skus( $provider ) as $sku ) {
+			$scenes = array_merge( $scenes, self::listed( $ref, $sku ) );
 		}
 
-		$found = $provider['prodigi_available'] ?? null;
+		$product = self::listed( $ref );
 
-		if ( is_array( $found ) ) {
-			return self::names( $found );
+		return array() === $scenes ? $product : array_values( array_intersect( $product, $scenes ) );
+	}
+
+	/**
+	 * The SKUs of a base product's variants, once each.
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @return list<string>
+	 */
+	public static function provider_skus( array $provider ): array {
+		$skus = array();
+
+		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $sizes ) {
+			foreach ( is_array( $sizes ) ? $sizes : array( $sizes ) as $sku ) {
+				if ( is_string( $sku ) && '' !== $sku ) {
+					$skus[ $sku ] = true;
+				}
+			}
 		}
 
-		$listed = self::listed( $ref );
-		$before = $provider['prodigi_scenes'] ?? null;
-
-		// A base product from before 2.15 keeps the scenes chosen then until its scenes are found (the mouse mat has a count only).
-		return array() === $listed && is_array( $before ) ? self::names( $before ) : $listed;
+		return array_map( 'strval', array_keys( $skus ) );
 	}
 
 	/**
@@ -182,26 +272,27 @@ final class ProdigiScenes {
 	}
 
 	/**
-	 * A product's entry in the list.
+	 * A product's entry in the list; null when the list does not know it.
 	 *
 	 * @param string $product Prodigi's product id.
-	 * @return array<string, mixed>
+	 * @return array{none: bool, scenes: list<string>, sets: list<list<string>>, skus: array<string, array{sku: string, set: int|null, area: string, areas: list<string>, regions: list<string>}>}|null
 	 */
-	private static function product( string $product ): array {
-		return self::data()['products'][ $product ] ?? array();
+	private static function product( string $product ): ?array {
+		return self::data()['products'][ $product ] ?? null;
 	}
 
 	/**
-	 * Scene names from the list, valid and once each.
+	 * Valid values from the list, once each.
 	 *
-	 * @param mixed $value Decoded JSON.
+	 * @param mixed  $value   Decoded JSON.
+	 * @param string $pattern Their shape.
 	 * @return list<string>
 	 */
-	private static function names( mixed $value ): array {
+	private static function names( mixed $value, string $pattern = self::NAME ): array {
 		$names = array();
 
 		foreach ( is_array( $value ) ? $value : array() as $name ) {
-			if ( is_string( $name ) && 1 === preg_match( self::NAME, $name ) && ! in_array( $name, $names, true ) ) {
+			if ( is_string( $name ) && 1 === preg_match( $pattern, $name ) && ! in_array( $name, $names, true ) ) {
 				$names[] = $name;
 			}
 		}
@@ -212,7 +303,7 @@ final class ProdigiScenes {
 	/**
 	 * The list, read once; empty when the file cannot be read.
 	 *
-	 * @return array{candidates: list<string>, labels: array<string, array{0: string, 1: string}>, products: array<string, array<string, mixed>>}
+	 * @return array{labels: array<string, array{0: string, 1: string}>, products: array<string, array{none: bool, scenes: list<string>, sets: list<list<string>>, skus: array<string, array{sku: string, set: int|null, area: string, areas: list<string>, regions: list<string>}>}>}
 	 */
 	private static function data(): array {
 		if ( null === self::$data ) {
@@ -225,14 +316,21 @@ final class ProdigiScenes {
 	}
 
 	/**
-	 * The list in its checked shape.
+	 * The list in its checked shape; empty in another format.
 	 *
 	 * @param array<mixed> $decoded The file's JSON.
-	 * @return array{candidates: list<string>, labels: array<string, array{0: string, 1: string}>, products: array<string, array<string, mixed>>}
+	 * @return array{labels: array<string, array{0: string, 1: string}>, products: array<string, array{none: bool, scenes: list<string>, sets: list<list<string>>, skus: array<string, array{sku: string, set: int|null, area: string, areas: list<string>, regions: list<string>}>}>}
 	 */
 	private static function parse( array $decoded ): array {
 		$labels   = array();
 		$products = array();
+
+		if ( self::FORMAT !== ( $decoded['format'] ?? null ) ) {
+			return array(
+				'labels'   => $labels,
+				'products' => $products,
+			);
+		}
 
 		foreach ( is_array( $decoded['labels'] ?? null ) ? $decoded['labels'] : array() as $scene => $names ) {
 			if ( is_array( $names ) && is_string( $names[0] ?? null ) && is_string( $names[1] ?? null ) ) {
@@ -242,14 +340,53 @@ final class ProdigiScenes {
 
 		foreach ( is_array( $decoded['products'] ?? null ) ? $decoded['products'] : array() as $id => $entry ) {
 			if ( is_array( $entry ) ) {
-				$products[ (string) $id ] = $entry;
+				$products[ (string) $id ] = self::parse_product( $entry );
 			}
 		}
 
 		return array(
-			'candidates' => self::names( $decoded['candidates'] ?? null ),
-			'labels'     => $labels,
-			'products'   => $products,
+			'labels'   => $labels,
+			'products' => $products,
+		);
+	}
+
+	/**
+	 * A product's entry in its checked shape, SKUs by lowercase SKU.
+	 *
+	 * @param array<mixed> $entry The product's JSON.
+	 * @return array{none: bool, scenes: list<string>, sets: list<list<string>>, skus: array<string, array{sku: string, set: int|null, area: string, areas: list<string>, regions: list<string>}>}
+	 */
+	private static function parse_product( array $entry ): array {
+		$sets = array();
+
+		foreach ( is_array( $entry['sets'] ?? null ) ? $entry['sets'] : array() as $set ) {
+			$sets[] = self::names( $set );
+		}
+
+		$skus = array();
+
+		foreach ( is_array( $entry['skus'] ?? null ) ? $entry['skus'] : array() as $sku => $set ) {
+			$sku = (string) $sku;
+			// A set that does not exist or is empty counts as none.
+			$set  = is_int( $set ) && array() !== ( $sets[ $set ] ?? array() ) ? $set : null;
+			$area = $entry['area'][ $sku ] ?? '';
+
+			$skus[ strtolower( $sku ) ] = array(
+				'sku'     => $sku,
+				'set'     => $set,
+				'area'    => null !== $set && is_string( $area ) && 1 === preg_match( self::AREA, $area ) ? $area : '',
+				'areas'   => null === $set ? array() : self::names( $entry['areas'][ $sku ] ?? null, self::AREA ),
+				'regions' => self::names( $entry['regions'][ $sku ] ?? null, self::REGION ),
+			);
+		}
+
+		$none = true === ( $entry['none'] ?? false ) || array() === array_filter( $skus, static fn( array $listed ): bool => null !== $listed['set'] );
+
+		return array(
+			'none'   => $none,
+			'scenes' => $none ? array() : self::names( $entry['scenes'] ?? null ),
+			'sets'   => $sets,
+			'skus'   => $skus,
 		);
 	}
 }
