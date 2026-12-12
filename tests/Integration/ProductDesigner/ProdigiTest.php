@@ -1247,8 +1247,8 @@ final class ProdigiTest extends IntegrationTestCase {
 
 	public function test_a_design_s_mockup_tries_the_sku_s_other_print_areas_before_a_scene_counts_as_refused(): void {
 		$this->list_tee_areas( array( 'default', 'front' ) );
-		$version = $this->submit();
-		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$base    = $this->import();
+		$version = $this->submit( false, true, false, $base );
 		$mockups = $this->mockups();
 
 		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = $this->refusing_area( 'default', 'mock1' );
@@ -1259,6 +1259,101 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( 'default', 'front' ), array_column( $this->asked( '/assets/asset1/mockups:fromConfig' ), 'printArea' ) );
 		self::assertSame( array(), $this->bases->provider( $base )['prodigi_refused'] ?? null, 'Not refused: another print area had it.' );
 		self::assertSame( array( 'TEE-S|front' => 'front' ), $this->bases->provider( $base )['prodigi_areas'] );
+	}
+
+	public function test_a_finished_import_starts_the_blank_product_s_photos(): void {
+		$seen   = array();
+		$listen = static function ( mixed $base ) use ( &$seen ): void {
+			$seen[] = $base;
+		};
+
+		// Step 79.6: the import says when it is ready, and ProductDesignerModule starts the photos on it.
+		add_action( CatalogImport::READY_ACTION, $listen );
+
+		try {
+			$id = $this->import();
+		} finally {
+			remove_action( CatalogImport::READY_ACTION, $listen );
+		}
+
+		self::assertSame( array( $id ), $seen, 'Once, when the import is done.' );
+
+		$photos = $this->catalog_photos();
+
+		self::assertTrue( $photos->start( $id ) );
+		self::assertContains( CatalogPhotos::HOOK, $this->queue->pending_hooks() );
+	}
+
+	public function test_the_poll_budget_ends_the_blank_product_s_photos_and_is_logged(): void {
+		$id = $this->import();
+		$this->answers[ 'GET ' . self::API . '/assets/ref1/mockups/refmock1' ] = self::answer( array( 'data' => array( 'status' => 'pending' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$log    = new RecordingLogger();
+		$photos = $this->catalog_photos( $log );
+
+		$photos->start( $id );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			CatalogPhotos::MAX_POLLS + 20
+		);
+
+		$base = $this->bases->find( $id );
+
+		self::assertSame( array( CatalogPhotos::FAILED, 'timeout' ), array( $base?->provider_photos['state'] ?? null, $base?->provider_photos['error'] ?? null ) );
+		self::assertContains( 'The provider photos of a base product used their whole poll budget.', array_column( $log->at( 'warning' ), 'message' ) );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'Nothing stays at Prodigi.' );
+	}
+
+	public function test_a_409_on_the_blank_product_s_photos_is_asked_again(): void {
+		$id    = $this->import();
+		$url   = 'POST ' . self::API . '/assets/ref1/mockups:fromConfig';
+		$made  = $this->answers[ $url ];
+		$asked = 0;
+
+		$this->answers[ $url ] = static function () use ( &$asked, $made ): mixed {
+			return 1 === ++$asked ? self::answer( array( 'type' => 'asset_not_ready' ), 409 ) : $made; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->run_catalog_photos( $id );
+
+		self::assertSame( CatalogPhotos::READY, $this->bases->find( $id )?->provider_photos['state'] ?? null );
+		self::assertSame( 2, $asked );
+	}
+
+	public function test_a_refusal_on_one_side_never_hides_the_scene_on_another(): void {
+		$version = $this->submit();
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+
+		// Step 79.4/79.6 (ADR-140): HeadOn was refused on the back only.
+		$this->bases->add_prodigi_refused( $base, array( 'TEE-S|back|HeadOn', 'TEE-M|back|HeadOn' ) );
+		$mockups = $this->mockups();
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'The front is asked as before.' );
+
+		// Refused on the front too: the creator's image stays and Prodigi is not asked.
+		$this->bases->add_prodigi_refused( $base, array( 'TEE-S|front|HeadOn', 'TEE-M|front|HeadOn' ) );
+		$again = $this->submit( false, true, false, $base );
+		$mockups->submitted( $again );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $again )['mockup_state'] ?? null );
+		self::assertSame( 1, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ), 'Not asked again.' );
+	}
+
+	public function test_a_design_s_mockup_is_of_the_sku_made_in_the_first_chosen_place_whatever_its_size(): void {
+		// Step 79.6 (ADR-139, ADR-140): the small tee is made only in the UK, the medium one in the EU.
+		$this->made_in( 'TEE-S', array( 'GB' ) );
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( array( 'TEE-M' ), array_values( array_unique( array_column( $this->asked( '/assets/asset1/mockups:fromConfig' ), 'catalogueVariantId' ) ) ) );
 	}
 
 	public function test_the_provider_data_is_changed_by_one_compare_and_set_and_old_refusals_go(): void {
@@ -2356,9 +2451,11 @@ final class ProdigiTest extends IntegrationTestCase {
 
 	/**
 	 * The provider photos of the blank product with the fake Prodigi (phase 65).
+	 *
+	 * @param Logger|null $logger A logger to read; the plugin's by default.
 	 */
-	private function catalog_photos(): CatalogPhotos {
-		return new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $this->service( Logger::class ), 'https://shop.example/assets/', null, null, $this->api );
+	private function catalog_photos( ?Logger $logger = null ): CatalogPhotos {
+		return new CatalogPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->service( Transaction::class ), $this->queue, $logger ?? $this->service( Logger::class ), 'https://shop.example/assets/', null, null, $this->api );
 	}
 
 	/**
