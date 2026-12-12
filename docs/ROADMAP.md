@@ -116,7 +116,7 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - Kun afvigelserne gemmes og bliver stående, når produktionsstedet ændres. "Følg produktionsstedet igen" fjerner dem.
   - Søgning, filtre (status, sted), 200 rækker ad gangen og en tæller. Mindst én SKU skal være i brug, også efter et nyt produktionssted.
   - Fravalgte varianter skjules for creatoren og i butikken, aldrig slettet.
-- **79.4 Mockups rigtigt første gang (ADR-140).**
+- ✅ **79.4 Mockups rigtigt første gang (ADR-140)** (db0d8a64).
   - Billed-SKU'en er den første SKU med mockups i den højest prioriterede region.
   - Trykområdet tages fra `area[SKU]`, og ved 422 prøves de andre områder. Det område, der virkede, gemmes.
   - Afvisningsnøglen bliver `sku|trykområde|scene`, og gamle nøgler slettes.
