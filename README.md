@@ -20,6 +20,12 @@ npm run wp:start    # local WordPress + WooCommerce at http://127.0.0.1:9400 (ad
 
 All project documentation lives in [docs/](docs/README.md) (in Danish). AI agents must follow [docs/AI-DEVELOPMENT.md](docs/AI-DEVELOPMENT.md).
 
+## Prodigi scene list
+
+The Prodigi scenes and the SKUs with mockups come only from the owner's survey in `prodigi-mockups/` (ADR-138). When Prodigi adds variants, the owner runs `node opdater.js --alle` and `node liste.js` in `prodigi-mockups/`, then `node bin/prodigi-scenes.mjs <produkter-scener.json> <varianter-scener.json> [variants.json]` here, and commits the new `src/Modules/ProductDesigner/Providers/prodigi-scenes.json`.
+
+Fixed rules (step 79.8): nothing goes to the live site before the owner approves the concrete proposal; customers and creators never see the name "Prodigi" (text, images, file names, metadata; wp-admin may show it); no accounts, terms or orders; API keys are entered only by the owner.
+
 ## License
 
 GPL-2.0-or-later

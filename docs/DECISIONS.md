@@ -8185,6 +8185,12 @@ Pr. produkt angiver listen `saet` (scenesæt), `skuer` (SKU → sætnummer eller
 - Grundprodukter fra før fase 79 beholder deres varianter. Deres SKU'er uden mockups får ingen mockups (siden beholder creatorens billede som i dag), og admin ser dem som ikke brugbare.
 - `count` og `candidates` fra formatet i ADR-137 er fjernet: listen har nu navnene for alle SKU'er med mockups.
 - **Nye varianter hos Prodigi:** projektejeren kører `node opdater.js --alle` og `node liste.js` i `prodigi-mockups/`, derefter `node bin/prodigi-scenes.mjs …` her, og committer den nye JSON.
+- **Faste regler for Prodigi (trin 79.8):**
+  - Intet implementeres på live-siden, før projektejeren har godkendt det konkrete forslag.
+  - Kunder og creatorer ser aldrig "Prodigi": ikke i tekst, billeder, filnavne eller metadata. I wp-admin må navnet gerne stå.
+  - Plugin'et opretter ingen konti, accepterer ingen vilkår og afgiver ingen ordrer. Pristilbud (`/quotes`) er ikke ordrer.
+  - API-nøgler indtastes kun af projektejeren.
+  - Kortlægningen i `prodigi-mockups/` er sandheden for scener og SKU'er. Plugin'et leder aldrig selv efter scener.
 
 ## Related
 ADR-084, ADR-137, ADR-139, ADR-140.
