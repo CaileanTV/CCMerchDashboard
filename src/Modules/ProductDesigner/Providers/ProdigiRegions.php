@@ -160,14 +160,36 @@ final class ProdigiRegions {
 	}
 
 	/**
-	 * The SKUs of a base product its choice switches off: made only outside
-	 * the chosen places while only those may be used. An SKU whose places
-	 * are not known is never switched off.
+	 * The SKUs of a base product that are switched off: by its production
+	 * location (off_by_place()), less those the administrator switched on
+	 * by hand, plus those switched off by hand (step 79.3a).
 	 *
 	 * @param array<string, mixed>|null $provider The base product's provider data.
 	 * @return array<string, true> Switched off, by SKU.
 	 */
 	public static function off( ?array $provider ): array {
+		$off = self::off_by_place( $provider );
+
+		foreach ( self::skus( $provider['prodigi_sku_on'] ?? null ) as $sku ) {
+			unset( $off[ $sku ] );
+		}
+
+		foreach ( self::skus( $provider['prodigi_sku_off'] ?? null ) as $sku ) {
+			$off[ $sku ] = true;
+		}
+
+		return $off;
+	}
+
+	/**
+	 * The SKUs of a base product its choice of places switches off: made
+	 * only outside the chosen places while only those may be used. An SKU
+	 * whose places are not known is never switched off.
+	 *
+	 * @param array<string, mixed>|null $provider The base product's provider data.
+	 * @return array<string, true> Switched off, by SKU.
+	 */
+	public static function off_by_place( ?array $provider ): array {
 		$made_in = is_array( $provider['sku_regions'] ?? null ) ? $provider['sku_regions'] : array();
 		$off     = array();
 
@@ -190,6 +212,65 @@ final class ProdigiRegions {
 		}
 
 		return $off;
+	}
+
+	/**
+	 * The administrator's own choice of SKUs (step 79.3a), checked against
+	 * the base product's SKUs: `on` only holds SKUs its places switch off,
+	 * `off` only SKUs they leave on, each once, in the product's order.
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param mixed                $on       SKUs switched on by hand.
+	 * @param mixed                $off      SKUs switched off by hand.
+	 * @return array{on: list<string>, off: list<string>}
+	 */
+	public static function manual( array $provider, mixed $on, mixed $off ): array {
+		$by_place = self::off_by_place( $provider );
+		$on       = array_flip( self::skus( $on ) );
+		$off      = array_flip( self::skus( $off ) );
+		$manual   = array(
+			'on'  => array(),
+			'off' => array(),
+		);
+
+		foreach ( ProdigiScenes::provider_skus( $provider ) as $sku ) {
+			if ( isset( $by_place[ $sku ] ) && isset( $on[ $sku ] ) ) {
+				$manual['on'][] = $sku;
+			} elseif ( ! isset( $by_place[ $sku ] ) && isset( $off[ $sku ] ) ) {
+				$manual['off'][] = $sku;
+			}
+		}
+
+		return $manual;
+	}
+
+	/**
+	 * How many of a base product's SKUs are in use.
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 */
+	public static function used( array $provider ): int {
+		$off = self::off( $provider );
+
+		return count( array_filter( ProdigiScenes::provider_skus( $provider ), static fn( string $sku ): bool => ! isset( $off[ $sku ] ) ) );
+	}
+
+	/**
+	 * SKUs: non-empty strings of at most 100 characters, once each.
+	 *
+	 * @param mixed $value A list.
+	 * @return list<string>
+	 */
+	public static function skus( mixed $value ): array {
+		$skus = array();
+
+		foreach ( is_array( $value ) ? $value : array() as $sku ) {
+			if ( is_string( $sku ) && '' !== $sku && strlen( $sku ) <= 100 ) {
+				$skus[ $sku ] = true;
+			}
+		}
+
+		return array_map( 'strval', array_keys( $skus ) );
 	}
 
 	/**

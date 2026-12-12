@@ -462,7 +462,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -529,6 +529,9 @@ class BaseProductRepository {
 			// Step 79.3 (ADR-139): the base product's own choice of places, in order, and its mode; empty for the settings' default.
 			'prodigi_regions'     => self::codes( $current && is_array( $decoded['prodigi_regions'] ?? null ) ? $decoded['prodigi_regions'] : array() ),
 			'prodigi_region_mode' => $current && is_string( $decoded['prodigi_region_mode'] ?? null ) && in_array( $decoded['prodigi_region_mode'], array( 'only', 'prefer' ), true ) ? $decoded['prodigi_region_mode'] : '',
+			// Step 79.3a: SKUs the administrator switched on or off by hand, whatever the places say.
+			'prodigi_sku_on'      => self::sku_list( $current && is_array( $decoded['prodigi_sku_on'] ?? null ) ? $decoded['prodigi_sku_on'] : array() ),
+			'prodigi_sku_off'     => self::sku_list( $current && is_array( $decoded['prodigi_sku_off'] ?? null ) ? $decoded['prodigi_sku_off'] : array() ),
 			// Where Prodigi would make one SKU per place for a customer in Denmark (a quote, no order); null until checked.
 			'prodigi_fulfillment' => self::fulfillment( $current ? ( $decoded['prodigi_fulfillment'] ?? null ) : null ),
 		);
@@ -542,6 +545,16 @@ class BaseProductRepository {
 	 */
 	private static function codes( array $value ): array {
 		return array_values( array_unique( array_filter( $value, static fn( mixed $code ): bool => is_string( $code ) && 1 === preg_match( '/^[A-Z]{2}$/D', $code ) ) ) );
+	}
+
+	/**
+	 * SKUs, once each, in order.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return list<string>
+	 */
+	private static function sku_list( array $value ): array {
+		return array_values( array_unique( array_filter( $value, static fn( mixed $sku ): bool => is_string( $sku ) && '' !== $sku && strlen( $sku ) <= 100 ) ) );
 	}
 
 	/**
@@ -855,6 +868,28 @@ class BaseProductRepository {
 			array(
 				'prodigi_regions'     => $regions,
 				'prodigi_region_mode' => $mode,
+			)
+		);
+	}
+
+	/**
+	 * Stores the SKUs the administrator switched on or off by hand (step
+	 * 79.3a); two empty lists follow the production location again.
+	 *
+	 * @phpstan-param list<string> $on
+	 * @phpstan-param list<string> $off
+	 *
+	 * @param int      $id  Id.
+	 * @param string[] $on  Switched on, whatever the places say.
+	 * @param string[] $off Switched off.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_skus( int $id, array $on, array $off ): void {
+		$this->set_template_fields(
+			$id,
+			array(
+				'prodigi_sku_on'  => $on,
+				'prodigi_sku_off' => $off,
 			)
 		);
 	}

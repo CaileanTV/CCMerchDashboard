@@ -307,6 +307,8 @@ final class PrintfulTest extends IntegrationTestCase {
 				'sku_regions'         => array(),
 				'prodigi_regions'     => array(),
 				'prodigi_region_mode' => '',
+				'prodigi_sku_on'      => array(),
+				'prodigi_sku_off'     => array(),
 				'prodigi_fulfillment' => null,
 			),
 			$this->bases->provider( (int) $base->id )

@@ -1477,6 +1477,8 @@ class CatalogImport {
 					// Step 79.3: the base product's own choice of places, and the last check for Denmark.
 					'prodigi_regions'     => $provider['prodigi_regions'] ?? array(),
 					'prodigi_region_mode' => $provider['prodigi_region_mode'] ?? '',
+					'prodigi_sku_on'      => $provider['prodigi_sku_on'] ?? array(),
+					'prodigi_sku_off'     => $provider['prodigi_sku_off'] ?? array(),
 					'prodigi_fulfillment' => $provider['prodigi_fulfillment'] ?? null,
 				)
 			)

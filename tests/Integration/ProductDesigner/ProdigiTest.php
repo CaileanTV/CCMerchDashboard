@@ -600,6 +600,58 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( array( 'EU' ), 'prefer' ), array( $this->bases->provider( $id )['prodigi_regions'] ?? null, $this->bases->provider( $id )['prodigi_region_mode'] ?? null ), 'Nothing was saved.' );
 	}
 
+	public function test_skus_switched_on_or_off_by_hand_hide_and_show_variants_and_one_must_stay(): void {
+		$this->made_in( 'TEE-M', array( 'GB' ) );
+		$id      = $this->import( false, array( 'prodigi_regions' => array( 'EU' ), 'prodigi_region_mode' => 'only' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$service = $this->base_service();
+		$base    = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$fired   = 0;
+		$count   = static function () use ( &$fired ): void {
+			++$fired;
+		};
+		$pairs   = fn(): ?array => DesignerVariations::pairs( $base, $this->bases->provider( $id ) );
+
+		add_action( BaseProductService::VARIANTS_CHANGED, $count );
+		self::assertSame( array( 'white' => array( 'S' ) ), $pairs(), 'TEE-M is made only in the UK.' );
+
+		// A production location that leaves nothing in use is refused.
+		try {
+			$service->set_prodigi_regions( $id, array( 'US' ), 'only' );
+			self::fail( 'No variant left by the location.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::PRODIGI_SKUS, $e->reason() );
+		}
+
+		// Step 79.3a: TEE-M switched on by hand, TEE-S off; an SKU of another product is left out.
+		$service->set_prodigi_skus( $id, array( 'TEE-M', 'NOT-OURS' ), array( 'TEE-S' ) );
+		$provider = $this->bases->provider( $id );
+		$after    = array( $pairs(), $provider['prodigi_sku_on'] ?? null, $provider['prodigi_sku_off'] ?? null, $fired );
+
+		// The same again changes nothing; all switched off is refused and nothing is saved.
+		$service->set_prodigi_skus( $id, array( 'TEE-M' ), array( 'TEE-S' ) );
+		$again = $fired;
+
+		try {
+			$service->set_prodigi_skus( $id, array(), array( 'TEE-S' ) );
+			self::fail( 'No variant left.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::PRODIGI_SKUS, $e->reason() );
+		}
+
+		// The own choice stays when the location changes; two empty lists follow the location again.
+		$service->set_prodigi_regions( $id, array( 'EU', 'GB' ), 'only' );
+		$kept = array( $pairs(), $this->bases->provider( $id )['prodigi_sku_off'] ?? null );
+		$service->set_prodigi_skus( $id, array(), array() );
+		remove_action( BaseProductService::VARIANTS_CHANGED, $count );
+
+		self::assertSame( array( array( 'white' => array( 'M' ) ), array( 'TEE-M' ), array( 'TEE-S' ), 1 ), $after );
+		self::assertSame( 1, $again, 'Unchanged: no job.' );
+		self::assertSame( array( array( 'white' => array( 'M' ) ), array( 'TEE-S' ) ), $kept, 'TEE-M is allowed by the location now; TEE-S stays off by hand.' );
+		self::assertSame( array( 'white' => array( 'S', 'M' ) ), $pairs() );
+		self::assertSame( array( array(), array() ), array( $this->bases->provider( $id )['prodigi_sku_on'] ?? null, $this->bases->provider( $id )['prodigi_sku_off'] ?? null ) );
+		self::assertSame( 3, $fired, 'SKUs, location, back to the location.' );
+	}
+
 	public function test_the_settings_keep_a_production_location_and_refuse_none(): void {
 		$settings = Settings::all();
 

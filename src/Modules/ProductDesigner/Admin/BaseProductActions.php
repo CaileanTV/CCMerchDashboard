@@ -129,7 +129,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'prodigi_regions', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -267,6 +267,17 @@ final class BaseProductActions {
 					$this->bases->set_prodigi_regions( $id, is_array( $input['prodigi_regions'] ?? null ) ? $input['prodigi_regions'] : array(), $text( 'prodigi_region_mode' ) );
 
 					return BaseProductsPage::edit_url( $id, 'regions_saved' );
+				case 'prodigi_skus':
+					// Step 79.3a: SKUs switched on or off by hand, sent by the table's script as one JSON field ({on: [], off: []}); "reset" follows the location again.
+					$skus = '' !== $text( 'reset' ) ? array() : json_decode( $text( 'prodigi_skus' ), true );
+
+					if ( ! is_array( $skus ) ) {
+						return BaseProductsPage::edit_url( $id, DesignerException::PRODIGI_SKUS );
+					}
+
+					$this->bases->set_prodigi_skus( $id, $skus['on'] ?? array(), $skus['off'] ?? array() );
+
+					return BaseProductsPage::edit_url( $id, 'skus_saved' );
 				case 'prodigi_fulfillment':
 					// Step 79.3: a quote per place for a customer in Denmark (no order).
 					if ( null === $this->fulfillment ) {

@@ -95,11 +95,6 @@ final class BaseProductsPage {
 	private const STALE_IMPORT = 300;
 
 	/**
-	 * The most variants listed with where they are made (step 79.3).
-	 */
-	private const MADE_IN_ROWS = 1000;
-
-	/**
 	 * Constructor.
 	 *
 	 * @param BaseProductRepository   $bases    Base products.
@@ -303,7 +298,9 @@ final class BaseProductsPage {
 			ProdigiException::NO_MOCKUPS            => array( __( 'No variant of this Prodigi product has mockups by the mockup list, so it cannot be a base product. If Prodigi added variants, run the mockup list again.', 'merchboard' ), 'error' ),
 			ProdigiException::NO_REGION             => array( __( 'None of the ticked variants is made in the chosen production locations. Choose more locations, "Prefer the chosen", or other variants.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
+			DesignerException::PRODIGI_SKUS         => array( __( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ), 'error' ),
 			'regions_saved'                         => array( __( 'The production locations were saved. Products in the shop show or hide their variants in the background.', 'merchboard' ), 'success' ),
+			'skus_saved'                            => array( __( 'The variants in use were saved. Products in the shop show or hide them in the background.', 'merchboard' ), 'success' ),
 			'fulfillment_checked'                   => array( __( 'Prodigi\'s quotes for a customer in Denmark are shown under Production location. No order was made.', 'merchboard' ), 'success' ),
 			'retired'                              => array( __( 'The base product is retired. Its products are being taken out of the shop, and the creators are told.', 'merchboard' ), 'success' ),
 			'retire_unconfirmed'                    => array( __( 'Tick the confirmation to retire the base product.', 'merchboard' ), 'error' ),
@@ -736,7 +733,6 @@ final class BaseProductsPage {
 		}
 
 		$choice  = ProdigiRegions::of( $provider );
-		$off     = ProdigiRegions::off( $provider );
 		$made_in = $provider['sku_regions'];
 
 		echo '<h3 id="merchboard-production-location">' . esc_html__( 'Production location', 'merchboard' ) . '</h3>';
@@ -750,55 +746,10 @@ final class BaseProductsPage {
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="prodigi_regions"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
 		ProdigiRegionPicker::render( 'merchboard-prodigi-base-regions', ProdigiRegions::options( array_values( $made_in ) ), $choice['regions'], $choice['mode'] );
-		echo '<p class="description">' . esc_html__( 'Variants made only outside the chosen locations are no longer offered to creators, and the products in the shop hide them in the background (they are never deleted). Chosen again, they come back.', 'merchboard' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Variants made only outside the chosen locations are no longer offered to creators, and the products in the shop hide them in the background (they are never deleted). Chosen again, they come back. Your own choices of SKUs below stay.', 'merchboard' ) . '</p>';
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Save production location', 'merchboard' ) . '</button></p></form>';
 
-		$names = array_column( $base->colors, 'name', 'key' );
-		$rows  = array();
-
-		foreach ( $provider['variants'] as $color => $sizes ) {
-			foreach ( $sizes as $size => $sku ) {
-				$rows[] = array( (string) ( $names[ $color ] ?? $color ), (string) $size, $sku );
-			}
-		}
-
-		if ( array() !== $off ) {
-			$count = count( array_filter( $rows, static fn( array $row ): bool => isset( $off[ $row[2] ] ) ) );
-
-			/* translators: %d: number of variants. */
-			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%d variant is switched off by the production location:', '%d variants are switched off by the production location:', $count, 'merchboard' ), $count ) ) . '</p><details><summary>' . esc_html__( 'Show them', 'merchboard' ) . '</summary><ul style="list-style:disc;margin-left:1.5em">';
-
-			foreach ( $rows as [ $color, $size, $sku ] ) {
-				if ( isset( $off[ $sku ] ) ) {
-					/* translators: 1: colour or value, 2: size, 3: SKU, 4: where it is made. */
-					echo '<li>' . esc_html( sprintf( __( '%1$s / %2$s (%3$s), made in %4$s', 'merchboard' ), $color, $size, $sku, ProdigiRegions::made_in( $made_in[ $sku ] ?? array() ) ) ) . '</li>';
-				}
-			}
-
-			echo '</ul></details></div>';
-		}
-
-		if ( array() !== $made_in ) {
-			/* translators: %d: number of variants. */
-			echo '<details style="margin:8px 0"><summary>' . esc_html( sprintf( _n( 'Where the %d variant is made', 'Where the %d variants are made', count( $rows ), 'merchboard' ), count( $rows ) ) ) . '</summary>';
-			echo '<table class="widefat striped" style="max-width:60rem"><thead><tr><th>' . esc_html__( 'Variant', 'merchboard' ) . '</th><th>SKU</th><th>' . esc_html__( 'Made in', 'merchboard' ) . '</th><th>' . esc_html__( 'Used', 'merchboard' ) . '</th></tr></thead><tbody>';
-
-			foreach ( array_slice( $rows, 0, self::MADE_IN_ROWS ) as [ $color, $size, $sku ] ) {
-				$where = ProdigiRegions::made_in( $made_in[ $sku ] ?? array() );
-
-				/* translators: %s: where the variant is made, e.g. "EU, GB". */
-				echo '<tr><td>' . esc_html( $color . ' / ' . $size ) . '</td><td><code>' . esc_html( $sku ) . '</code></td><td>' . esc_html( '' === $where ? __( 'Not known', 'merchboard' ) : sprintf( __( 'Made in: %s', 'merchboard' ), $where ) ) . '</td><td>' . esc_html( isset( $off[ $sku ] ) ? __( 'Switched off', 'merchboard' ) : __( 'Yes', 'merchboard' ) ) . '</td></tr>';
-			}
-
-			echo '</tbody></table>';
-
-			if ( count( $rows ) > self::MADE_IN_ROWS ) {
-				/* translators: %d: the variants shown. */
-				echo '<p class="description">' . esc_html( sprintf( __( 'The first %d are shown.', 'merchboard' ), self::MADE_IN_ROWS ) ) . '</p>';
-			}
-
-			echo '</details>';
-		}
+		$this->render_prodigi_skus( $base, $provider );
 
 		// Where Prodigi would make it for a customer in Denmark: a quote, never an order.
 		$checked = $provider['prodigi_fulfillment'];
@@ -823,6 +774,118 @@ final class BaseProductsPage {
 
 			echo '</tbody></table>';
 		}
+	}
+
+	/**
+	 * A Prodigi base product's SKUs (step 79.3a): where each is made, whether
+	 * it is in use, and a tick box to switch it on or off by hand, whatever
+	 * the production location says. The script pages, searches and filters
+	 * the table, counts what is in use and sends the changes as one field
+	 * (no limit on the number of form fields is reached). Only in wp-admin.
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 */
+	private function render_prodigi_skus( BaseProduct $base, array $provider ): void {
+		$names    = array_column( $base->colors, 'name', 'key' );
+		$made_in  = is_array( $provider['sku_regions'] ?? null ) ? $provider['sku_regions'] : array();
+		$by_place = ProdigiRegions::off_by_place( $provider );
+		$on_hand  = array_flip( ProdigiRegions::skus( $provider['prodigi_sku_on'] ?? null ) );
+		$off_hand = array_flip( ProdigiRegions::skus( $provider['prodigi_sku_off'] ?? null ) );
+		$labels   = array(
+			'used'      => __( 'In use', 'merchboard' ),
+			'off-place' => __( 'Switched off by the production location', 'merchboard' ),
+			'off-hand'  => __( 'Switched off by hand', 'merchboard' ),
+			'on-hand'   => __( 'Switched on by hand', 'merchboard' ),
+		);
+		$skus     = array();
+
+		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $color => $sizes ) {
+			foreach ( is_array( $sizes ) ? $sizes : array() as $size => $sku ) {
+				if ( is_string( $sku ) && '' !== $sku ) {
+					$skus[ $sku ][] = (string) ( $names[ $color ] ?? $color ) . ' / ' . $size;
+				}
+			}
+		}
+
+		if ( array() === $skus ) {
+			return;
+		}
+
+		$rows     = array();
+		$counts   = array_fill_keys( array_keys( $labels ), 0 );
+		$variants = 0;
+		$in_use   = 0;
+		$unknown  = false;
+		$lists    = array();
+
+		foreach ( $skus as $sku => $pairs ) {
+			$sku     = (string) $sku;
+			$codes   = is_array( $made_in[ $sku ] ?? null ) ? array_values( array_filter( $made_in[ $sku ], 'is_string' ) ) : array();
+			$status  = isset( $off_hand[ $sku ] ) ? 'off-hand' : ( isset( $by_place[ $sku ] ) ? ( isset( $on_hand[ $sku ] ) ? 'on-hand' : 'off-place' ) : 'used' );
+			$rows[]  = array( $sku, $pairs, $codes, $status );
+			$lists[] = $codes;
+			++$counts[ $status ];
+			$variants += count( $pairs );
+			$in_use   += in_array( $status, array( 'used', 'on-hand' ), true ) ? count( $pairs ) : 0;
+			$unknown   = $unknown || array() === $codes;
+		}
+
+		$used = $counts['used'] + $counts['on-hand'];
+		/* translators: 1: SKUs in use, 2: all SKUs, 3: variants in use, 4: all variants. */
+		$format = __( '%1$d of %2$d SKUs in use (%3$d of %4$d variants)', 'merchboard' );
+
+		if ( $counts['off-place'] + $counts['off-hand'] > 0 ) {
+			/* translators: 1: SKUs switched off by the production location, 2: SKUs switched off by hand. */
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( __( 'Switched off: %1$d by the production location and %2$d by hand. Filter the table below on "Switched off" to see them.', 'merchboard' ), $counts['off-place'], $counts['off-hand'] ) ) . '</p></div>';
+		}
+
+		ProdigiRegionPicker::enqueue();
+		/* translators: %d: number of SKUs. */
+		echo '<details id="merchboard-prodigi-skus" style="margin:8px 0"><summary>' . esc_html( sprintf( _n( 'Variants: the %d SKU, where it is made and whether it is used', 'Variants: the %d SKUs, where they are made and whether they are used', count( $rows ), 'merchboard' ), count( $rows ) ) ) . '</summary>';
+		echo '<p class="description">' . esc_html__( 'Untick an SKU to stop using it, or tick one the production location switched off to use it anyway. Your own choices stay when the production location changes. Variants no longer used are not offered to creators, and the products in the shop hide them in the background (they are never deleted).', 'merchboard' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="prodigi_skus"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '"><input type="hidden" name="prodigi_skus" value="">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<div class="merchboard-prodigi-skus" data-page="200" data-count="' . esc_attr( $format ) . '" data-empty="' . esc_attr__( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ) . '" data-labels="' . esc_attr( (string) wp_json_encode( $labels ) ) . '">';
+		echo '<p><label>' . esc_html__( 'Search', 'merchboard' ) . ' <input type="search" data-search placeholder="' . esc_attr__( 'SKU, colour or size', 'merchboard' ) . '"></label> ';
+		echo '<label>' . esc_html__( 'Show', 'merchboard' ) . ' <select data-status><option value="">' . esc_html__( 'All', 'merchboard' ) . '</option><option value="in">' . esc_html__( 'In use', 'merchboard' ) . '</option><option value="out">' . esc_html__( 'Switched off', 'merchboard' ) . '</option>';
+
+		foreach ( $labels as $key => $label ) {
+			echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
+		}
+
+		echo '</select></label> <label>' . esc_html__( 'Made in', 'merchboard' ) . ' <select data-place><option value="">' . esc_html__( 'Anywhere', 'merchboard' ) . '</option>';
+
+		foreach ( ProdigiRegions::options( $lists ) as $place ) {
+			echo '<option value="' . esc_attr( $place ) . '">' . esc_html( ProdigiRegions::label( $place ) ) . '</option>';
+		}
+
+		echo $unknown ? '<option value="-">' . esc_html__( 'Not known', 'merchboard' ) . '</option>' : '';
+		echo '</select></label></p>';
+		echo '<p data-counter><strong>' . esc_html( sprintf( $format, $used, count( $rows ), $in_use, $variants ) ) . '</strong></p>';
+		echo '<div class="notice notice-error inline merchboard-prodigi-skus-error" hidden><p></p></div>';
+		echo '<table class="widefat striped" style="max-width:70rem"><thead><tr><th style="width:4em">' . esc_html__( 'Use', 'merchboard' ) . '</th><th>SKU</th><th>' . esc_html__( 'Variants', 'merchboard' ) . '</th><th>' . esc_html__( 'Made in', 'merchboard' ) . '</th><th>' . esc_html__( 'Status', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+		foreach ( $rows as [ $sku, $pairs, $codes, $status ] ) {
+			$where = ProdigiRegions::made_in( $codes );
+			$shown = implode( ', ', array_slice( $pairs, 0, 4 ) );
+			/* translators: %d: more variants. */
+			$shown .= count( $pairs ) > 4 ? ' ' . sprintf( __( '+%d more', 'merchboard' ), count( $pairs ) - 4 ) : '';
+
+			echo '<tr data-sku="' . esc_attr( $sku ) . '" data-place-off="' . ( isset( $by_place[ $sku ] ) ? '1' : '0' ) . '" data-places="' . esc_attr( '' === $where ? '-' : implode( ' ', ProdigiRegions::places( $codes ) ) ) . '" data-variants="' . esc_attr( (string) count( $pairs ) ) . '" data-search="' . esc_attr( mb_strtolower( $sku . ' ' . implode( ' ', $pairs ) ) ) . '">';
+			/* translators: %s: SKU. */
+			echo '<td><input type="checkbox" aria-label="' . esc_attr( sprintf( __( 'Use %s', 'merchboard' ), $sku ) ) . '"' . checked( in_array( $status, array( 'used', 'on-hand' ), true ), true, false ) . '></td>';
+			/* translators: %s: where the variant is made, e.g. "EU, GB". */
+			echo '<td><code>' . esc_html( $sku ) . '</code></td><td>' . esc_html( $shown ) . '</td><td>' . esc_html( '' === $where ? __( 'Not known', 'merchboard' ) : sprintf( __( 'Made in: %s', 'merchboard' ), $where ) ) . '</td><td data-status-text>' . esc_html( $labels[ $status ] ) . '</td></tr>';
+		}
+
+		echo '</tbody></table>';
+		echo '<p><button type="button" class="button" data-more hidden>' . esc_html__( 'Show more', 'merchboard' ) . '</button></p>';
+		echo '</div>';
+		echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Save variants', 'merchboard' ) . '</button> ';
+		echo '<button type="submit" class="button" name="reset" value="1" formnovalidate>' . esc_html__( 'Follow the production location again', 'merchboard' ) . '</button></p>';
+		echo '</form></details>';
 	}
 
 	/**

@@ -143,6 +143,57 @@ final class ProdigiRegionsTest extends TestCase {
 		self::assertSame( array(), ProdigiRegions::off( null ), 'No provider data: nothing.' );
 	}
 
+	public function test_skus_switched_on_or_off_by_hand_win_over_the_production_location(): void {
+		$provider = array(
+			'variants'            => array(
+				'black' => array(
+					'A4' => 'GLOBAL-CFP-A4',
+					'A5' => 'GLOBAL-CARD-A5',
+				),
+				'white' => array(
+					'A4' => 'GLOBAL-MUG-11OZ',
+					'A5' => 'GLOBAL-CARD-A5',
+				),
+			),
+			'prodigi_regions'     => array( 'EU' ),
+			'prodigi_region_mode' => ProdigiRegions::ONLY,
+			'sku_regions'         => array(
+				'GLOBAL-CFP-A4'   => array( 'GB', 'EU' ),
+				'GLOBAL-CARD-A5'  => array( 'GB' ),
+				'GLOBAL-MUG-11OZ' => array( 'DE' ),
+			),
+			'prodigi_sku_on'      => array( 'GLOBAL-CARD-A5' ),
+			'prodigi_sku_off'     => array( 'GLOBAL-MUG-11OZ' ),
+		);
+
+		// Step 79.3a: the card is made only in GB but switched on; the mug is made in the EU but switched off.
+		self::assertSame( array( 'GLOBAL-CARD-A5' => true ), ProdigiRegions::off_by_place( $provider ) );
+		self::assertSame( array( 'GLOBAL-MUG-11OZ' => true ), ProdigiRegions::off( $provider ) );
+		self::assertSame( 2, ProdigiRegions::used( $provider ) );
+		self::assertSame( 0, ProdigiRegions::used( array_merge( $provider, array( 'prodigi_sku_on' => array(), 'prodigi_sku_off' => array( 'GLOBAL-CFP-A4', 'GLOBAL-MUG-11OZ' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// Only what differs from the location is kept, of the product's own SKUs, once each, in the product's order.
+		self::assertSame(
+			array(
+				'on'  => array( 'GLOBAL-CARD-A5' ),
+				'off' => array( 'GLOBAL-CFP-A4', 'GLOBAL-MUG-11OZ' ),
+			),
+			ProdigiRegions::manual(
+				$provider,
+				array( 'GLOBAL-CARD-A5', 'GLOBAL-CFP-A4', 'NOT-OURS', 7 ),
+				array( 'GLOBAL-MUG-11OZ', 'GLOBAL-CARD-A5', 'GLOBAL-CFP-A4', 'GLOBAL-MUG-11OZ', 'NOT-OURS' )
+			)
+		);
+		self::assertSame(
+			array(
+				'on'  => array(),
+				'off' => array(),
+			),
+			ProdigiRegions::manual( $provider, 'nonsense', null )
+		);
+		self::assertSame( array( 'A', 'B' ), ProdigiRegions::skus( array( 'A', 'B', 'A', '', 3, str_repeat( 'x', 101 ) ) ) );
+	}
+
 	public function test_the_import_list_counts_the_variants_the_choice_allows(): void {
 		$counts = array(
 			'EU GB' => 10,

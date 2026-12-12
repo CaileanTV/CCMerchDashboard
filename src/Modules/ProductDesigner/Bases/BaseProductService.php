@@ -609,12 +609,13 @@ class BaseProductService {
 	 * mode (step 79.3, ADR-139). Variants switched off are no longer offered
 	 * to creators, and the products in the shop hide them (never deleted) in
 	 * the background (VARIANTS_CHANGED); switched on again, they come back.
-	 * A choice without places is refused and changes nothing.
+	 * A choice without places, or one that leaves no variant in use, is
+	 * refused and changes nothing.
 	 *
 	 * @param int    $id      Base product.
 	 * @param mixed  $regions The ticked places, in order.
 	 * @param string $mode    ProdigiRegions::ONLY or PREFER.
-	 * @throws DesignerException When the user may not, the base product is unknown or retired, or no place is ticked.
+	 * @throws DesignerException When the user may not, the base product is unknown or retired, no place is ticked or no variant is left.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	public function set_prodigi_regions( int $id, mixed $regions, string $mode ): void {
@@ -639,6 +640,15 @@ class BaseProductService {
 			return;
 		}
 
+		$after = array(
+			'prodigi_regions'     => $chosen,
+			'prodigi_region_mode' => $mode,
+		) + $provider;
+
+		if ( 0 === ProdigiRegions::used( $after ) ) {
+			self::reject( DesignerException::PRODIGI_SKUS );
+		}
+
 		$this->transaction->run(
 			function () use ( $id, $chosen, $mode, $base ): void {
 				$this->bases->set_prodigi_regions( $id, $chosen, $mode );
@@ -657,6 +667,69 @@ class BaseProductService {
 		);
 
 		// The products in the shop show and hide their variants after the commit.
+		do_action( 'merchboard_designer_base_variants_changed', $id );
+	}
+
+	/**
+	 * The SKUs of a Prodigi base product the administrator switches on or
+	 * off by hand (step 79.3a), whatever its production location says; two
+	 * empty lists follow the production location again. Like a changed
+	 * location, the products in the shop hide or show the variants in the
+	 * background (never deleted). A choice that leaves no variant in use is
+	 * refused and changes nothing.
+	 *
+	 * @param int   $id  Base product.
+	 * @param mixed $on  SKUs switched on.
+	 * @param mixed $off SKUs switched off.
+	 * @throws DesignerException When the user may not, the base product is unknown or retired, or no variant is left.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_prodigi_skus( int $id, mixed $on, mixed $off ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		if ( BaseProduct::RETIRED === $base->status ) {
+			self::reject( DesignerException::BASE_RETIRED );
+		}
+
+		$manual = ProdigiRegions::manual( $provider, $on, $off );
+
+		if ( $manual['on'] === $provider['prodigi_sku_on'] && $manual['off'] === $provider['prodigi_sku_off'] ) {
+			return;
+		}
+
+		$after = array(
+			'prodigi_sku_on'  => $manual['on'],
+			'prodigi_sku_off' => $manual['off'],
+		) + $provider;
+
+		if ( 0 === ProdigiRegions::used( $after ) ) {
+			self::reject( DesignerException::PRODIGI_SKUS );
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $manual, $base ): void {
+				$this->bases->set_prodigi_skus( $id, $manual['on'], $manual['off'] );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'prodigi_skus' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
 		do_action( 'merchboard_designer_base_variants_changed', $id );
 	}
 

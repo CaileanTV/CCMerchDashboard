@@ -8236,6 +8236,12 @@ Blandt de 3.159 SKU'er med mockups har 2.805 "EU" og 2.989 "GB". 74 laves kun i 
     - En SKU uden kendte steder er altid tilladt. Et tomt valg afvises med `prodigi_regions` overalt.
     - Pristilbuddet følger v5-specifikationen: `items[].catalogueVariantId`, `quantity`, `assets[].printArea` og `shippingAddress`. Svaret læses fra `shipments[].fulfillmentLocation`. Højst 8 steder pr. tjek, og en 429 stopper tjekket.
     - Punkt 6 (start- og billedvariant efter prioritet) bygges i trin 79.4.
+11. **Egne SKU-valg (trin 79.3a, projektejerens forslag 2026-12-12):**
+    - Grundproduktet viser en tabel med én række pr. SKU: dens varianter (farve/størrelse), "Laves i" og status. Status er "Bruges", "Slået fra af produktionssted", "Slået fra manuelt" eller "Slået til manuelt".
+    - Et flueben pr. SKU slår den til eller fra uanset produktionsstedet. Kun afvigelserne gemmes (`prodigi_sku_on`, `prodigi_sku_off` i leverandørdata), så egne valg bliver stående, når produktionsstedet ændres. "Følg produktionsstedet igen" fjerner dem.
+    - Tabellen kan søges og filtreres på status og sted, vises 200 rækker ad gangen og tæller "X af Y SKU'er bruges (Z af W varianter)". Ændringerne sendes som ét felt, så store produkter (fx 6.000 varianter) ikke rammer grænsen for antal formularfelter.
+    - Mindst én SKU skal være i brug. Det gælder også et nyt produktionssted. Ellers afvises valget med `prodigi_skus`, og intet gemmes.
+    - Skjul og vis sker som i punkt 10 (creatoren, butikken via jobbet; aldrig slettet). Kunder ser aldrig SKU'er eller steder.
 
 ## Consequences
 - Et grundprodukt fra før fase 79 har ingen steder pr. SKU, før det importeres igen eller "Opdater fra leverandøren" køres. Indtil da gælder alle dets SKU'er som tilladte.

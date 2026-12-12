@@ -8,7 +8,14 @@
  * refuses it too). On the import list the choice filters the products at
  * once: each product's count of usable variants follows the choice, a
  * product without any is hidden, and the choice goes with the product
- * picked. Every text comes from the page (translated there). No build step
+ * picked.
+ *
+ * A base product's SKU table (step 79.3a): the script shows it a page at a
+ * time, searches and filters it, keeps the count of what is in use and each
+ * row's status, refuses to save with nothing in use, and sends the SKUs
+ * switched on or off by hand as one JSON field. Without it, "Follow the
+ * production location again" still works and saving is refused by the
+ * server. Every text comes from the page (translated there). No build step
  * and no dependencies.
  */
 ( function () {
@@ -200,5 +207,191 @@
 			}
 
 			filter( picker );
+		} );
+
+	/**
+	 * A row's status from its tick box and the production location.
+	 *
+	 * @param {HTMLTableRowElement} row The row.
+	 * @return {string} used, on-hand, off-place or off-hand.
+	 */
+	function status( row ) {
+		const box = row.querySelector( 'input[type="checkbox"]' );
+		const byPlace = '1' === row.dataset.placeOff;
+
+		if ( box && box.checked ) {
+			return byPlace ? 'on-hand' : 'used';
+		}
+
+		return byPlace ? 'off-place' : 'off-hand';
+	}
+
+	document
+		.querySelectorAll( 'div.merchboard-prodigi-skus' )
+		.forEach( ( table ) => {
+			const rows = Array.from( table.querySelectorAll( 'tr[data-sku]' ) );
+			const page = Number( table.dataset.page ) || 200;
+			const search = table.querySelector( '[data-search]' );
+			const which = table.querySelector( '[data-status]' );
+			const place = table.querySelector( '[data-place]' );
+			const more = table.querySelector( '[data-more]' );
+			const counter = table.querySelector( '[data-counter] strong' );
+			const error = table.querySelector(
+				'.merchboard-prodigi-skus-error'
+			);
+			let labels = {};
+			let limit = page;
+
+			try {
+				labels = JSON.parse( table.dataset.labels || '{}' );
+			} catch {
+				labels = {};
+			}
+
+			const matches = ( row ) => {
+				const text = search ? search.value.trim().toLowerCase() : '';
+
+				if ( text && ! ( row.dataset.search || '' ).includes( text ) ) {
+					return false;
+				}
+
+				const state = status( row );
+				const wanted = which ? which.value : '';
+				const at = place ? place.value : '';
+
+				if (
+					( 'in' === wanted &&
+						'used' !== state &&
+						'on-hand' !== state ) ||
+					( 'out' === wanted &&
+						'off-place' !== state &&
+						'off-hand' !== state ) ||
+					( wanted &&
+						'in' !== wanted &&
+						'out' !== wanted &&
+						wanted !== state )
+				) {
+					return false;
+				}
+
+				return (
+					! at ||
+					( row.dataset.places || '' ).split( ' ' ).includes( at )
+				);
+			};
+
+			const show = () => {
+				let found = 0;
+
+				rows.forEach( ( row ) => {
+					const hit = matches( row );
+
+					row.hidden = ! hit || found >= limit;
+					found += hit ? 1 : 0;
+				} );
+
+				if ( more ) {
+					more.hidden = found <= limit;
+				}
+			};
+
+			const count = () => {
+				let skus = 0;
+				let variants = 0;
+				let all = 0;
+
+				rows.forEach( ( row ) => {
+					const state = status( row );
+					const cell = row.querySelector( '[data-status-text]' );
+					const size = Number( row.dataset.variants ) || 0;
+
+					all += size;
+
+					if ( 'used' === state || 'on-hand' === state ) {
+						skus += 1;
+						variants += size;
+					}
+
+					if ( cell && labels[ state ] ) {
+						cell.textContent = labels[ state ];
+					}
+				} );
+
+				if ( counter ) {
+					counter.textContent = ( table.dataset.count || '' )
+						.replace( '%1$d', String( skus ) )
+						.replace( '%2$d', String( rows.length ) )
+						.replace( '%3$d', String( variants ) )
+						.replace( '%4$d', String( all ) );
+				}
+
+				if ( error && skus > 0 ) {
+					error.hidden = true;
+				}
+
+				return skus;
+			};
+
+			[ search, which, place ].forEach( ( control ) => {
+				if ( control ) {
+					control.addEventListener( 'input', () => {
+						limit = page;
+						show();
+					} );
+				}
+			} );
+
+			if ( more ) {
+				more.addEventListener( 'click', () => {
+					limit += page;
+					show();
+				} );
+			}
+
+			table.addEventListener( 'change', ( event ) => {
+				if ( event.target.matches( 'tr[data-sku] input' ) ) {
+					count();
+				}
+			} );
+
+			const form = table.closest( 'form' );
+
+			if ( form ) {
+				form.addEventListener( 'submit', ( event ) => {
+					if ( event.submitter && 'reset' === event.submitter.name ) {
+						return;
+					}
+
+					if ( 0 === count() ) {
+						event.preventDefault();
+
+						if ( error ) {
+							error.querySelector( 'p' ).textContent =
+								table.dataset.empty || '';
+							error.hidden = false;
+							error.scrollIntoView( { block: 'center' } );
+						}
+
+						return;
+					}
+
+					const own = { on: [], off: [] };
+
+					rows.forEach( ( row ) => {
+						const state = status( row );
+
+						if ( 'on-hand' === state ) {
+							own.on.push( row.dataset.sku );
+						} else if ( 'off-hand' === state ) {
+							own.off.push( row.dataset.sku );
+						}
+					} );
+
+					form.elements.prodigi_skus.value = JSON.stringify( own );
+				} );
+			}
+
+			count();
+			show();
 		} );
 } )();
