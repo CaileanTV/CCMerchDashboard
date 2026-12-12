@@ -2493,6 +2493,88 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 	}
 
+	public function test_a_preview_whose_mockup_call_got_no_answer_waits_and_adopts_what_prodigi_made(): void {
+		$version = $this->submit( false, false );
+		$log     = new RecordingLogger();
+		$mockups = $this->mockups( $log );
+		$post    = self::API . '/assets/asset1/mockups:fromConfig';
+
+		// As on stg, 2026-12-13: no answer within 15 seconds, yet Prodigi made the mockup (and here a second one).
+		$this->answers[ 'POST ' . $post ] = new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out after 15002 milliseconds with 0 bytes received' );
+		$this->answers[ 'GET ' . self::API . '/assets/asset1/mockups?limit=100' ] = self::answer(
+			array(
+				'data' => array(
+					array(
+						'id'                 => 'mock1',
+						'catalogueVariantId' => 'TEE-S',
+						'scene'              => 'HeadOn',
+						'status'             => 'completed',
+					),
+					array(
+						'id'                 => 'mock9',
+						'catalogueVariantId' => 'TEE-S',
+						'scene'              => 'HeadOn',
+						'status'             => 'processing',
+					),
+				),
+			)
+		);
+		$this->answers[ 'DELETE ' . self::API . '/assets/asset1/mockups/mock9' ]  = self::answer( array(), 204 );
+
+		$mockups->start_preview( $version );
+		self::assertSame( 'pending', $mockups->preview( $version )['status'], 'No answer: the preview is kept and asked again.' );
+
+		$state = get_transient( ProdigiMockups::PREVIEW . $version );
+
+		self::assertIsArray( $state );
+		self::assertSame( 1, $state['unreachable'] ?? null );
+		self::assertTrue( $state['lost'] ?? null );
+		self::assertGreaterThan( time(), (int) ( $state['checked'] ?? 0 ), 'It waits a little before asking again.' );
+		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
+		self::assertSame( 1, $this->calls_of( 'POST', $post ) );
+		self::assertSame( array(), $log->at( 'warning' ) );
+		self::assertSame( 'Prodigi did not answer a call for the photos of a draft; it is asked again.', $log->at( 'info' )[0]['message'] ?? null );
+
+		$this->rewind( $version );
+		self::assertSame( 'pending', $mockups->preview( $version )['status'] );
+		self::assertSame( 1, $this->calls_of( 'POST', $post ), 'The mockup Prodigi made all the same is adopted, not made twice.' );
+		self::assertSame( array( 'asset1|TEE-S|front|HeadOn' => 'mock1' ), get_transient( ProdigiMockups::PREVIEW . $version )['made'] ?? null );
+		self::assertArrayNotHasKey( 'unreachable', get_transient( ProdigiMockups::PREVIEW . $version ), 'A round with its answers starts the count over.' );
+
+		$this->rewind( $version );
+		self::assertSame( 'done', $mockups->preview( $version )['status'] );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ) );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/asset1/mockups/mock9' ), 'The mockup nobody adopted is deleted too.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+		self::assertFalse( get_transient( ProdigiMockups::PREVIEW_LEFT . $version ), 'Nothing is left behind.' );
+		$this->assert_never_ordered();
+	}
+
+	public function test_a_preview_gives_up_after_three_calls_in_a_row_without_an_answer(): void {
+		$version = $this->submit( false, false );
+		$mockups = $this->mockups();
+
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = new WP_Error( 'http_request_failed', 'cURL error 28: Operation timed out' );
+
+		$mockups->start_preview( $version );
+
+		for ( $round = 1; $round <= 3; $round++ ) {
+			self::assertSame( 'pending', $mockups->preview( $version )['status'], 'Round ' . $round . ' waits.' );
+			$this->rewind( $version );
+		}
+
+		try {
+			$mockups->preview( $version );
+			self::fail( 'The fourth call without an answer ends the preview.' );
+		} catch ( ProdigiException $e ) {
+			self::assertTrue( $e->unreachable );
+		}
+
+		self::assertSame( 4, $this->calls_of( 'POST', self::API . '/assets/asset1/mockups:fromConfig' ) );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ), 'What was sent is deleted.' );
+		self::assertFalse( get_transient( ProdigiMockups::PREVIEW . $version ) );
+	}
+
 	public function test_a_refused_delete_is_tried_again_by_the_job(): void {
 		$version = $this->submit( false, false );
 		$mockups = $this->mockups();

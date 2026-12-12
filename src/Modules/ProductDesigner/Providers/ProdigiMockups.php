@@ -131,6 +131,12 @@ class ProdigiMockups {
 	private const PREVIEW_GAP = 5;
 
 	/**
+	 * Seconds a preview waits, times the tries, after a call without an
+	 * answer before Prodigi is asked again.
+	 */
+	private const PREVIEW_WAIT = 15;
+
+	/**
 	 * Seconds between two starts of a draft's preview.
 	 */
 	private const PREVIEW_START_GAP = 60;
@@ -454,12 +460,31 @@ class ProdigiMockups {
 					return $pending;
 				}
 
+				// No answer, a 5xx or a 409 (the owner's draft on stg, 2026-12-13: fromConfig timed out after 15 s): asked again a little later.
+				if ( $e->retryable() && is_array( $stored ) && (int) ( $stored['unreachable'] ?? 0 ) < self::UNREACHABLE_TRIES ) {
+					$tries                 = (int) ( $stored['unreachable'] ?? 0 ) + 1;
+					$stored['unreachable'] = $tries;
+					$stored['checked']     = time() + self::PREVIEW_WAIT * $tries;
+
+					// A mockup asked for without an answer may exist all the same: adopted, not made twice (start_mockups()).
+					if ( 'assets' === ( $stored['phase'] ?? '' ) && ( $e->unreachable || $e->status >= 500 ) ) {
+						$stored['lost'] = true;
+					}
+
+					set_transient( self::PREVIEW . $id, $stored, self::PREVIEW_TTL );
+					$this->logger->info( 'Prodigi did not answer a call for the photos of a draft; it is asked again.', self::refusal( $id, $e ) );
+
+					return $pending;
+				}
+
 				$this->drop_preview( $id, $stored );
 				$this->logger->warning( 'Prodigi could not make the photos of a draft.', self::refusal( $id, $e ) );
 
 				throw $e;
 			}
 
+			// A round that got its answers starts the count of calls without an answer over.
+			unset( $state['unreachable'] );
 			set_transient( self::PREVIEW . $id, $state, self::PREVIEW_TTL );
 
 			return $pending;
@@ -609,12 +634,24 @@ class ProdigiMockups {
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
 	private function start_mockups( array $map, array $wanted, callable $keep, bool $late = false ): array {
-		$made = is_array( $map['made'] ?? null ) ? $map['made'] : array();
+		$made   = is_array( $map['made'] ?? null ) ? $map['made'] : array();
+		$listed = array();
 
 		foreach ( $wanted as $entry ) {
 			$key = self::mockup_key( $entry['asset'], $entry['sku'], $entry['area'], $entry['scene'] );
 
 			if ( array_key_exists( $key, $made ) ) {
+				continue;
+			}
+
+			// After a call without an answer (`lost`), a mockup Prodigi made all the same is adopted, not made twice (never a reference's: its print area is not listed).
+			$found = empty( $map['lost'] ) || self::SHAPE === $entry['side'] ? null : $this->adopt( $entry, $made, $listed );
+
+			if ( null !== $found ) {
+				$made[ $key ] = $found;
+				$map['made']  = $made;
+				$keep( $map );
+
 				continue;
 			}
 
@@ -677,6 +714,56 @@ class ProdigiMockups {
 		);
 
 		return $map;
+	}
+
+	/**
+	 * A mockup of the wanted one's asset, SKU and scene that Prodigi made
+	 * after a call without an answer, not taken yet and not failed; null for
+	 * none. Each asset is listed once per round (`$listed`); a list that
+	 * cannot be read counts as empty, so the mockup is made anew.
+	 *
+	 * @phpstan-param array{side: string, color: string, asset: string, sku: string, area: string, scene: string, areas?: list<string>, own?: string} $entry
+	 * @phpstan-param array<string, list<array{id: string, sku: string, scene: string, status: string}>> $listed
+	 *
+	 * @param array                $entry  The wanted mockup.
+	 * @param array<string, mixed> $made   The mockups by key so far.
+	 * @param array                $listed The assets' mockups listed so far.
+	 */
+	private function adopt( array $entry, array $made, array &$listed ): ?string {
+		$asset = $entry['asset'];
+		$taken = array_filter( $made, 'is_string' );
+
+		if ( ! isset( $listed[ $asset ] ) ) {
+			try {
+				$listed[ $asset ] = $this->api->asset_mockups( $asset );
+			} catch ( ProdigiException $e ) {
+				$listed[ $asset ] = array();
+				$this->not_listed( $e );
+			}
+		}
+
+		foreach ( $listed[ $asset ] as $mockup ) {
+			if ( 0 === strcasecmp( $mockup['sku'], $entry['sku'] ) && self::same_scene( $entry['scene'], $mockup['scene'] ) && 'failed' !== strtolower( $mockup['status'] ) && ! in_array( $mockup['id'], $taken, true ) ) {
+				return $mockup['id'];
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Whether a listed mockup's scene is the wanted one; none wanted is
+	 * Prodigi's default (HeadOn, by its OpenAPI).
+	 *
+	 * @param string $wanted The wanted scene, or '' for the default.
+	 * @param string $listed The listed mockup's scene.
+	 */
+	private static function same_scene( string $wanted, string $listed ): bool {
+		if ( '' === $wanted ) {
+			return in_array( strtolower( $listed ), array( '', 'default', 'headon' ), true );
+		}
+
+		return 0 === strcasecmp( $wanted, $listed );
 	}
 
 	/**
@@ -960,8 +1047,14 @@ class ProdigiMockups {
 	private function remove_saved( array $saved ): array {
 		$products = array_merge( is_string( $saved['product'] ?? null ) ? array( $saved['product'] ) : array(), is_array( $saved['products'] ?? null ) ? array_values( $saved['products'] ) : array() );
 		$rest     = array();
+		$made     = is_array( $saved['made'] ?? null ) ? $saved['made'] : array();
 
-		foreach ( is_array( $saved['made'] ?? null ) ? $saved['made'] : array() as $key => $mockup ) {
+		// After a call without an answer (`lost`), the assets' mockups nobody adopted are deleted too, before their assets.
+		if ( ! empty( $saved['lost'] ) ) {
+			$made += $this->unadopted( $saved, $made );
+		}
+
+		foreach ( $made as $key => $mockup ) {
 			if ( ! is_string( $mockup ) ) {
 				continue;
 			}
@@ -1001,6 +1094,39 @@ class ProdigiMockups {
 	}
 
 	/**
+	 * The mockups Prodigi lists of the saved assets and references that are
+	 * not among the made ones, keyed `asset|lost|mockup` so the delete finds
+	 * the asset; an asset that cannot be listed is logged. Never throws.
+	 *
+	 * @param array<string, mixed> $saved What was saved.
+	 * @param array<mixed>         $made  The made mockups by key.
+	 * @return array<string, string>
+	 */
+	private function unadopted( array $saved, array $made ): array {
+		$assets = array_merge( is_array( $saved['assets'] ?? null ) ? array_values( $saved['assets'] ) : array(), is_array( $saved['refs'] ?? null ) ? array_values( $saved['refs'] ) : array() );
+		$known  = array_filter( $made, 'is_string' );
+		$extra  = array();
+
+		foreach ( array_unique( array_filter( $assets, static fn( mixed $asset ): bool => is_string( $asset ) && '' !== $asset ) ) as $asset ) {
+			try {
+				$listed = $this->api->asset_mockups( (string) $asset );
+			} catch ( ProdigiException $e ) {
+				$this->not_listed( $e );
+
+				continue;
+			}
+
+			foreach ( $listed as $mockup ) {
+				if ( ! in_array( $mockup['id'], $known, true ) ) {
+					$extra[ $asset . '|lost|' . $mockup['id'] ] = $mockup['id'];
+				}
+			}
+		}
+
+		return $extra;
+	}
+
+	/**
 	 * What the log keeps of a refusal: the call and Prodigi's own message
 	 * (never the key).
 	 *
@@ -1025,6 +1151,22 @@ class ProdigiMockups {
 	private function left_behind( ProdigiException $e ): void {
 		$this->logger->warning(
 			'What was saved at Prodigi for a mockup could not be deleted.',
+			array(
+				'reason' => $e->reason(),
+				'call'   => $e->call,
+			)
+		);
+	}
+
+	/**
+	 * Logs an asset's mockups that could not be listed after a call without
+	 * an answer: a mockup Prodigi made all the same may then stay there.
+	 *
+	 * @param ProdigiException $e The refusal.
+	 */
+	private function not_listed( ProdigiException $e ): void {
+		$this->logger->info(
+			'An asset\'s mockups at Prodigi could not be listed after a call without an answer.',
 			array(
 				'reason' => $e->reason(),
 				'call'   => $e->call,
@@ -1223,6 +1365,12 @@ class ProdigiMockups {
 		}
 
 		$map['unreachable'] = $tries;
+
+		// A mockup asked for without an answer may exist all the same: adopted, not made twice (start_mockups()).
+		if ( 'assets' === ( $map['phase'] ?? '' ) && ( $e->unreachable || $e->status >= 500 ) ) {
+			$map['lost'] = true;
+		}
+
 		$this->tasks->update(
 			(int) $task['id'],
 			array(

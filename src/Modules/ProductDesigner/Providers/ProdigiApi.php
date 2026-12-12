@@ -335,6 +335,33 @@ class ProdigiApi {
 	}
 
 	/**
+	 * An asset's mockups (`GET /assets/{id}/mockups`, the first page): what a
+	 * `fromConfig` that got no answer may have made all the same (the
+	 * owner's draft on stg, 2026-12-13, timed out after 15 seconds).
+	 *
+	 * @param string $asset Asset.
+	 * @return list<array{id: string, sku: string, scene: string, status: string}>
+	 * @throws ProdigiException When the call fails.
+	 */
+	public function asset_mockups( string $asset ): array {
+		$answer = $this->call( 'GET', '/assets/' . self::id( $asset ) . '/mockups?limit=' . self::PAGE );
+		$found  = array();
+
+		foreach ( is_array( $answer['data'] ?? null ) ? $answer['data'] : array() as $row ) {
+			if ( is_array( $row ) && is_scalar( $row['id'] ?? null ) && '' !== (string) $row['id'] ) {
+				$found[] = array(
+					'id'     => self::id( (string) $row['id'] ),
+					'sku'    => is_string( $row['catalogueVariantId'] ?? null ) ? $row['catalogueVariantId'] : '',
+					'scene'  => is_string( $row['scene'] ?? null ) ? $row['scene'] : '',
+					'status' => is_string( $row['status'] ?? null ) ? $row['status'] : '',
+				);
+			}
+		}
+
+		return $found;
+	}
+
+	/**
 	 * Where Prodigi would make one SKU for an address (step 79.3, ADR-139):
 	 * `POST /quotes/order`, an estimate without an order. The parcels'
 	 * `fulfillmentLocation` (`countryCode`, `labCode`), once each.
