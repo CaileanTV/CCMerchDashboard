@@ -36,6 +36,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedPhotos;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedRefresh;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariantSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
@@ -151,6 +152,13 @@ final class GelatoTest extends IntegrationTestCase {
 	 * @var RecordingDesignerWriter|null
 	 */
 	private ?RecordingDesignerWriter $writer = null;
+
+	/**
+	 * The apply job of live().
+	 *
+	 * @var DesignerApply|null
+	 */
+	private ?DesignerApply $apply = null;
 
 	/**
 	 * The filter that makes REST URLs https in live().
@@ -372,10 +380,10 @@ final class GelatoTest extends IntegrationTestCase {
 
 		self::assertSame(
 			array(
-				'source'            => 'gelato',
-				'ref'               => 'tpl-1',
-				'placements'        => array( 'front' => 'ImageFront' ),
-				'variants'          => array(
+				'source'              => 'gelato',
+				'ref'                 => 'tpl-1',
+				'placements'          => array( 'front' => 'ImageFront' ),
+				'variants'            => array(
 					'black' => array(
 						'S' => 'tv-b-s',
 						'M' => 'tv-b-m',
@@ -385,17 +393,17 @@ final class GelatoTest extends IntegrationTestCase {
 						'M' => 'tv-w-m',
 					),
 				),
-				'slots'             => array( 'front' => '0' ),
-				'flat'              => false,
-				'photos'            => array(),
-				'stitches'          => array(),
-				'techniques'        => array(),
-				'options'           => array(),
-				'axes'              => array(
+				'slots'               => array( 'front' => '0' ),
+				'flat'                => false,
+				'photos'              => array(),
+				'stitches'            => array(),
+				'techniques'          => array(),
+				'options'             => array(),
+				'axes'                => array(
 					'color' => 'Colour',
 					'size'  => 'Size',
 				),
-				'uids'              => array(
+				'uids'                => array(
 					'black' => array(
 						'S' => 'apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_s_gco_black',
 						'M' => 'apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_m_gco_black',
@@ -405,20 +413,23 @@ final class GelatoTest extends IntegrationTestCase {
 						'M' => 'apparel_product_gca_t-shirt_gsc_crewneck_gcu_unisex_gqa_classic_gsi_m_gco_white',
 					),
 				),
-				'scenes'            => array(),
-				'share_formats'     => true,
+				'scenes'              => array(),
+				'share_formats'       => true,
 				// One thumbnail of the one image each render gives (ADR-119).
-				'gelato_thumbs'     => array_slice( $this->bases->provider( $id )['gelato_thumbs'] ?? array(), 0, 1, true ),
-				'gelato_photos'     => null,
-				'printify_thumbs'   => array(),
-				'printify_photos'   => null,
-				'printify_drawings' => array(),
-				'prodigi_scenes'    => null,
-				'prodigi_masks'     => array(),
-				'prodigi_available' => null,
-				'prodigi_refused'   => array(),
-				'prodigi_removed'   => array(),
-				'sku_regions'       => array(),
+				'gelato_thumbs'       => array_slice( $this->bases->provider( $id )['gelato_thumbs'] ?? array(), 0, 1, true ),
+				'gelato_photos'       => null,
+				'printify_thumbs'     => array(),
+				'printify_photos'     => null,
+				'printify_drawings'   => array(),
+				'prodigi_scenes'      => null,
+				'prodigi_masks'       => array(),
+				'prodigi_available'   => null,
+				'prodigi_refused'     => array(),
+				'prodigi_removed'     => array(),
+				'sku_regions'         => array(),
+				'prodigi_regions'     => array(),
+				'prodigi_region_mode' => '',
+				'prodigi_fulfillment' => null,
 			),
 			$this->bases->provider( $id )
 		);
@@ -1462,6 +1473,35 @@ final class GelatoTest extends IntegrationTestCase {
 		return new DesignerStitchedPhotos( $this->products, $this->bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ) );
 	}
 
+	public function test_changed_variants_of_a_base_product_write_its_live_products_variations_again(): void {
+		[ $product, , $wc ] = $this->live();
+		$before             = count( $this->writer->contents ?? array() );
+		$sync               = new DesignerVariantSync( $this->wpdb, $this->products, $this->guard ?? self::fail( 'No guard.' ), $this->apply ?? self::fail( 'No apply.' ), $this->queue, new RecordingLogger() );
+		$base               = (int) ( $this->products->product( $product )['base_id'] ?? 0 );
+
+		// Step 79.3 (ADR-139): a changed production location re-writes the live product (hide or show, never delete).
+		$sync->base_changed( $base );
+		$sync->base_changed( $base + 1000 );
+		self::assertCount( 1, array_keys( $this->queue->pending_hooks(), DesignerVariantSync::HOOK, true ), 'One job for the one live product.' );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $sync ): void {
+				if ( DesignerVariantSync::HOOK === $hook ) {
+					$sync->run( $args[0] ?? 0, $args[1] ?? 1 );
+				}
+			}
+		);
+
+		$contents = $this->writer->contents ?? array();
+
+		self::assertCount( $before + 1, $contents );
+		self::assertSame( $wc, $contents[ $before ][0] );
+		self::assertSame(
+			array( $contents[ $before - 1 ][1]->colors, $contents[ $before - 1 ][1]->sizes, $contents[ $before - 1 ][1]->pairs ),
+			array( $contents[ $before ][1]->colors, $contents[ $before ][1]->sizes, $contents[ $before ][1]->pairs ),
+			'The same variations as the approval wrote.'
+		);
+	}
+
 	public function test_gelato_s_stitched_images_replace_an_embroidered_product_s_images_in_the_shop_and_can_be_undone(): void {
 		$this->account->set( self::KEY, self::STORE );
 		$this->draft_answers();
@@ -2127,6 +2167,7 @@ final class GelatoTest extends IntegrationTestCase {
 			}
 		);
 
+		$this->apply = $apply;
 		( new DesignerReview( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->queue, 2, static fn( int $approved ) => $apply->run( $approved ) ) )->approve( $version );
 		$this->queue->drain(
 			static function ( string $hook, array $args ) use ( $apply ): void {

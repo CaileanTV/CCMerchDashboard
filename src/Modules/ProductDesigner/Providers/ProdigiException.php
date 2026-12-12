@@ -49,6 +49,9 @@ final class ProdigiException extends RuntimeException {
 	/** No SKU of the product has mockups by the owner's list (step 79.2, ADR-138): it cannot be a base product. */
 	public const NO_MOCKUPS = 'prodigi_no_mockups';
 
+	/** Step 79.3 (ADR-139): none of the ticked variants is made in the chosen places. */
+	public const NO_REGION = 'prodigi_no_region';
+
 	/**
 	 * Constructor.
 	 *

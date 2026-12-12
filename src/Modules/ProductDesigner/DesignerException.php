@@ -159,6 +159,9 @@ final class DesignerException extends RuntimeException {
 
 	public const PRODIGI_KEY = 'prodigi_key';
 
+	/** No place of Prodigi's variants was chosen (ADR-139). */
+	public const PRODIGI_REGIONS = 'prodigi_regions';
+
 	/** The Printify token was refused (ADR-087). */
 	public const PRINTIFY_KEY = 'printify_key';
 

@@ -35,6 +35,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
@@ -92,6 +93,11 @@ final class BaseProductsPage {
 	 * Seconds without a round before a running import is shown as stuck.
 	 */
 	private const STALE_IMPORT = 300;
+
+	/**
+	 * The most variants listed with where they are made (step 79.3).
+	 */
+	private const MADE_IN_ROWS = 1000;
 
 	/**
 	 * Constructor.
@@ -295,6 +301,10 @@ final class BaseProductsPage {
 			ProdigiException::FAILED                => array( __( 'Prodigi could not be reached. Please try again later.', 'merchboard' ), 'error' ),
 			ProdigiException::NO_SKUS               => array( __( 'Prodigi\'s catalogue lists no SKUs for this product, so it cannot be made. Ask Prodigi whether it can still be ordered.', 'merchboard' ), 'error' ),
 			ProdigiException::NO_MOCKUPS            => array( __( 'No variant of this Prodigi product has mockups by the mockup list, so it cannot be a base product. If Prodigi added variants, run the mockup list again.', 'merchboard' ), 'error' ),
+			ProdigiException::NO_REGION             => array( __( 'None of the ticked variants is made in the chosen production locations. Choose more locations, "Prefer the chosen", or other variants.', 'merchboard' ), 'error' ),
+			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
+			'regions_saved'                         => array( __( 'The production locations were saved. Products in the shop show or hide their variants in the background.', 'merchboard' ), 'success' ),
+			'fulfillment_checked'                   => array( __( 'Prodigi\'s quotes for a customer in Denmark are shown under Production location. No order was made.', 'merchboard' ), 'success' ),
 			'retired'                              => array( __( 'The base product is retired. Its products are being taken out of the shop, and the creators are told.', 'merchboard' ), 'success' ),
 			'retire_unconfirmed'                    => array( __( 'Tick the confirmation to retire the base product.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_RETIRED         => array( __( 'The base product is retired and cannot be changed.', 'merchboard' ), 'error' ),
@@ -665,6 +675,7 @@ final class BaseProductsPage {
 		echo '</form>';
 
 		if ( null !== $base ) {
+			$this->render_prodigi_regions( $base );
 			$this->render_catalog_image( $base );
 			$this->render_product_names( $base, $designs );
 			$this->render_status( $base, $designs );
@@ -706,6 +717,112 @@ final class BaseProductsPage {
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
+	 * A Prodigi base product's production locations (step 79.3, ADR-139):
+	 * the choice, the variants it switches off, where each variant is made
+	 * and where Prodigi would make it for a customer in Denmark. Only in
+	 * wp-admin; customers never see it.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @throws DatabaseException When its provider data cannot be read.
+	 */
+	private function render_prodigi_regions( BaseProduct $base ): void {
+		$provider = $this->bases->provider( (int) $base->id );
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$choice  = ProdigiRegions::of( $provider );
+		$off     = ProdigiRegions::off( $provider );
+		$made_in = $provider['sku_regions'];
+
+		echo '<h3 id="merchboard-production-location">' . esc_html__( 'Production location', 'merchboard' ) . '</h3>';
+
+		if ( array() === $made_in ) {
+			echo '<p class="description">' . esc_html__( 'This base product was imported before the production locations were known, so all its variants can be used. Import it again to choose where they are made.', 'merchboard' ) . '</p>';
+		}
+
+		echo '<p class="description">' . esc_html( $choice['own'] ? __( 'This base product has its own choice.', 'merchboard' ) : __( 'This base product follows the default under Settings → Product designer until you save a choice here.', 'merchboard' ) ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="prodigi_regions"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		ProdigiRegionPicker::render( 'merchboard-prodigi-base-regions', ProdigiRegions::options( array_values( $made_in ) ), $choice['regions'], $choice['mode'] );
+		echo '<p class="description">' . esc_html__( 'Variants made only outside the chosen locations are no longer offered to creators, and the products in the shop hide them in the background (they are never deleted). Chosen again, they come back.', 'merchboard' ) . '</p>';
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Save production location', 'merchboard' ) . '</button></p></form>';
+
+		$names = array_column( $base->colors, 'name', 'key' );
+		$rows  = array();
+
+		foreach ( $provider['variants'] as $color => $sizes ) {
+			foreach ( $sizes as $size => $sku ) {
+				$rows[] = array( (string) ( $names[ $color ] ?? $color ), (string) $size, $sku );
+			}
+		}
+
+		if ( array() !== $off ) {
+			$count = count( array_filter( $rows, static fn( array $row ): bool => isset( $off[ $row[2] ] ) ) );
+
+			/* translators: %d: number of variants. */
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%d variant is switched off by the production location:', '%d variants are switched off by the production location:', $count, 'merchboard' ), $count ) ) . '</p><details><summary>' . esc_html__( 'Show them', 'merchboard' ) . '</summary><ul style="list-style:disc;margin-left:1.5em">';
+
+			foreach ( $rows as [ $color, $size, $sku ] ) {
+				if ( isset( $off[ $sku ] ) ) {
+					/* translators: 1: colour or value, 2: size, 3: SKU, 4: where it is made. */
+					echo '<li>' . esc_html( sprintf( __( '%1$s / %2$s (%3$s), made in %4$s', 'merchboard' ), $color, $size, $sku, ProdigiRegions::made_in( $made_in[ $sku ] ?? array() ) ) ) . '</li>';
+				}
+			}
+
+			echo '</ul></details></div>';
+		}
+
+		if ( array() !== $made_in ) {
+			/* translators: %d: number of variants. */
+			echo '<details style="margin:8px 0"><summary>' . esc_html( sprintf( _n( 'Where the %d variant is made', 'Where the %d variants are made', count( $rows ), 'merchboard' ), count( $rows ) ) ) . '</summary>';
+			echo '<table class="widefat striped" style="max-width:60rem"><thead><tr><th>' . esc_html__( 'Variant', 'merchboard' ) . '</th><th>SKU</th><th>' . esc_html__( 'Made in', 'merchboard' ) . '</th><th>' . esc_html__( 'Used', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+			foreach ( array_slice( $rows, 0, self::MADE_IN_ROWS ) as [ $color, $size, $sku ] ) {
+				$where = ProdigiRegions::made_in( $made_in[ $sku ] ?? array() );
+
+				/* translators: %s: where the variant is made, e.g. "EU, GB". */
+				echo '<tr><td>' . esc_html( $color . ' / ' . $size ) . '</td><td><code>' . esc_html( $sku ) . '</code></td><td>' . esc_html( '' === $where ? __( 'Not known', 'merchboard' ) : sprintf( __( 'Made in: %s', 'merchboard' ), $where ) ) . '</td><td>' . esc_html( isset( $off[ $sku ] ) ? __( 'Switched off', 'merchboard' ) : __( 'Yes', 'merchboard' ) ) . '</td></tr>';
+			}
+
+			echo '</tbody></table>';
+
+			if ( count( $rows ) > self::MADE_IN_ROWS ) {
+				/* translators: %d: the variants shown. */
+				echo '<p class="description">' . esc_html( sprintf( __( 'The first %d are shown.', 'merchboard' ), self::MADE_IN_ROWS ) ) . '</p>';
+			}
+
+			echo '</details>';
+		}
+
+		// Where Prodigi would make it for a customer in Denmark: a quote, never an order.
+		$checked = $provider['prodigi_fulfillment'];
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="prodigi_fulfillment"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Check production location for DK', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Asks Prodigi for a price quote (no order) of one variant per production location, delivered to Denmark, and shows where Prodigi would make it.', 'merchboard' ) . '</span></p></form>';
+
+		if ( null !== $checked ) {
+			/* translators: %s: date and time. */
+			echo '<p>' . esc_html( sprintf( __( 'Checked %s:', 'merchboard' ), wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), $checked['at'] ) ) ) . '</p>';
+			echo '<table class="widefat striped" style="max-width:60rem"><thead><tr><th>' . esc_html__( 'Production location', 'merchboard' ) . '</th><th>SKU</th><th>' . esc_html__( 'Made in (country)', 'merchboard' ) . '</th><th>' . esc_html__( 'Lab', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+			foreach ( $checked['rows'] as $row ) {
+				echo '<tr><td>' . esc_html( '' === $row['place'] ? __( 'Not known', 'merchboard' ) : ProdigiRegions::label( $row['place'] ) ) . '</td><td><code>' . esc_html( $row['sku'] ) . '</code></td>';
+				echo '' === $row['error']
+					? '<td>' . esc_html( $row['country'] ) . '</td><td>' . esc_html( $row['lab'] ) . '</td></tr>'
+					/* translators: %s: Prodigi's reason. */
+					: '<td colspan="2">' . esc_html( sprintf( __( 'Prodigi refused the quote: %s', 'merchboard' ), $row['error'] ) ) . '</td></tr>';
+			}
+
+			echo '</tbody></table>';
+		}
 	}
 
 	/**
@@ -1252,19 +1369,29 @@ final class BaseProductsPage {
 			return;
 		}
 
-		echo '<ul style="display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:12px;list-style:none;margin:1em 0;padding:0">';
+		// Step 79.3 (ADR-139): where the variants may be made, from the settings; the choice filters the list at once and goes with the product picked (it is not saved here).
+		$regions = ProdigiRegions::of( null );
+
+		echo '<h3 style="margin-bottom:4px">' . esc_html__( 'Production location', 'merchboard' ) . '</h3>';
+		ProdigiRegionPicker::render( 'merchboard-prodigi-import-regions', ProdigiRegions::options( ProdigiScenes::region_lists() ), $regions['regions'], $regions['mode'], 'merchboard-prodigi-products' );
+		/* translators: 1: variants that can be used, 2: all variants. Kept as written: the list's script fills in the numbers. */
+		$count = __( '%1$d of %2$d variants can be used', 'merchboard' );
+
+		echo '<ul id="merchboard-prodigi-products" data-count="' . esc_attr( $count ) . '" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:12px;list-style:none;margin:1em 0;padding:0">';
 
 		foreach ( $found['products'] as $product ) {
-			echo '<li class="card" style="margin:0;padding:8px;min-width:0"><a href="' . esc_url( self::new_url( array_merge( $search, array( 'pick' => $product['id'] ) ) ) ) . '" style="display:block;text-decoration:none">';
+			$usable = ProdigiRegions::usable_count( $product['places'], $regions['regions'], $regions['mode'] );
+
+			echo '<li class="card" data-places="' . esc_attr( (string) wp_json_encode( (object) $product['places'] ) ) . '" data-total="' . esc_attr( (string) $product['total'] ) . '" style="margin:0;padding:8px;min-width:0"' . ( 0 === $usable ? ' hidden' : '' ) . '><a href="' . esc_url( self::new_url( array_merge( $search, array( 'pick' => $product['id'] ) ) ) ) . '" style="display:block;text-decoration:none">';
 			echo '<strong style="display:block">' . esc_html( $product['title'] ) . '</strong>';
 			echo '<span class="description" style="display:block;font-size:12px">' . esc_html( $labels[ $product['category'] ] ?? $product['category'] ) . '</span>';
 			echo '<code style="display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere">' . esc_html( $product['id'] ) . '</code>';
-			/* translators: 1: variants that can be used, 2: all variants. */
-			echo '<span style="display:block;margin-top:4px;font-size:12px">' . esc_html( sprintf( __( '%1$d of %2$d variants can be used', 'merchboard' ), $product['usable'], $product['total'] ) ) . '</span>';
+			echo '<span data-usable style="display:block;margin-top:4px;font-size:12px">' . esc_html( sprintf( $count, $usable, $product['total'] ) ) . '</span>';
 			echo '</a></li>';
 		}
 
 		echo '</ul>';
+		echo '<p class="description" data-none-shown hidden>' . esc_html__( 'No product on this page has variants made in the chosen production locations.', 'merchboard' ) . '</p>';
 		echo self::pager( $search, $found['page'], $found['pages'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pager() escapes.
 	}
 
@@ -1687,6 +1814,16 @@ final class BaseProductsPage {
 
 		$this->render_photos( $choice['photos'] ?? array() );
 
+		// Step 79.3 (ADR-139): where the variants may be made, from the import list's choice (the settings' by default).
+		if ( ProdigiCatalog::SOURCE === $source ) {
+			$regions = self::requested_regions();
+			$made_in = is_array( $choice['sku_regions'] ?? null ) ? array_values( array_map( static fn( mixed $codes ): array => is_array( $codes ) ? array_values( array_filter( $codes, 'is_string' ) ) : array(), $choice['sku_regions'] ) ) : array();
+
+			echo '<tr><th scope="row">' . esc_html__( 'Production location', 'merchboard' ) . '</th><td>';
+			ProdigiRegionPicker::render( 'merchboard-prodigi-pick-regions', ProdigiRegions::options( $made_in ), $regions['regions'], $regions['mode'] );
+			echo '</td></tr>';
+		}
+
 		if ( GelatoCatalog::SOURCE === $source ) {
 			$layers = array_map(
 				/* translators: 1: side name, 2: width in mm, 3: height in mm. */
@@ -1706,6 +1843,24 @@ final class BaseProductsPage {
 		echo '</tbody></table>';
 		echo '<p>' . esc_html( $printed ? __( 'The base product is created as a draft at once. Then choose your own photos on each side and draw the print area on them.', 'merchboard' ) : ( $flat ? __( 'The base product is created as a draft at once. Its sewing patterns, if it has any, are fetched in the background. Creators design on the flat parts; the provider makes their mockups when they are sent for approval.', 'merchboard' ) : __( 'The base product is created as a draft at once. The provider then renders its photos without a design and with a marker per side, from which the photos per colour and the print areas are taken, in the background (a few minutes). Check them and activate it.', 'merchboard' ) ) ) . '</p>';
 		echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Create and import', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
+	 * The places the import list chose (step 79.3), carried in the link to
+	 * the product; the settings' when there are none.
+	 *
+	 * @return array{regions: list<string>, mode: string}
+	 */
+	private static function requested_regions(): array {
+		$default = ProdigiRegions::of( null );
+		// Read-only parameters; nothing is changed by this request.
+		$regions = ProdigiRegions::sanitize( isset( $_GET['prodigi_regions'] ) ? wp_unslash( $_GET['prodigi_regions'] ) : null ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Display only; checked as two-letter codes.
+		$mode    = isset( $_GET['prodigi_region_mode'] ) ? ProdigiRegions::mode( sanitize_key( wp_unslash( $_GET['prodigi_region_mode'] ) ) ) : $default['mode']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+
+		return array(
+			'regions' => array() === $regions ? $default['regions'] : $regions,
+			'mode'    => $mode,
+		);
 	}
 
 	/**

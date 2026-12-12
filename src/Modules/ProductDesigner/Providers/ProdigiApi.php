@@ -29,9 +29,11 @@ defined( 'ABSPATH' ) || exit;
  *   (phase 62; `fromProduct` and its saved product still fail at Prodigi,
  *   2026-11-28);
  * - `DELETE /products/{id}`: only what a version before 2.7.0 saved;
+ * - `POST /quotes/order`: an estimate of where one SKU would be made for a
+ *   customer in Denmark, when the administrator asks (step 79.3, ADR-139);
  * - a download of a file Prodigi returned (https, any host Prodigi names).
  *
- * Never orders, quotes, sales channels, billing or account settings: Prodigi
+ * Never orders, sales channels, billing or account settings: Prodigi
  * produces nothing for us. Every call uses `wp_safe_remote_*` with a 15 s
  * timeout and no redirects; the HTTP function can be replaced in tests. A 429
  * throws RATE_LIMITED; a refused call names the call and Prodigi's own
@@ -315,6 +317,52 @@ class ProdigiApi {
 		$answer = $this->call( 'GET', '/assets/' . self::id( $asset ) . '/mockups/' . self::id( $mockup ) );
 
 		return is_array( $answer['data'] ?? null ) ? $answer['data'] : array();
+	}
+
+	/**
+	 * Where Prodigi would make one SKU for an address (step 79.3, ADR-139):
+	 * `POST /quotes/order`, an estimate without an order. The parcels'
+	 * `fulfillmentLocation` (`countryCode`, `labCode`), once each.
+	 *
+	 * @param string                $sku        Catalogue variant.
+	 * @param string                $print_area Print area ('' for Prodigi's default).
+	 * @param array<string, string> $address   `line1`, `townOrCity`, `postalOrZipCode`, `countryCode`.
+	 * @return list<array{country: string, lab: string}>
+	 * @throws ProdigiException When the call fails.
+	 */
+	public function fulfillment( string $sku, string $print_area, array $address ): array {
+		$item = array(
+			'catalogueVariantId' => $sku,
+			'quantity'           => 1,
+		);
+
+		if ( '' !== $print_area ) {
+			$item['assets'] = array( array( 'printArea' => $print_area ) );
+		}
+
+		$answer = $this->call(
+			'POST',
+			'/quotes/order',
+			array(
+				'items'           => array( $item ),
+				'shippingAddress' => $address,
+			)
+		);
+		$places = array();
+
+		foreach ( is_array( $answer['data']['shipments'] ?? null ) ? $answer['data']['shipments'] : array() as $shipment ) {
+			$location = is_array( $shipment ) && is_array( $shipment['fulfillmentLocation'] ?? null ) ? $shipment['fulfillmentLocation'] : array();
+			$place    = array(
+				'country' => is_string( $location['countryCode'] ?? null ) ? $location['countryCode'] : '',
+				'lab'     => is_string( $location['labCode'] ?? null ) ? $location['labCode'] : '',
+			);
+
+			if ( '' !== $place['country'] . $place['lab'] && ! in_array( $place, $places, true ) ) {
+				$places[] = $place;
+			}
+		}
+
+		return $places;
 	}
 
 	/**

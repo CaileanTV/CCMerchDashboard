@@ -16,6 +16,7 @@ use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -131,6 +132,53 @@ class DesignerSettings {
 		);
 
 		do_action( 'merchboard_designer_weight_rules_changed' );
+
+		return true;
+	}
+
+	/**
+	 * Saves where Prodigi's variants may be made, in order of priority, and
+	 * the mode (ADR-139), audited in the same transaction. At least one place
+	 * must be chosen; a refused choice changes nothing.
+	 *
+	 * @param mixed $regions The chosen places, in order.
+	 * @param mixed $mode    ProdigiRegions::ONLY or PREFER.
+	 * @return bool Whether they changed.
+	 * @throws DesignerException When the user may not, or no place is chosen.
+	 * @throws DatabaseException When the change cannot be stored (nothing is kept).
+	 */
+	public function save_prodigi_regions( mixed $regions, mixed $mode ): bool {
+		self::authorize();
+
+		$regions  = ProdigiRegions::chosen( $regions );
+		$mode     = ProdigiRegions::mode( $mode );
+		$settings = Settings::all();
+
+		if ( $settings[ Settings::PRODIGI_REGIONS ] === $regions && $settings[ Settings::PRODIGI_REGION_MODE ] === $mode ) {
+			return false;
+		}
+
+		$previous                                  = array( $settings[ Settings::PRODIGI_REGIONS ], $settings[ Settings::PRODIGI_REGION_MODE ] );
+		$settings[ Settings::PRODIGI_REGIONS ]     = $regions;
+		$settings[ Settings::PRODIGI_REGION_MODE ] = $mode;
+
+		$this->transaction->run(
+			function () use ( $settings, $previous, $regions, $mode ): void {
+				$this->audit->record(
+					AuditAction::SettingsUpdated,
+					null,
+					array(
+						'setting'        => Settings::PRODIGI_REGIONS,
+						'previous_value' => implode( ',', $previous[0] ) . ' ' . $previous[1],
+						'value'          => implode( ',', $regions ) . ' ' . $mode,
+					)
+				);
+
+				if ( ! Settings::save( $settings ) ) {
+					throw new DatabaseException( 'Could not save settings.' );
+				}
+			}
+		);
 
 		return true;
 	}

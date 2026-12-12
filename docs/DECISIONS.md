@@ -8230,6 +8230,12 @@ Blandt de 3.159 SKU'er med mockups har 2.805 "EU" og 2.989 "GB". 74 laves kun i 
    - Knappen "Tjek produktionssted for DK" på grundproduktet sender `POST /v5/quotes/order` med én SKU pr. sted og en dansk adresse: butikkens adresse, ellers en neutral DK-adresse.
    - Svaret viser `fulfillmentLocation` (`countryCode`, `labCode`) i admin. Pristilbud er tilladt efter ADR-084: det er et prisoverslag, ingen ordre.
    - Hvad Prodigi faktisk vælger, skrives her efter stg-testen.
+10. **Sådan er det bygget (trin 79.3):**
+    - Importen opretter alle SKU'er med mockups. Valget skjuler kun varianter: for creatoren via de farve×størrelse-par, designeren tilbyder (`DesignerVariations::pairs()`), og i butikken via jobbet `merchboard_designer_variants`, der skriver de levende produkters varianter igen. Varianter uden for valget sættes til privat og slettes aldrig, så et bredere valg senere viser dem igen.
+    - Valget i importlisten følger med til importformularen og bliver grundproduktets eget valg. I "Kun de valgte" afvises en import, hvor ingen afkrydset variant laves i et valgt sted (`prodigi_no_region`), og der oprettes intet.
+    - En SKU uden kendte steder er altid tilladt. Et tomt valg afvises med `prodigi_regions` overalt.
+    - Pristilbuddet følger v5-specifikationen: `items[].catalogueVariantId`, `quantity`, `assets[].printArea` og `shippingAddress`. Svaret læses fra `shipments[].fulfillmentLocation`. Højst 8 steder pr. tjek, og en 429 stopper tjekket.
+    - Punkt 6 (start- og billedvariant efter prioritet) bygges i trin 79.4.
 
 ## Consequences
 - Et grundprodukt fra før fase 79 har ingen steder pr. SKU, før det importeres igen eller "Opdater fra leverandøren" køres. Indtil da gælder alle dets SKU'er som tilladte.

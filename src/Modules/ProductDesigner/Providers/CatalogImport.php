@@ -309,6 +309,17 @@ class CatalogImport {
 			self::stop( DesignerException::BASE_PICK );
 		}
 
+		// Step 79.3 (ADR-139): a Prodigi product starts from the places chosen on the import list (the settings' by default).
+		$regions = null;
+
+		if ( ProdigiCatalog::SOURCE === $source ) {
+			$regions = array(
+				'regions' => array_key_exists( 'prodigi_regions', $picked ) ? ProdigiRegions::chosen( $picked['prodigi_regions'] ) : ProdigiRegions::of( null )['regions'],
+				'mode'    => array_key_exists( 'prodigi_region_mode', $picked ) ? ProdigiRegions::mode( $picked['prodigi_region_mode'] ) : ProdigiRegions::of( null )['mode'],
+			);
+			self::require_made_in( $choice, array_keys( $render ), $sizes, $regions['regions'], $regions['mode'] );
+		}
+
 		$id   = $this->service->save(
 			null,
 			array(
@@ -369,6 +380,11 @@ class CatalogImport {
 		if ( ProdigiCatalog::SOURCE === $source ) {
 			$template['prodigi_removed'] = is_array( $choice['removed'] ?? null ) ? $choice['removed'] : array();
 			$template['sku_regions']     = is_array( $choice['sku_regions'] ?? null ) ? $choice['sku_regions'] : array();
+
+			if ( null !== $regions ) {
+				$template['prodigi_regions']     = $regions['regions'];
+				$template['prodigi_region_mode'] = $regions['mode'];
+			}
 		}
 
 		$this->bases->set_provider( $id, $source, $ref, self::json( $template ) );
@@ -1431,33 +1447,37 @@ class CatalogImport {
 			(string) ( $data['ref'] ?? '' ),
 			self::json(
 				array(
-					'placements'        => $kept,
-					'variants'          => $provider['variants'] ?? array(),
-					'slots'             => $slots,
-					'flat'              => $provider['flat'] ?? false,
-					'photos'            => $provider['photos'] ?? array(),
-					'stitches'          => $provider['stitches'] ?? array(),
-					'techniques'        => $provider['techniques'] ?? array(),
-					'options'           => $provider['options'] ?? array(),
-					'axes'              => $provider['axes'] ?? array(),
-					'uids'              => $provider['uids'] ?? array(),
-					'scenes'            => array_filter( $scenes ),
-					'share_formats'     => $provider['share_formats'] ?? true,
-					'gelato_thumbs'     => $printify ? array() : $thumbs,
+					'placements'          => $kept,
+					'variants'            => $provider['variants'] ?? array(),
+					'slots'               => $slots,
+					'flat'                => $provider['flat'] ?? false,
+					'photos'              => $provider['photos'] ?? array(),
+					'stitches'            => $provider['stitches'] ?? array(),
+					'techniques'          => $provider['techniques'] ?? array(),
+					'options'             => $provider['options'] ?? array(),
+					'axes'                => $provider['axes'] ?? array(),
+					'uids'                => $provider['uids'] ?? array(),
+					'scenes'              => array_filter( $scenes ),
+					'share_formats'       => $provider['share_formats'] ?? true,
+					'gelato_thumbs'       => $printify ? array() : $thumbs,
 					// A choice made before stays for the images there still are; none made is every image.
-					'gelato_photos'     => $printify || null === $photos ? null : array_values( array_intersect( $photos, array_map( 'intval', array_keys( $thumbs ) ) ) ),
-					'printify_thumbs'   => $printify ? $thumbs : array(),
-					'printify_photos'   => ! $printify || null === $names ? null : array_values( array_intersect( $names, array_map( 'strval', array_keys( $thumbs ) ) ) ),
-					'printify_drawings' => $drawings,
-					'prodigi_scenes'    => $provider['prodigi_scenes'] ?? null,
+					'gelato_photos'       => $printify || null === $photos ? null : array_values( array_intersect( $photos, array_map( 'intval', array_keys( $thumbs ) ) ) ),
+					'printify_thumbs'     => $printify ? $thumbs : array(),
+					'printify_photos'     => ! $printify || null === $names ? null : array_values( array_intersect( $names, array_map( 'strval', array_keys( $thumbs ) ) ) ),
+					'printify_drawings'   => $drawings,
+					'prodigi_scenes'      => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
-					'prodigi_masks'     => $this->bases->provider( $id )['prodigi_masks'] ?? array(),
+					'prodigi_masks'       => $this->bases->provider( $id )['prodigi_masks'] ?? array(),
 					// Step 78.4: the scenes found and refused stay until the blank product's photos are made again.
-					'prodigi_available' => $provider['prodigi_available'] ?? null,
-					'prodigi_refused'   => $provider['prodigi_refused'] ?? array(),
+					'prodigi_available'   => $provider['prodigi_available'] ?? null,
+					'prodigi_refused'     => $provider['prodigi_refused'] ?? array(),
 					// Step 79.2: the variants left out and where each SKU is made.
-					'prodigi_removed'   => $provider['prodigi_removed'] ?? array(),
-					'sku_regions'       => $provider['sku_regions'] ?? array(),
+					'prodigi_removed'     => $provider['prodigi_removed'] ?? array(),
+					'sku_regions'         => $provider['sku_regions'] ?? array(),
+					// Step 79.3: the base product's own choice of places, and the last check for Denmark.
+					'prodigi_regions'     => $provider['prodigi_regions'] ?? array(),
+					'prodigi_region_mode' => $provider['prodigi_region_mode'] ?? '',
+					'prodigi_fulfillment' => $provider['prodigi_fulfillment'] ?? null,
 				)
 			)
 		);
@@ -1908,6 +1928,37 @@ class CatalogImport {
 	 */
 	private static function stop( string $reason ): never {
 		throw new DesignerException( $reason );
+	}
+
+	/**
+	 * Refuses a Prodigi product none of whose ticked variants is made in
+	 * the chosen places while only those may be used (step 79.3).
+	 *
+	 * @phpstan-param list<string> $names
+	 * @phpstan-param list<string> $sizes
+	 * @phpstan-param list<string> $regions
+	 *
+	 * @param array<string, mixed> $choice  The provider's choice.
+	 * @param string[]             $names   The ticked colours' names.
+	 * @param string[]             $sizes   The ticked sizes.
+	 * @param string[]             $regions The chosen places, in order.
+	 * @param string               $mode    ProdigiRegions::ONLY or PREFER.
+	 * @throws ProdigiException When none is made there.
+	 */
+	private static function require_made_in( array $choice, array $names, array $sizes, array $regions, string $mode ): void {
+		$made_in = is_array( $choice['sku_regions'] ?? null ) ? $choice['sku_regions'] : array();
+
+		foreach ( $names as $name ) {
+			foreach ( $sizes as $size ) {
+				$sku = $choice['variants'][ $name ][ $size ] ?? null;
+
+				if ( is_string( $sku ) && ProdigiRegions::allowed( is_array( $made_in[ $sku ] ?? null ) ? array_values( array_filter( $made_in[ $sku ], 'is_string' ) ) : array(), $regions, $mode ) ) {
+					return;
+				}
+			}
+		}
+
+		throw new ProdigiException( ProdigiException::NO_REGION );
 	}
 
 	/**

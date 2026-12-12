@@ -276,6 +276,29 @@ class DesignerApply {
 	}
 
 	/**
+	 * Writes a live version's content again (step 79.3): the variations its
+	 * base product allows now are shown, the others hidden (never deleted).
+	 * Unchanged values are not saved again. The caller holds the product's
+	 * lock (DesignerVariantSync).
+	 *
+	 * @param array<string, mixed> $live     The live version (DesignerProductRepository::live()).
+	 * @param GuardedProduct       $product  The guard's proof.
+	 * @param bool                 $portions Whether to save at most a portion (WooCommerceDesignerWriter::BATCH).
+	 * @return bool Whether all are written; false: call again.
+	 * @throws DesignerException When the base product is retired or gone, or it cannot be priced or written.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function write_variations( array $live, GuardedProduct $product, bool $portions ): bool {
+		$base    = $this->current_base( $live );
+		$price   = $this->price( $live, $base );
+		$files   = SubmissionFiles::decode( is_string( $live['files'] ) ? $live['files'] : null );
+		$media   = $this->media->import( (int) $live['id'], $files, $product->wc_product_id, (string) $live['title'] );
+		$content = $this->content( $live, $base, $files, $media, (int) $live['creator_id'], $price->price_units() );
+
+		return $this->writer->set_content( $product, $content, $portions ? WooCommerceDesignerWriter::BATCH : PHP_INT_MAX );
+	}
+
+	/**
 	 * What the shop shows of a version.
 	 *
 	 * @param array<string, mixed>                                                                            $version Version.

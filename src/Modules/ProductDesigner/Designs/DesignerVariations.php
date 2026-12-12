@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -19,7 +20,9 @@ defined( 'ABSPATH' ) || exit;
  * size the provider makes. Prodigi does not make every colour in every size
  * (a classic frame's 464 combinations have 10 784 pairs, not 67 744), so its
  * base products only offer the pairs of their SKU map; the other providers
- * make every pair. A design may have at most MAX variations, which are
+ * make every pair. Step 79.3 (ADR-139): a pair whose SKU is made only
+ * outside the base product's chosen places is left out too. A design may
+ * have at most MAX variations, which are
  * written in portions (WooCommerceDesignerWriter::BATCH).
  */
 final class DesignerVariations {
@@ -45,11 +48,20 @@ final class DesignerVariations {
 		}
 
 		$pairs = array();
+		// Step 79.3 (ADR-139): an SKU made only outside the chosen places is no pair (hidden in the shop, never deleted).
+		$off = ProdigiRegions::off( $provider );
 
 		foreach ( $base->colors as $color ) {
 			$sizes = $map[ $color['key'] ] ?? array();
+			$made  = array();
 
-			$pairs[ $color['key'] ] = is_array( $sizes ) ? array_values( array_intersect( $base->sizes, array_map( 'strval', array_keys( $sizes ) ) ) ) : array();
+			foreach ( is_array( $sizes ) ? $sizes : array() as $size => $sku ) {
+				if ( ! isset( $off[ (string) $sku ] ) ) {
+					$made[] = (string) $size;
+				}
+			}
+
+			$pairs[ $color['key'] ] = array_values( array_intersect( $base->sizes, $made ) );
 		}
 
 		return $pairs;

@@ -32,6 +32,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerShop;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerSubmissions;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\CreatorUploads;
@@ -44,8 +45,10 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMasks;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
@@ -497,6 +500,180 @@ final class ProdigiTest extends IntegrationTestCase {
 		);
 		self::assertSame( CatalogImport::READY, $this->bases->import( $id )['state'] ?? null, 'Kept through the import\'s last step.' );
 		self::assertNotContains( 'TEE-XL', ProdigiScenes::provider_skus( $provider ) );
+	}
+
+	public function test_the_production_location_picked_on_the_import_list_is_the_base_product_s_own(): void {
+		$default = $this->bases->provider( $this->import() );
+		$picked  = $this->bases->provider(
+			$this->import(
+				false,
+				array(
+					'prodigi_regions'     => array( 'GB', 'DE', 'xx' ),
+					'prodigi_region_mode' => 'prefer',
+				)
+			)
+		);
+
+		// Step 79.3 (ADR-139): the settings' choice by default, a member country counts as EU.
+		self::assertSame( array( array( 'EU', 'GB' ), 'only' ), array( $default['prodigi_regions'] ?? null, $default['prodigi_region_mode'] ?? null ) );
+		self::assertSame( array( array( 'GB', 'EU' ), 'prefer' ), array( $picked['prodigi_regions'] ?? null, $picked['prodigi_region_mode'] ?? null ) );
+		self::assertNull( $default['prodigi_fulfillment'] ?? null );
+	}
+
+	public function test_a_product_none_of_whose_ticked_variants_is_made_in_the_chosen_places_is_refused(): void {
+		$count = fn(): int => count( $this->bases->all() );
+		$start = $count();
+
+		foreach (
+			array(
+				array( array( 'US' ), ProdigiException::NO_REGION ),
+				array( array(), DesignerException::PRODIGI_REGIONS ),
+				array( array( 'nope' ), DesignerException::PRODIGI_REGIONS ),
+			) as [ $regions, $reason ]
+		) {
+			try {
+				$this->import(
+					false,
+					array(
+						'prodigi_regions'     => $regions,
+						'prodigi_region_mode' => 'only',
+					)
+				);
+				self::fail( 'Refused: ' . implode( ',', $regions ) );
+			} catch ( ProdigiException | DesignerException $e ) {
+				self::assertSame( $reason, $e->reason(), implode( ',', $regions ) );
+			}
+		}
+
+		self::assertSame( $start, $count(), 'Nothing was created.' );
+
+		// Preferring the US still takes the variants made elsewhere.
+		$id = $this->import(
+			false,
+			array(
+				'prodigi_regions'     => array( 'US' ),
+				'prodigi_region_mode' => 'prefer',
+			)
+		);
+		self::assertSame( CatalogImport::READY, $this->bases->import( $id )['state'] ?? null );
+	}
+
+	public function test_a_base_product_s_own_choice_hides_the_variants_made_elsewhere_and_shows_them_again(): void {
+		$this->made_in( 'TEE-M', array( 'GB' ) );
+		$id      = $this->import();
+		$service = $this->base_service();
+		$base    = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$fired   = 0;
+		$count   = static function () use ( &$fired ): void {
+			++$fired;
+		};
+
+		add_action( BaseProductService::VARIANTS_CHANGED, $count );
+
+		self::assertSame( array( 'white' => array( 'S', 'M' ) ), DesignerVariations::pairs( $base, $this->bases->provider( $id ) ) );
+
+		$service->set_prodigi_regions( $id, array( 'EU' ), 'only' );
+		$provider = $this->bases->provider( $id );
+
+		self::assertSame( array( 'EU' ), $provider['prodigi_regions'] ?? null );
+		self::assertSame( array( 'TEE-M' => true ), ProdigiRegions::off( $provider ) );
+		self::assertSame( array( 'white' => array( 'S' ) ), DesignerVariations::pairs( $base, $provider ), 'Made only in the UK: hidden, never deleted.' );
+		self::assertSame( array( 'S', 'M' ), $base->sizes );
+		$counts = array( $fired );
+
+		// The same choice again changes nothing; preferring shows every variant again.
+		$service->set_prodigi_regions( $id, array( 'DE' ), 'only' );
+		$counts[] = $fired;
+		$service->set_prodigi_regions( $id, array( 'EU' ), 'prefer' );
+		$counts[] = $fired;
+		self::assertSame( array( 'white' => array( 'S', 'M' ) ), DesignerVariations::pairs( $base, $this->bases->provider( $id ) ) );
+		self::assertSame( array( 1, 1, 2 ), $counts, 'Only a change tells the live products.' );
+
+		try {
+			$service->set_prodigi_regions( $id, array(), 'only' );
+			self::fail( 'No place chosen.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::PRODIGI_REGIONS, $e->reason() );
+		}
+
+		remove_action( BaseProductService::VARIANTS_CHANGED, $count );
+		self::assertSame( array( array( 'EU' ), 'prefer' ), array( $this->bases->provider( $id )['prodigi_regions'] ?? null, $this->bases->provider( $id )['prodigi_region_mode'] ?? null ), 'Nothing was saved.' );
+	}
+
+	public function test_the_settings_keep_a_production_location_and_refuse_none(): void {
+		$settings = Settings::all();
+
+		Settings::save( array_merge( $settings, array( Settings::PRODIGI_REGIONS => array( 'GB', 'FR' ), Settings::PRODIGI_REGION_MODE => 'prefer' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( array( 'GB', 'FR' ), 'prefer' ), array( Settings::prodigi_regions(), Settings::prodigi_region_mode() ) );
+		self::assertSame( array( 'GB', 'EU' ), ProdigiRegions::of( null )['regions'] );
+
+		Settings::save( array_merge( $settings, array( Settings::PRODIGI_REGIONS => array(), Settings::PRODIGI_REGION_MODE => 'nope' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( Settings::DEFAULT_PRODIGI_REGIONS, 'only' ), array( Settings::prodigi_regions(), Settings::prodigi_region_mode() ) );
+		Settings::save( $settings );
+	}
+
+	public function test_where_prodigi_would_make_a_product_for_denmark_is_quoted_without_an_order(): void {
+		$this->made_in( 'TEE-M', array( 'GB' ) );
+		$id = $this->import();
+
+		$this->answers[ 'POST ' . self::API . '/quotes/order' ] = function (): array {
+			$body = json_decode( (string) ( end( $this->calls )[2]['body'] ?? '' ), true );
+			$sku  = is_array( $body ) ? ( $body['items'][0]['catalogueVariantId'] ?? '' ) : '';
+
+			if ( 'TEE-M' === $sku ) {
+				return self::answer( array( 'outcome' => 'ValidationFailed' ), 400 );
+			}
+
+			return self::answer(
+				array(
+					'outcome' => 'Created',
+					'data'    => array(
+						'shipments' => array(
+							array(
+								'fulfillmentLocation' => array(
+									'countryCode' => 'NL',
+									'labCode'     => 'lab-nl',
+								),
+							),
+						),
+					),
+				)
+			);
+		};
+
+		( new ProdigiFulfillment( $this->api, $this->bases, new RecordingLogger() ) )->check( $id );
+		$checked = $this->bases->provider( $id )['prodigi_fulfillment'] ?? null;
+		$quotes  = array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/quotes/order' ) ) );
+		$first   = json_decode( (string) ( $quotes[0][2]['body'] ?? '' ), true );
+
+		self::assertIsArray( $checked );
+		self::assertGreaterThan( 0, $checked['at'] );
+		self::assertSame( array( 'EU', 'GB' ), array_column( $checked['rows'], 'place' ) );
+		self::assertSame( array( 'TEE-S', 'NL', 'lab-nl', '' ), array( $checked['rows'][0]['sku'], $checked['rows'][0]['country'], $checked['rows'][0]['lab'], $checked['rows'][0]['error'] ) );
+		self::assertSame( 'TEE-M', $checked['rows'][1]['sku'] );
+		self::assertNotSame( '', $checked['rows'][1]['error'], 'A refused quote says so.' );
+		self::assertCount( 2, $quotes, 'One quote per place.' );
+		self::assertIsArray( $first );
+		self::assertSame( 'DK', $first['shippingAddress']['countryCode'] ?? null );
+		self::assertSame( array( 'catalogueVariantId' => 'TEE-S', 'quantity' => 1, 'assets' => array( array( 'printArea' => 'front' ) ) ), $first['items'][0] ?? null ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array(), array_values( array_filter( $this->calls, static fn( array $call ): bool => (bool) preg_match( '#/v5/(orders|sales-channels|billing|merchant)#', $call[1] ) ) ), 'Never an order.' );
+	}
+
+	public function test_a_base_product_s_production_location_is_never_checked_without_the_right(): void {
+		$id = $this->import();
+
+		wp_set_current_user( 0 );
+
+		try {
+			( new ProdigiFulfillment( $this->api, $this->bases, new RecordingLogger() ) )->check( $id );
+			self::fail( 'Not allowed.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::NOT_AUTHORIZED, $e->reason() );
+		} finally {
+			wp_set_current_user( 1 );
+		}
+
+		self::assertSame( 0, $this->calls_of( 'POST', self::API . '/quotes/order' ) );
 	}
 
 	public function test_a_base_product_is_a_white_sheet_in_the_shape_of_the_print_area(): void {
@@ -1834,6 +2011,30 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	/**
+	 * Lets the fake Prodigi say where one of the tee's SKUs is made.
+	 *
+	 * @phpstan-param list<string> $regions
+	 *
+	 * @param string   $sku     The tee's SKU.
+	 * @param string[] $regions Prodigi's manufacturingRegions.
+	 */
+	private function made_in( string $sku, array $regions ): void {
+		$url    = 'GET ' . self::API . '/catalogue/products/prod-tee/variants?limit=100&offset=0';
+		$answer = $this->answers[ $url ];
+		$body   = json_decode( (string) $answer['body'], true );
+
+		self::assertIsArray( $body );
+
+		foreach ( $body['data'] as $i => $row ) {
+			if ( $sku === $row['id'] ) {
+				$body['data'][ $i ]['manufacturingRegions'] = $regions;
+			}
+		}
+
+		$this->answers[ $url ] = self::answer( $body );
+	}
+
+	/**
 	 * The base product service.
 	 */
 	private function base_service(): BaseProductService {
@@ -1843,9 +2044,10 @@ final class ProdigiTest extends IntegrationTestCase {
 	/**
 	 * Imports the tee in white (and black), sizes S and M.
 	 *
-	 * @param bool $black Also in black.
+	 * @param bool                 $black Also in black.
+	 * @param array<string, mixed> $extra More of the import form (the production location, step 79.3).
 	 */
-	private function import( bool $black = false ): int {
+	private function import( bool $black = false, array $extra = array() ): int {
 		$catalog = new CatalogImport( $this->wpdb, $this->bases, $this->base_service(), $this->files, $this->queue, $this->service( Logger::class ), 2, 'https://shop.example/assets/', null, null, new ProdigiCatalog( $this->api ) );
 		$id      = $catalog->create(
 			'prodigi',
@@ -1856,7 +2058,7 @@ final class ProdigiTest extends IntegrationTestCase {
 				'sides'            => array( 'front' ),
 				'base_price'       => '199',
 				'extra_side_price' => '0',
-			)
+			) + $extra
 		);
 
 		$this->queue->drain(

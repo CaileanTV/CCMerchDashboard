@@ -181,6 +181,28 @@ final class Settings {
 	public const PRODIGI_ENABLED = 'prodigi_enabled';
 
 	/**
+	 * Where Prodigi's variants may be made, in order of priority (ADR-139):
+	 * two-letter codes, EU and GB by default. Never empty.
+	 */
+	public const PRODIGI_REGIONS = 'prodigi_regions';
+
+	/**
+	 * The default places of Prodigi's variants.
+	 */
+	public const DEFAULT_PRODIGI_REGIONS = array( 'EU', 'GB' );
+
+	/**
+	 * Whether only Prodigi's variants made in the chosen places can be used
+	 * (`only`, the default) or the chosen places come first (`prefer`).
+	 */
+	public const PRODIGI_REGION_MODE = 'prodigi_region_mode';
+
+	/**
+	 * The most places in a choice.
+	 */
+	public const PRODIGI_REGIONS_MAX = 30;
+
+	/**
 	 * Whether Printify's catalog is used for base products (ADR-087). Off by
 	 * default; enabled only by exactly boolean true.
 	 */
@@ -337,7 +359,7 @@ final class Settings {
 	/**
 	 * Defaults.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -361,6 +383,8 @@ final class Settings {
 			self::GELATO_ENABLED                        => false,
 			self::GELATO_STITCHED                       => true,
 			self::PRODIGI_ENABLED                       => false,
+			self::PRODIGI_REGIONS                       => self::DEFAULT_PRODIGI_REGIONS,
+			self::PRODIGI_REGION_MODE                   => 'only',
 			self::PRINTIFY_ENABLED                      => false,
 			self::DESIGNER_DIGITIZATION_FEE             => '0.0000',
 			self::DESIGNER_WEIGHT_RULES                 => self::DEFAULT_DESIGNER_WEIGHT_RULES,
@@ -383,7 +407,7 @@ final class Settings {
 	 * default.
 	 *
 	 * @param array<mixed> $values Raw values.
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function sanitize( array $values ): array {
 		$slug   = $values[ self::DASHBOARD_SLUG ] ?? null;
@@ -424,6 +448,8 @@ final class Settings {
 			self::GELATO_ENABLED                        => true === ( $values[ self::GELATO_ENABLED ] ?? false ),
 			self::GELATO_STITCHED                       => false !== ( $values[ self::GELATO_STITCHED ] ?? true ),
 			self::PRODIGI_ENABLED                       => true === ( $values[ self::PRODIGI_ENABLED ] ?? false ),
+			self::PRODIGI_REGIONS                       => self::region_codes( $values[ self::PRODIGI_REGIONS ] ?? null ),
+			self::PRODIGI_REGION_MODE                   => 'prefer' === ( $values[ self::PRODIGI_REGION_MODE ] ?? null ) ? 'prefer' : 'only',
 			self::PRINTIFY_ENABLED                      => true === ( $values[ self::PRINTIFY_ENABLED ] ?? false ),
 			self::DESIGNER_DIGITIZATION_FEE             => is_string( $values[ self::DESIGNER_DIGITIZATION_FEE ] ?? null ) && 1 === preg_match( '/^\d{1,7}\.\d{4}$/', $values[ self::DESIGNER_DIGITIZATION_FEE ] ) ? $values[ self::DESIGNER_DIGITIZATION_FEE ] : '0.0000',
 			self::DESIGNER_WEIGHT_RULES                 => is_string( $weight ) && self::valid_weight_rules( $weight ) ? $weight : self::DEFAULT_DESIGNER_WEIGHT_RULES,
@@ -559,7 +585,7 @@ final class Settings {
 	/**
 	 * Current settings.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function all(): array {
 		$stored = get_option( self::OPTION, array() );
@@ -770,6 +796,41 @@ final class Settings {
 	 */
 	public static function prodigi_enabled(): bool {
 		return self::all()[ self::PRODIGI_ENABLED ];
+	}
+
+	/**
+	 * Where Prodigi's variants may be made, in order of priority (ADR-139).
+	 *
+	 * @return list<string>
+	 */
+	public static function prodigi_regions(): array {
+		return self::all()[ self::PRODIGI_REGIONS ];
+	}
+
+	/**
+	 * `only` or `prefer` (ADR-139).
+	 */
+	public static function prodigi_region_mode(): string {
+		return self::all()[ self::PRODIGI_REGION_MODE ];
+	}
+
+	/**
+	 * A stored choice of places: two-letter codes once each, in order; the
+	 * default when none is valid (a choice is never empty).
+	 *
+	 * @param mixed $value Stored value.
+	 * @return list<string>
+	 */
+	private static function region_codes( mixed $value ): array {
+		$codes = array();
+
+		foreach ( is_array( $value ) ? $value : array() as $code ) {
+			if ( is_string( $code ) && 1 === preg_match( '/^[A-Z]{2}$/D', $code ) && ! in_array( $code, $codes, true ) ) {
+				$codes[] = $code;
+			}
+		}
+
+		return array() === $codes ? self::DEFAULT_PRODIGI_REGIONS : array_slice( $codes, 0, self::PRODIGI_REGIONS_MAX );
 	}
 
 	/**

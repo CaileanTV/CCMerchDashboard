@@ -15,6 +15,8 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulToken;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
 
@@ -54,6 +56,7 @@ final class DesignerSettingsSection {
 			DesignerException::NOT_AUTHORIZED => array( __( 'You are not allowed to change these settings.', 'merchboard' ), 'error' ),
 			DesignerException::PRINTFUL_TOKEN => array( __( 'The Printful token was not saved: use the token as Printful shows it (letters, digits, - and _).', 'merchboard' ), 'error' ),
 			DesignerException::GELATO_ACCOUNT => array( __( 'The Gelato settings were not saved: use the API key as Gelato shows it and the store id from the store\'s address (a UUID).', 'merchboard' ), 'error' ),
+			DesignerException::PRODIGI_REGIONS => array( __( 'Nothing was saved: choose at least one production location for Prodigi.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_KEY    => array( __( 'The Prodigi key was not saved: paste the API key as Prodigi\'s dashboard shows it (a sandbox key with sandbox_ before it).', 'merchboard' ), 'error' ),
 			DesignerException::PRINTIFY_KEY   => array( __( 'The Printify token was not saved: paste the whole access token as Printify shows it.', 'merchboard' ), 'error' ),
 			DesignerException::PRINTIFY_SHOP  => array( __( 'The Printify shop was not saved: use the digits of the shop\'s id from its address in Printify.', 'merchboard' ), 'error' ),
@@ -292,6 +295,12 @@ final class DesignerSettingsSection {
 		}
 
 		echo '</ol></details>';
+		echo '</td></tr>';
+
+		// Step 79.3 (ADR-139): where Prodigi's variants may be made, by default.
+		echo '<tr><th scope="row">' . esc_html__( 'Prodigi production location', 'merchboard' ) . '</th><td>';
+		ProdigiRegionPicker::render( 'merchboard-prodigi-regions', ProdigiRegions::options( ProdigiScenes::region_lists() ), Settings::prodigi_regions(), Settings::prodigi_region_mode() );
+		echo '<p class="description">' . esc_html__( 'The default of the import list and of new base products. Each base product can have its own choice.', 'merchboard' ) . '</p>';
 		echo '</td></tr>';
 	}
 

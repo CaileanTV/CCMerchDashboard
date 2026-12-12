@@ -199,6 +199,48 @@ final class ProdigiScenes {
 	}
 
 	/**
+	 * Where the usable SKUs are made (step 79.3): each SKU's codes, of one
+	 * product or, for '', of every product in the list.
+	 *
+	 * @param string $product Prodigi's product id, or '' for all.
+	 * @return list<list<string>>
+	 */
+	public static function region_lists( string $product = '' ): array {
+		$entries = '' === $product ? self::data()['products'] : array( self::product( $product ) );
+		$lists   = array();
+
+		foreach ( $entries as $entry ) {
+			foreach ( is_array( $entry ) ? $entry['skus'] : array() as $listed ) {
+				if ( null !== $listed['set'] && array() !== $listed['regions'] ) {
+					$lists[] = $listed['regions'];
+				}
+			}
+		}
+
+		return $lists;
+	}
+
+	/**
+	 * How many usable SKUs of a product are made in each set of places
+	 * (step 79.3): the places joined by a space ('' when not known).
+	 *
+	 * @param string $product Prodigi's product id.
+	 * @return array<string, int>
+	 */
+	public static function place_counts( string $product ): array {
+		$counts = array();
+
+		foreach ( self::product( $product )['skus'] ?? array() as $listed ) {
+			if ( null !== $listed['set'] ) {
+				$key            = implode( ' ', ProdigiRegions::places( $listed['regions'] ) );
+				$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + 1;
+			}
+		}
+
+		return $counts;
+	}
+
+	/**
 	 * A product's SKUs in the list with whether each can be used.
 	 *
 	 * @param string $product Prodigi's product id.

@@ -69,6 +69,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariantSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRetirement;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerReview;
@@ -101,6 +102,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Providers\SignedPrintFiles;
@@ -195,6 +197,8 @@ final class ProductDesignerModule implements Module {
 		$container->set( ProdigiAccount::class, static fn( Container $c ): ProdigiAccount => new ProdigiAccount( $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
 		$container->set( ProdigiApi::class, static fn( Container $c ): ProdigiApi => new ProdigiApi( $c->get( ProdigiAccount::class ) ) );
 		$container->set( ProdigiCatalog::class, static fn( Container $c ): ProdigiCatalog => new ProdigiCatalog( $c->get( ProdigiApi::class ) ) );
+		// Step 79.3: where Prodigi makes a base product for Denmark (quotes, no order).
+		$container->set( ProdigiFulfillment::class, static fn( Container $c ): ProdigiFulfillment => new ProdigiFulfillment( $c->get( ProdigiApi::class ), $c->get( BaseProductRepository::class ), $c->get( Logger::class ) ) );
 		$container->set(
 			ProdigiMockups::class,
 			static fn( Container $c ): ProdigiMockups => new ProdigiMockups(
@@ -331,7 +335,7 @@ final class ProductDesignerModule implements Module {
 		// Phase 65: the pictures of the blank products, made by the administrator's browser.
 		$container->set( BlankImages::class, static fn( Container $c ): BlankImages => new BlankImages( $c->get( BaseProductRepository::class ), $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ), $c->get( Transaction::class ) ) );
 		$container->set( BlankImagesActions::class, static fn( Container $c ): BlankImagesActions => new BlankImagesActions( $c->get( BlankImages::class ), $c->get( Logger::class ) ) );
-		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ) ) );
+		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ) ) );
 		$container->set( DesignerAssetDownload::class, static fn( Container $c ): DesignerAssetDownload => new DesignerAssetDownload( $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ) ) );
 		// The creator's designer: drafts, uploads and `/me/designer` (step 30.8).
 		$container->set( DesignerProductRepository::class, static fn( Container $c ): DesignerProductRepository => new DesignerProductRepository( $c->get( wpdb::class ) ) );
@@ -440,6 +444,18 @@ final class ProductDesignerModule implements Module {
 				$c->get( BaseProductService::class ),
 				$c->get( DesignerProductGuard::class ),
 				$c->get( WooCommerceDesignerWriter::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class )
+			)
+		);
+		// Step 79.3: the variations a base product's production locations allow, on its products in the shop.
+		$container->set(
+			DesignerVariantSync::class,
+			static fn( Container $c ): DesignerVariantSync => new DesignerVariantSync(
+				$c->get( wpdb::class ),
+				$c->get( DesignerProductRepository::class ),
+				$c->get( DesignerProductGuard::class ),
+				$c->get( DesignerApply::class ),
 				$c->get( JobQueue::class ),
 				$c->get( Logger::class )
 			)
@@ -739,6 +755,14 @@ final class ProductDesignerModule implements Module {
 			2
 		);
 		add_action(
+			DesignerVariantSync::HOOK,
+			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
+				$container->get( DesignerVariantSync::class )->run( $product, $attempt );
+			},
+			10,
+			2
+		);
+		add_action(
 			DesignerWeightSync::FILL_HOOK,
 			static function ( mixed $after = 0 ) use ( $container ): void {
 				$container->get( DesignerWeightSync::class )->fill( $after );
@@ -826,6 +850,12 @@ final class ProductDesignerModule implements Module {
 			BaseProductService::WEIGHT_CHANGED,
 			static function ( mixed $base ) use ( $container ): void {
 				$container->get( DesignerWeightSync::class )->base_changed( $base );
+			}
+		);
+		add_action(
+			BaseProductService::VARIANTS_CHANGED,
+			static function ( mixed $base ) use ( $container ): void {
+				$container->get( DesignerVariantSync::class )->base_changed( $base );
 			}
 		);
 		add_action(

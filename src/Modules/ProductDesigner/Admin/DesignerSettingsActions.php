@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerSettings;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulToken;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
 
@@ -182,10 +183,17 @@ final class DesignerSettingsActions {
 		// Phase 71: a form without the field (an older page) keeps the rules.
 		$rules = is_string( $input['weight_rules'] ?? null ) ? $input['weight_rules'] : null;
 
-		// Refused rules change nothing, not even the switches.
+		// Step 79.3 (ADR-139): a form without the field (an older page) keeps Prodigi's production locations.
+		$regions = isset( $input['prodigi_region_mode'] ) ? ( $input['prodigi_regions'] ?? array() ) : null;
+
+		// Refused rules or no production location change nothing, not even the switches.
 		try {
 			if ( null !== $rules ) {
 				DesignerSettings::check_weight_rules( $rules );
+			}
+
+			if ( null !== $regions ) {
+				ProdigiRegions::chosen( $regions );
 			}
 		} catch ( DesignerException $e ) {
 			return self::url( $e->reason() );
@@ -235,6 +243,10 @@ final class DesignerSettingsActions {
 
 			if ( null !== $rules && $this->settings->save_weight_rules( $rules ) ) {
 				$changed[] = 'weight_rules';
+			}
+
+			if ( null !== $regions && $this->settings->save_prodigi_regions( $regions, $input['prodigi_region_mode'] ) ) {
+				$changed[] = 'prodigi_regions';
 			}
 		} catch ( DesignerException $e ) {
 			return self::url( $e->reason() );

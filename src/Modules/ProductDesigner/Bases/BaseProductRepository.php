@@ -462,7 +462,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -495,37 +495,82 @@ class BaseProductRepository {
 		$photos = $current && is_array( $decoded['photos'] ?? $decoded['styles'] ?? null ) ? ( $decoded['photos'] ?? $decoded['styles'] ) : array();
 
 		return array(
-			'source'            => (string) $row['source'],
-			'ref'               => $row['provider_ref'],
-			'placements'        => self::strings( $current ? $decoded['placements'] : $decoded ),
-			'variants'          => $variants,
-			'slots'             => self::strings( $current && is_array( $decoded['slots'] ?? null ) ? $decoded['slots'] : array() ),
-			'flat'              => $current && true === ( $decoded['flat'] ?? false ),
-			'photos'            => array_values( array_unique( array_diff( self::strings( $photos ), array( '0', '' ) ) ) ),
-			'stitches'          => array_values( self::strings( $current && is_array( $decoded['stitches'] ?? null ) ? $decoded['stitches'] : array() ) ),
-			'techniques'        => self::strings( $current && is_array( $decoded['techniques'] ?? null ) ? $decoded['techniques'] : array() ),
-			'options'           => $current && is_array( $decoded['options'] ?? null ) ? $decoded['options'] : array(),
+			'source'              => (string) $row['source'],
+			'ref'                 => $row['provider_ref'],
+			'placements'          => self::strings( $current ? $decoded['placements'] : $decoded ),
+			'variants'            => $variants,
+			'slots'               => self::strings( $current && is_array( $decoded['slots'] ?? null ) ? $decoded['slots'] : array() ),
+			'flat'                => $current && true === ( $decoded['flat'] ?? false ),
+			'photos'              => array_values( array_unique( array_diff( self::strings( $photos ), array( '0', '' ) ) ) ),
+			'stitches'            => array_values( self::strings( $current && is_array( $decoded['stitches'] ?? null ) ? $decoded['stitches'] : array() ) ),
+			'techniques'          => self::strings( $current && is_array( $decoded['techniques'] ?? null ) ? $decoded['techniques'] : array() ),
+			'options'             => $current && is_array( $decoded['options'] ?? null ) ? $decoded['options'] : array(),
 			// The attribute names of a Gelato template's axes (ADR-115), e.g. "Orientation" and "Size".
-			'axes'              => array_filter( self::strings( $current && is_array( $decoded['axes'] ?? null ) ? $decoded['axes'] : array() ), static fn( string $name ): bool => '' !== $name ),
-			'uids'              => self::nested( $current && is_array( $decoded['uids'] ?? null ) ? $decoded['uids'] : array() ),
-			'scenes'            => self::positions( $current && is_array( $decoded['scenes'] ?? null ) ? $decoded['scenes'] : array() ),
-			'share_formats'     => ! ( $current && false === ( $decoded['share_formats'] ?? true ) ),
-			'gelato_thumbs'     => array_filter( array_map( static fn( mixed $id ): int => is_int( $id ) ? $id : 0, $current && is_array( $decoded['gelato_thumbs'] ?? null ) ? $decoded['gelato_thumbs'] : array() ) ),
-			'gelato_photos'     => $current && is_array( $decoded['gelato_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['gelato_photos'], static fn( mixed $n ): bool => is_int( $n ) && $n >= 0 && $n < 100 ) ) ) : null,
-			'printify_thumbs'   => self::camera_thumbs( $current && is_array( $decoded['printify_thumbs'] ?? null ) ? $decoded['printify_thumbs'] : array() ),
-			'printify_photos'   => $current && is_array( $decoded['printify_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['printify_photos'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ) : null,
-			'printify_drawings' => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
+			'axes'                => array_filter( self::strings( $current && is_array( $decoded['axes'] ?? null ) ? $decoded['axes'] : array() ), static fn( string $name ): bool => '' !== $name ),
+			'uids'                => self::nested( $current && is_array( $decoded['uids'] ?? null ) ? $decoded['uids'] : array() ),
+			'scenes'              => self::positions( $current && is_array( $decoded['scenes'] ?? null ) ? $decoded['scenes'] : array() ),
+			'share_formats'       => ! ( $current && false === ( $decoded['share_formats'] ?? true ) ),
+			'gelato_thumbs'       => array_filter( array_map( static fn( mixed $id ): int => is_int( $id ) ? $id : 0, $current && is_array( $decoded['gelato_thumbs'] ?? null ) ? $decoded['gelato_thumbs'] : array() ) ),
+			'gelato_photos'       => $current && is_array( $decoded['gelato_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['gelato_photos'], static fn( mixed $n ): bool => is_int( $n ) && $n >= 0 && $n < 100 ) ) ) : null,
+			'printify_thumbs'     => self::camera_thumbs( $current && is_array( $decoded['printify_thumbs'] ?? null ) ? $decoded['printify_thumbs'] : array() ),
+			'printify_photos'     => $current && is_array( $decoded['printify_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['printify_photos'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ) : null,
+			'printify_drawings'   => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
-			'prodigi_scenes'    => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
+			'prodigi_scenes'      => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
-			'prodigi_masks'     => self::masks( $current && is_array( $decoded['prodigi_masks'] ?? null ) ? $decoded['prodigi_masks'] : array() ),
+			'prodigi_masks'       => self::masks( $current && is_array( $decoded['prodigi_masks'] ?? null ) ? $decoded['prodigi_masks'] : array() ),
 			// Step 78.4: the scenes Prodigi made of the blank product (null until its photos were made), and those it refused per SKU (`SKU|scene`).
-			'prodigi_available' => $current && is_array( $decoded['prodigi_available'] ?? null ) ? self::scene_names( $decoded['prodigi_available'] ) : null,
-			'prodigi_refused'   => $current && is_array( $decoded['prodigi_refused'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_refused'], static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) ) ) : array(),
+			'prodigi_available'   => $current && is_array( $decoded['prodigi_available'] ?? null ) ? self::scene_names( $decoded['prodigi_available'] ) : null,
+			'prodigi_refused'     => $current && is_array( $decoded['prodigi_refused'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_refused'], static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) ) ) : array(),
 			// Step 79.2 (ADR-138): Prodigi's variants the import left out, why by SKU.
-			'prodigi_removed'   => self::removed( $current && is_array( $decoded['prodigi_removed'] ?? null ) ? $decoded['prodigi_removed'] : array() ),
+			'prodigi_removed'     => self::removed( $current && is_array( $decoded['prodigi_removed'] ?? null ) ? $decoded['prodigi_removed'] : array() ),
 			// ADR-139: where each SKU is made (Prodigi's codes); empty before 2.16.
-			'sku_regions'       => self::sku_regions( $current && is_array( $decoded['sku_regions'] ?? null ) ? $decoded['sku_regions'] : array() ),
+			'sku_regions'         => self::sku_regions( $current && is_array( $decoded['sku_regions'] ?? null ) ? $decoded['sku_regions'] : array() ),
+			// Step 79.3 (ADR-139): the base product's own choice of places, in order, and its mode; empty for the settings' default.
+			'prodigi_regions'     => self::codes( $current && is_array( $decoded['prodigi_regions'] ?? null ) ? $decoded['prodigi_regions'] : array() ),
+			'prodigi_region_mode' => $current && is_string( $decoded['prodigi_region_mode'] ?? null ) && in_array( $decoded['prodigi_region_mode'], array( 'only', 'prefer' ), true ) ? $decoded['prodigi_region_mode'] : '',
+			// Where Prodigi would make one SKU per place for a customer in Denmark (a quote, no order); null until checked.
+			'prodigi_fulfillment' => self::fulfillment( $current ? ( $decoded['prodigi_fulfillment'] ?? null ) : null ),
+		);
+	}
+
+	/**
+	 * Two-letter codes, once each, in order.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return list<string>
+	 */
+	private static function codes( array $value ): array {
+		return array_values( array_unique( array_filter( $value, static fn( mixed $code ): bool => is_string( $code ) && 1 === preg_match( '/^[A-Z]{2}$/D', $code ) ) ) );
+	}
+
+	/**
+	 * The stored check of where Prodigi makes a product for Denmark.
+	 *
+	 * @param mixed $value Decoded JSON.
+	 * @return array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null
+	 */
+	private static function fulfillment( mixed $value ): ?array {
+		if ( ! is_array( $value ) || ! is_int( $value['at'] ?? null ) || ! is_array( $value['rows'] ?? null ) ) {
+			return null;
+		}
+
+		$rows = array();
+		$text = static fn( mixed $row, string $key, int $max ): string => is_array( $row ) && is_string( $row[ $key ] ?? null ) ? mb_substr( $row[ $key ], 0, $max ) : '';
+
+		foreach ( $value['rows'] as $row ) {
+			$rows[] = array(
+				'place'   => $text( $row, 'place', 2 ),
+				'sku'     => $text( $row, 'sku', 120 ),
+				'country' => $text( $row, 'country', 2 ),
+				'lab'     => $text( $row, 'lab', 40 ),
+				'error'   => $text( $row, 'error', 300 ),
+			);
+		}
+
+		return array(
+			'at'   => $value['at'],
+			'rows' => $rows,
 		);
 	}
 
@@ -790,6 +835,61 @@ class BaseProductRepository {
 	 * @throws DatabaseException When it cannot be read or stored.
 	 */
 	private function set_template_field( int $id, string $field, array|bool $value ): void {
+		$this->set_template_fields( $id, array( $field => $value ) );
+	}
+
+	/**
+	 * Stores a base product's own choice of where Prodigi's variants may be
+	 * made, in order, and the mode (step 79.3, ADR-139).
+	 *
+	 * @phpstan-param list<string> $regions
+	 *
+	 * @param int      $id      Id.
+	 * @param string[] $regions Places, in order.
+	 * @param string   $mode    `only` or `prefer`.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_regions( int $id, array $regions, string $mode ): void {
+		$this->set_template_fields(
+			$id,
+			array(
+				'prodigi_regions'     => $regions,
+				'prodigi_region_mode' => $mode,
+			)
+		);
+	}
+
+	/**
+	 * Stores where Prodigi would make one SKU per place for Denmark (step
+	 * 79.3): the time of the check and a row per place.
+	 *
+	 * @phpstan-param list<array{place: string, sku: string, country: string, lab: string, error: string}> $rows
+	 *
+	 * @param int               $id   Id.
+	 * @param array<int, mixed> $rows The rows.
+	 * @param int               $at   When it was checked.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_fulfillment( int $id, array $rows, int $at ): void {
+		$this->set_template_fields(
+			$id,
+			array(
+				'prodigi_fulfillment' => array(
+					'at'   => $at,
+					'rows' => $rows,
+				),
+			)
+		);
+	}
+
+	/**
+	 * Changes fields of a base product's provider data at once.
+	 *
+	 * @param int                  $id     Id.
+	 * @param array<string, mixed> $fields Value by field.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	private function set_template_fields( int $id, array $fields ): void {
 		$wpdb     = $this->wpdb;
 		$template = $wpdb->get_var( $wpdb->prepare( 'SELECT provider_template FROM %i WHERE id = %d', $this->table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 		$decoded  = json_decode( (string) $template, true );
@@ -798,11 +898,11 @@ class BaseProductRepository {
 			throw new DatabaseException( 'Could not read the provider of the base product.' );
 		}
 
-		if ( 'photos' === $field ) {
+		if ( array_key_exists( 'photos', $fields ) ) {
 			unset( $decoded['styles'] );
 		}
 
-		$decoded[ $field ] = $value;
+		$decoded = array_merge( $decoded, $fields );
 
 		$done = $wpdb->update( $this->table(), array( 'provider_template' => (string) wp_json_encode( $decoded ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
 

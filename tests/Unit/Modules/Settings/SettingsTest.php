@@ -145,6 +145,8 @@ final class SettingsTest extends TestCase {
 				Settings::GELATO_ENABLED                   => false,
 				Settings::GELATO_STITCHED                  => true,
 				Settings::PRODIGI_ENABLED                  => false,
+				Settings::PRODIGI_REGIONS                  => array( 'EU', 'GB' ),
+				Settings::PRODIGI_REGION_MODE              => 'only',
 				Settings::PRINTIFY_ENABLED                 => false,
 				Settings::DESIGNER_DIGITIZATION_FEE        => '0.0000',
 				Settings::DESIGNER_WEIGHT_RULES            => Settings::DEFAULT_DESIGNER_WEIGHT_RULES,

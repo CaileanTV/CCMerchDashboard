@@ -51,6 +51,36 @@ final class DesignerVariationsTest extends TestCase {
 		self::assertSame( 0, DesignerVariations::count( array( 'red' ), array( 'S' ), $pairs ) );
 	}
 
+	public function test_a_pair_made_only_outside_the_chosen_places_is_left_out(): void {
+		$provider = array(
+			'variants'            => array(
+				'black' => array(
+					'L' => 'GLOBAL-L',
+					'S' => 'GLOBAL-S',
+				),
+				'sand'  => array( 'M' => 'GLOBAL-M' ),
+			),
+			'sku_regions'         => array(
+				'GLOBAL-L' => array( 'US' ),
+				'GLOBAL-S' => array( 'EU', 'US' ),
+			),
+			'prodigi_regions'     => array( 'EU', 'GB' ),
+			'prodigi_region_mode' => 'only',
+		);
+
+		// Step 79.3 (ADR-139): L is made only in the US; M's places are not known, so it stays.
+		self::assertSame(
+			array(
+				'black' => array( 'S' ),
+				'sand'  => array( 'M' ),
+				'red'   => array(),
+			),
+			DesignerVariations::pairs( self::base( ProdigiCatalog::SOURCE ), $provider )
+		);
+		$provider['prodigi_region_mode'] = 'prefer';
+		self::assertSame( array( 'S', 'L' ), DesignerVariations::pairs( self::base( ProdigiCatalog::SOURCE ), $provider )['black'] ?? null );
+	}
+
 	/**
 	 * A base product of a source with three colours and sizes.
 	 *

@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartLibrary;
 
@@ -57,8 +58,9 @@ final class BaseProductActions {
 	 * @param GelatoBleed|null        $bleed    Fetches a Gelato base product's bleed (ADR-115).
 	 * @param CatalogPhotos|null      $photos   The provider's photos of the blank product (phase 65).
 	 * @param DesignerBaseRename|null $names   The product names after the base product's name (phase 72).
+	 * @param ProdigiFulfillment|null $fulfillment Where Prodigi makes a product for Denmark (step 79.3).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null ) {
 	}
 
 	/**
@@ -127,7 +129,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'prodigi_regions', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -241,24 +243,39 @@ final class BaseProductActions {
 						return BaseProductsPage::url( PrintfulException::NOT_CONFIGURED );
 					}
 
-					return BaseProductsPage::edit_url(
-						$this->catalog->create(
-							sanitize_key( $text( 'source' ) ),
-							trim( $text( 'ref' ) ),
-							array(
-								'colors'           => is_array( $input['colors'] ?? null ) ? $input['colors'] : array(),
-								'sizes'            => is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array(),
-								'sides'            => is_array( $input['sides'] ?? null ) ? $input['sides'] : array(),
-								'packs'            => is_array( $input['packs'] ?? null ) ? $input['packs'] : array(),
-								'photos'           => is_array( $input['photos'] ?? null ) ? $input['photos'] : array(),
-								'base_price'       => $text( 'base_price' ),
-								'extra_side_price' => $text( 'extra_side_price' ),
-								'group'            => absint( $text( 'group' ) ),
-								'units'            => $text( 'units' ),
-							)
-						),
-						'importing'
+					$picked = array(
+						'colors'           => is_array( $input['colors'] ?? null ) ? $input['colors'] : array(),
+						'sizes'            => is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array(),
+						'sides'            => is_array( $input['sides'] ?? null ) ? $input['sides'] : array(),
+						'packs'            => is_array( $input['packs'] ?? null ) ? $input['packs'] : array(),
+						'photos'           => is_array( $input['photos'] ?? null ) ? $input['photos'] : array(),
+						'base_price'       => $text( 'base_price' ),
+						'extra_side_price' => $text( 'extra_side_price' ),
+						'group'            => absint( $text( 'group' ) ),
+						'units'            => $text( 'units' ),
 					);
+
+					// Step 79.3: a form with the production location sends it; none ticked is refused (ADR-139).
+					if ( isset( $input['prodigi_region_mode'] ) ) {
+						$picked['prodigi_regions']     = is_array( $input['prodigi_regions'] ?? null ) ? $input['prodigi_regions'] : array();
+						$picked['prodigi_region_mode'] = $text( 'prodigi_region_mode' );
+					}
+
+					return BaseProductsPage::edit_url( $this->catalog->create( sanitize_key( $text( 'source' ) ), trim( $text( 'ref' ) ), $picked ), 'importing' );
+				case 'prodigi_regions':
+					// Step 79.3 (ADR-139): the base product's own production locations; none ticked changes nothing.
+					$this->bases->set_prodigi_regions( $id, is_array( $input['prodigi_regions'] ?? null ) ? $input['prodigi_regions'] : array(), $text( 'prodigi_region_mode' ) );
+
+					return BaseProductsPage::edit_url( $id, 'regions_saved' );
+				case 'prodigi_fulfillment':
+					// Step 79.3: a quote per place for a customer in Denmark (no order).
+					if ( null === $this->fulfillment ) {
+						return BaseProductsPage::edit_url( $id, ProdigiException::NOT_CONFIGURED );
+					}
+
+					$this->fulfillment->check( $id );
+
+					return BaseProductsPage::edit_url( $id, 'fulfillment_checked' );
 				case 'photo_move':
 					$move = $text( 'move' );
 

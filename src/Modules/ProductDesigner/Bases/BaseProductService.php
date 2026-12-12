@@ -21,6 +21,7 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
 use MerchBoard\Modules\WooCommerce\Pricing\PricingMath;
@@ -71,6 +72,13 @@ class BaseProductService {
 	 * products in the shop get it (DesignerWeightSync).
 	 */
 	public const WEIGHT_CHANGED = 'merchboard_designer_base_weight_changed';
+
+	/**
+	 * After a commit that changed which of a Prodigi base product's variants
+	 * may be used (step 79.3, its production locations): its products in the
+	 * shop show and hide their variations (DesignerVariantSync).
+	 */
+	public const VARIANTS_CHANGED = 'merchboard_designer_base_variants_changed';
 
 	/**
 	 * Fired after a base product was retired: `( int $base_id )`.
@@ -594,6 +602,62 @@ class BaseProductService {
 				);
 			}
 		);
+	}
+
+	/**
+	 * Where a Prodigi base product's variants may be made, in order, and the
+	 * mode (step 79.3, ADR-139). Variants switched off are no longer offered
+	 * to creators, and the products in the shop hide them (never deleted) in
+	 * the background (VARIANTS_CHANGED); switched on again, they come back.
+	 * A choice without places is refused and changes nothing.
+	 *
+	 * @param int    $id      Base product.
+	 * @param mixed  $regions The ticked places, in order.
+	 * @param string $mode    ProdigiRegions::ONLY or PREFER.
+	 * @throws DesignerException When the user may not, the base product is unknown or retired, or no place is ticked.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_prodigi_regions( int $id, mixed $regions, string $mode ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$chosen   = ProdigiRegions::chosen( $regions );
+		$mode     = ProdigiRegions::mode( $mode );
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		if ( BaseProduct::RETIRED === $base->status ) {
+			self::reject( DesignerException::BASE_RETIRED );
+		}
+
+		$before = ProdigiRegions::of( $provider );
+
+		if ( $before['own'] && $before['regions'] === $chosen && $before['mode'] === $mode ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $chosen, $mode, $base ): void {
+				$this->bases->set_prodigi_regions( $id, $chosen, $mode );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'prodigi_regions' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		// The products in the shop show and hide their variants after the commit.
+		do_action( 'merchboard_designer_base_variants_changed', $id );
 	}
 
 	/**

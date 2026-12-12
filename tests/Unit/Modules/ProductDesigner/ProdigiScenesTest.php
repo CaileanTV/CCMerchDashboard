@@ -188,6 +188,17 @@ final class ProdigiScenesTest extends TestCase {
 		);
 	}
 
+	public function test_where_the_usable_skus_are_made_counted_for_the_import_list(): void {
+		self::fixture();
+
+		self::assertSame( array( 'GB EU US CA AU' => 1 ), ProdigiScenes::place_counts( 'prod-classic-frames' ), 'SE is in the EU: counted once as EU.' );
+		self::assertSame( array( 'GB US AU EU' => 2 ), ProdigiScenes::place_counts( 'prod-calendars' ), 'Only the dated calendars can be used.' );
+		self::assertSame( array( 'GB' ), array_keys( ProdigiScenes::place_counts( 'prod-classic-greetings-cards' ) ) );
+		self::assertSame( array(), ProdigiScenes::place_counts( 'prod-latte-mugs' ) );
+		self::assertSame( array( array( 'GB', 'US', 'AU', 'DE', 'NL' ), array( 'GB', 'US', 'AU', 'DE', 'NL' ) ), ProdigiScenes::region_lists( 'prod-calendars' ) );
+		self::assertContains( array( 'GB', 'EU', 'US', 'CA', 'AU', 'SE' ), ProdigiScenes::region_lists(), 'Every product of the list.' );
+	}
+
 	public function test_a_scene_is_named_in_the_admin_s_language(): void {
 		self::fixture();
 

@@ -94,7 +94,7 @@ class ProdigiCatalog implements CatalogRenderer {
 	 *
 	 * @param string $query    Words.
 	 * @param string $category Category; '' for all.
-	 * @return list<array{id: string, title: string, category: string, usable: int, total: int}>
+	 * @return list<array{id: string, title: string, category: string, usable: int, total: int, places: array<string, int>}>
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
 	public function search( string $query, string $category = '' ): array {
@@ -145,7 +145,7 @@ class ProdigiCatalog implements CatalogRenderer {
 	 * @param string $query    Words; all must be in the name, id or category.
 	 * @param string $category Category; '' for all.
 	 * @param int    $page     Page, from 1.
-	 * @return array{products: list<array{id: string, title: string, category: string, usable: int, total: int}>, total: int, page: int, pages: int}
+	 * @return array{products: list<array{id: string, title: string, category: string, usable: int, total: int, places: array<string, int>}>, total: int, page: int, pages: int}
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
 	public function browse( string $query, string $category = '', int $page = 1 ): array {
@@ -544,7 +544,7 @@ class ProdigiCatalog implements CatalogRenderer {
 	 * each with how many of the list's SKUs can be used of how many.
 	 *
 	 * @param list<array{id: string, title: string, category: string}> $products Products.
-	 * @return list<array{id: string, title: string, category: string, usable: int, total: int}>
+	 * @return list<array{id: string, title: string, category: string, usable: int, total: int, places: array<string, int>}>
 	 */
 	public static function with_mockups( array $products ): array {
 		$offered = array();
@@ -560,6 +560,8 @@ class ProdigiCatalog implements CatalogRenderer {
 				array(
 					'usable' => count( array_filter( $skus ) ),
 					'total'  => count( $skus ),
+					// Step 79.3: how many usable SKUs are made where, for the import list's choice of places.
+					'places' => ProdigiScenes::place_counts( $product['id'] ),
 				)
 			);
 		}
