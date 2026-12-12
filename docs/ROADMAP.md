@@ -123,7 +123,7 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - Et tomt svar er ikke endeligt: der prøves igen op til 3 gange med stigende ventetid.
   - Der prøves igen ved timeout, 5xx, 429 og 409. Pollbudgettet er synligt, og det logges, når det slipper op.
   - Grundproduktets leverandørdata skrives atomisk.
-- **79.5 Designfelt (ADR-141).**
+- ✅ **79.5 Designfelt (ADR-141)** (d1e1603f).
   - Admin advarer om sider, der falder ud ved `MAX_SIDES`, om formater over `BaseView::MAX_MM` og om SKU'er uden trykområde. Det logges, når `ProdigiApi::MAX_ROWS` nås.
   - Ingen bleed i denne fase; felterne viser "uden bleed".
   - Mockup-området er det område, designfeltet bygges på.
