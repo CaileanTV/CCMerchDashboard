@@ -907,18 +907,19 @@ final class CatalogPhotos {
 					throw new ProdigiException( ProdigiException::UNAVAILABLE );
 				}
 
-				[ $width, $height ] = $sides[0]->print_pixels();
+				$sku = self::prodigi_sku( $provider, $start );
+
+				if ( null === $sku ) {
+					throw new ProdigiException( ProdigiException::UNAVAILABLE );
+				}
+
+				// The stg test 2026-12-12: Prodigi never finishes a mockup of a sheet of another size than the SKU's print area (an A4 sheet for the A5 notebook).
+				[ $width, $height ] = self::sku_pixels( $sides[0], $provider, $sku );
 				// The stg test 2026-12-12: a test sheet in the reference's colour (visible) instead of the transparent one.
 				$png = ProdigiMasks::reference( $width, $height, ! $test );
 
 				if ( null === $png ) {
 					throw new ProdigiException( ProdigiException::INVALID );
-				}
-
-				$sku = self::prodigi_sku( $provider, $start );
-
-				if ( null === $sku ) {
-					throw new ProdigiException( ProdigiException::UNAVAILABLE );
 				}
 
 				// The list's print area of the SKU first, then its others (ADR-140).
@@ -1973,6 +1974,29 @@ final class CatalogPhotos {
 		$first = is_array( $sizes ) ? reset( $sizes ) : null;
 
 		return is_scalar( $first ) ? (string) $first : '';
+	}
+
+	/**
+	 * The size in px of a side's print area at an SKU: a format side's
+	 * format of the size the SKU is (ADR-115), else the side's own.
+	 *
+	 * @param BaseView             $view     The side.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $sku      The SKU.
+	 * @return array{0: int, 1: int}
+	 */
+	private static function sku_pixels( BaseView $view, array $provider, string $sku ): array {
+		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $sizes ) {
+			foreach ( is_array( $sizes ) ? $sizes : array() as $size => $known ) {
+				$format = $view->formats[ (string) $size ] ?? null;
+
+				if ( $sku === $known && null !== $format ) {
+					return array( (int) round( $format['width_mm'] * $view->dpi / 25.4 ), (int) round( $format['height_mm'] * $view->dpi / 25.4 ) );
+				}
+			}
+		}
+
+		return $view->print_pixels();
 	}
 
 	/**

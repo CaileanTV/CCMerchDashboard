@@ -574,6 +574,30 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $provider );
 		self::assertSame( array( 2, 2 ), array_values( array_map( 'count', $provider['variants'] ) ), 'Both sizes of both styles.' );
 		self::assertSame( array( '14.8x21cm', '21x29.7cm' ), $this->bases->find( $id )?->sizes );
+
+		// The stg test 2026-12-12: Prodigi never finished the A5 notebook's mockups of an A4 sheet; the sheet has the SKU's own print area.
+		$photos = $this->catalog_photos();
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			1
+		);
+
+		$sheet = (string) ( array_values( array_filter( $this->calls, static fn( array $call ): bool => 'PUT' === $call[0] ) )[0][2]['body'] ?? '' );
+		$size  = strlen( $sheet ) >= 24 ? unpack( 'Nwidth/Nheight', substr( $sheet, 16, 8 ) ) : false;
+
+		self::assertSame( 'NB-GRAPH', $this->bases->find( $id )?->provider_photos['sku'] ?? null );
+		self::assertSame(
+			array(
+				'width'  => 1809,
+				'height' => 2533,
+			),
+			$size,
+			'A5: 153.2 × 214.5 mm at 300 dpi.'
+		);
 	}
 
 	public function test_a_product_without_skus_says_so(): void {
