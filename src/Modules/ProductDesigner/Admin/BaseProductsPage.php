@@ -721,6 +721,43 @@ final class BaseProductsPage {
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+
+		$this->render_provider_photo_list( $base );
+	}
+
+	/**
+	 * The provider's photos of the blank product that creators see in the
+	 * catalog, per colour with their labels (Prodigi's scene names), so the
+	 * administrator sees them too. Only in wp-admin.
+	 *
+	 * @param BaseProduct $base Base product.
+	 */
+	private function render_provider_photo_list( BaseProduct $base ): void {
+		$shown = CatalogPhotos::shown( $base );
+
+		if ( null === $shown ) {
+			return;
+		}
+
+		$names = array_column( $base->colors, 'name', 'key' );
+
+		foreach ( $shown['colors'] as $color => $photos ) {
+			echo '<p><strong>' . esc_html( (string) ( $names[ $color ] ?? $color ) ) . '</strong></p><div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px">';
+
+			foreach ( $photos as $photo ) {
+				$label = ProdigiCatalog::SOURCE === $base->source ? ProdigiScenes::label( $photo['label'] ) : $photo['label'];
+
+				echo '<figure style="display:grid;gap:4px;justify-items:center;max-width:160px;margin:0;text-align:center"><a href="' . esc_url( DesignerAssetDownload::url( $photo['id'] ) ) . '" target="_blank" rel="noopener"><img src="' . esc_url( DesignerAssetDownload::url( $photo['id'] ) ) . '" alt="' . esc_attr( $label ) . '" style="width:140px;height:140px;object-fit:contain;border:1px solid #dcdcde;background:#fff"></a>';
+
+				if ( '' !== $label ) {
+					echo '<figcaption>' . esc_html( $label ) . '</figcaption>';
+				}
+
+				echo '</figure>';
+			}
+
+			echo '</div>';
+		}
 	}
 
 	/**

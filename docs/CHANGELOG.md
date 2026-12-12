@@ -15,6 +15,7 @@ Fase 79 (ADR-138–ADR-141). Ingen databaseændring (schema-version 63). Bygger 
 - **Ændret:** et tomt svar fra Prodigi på billederne af det blanke produkt prøves igen efter 10 min, 30 min og 2 timer. Timeout, 5xx, 429 og 409 prøves igen med stigende ventetid. Admin viser, hvor langt jobbet er, og hvornår der spørges igen.
 - **Ændret:** grundproduktets leverandørdata skrives med compare-and-set, så to samtidige job ikke overskriver hinanden.
 - **Tilføjet:** admin ser, hvad en Prodigi-import udelod: sider ud over seks, for store trykområder, formatgrupper ud over grænsen og en SKU-liste, der blev afkortet. Prodigis sider viser "Uden bleed".
+- **Tilføjet:** grundproduktets side i wp-admin viser leverandørens billeder af det blanke produkt pr. farve med scenens navn, de samme som creatoren ser i kataloget. Et klik åbner billedet i fuld størrelse.
 
 ## [2.15.0] - 2026-12-11
 

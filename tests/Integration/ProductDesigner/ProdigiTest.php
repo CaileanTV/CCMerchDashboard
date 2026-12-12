@@ -24,6 +24,8 @@ use MerchBoard\Modules\Access\CreatorContext;
 use MerchBoard\Modules\Alerts\Fonts\AlertFonts;
 use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
+use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerAssetDownload;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
@@ -1289,6 +1291,31 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $base );
 		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
 		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array() );
+	}
+
+	public function test_the_administrator_sees_the_blank_product_s_photos_on_the_base_product(): void {
+		$id = $this->import();
+		$this->run_catalog_photos( $id );
+
+		$base  = $this->bases->find( $id );
+		$photo = CatalogPhotos::shown( $base ?? $this->fail( 'Imported.' ) )['colors']['white'][0]['id'] ?? 0;
+
+		self::assertGreaterThan( 0, $photo );
+
+		// The owner on stg, 2026-12-12: the photos creators see are shown in wp-admin too.
+		$page         = new BaseProductsPage( $this->bases, new DesignerAssetRepository( $this->wpdb ), 2, 'DKK' );
+		$_GET['base'] = (string) $id;
+
+		try {
+			ob_start();
+			$page->render();
+			$html = (string) ob_get_clean();
+		} finally {
+			unset( $_GET['base'] );
+		}
+
+		self::assertStringContainsString( 'action=' . DesignerAssetDownload::ACTION . '&#038;asset=' . $photo, $html );
+		self::assertStringContainsString( '<figcaption>' . esc_html( ProdigiScenes::label( 'HeadOn' ) ) . '</figcaption>', $html );
 	}
 
 	public function test_the_blank_product_s_photos_are_made_again_when_their_sku_is_no_longer_first(): void {
