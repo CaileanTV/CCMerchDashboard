@@ -46,6 +46,9 @@ final class ProdigiException extends RuntimeException {
 	/** Prodigi's catalogue lists no SKU with a print area for this product (phase 78): nothing to make. */
 	public const NO_SKUS = 'prodigi_no_skus';
 
+	/** No SKU of the product has mockups by the owner's list (step 79.2, ADR-138): it cannot be a base product. */
+	public const NO_MOCKUPS = 'prodigi_no_mockups';
+
 	/**
 	 * Constructor.
 	 *

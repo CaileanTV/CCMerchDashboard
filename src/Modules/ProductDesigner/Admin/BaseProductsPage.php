@@ -294,6 +294,7 @@ final class BaseProductsPage {
 			ProdigiException::INVALID               => array( __( 'The Prodigi product has no SKUs or print areas that can be used.', 'merchboard' ), 'error' ),
 			ProdigiException::FAILED                => array( __( 'Prodigi could not be reached. Please try again later.', 'merchboard' ), 'error' ),
 			ProdigiException::NO_SKUS               => array( __( 'Prodigi\'s catalogue lists no SKUs for this product, so it cannot be made. Ask Prodigi whether it can still be ordered.', 'merchboard' ), 'error' ),
+			ProdigiException::NO_MOCKUPS            => array( __( 'No variant of this Prodigi product has mockups by the mockup list, so it cannot be a base product. If Prodigi added variants, run the mockup list again.', 'merchboard' ), 'error' ),
 			'retired'                              => array( __( 'The base product is retired. Its products are being taken out of the shop, and the creators are told.', 'merchboard' ), 'success' ),
 			'retire_unconfirmed'                    => array( __( 'Tick the confirmation to retire the base product.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_RETIRED         => array( __( 'The base product is retired and cannot be changed.', 'merchboard' ), 'error' ),
@@ -586,6 +587,20 @@ final class BaseProductsPage {
 			}
 
 			echo '<p class="description">' . esc_html__( 'Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for a variant is left out and not asked for again. With none ticked, the designer\'s images are used. Applies to designs sent in from now on.', 'merchboard' ) . '</p>';
+
+			// Step 79.2 (ADR-138): the variants the import left out, and any of the base product the list gives no mockups (imported before 2.16).
+			$without = array();
+
+			foreach ( ProdigiScenes::provider_skus( $gelato ) as $sku ) {
+				$status = ProdigiScenes::status( $gelato['ref'], $sku );
+
+				if ( ProdigiScenes::USABLE !== $status ) {
+					$without[ $sku ] = $status;
+				}
+			}
+
+			self::render_removed( $gelato['prodigi_removed'] );
+			self::render_removed( $without, true );
 
 			// Phase 63: the fixed shapes that cut the backdrop away.
 			// A scene without background ('') cuts nothing: only the stored shapes count.
@@ -1176,8 +1191,8 @@ final class BaseProductsPage {
 
 	/**
 	 * Prodigi's catalogue as an overview (ADR-102): every product, by words
-	 * and category, a page at a time; then pick a product. Every product is
-	 * listed, wherever Prodigi makes it.
+	 * and category; then pick a product. Only products with an SKU with
+	 * mockups by the owner's list are listed (step 79.2, ADR-138).
 	 *
 	 * @param ProdigiCatalog $prodigi Prodigi's catalogue.
 	 */
@@ -1218,7 +1233,7 @@ final class BaseProductsPage {
 			return;
 		}
 
-		echo '<p>' . esc_html__( 'Prodigi\'s whole catalogue: search or pick a category, then pick the product. Creators design on a white sheet in the shape of the print area, and Prodigi makes the mockups. The product\'s page shows its colours, sizes and print areas before you import it.', 'merchboard' ) . '</p>';
+		echo '<p>' . esc_html__( 'Prodigi\'s products with mockups: search or pick a category, then pick the product. Only the variants the mockup list gives mockups can be used; products without any are not shown. Creators design on a white sheet in the shape of the print area, and Prodigi makes the mockups. The product\'s page shows its colours, sizes and print areas before you import it.', 'merchboard' ) . '</p>';
 		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( DesignerMenu::SLUG ) . '"><input type="hidden" name="tab" value="' . esc_attr( DesignerMenu::BASES ) . '"><input type="hidden" name="view" value="new"><input type="hidden" name="source" value="' . esc_attr( ProdigiCatalog::SOURCE ) . '">';
 		echo '<p><label>' . esc_html__( 'Search', 'merchboard' ) . ' <input type="search" name="q" value="' . esc_attr( $query ) . '" class="regular-text"></label> ';
 		echo '<label>' . esc_html__( 'Category', 'merchboard' ) . ' <select name="category"><option value="">' . esc_html__( '— All —', 'merchboard' ) . '</option>';
@@ -1244,11 +1259,54 @@ final class BaseProductsPage {
 			echo '<strong style="display:block">' . esc_html( $product['title'] ) . '</strong>';
 			echo '<span class="description" style="display:block;font-size:12px">' . esc_html( $labels[ $product['category'] ] ?? $product['category'] ) . '</span>';
 			echo '<code style="display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere">' . esc_html( $product['id'] ) . '</code>';
+			/* translators: 1: variants that can be used, 2: all variants. */
+			echo '<span style="display:block;margin-top:4px;font-size:12px">' . esc_html( sprintf( __( '%1$d of %2$d variants can be used', 'merchboard' ), $product['usable'], $product['total'] ) ) . '</span>';
 			echo '</a></li>';
 		}
 
 		echo '</ul>';
 		echo self::pager( $search, $found['page'], $found['pages'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pager() escapes.
+	}
+
+	/**
+	 * Prodigi's variants that cannot be used, by why (step 79.2, ADR-138):
+	 * no mockups by the owner's list, unknown to the list, or without a print
+	 * area at Prodigi.
+	 *
+	 * @param array<mixed> $removed    Why, by SKU.
+	 * @param bool         $on_product The variants are on the base product (one imported before 2.16).
+	 */
+	private static function render_removed( array $removed, bool $on_product = false ): void {
+		$reasons = array(
+			ProdigiScenes::NONE     => __( 'No mockups by the mockup list', 'merchboard' ),
+			ProdigiScenes::UNKNOWN  => __( 'New variant at the provider – run the mockup list again', 'merchboard' ),
+			ProdigiCatalog::NO_AREA => __( 'No print area at the provider', 'merchboard' ),
+		);
+		$by      = array();
+
+		foreach ( $removed as $sku => $why ) {
+			if ( is_string( $why ) && isset( $reasons[ $why ] ) ) {
+				$by[ $why ][] = (string) $sku;
+			}
+		}
+
+		$count = array_sum( array_map( 'count', $by ) );
+
+		if ( 0 === $count ) {
+			return;
+		}
+
+		echo '<p>' . esc_html(
+			$on_product
+				/* translators: %d: number of variants. */
+				? sprintf( _n( '%d variant of this base product gets no mockups: its side keeps the designer\'s image.', '%d variants of this base product get no mockups: their sides keep the designer\'s images.', $count, 'merchboard' ), $count )
+				/* translators: %d: number of variants. */
+				: sprintf( _n( '%d variant cannot be used and is left out:', '%d variants cannot be used and are left out:', $count, 'merchboard' ), $count )
+		) . '</p>';
+
+		foreach ( $by as $why => $skus ) {
+			echo '<details style="margin-bottom:6px"><summary>' . esc_html( $reasons[ $why ] . ' (' . count( $skus ) . ')' ) . '</summary><p><code style="overflow-wrap:anywhere">' . esc_html( implode( ', ', $skus ) ) . '</code></p></details>';
+		}
 	}
 
 	/**
@@ -1550,6 +1608,13 @@ final class BaseProductsPage {
 		if ( (int) ( $choice['left_out'] ?? 0 ) > 0 ) {
 			/* translators: 1: variants left out, 2: the most sides of a base product. */
 			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( _n( '%1$d variant is left out: its print area would be side number %2$d or more, or it is too large to print.', '%1$d variants are left out: their print areas would be side number %2$d or more, or they are too large to print.', (int) $choice['left_out'], 'merchboard' ), (int) $choice['left_out'], BaseProduct::MAX_VIEWS + 1 ) ) . '</p></div>';
+		}
+
+		// Step 79.2 (ADR-138): Prodigi's variants without mockups are left out, never silently.
+		if ( is_array( $choice['removed'] ?? null ) && array() !== $choice['removed'] ) {
+			echo '<div class="notice notice-info inline">';
+			self::render_removed( $choice['removed'] );
+			echo '</div>';
 		}
 
 		// Phase 78: how big the whole product is (Prodigi's frames have thousands of variants).

@@ -64,6 +64,17 @@ class ProdigiCatalog implements CatalogRenderer {
 	public const PRODUCTS = 'merchboard_prodigi_products_';
 
 	/**
+	 * Why an SKU was left out of an import: Prodigi gives it no print area
+	 * (step 79.2; next to ProdigiScenes::NONE and UNKNOWN).
+	 */
+	public const NO_AREA = 'no_area';
+
+	/**
+	 * Products of the overview on one page: every product with mockups.
+	 */
+	private const LIST_MAX = 300;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param ProdigiApi $api Prodigi.
@@ -83,7 +94,7 @@ class ProdigiCatalog implements CatalogRenderer {
 	 *
 	 * @param string $query    Words.
 	 * @param string $category Category; '' for all.
-	 * @return list<array{id: string, title: string, category: string}>
+	 * @return list<array{id: string, title: string, category: string, usable: int, total: int}>
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
 	public function search( string $query, string $category = '' ): array {
@@ -91,7 +102,7 @@ class ProdigiCatalog implements CatalogRenderer {
 		$cached = get_transient( $key );
 
 		if ( is_array( $cached ) ) {
-			return self::cached_products( $cached );
+			return self::with_mockups( self::cached_products( $cached ) );
 		}
 
 		$rows = '' === trim( $query ) ? ( '' === $category ? array() : $this->api->products( $category ) ) : $this->api->search( $query );
@@ -118,7 +129,8 @@ class ProdigiCatalog implements CatalogRenderer {
 
 		set_transient( $key, $found, HOUR_IN_SECONDS );
 
-		return $found;
+		// Step 79.2: only products with mockups (the cache keeps all, so a new list counts at once).
+		return self::with_mockups( $found );
 	}
 
 	/**
@@ -126,10 +138,14 @@ class ProdigiCatalog implements CatalogRenderer {
 	 * category's with its subcategories (Prodigi's own filter), narrowed to
 	 * the words. Each list is cached for 12 hours.
 	 *
+	 * Step 79.2 (ADR-138): only products with an SKU with mockups by the
+	 * owner's list, each with how many of its SKUs can be used, all on one
+	 * page (86 products on 2026-12-12).
+	 *
 	 * @param string $query    Words; all must be in the name, id or category.
 	 * @param string $category Category; '' for all.
 	 * @param int    $page     Page, from 1.
-	 * @return array{products: list<array{id: string, title: string, category: string}>, total: int, page: int, pages: int}
+	 * @return array{products: list<array{id: string, title: string, category: string, usable: int, total: int}>, total: int, page: int, pages: int}
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
 	public function browse( string $query, string $category = '', int $page = 1 ): array {
@@ -137,7 +153,7 @@ class ProdigiCatalog implements CatalogRenderer {
 		$words = array_values( array_filter( false === $split ? array() : $split, static fn( string $word ): bool => '' !== $word ) );
 		$found = array_values(
 			array_filter(
-				$this->listed( $category ),
+				self::with_mockups( $this->listed( $category ) ),
 				static function ( array $product ) use ( $words ): bool {
 					$text = mb_strtolower( $product['title'] . ' ' . $product['id'] . ' ' . $product['category'] );
 
@@ -151,11 +167,11 @@ class ProdigiCatalog implements CatalogRenderer {
 				}
 			)
 		);
-		$pages = max( 1, (int) ceil( count( $found ) / self::MAX_RESULTS ) );
+		$pages = max( 1, (int) ceil( count( $found ) / self::LIST_MAX ) );
 		$page  = min( max( 1, $page ), $pages );
 
 		return array(
-			'products' => array_slice( $found, ( $page - 1 ) * self::MAX_RESULTS, self::MAX_RESULTS ),
+			'products' => array_slice( $found, ( $page - 1 ) * self::LIST_MAX, self::LIST_MAX ),
 			'total'    => count( $found ),
 			'page'     => $page,
 			'pages'    => $pages,
@@ -270,12 +286,15 @@ class ProdigiCatalog implements CatalogRenderer {
 	 *   combinations that never disagree on a size's print areas share their
 	 *   sides, and their sizes form format groups of one shape.
 	 *
-	 * An SKU without a print area is left out; a print area without a size
-	 * gets the SKU's own dimensions.
+	 * Only SKUs with mockups by the owner's list are used (step 79.2,
+	 * ADR-138); the others are in `removed` with why (`none`, `unknown`, or
+	 * `no_area` for an SKU without a print area). A print area without a size
+	 * gets the SKU's own dimensions. `sku_regions` holds where each SKU used
+	 * is made.
 	 *
 	 * @param string $ref   Catalogue product.
 	 * @param int    $group Not used: everything is one base product.
-	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array<string, mixed>>, variants: array<string, array<string, string>>, flat: bool, grouped: bool, axes: array{color: string, size: string}, duplicates: int, left_out: int, options: list<array{name: string, value: string}>}
+	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array<string, mixed>>, variants: array<string, array<string, string>>, flat: bool, grouped: bool, axes: array{color: string, size: string}, duplicates: int, left_out: int, options: list<array{name: string, value: string}>, removed: array<string, string>, sku_regions: array<string, list<string>>}
 	 * @throws ProdigiException When Prodigi refuses or fails, or the product cannot be a base product.
 	 */
 	public function choice( string $ref, int $group = 0 ): array {
@@ -288,21 +307,47 @@ class ProdigiCatalog implements CatalogRenderer {
 			self::fail( ProdigiException::NO_SKUS );
 		}
 
+		// Step 79.2 (ADR-138): only SKUs with mockups by the owner's list; the others are listed with why.
+		$removed = array();
+		$usable  = array();
+
+		foreach ( $rows as $row ) {
+			$sku = self::sku_of( $row );
+
+			if ( '' === $sku ) {
+				continue;
+			}
+
+			$status = ProdigiScenes::status( $ref, $sku );
+
+			if ( ProdigiScenes::USABLE !== $status ) {
+				$removed[ $sku ] = $status;
+			} elseif ( array() === self::areas( $row ) ) {
+				$removed[ $sku ] = self::NO_AREA;
+			} else {
+				$usable[] = $row;
+			}
+		}
+
+		if ( array() === $usable && ! in_array( self::NO_AREA, $removed, true ) ) {
+			self::fail( ProdigiException::NO_MOCKUPS );
+		}
+
+		$rows       = $usable;
 		$axes       = self::axes( $rows );
 		$map        = array();
 		$geo        = array();
 		$areas      = array();
 		$sizes      = array();
 		$names      = array();
+		$regions    = array();
 		$duplicates = 0;
 
 		foreach ( $rows as $row ) {
 			$sku = self::sku_of( $row );
 			$own = self::areas( $row );
 
-			if ( '' === $sku || array() === $own ) {
-				continue;
-			}
+			$regions[ $sku ] = self::regions_of( $row );
 
 			foreach ( self::values_of( $row, $axes ) as $full ) {
 				$value = $names[ $full ] ?? self::unique_name( $full, $names );
@@ -385,7 +430,29 @@ class ProdigiCatalog implements CatalogRenderer {
 			'duplicates'  => $duplicates,
 			'left_out'    => $all - array_sum( array_map( 'count', $map ) ),
 			'options'     => array(),
+			'removed'     => $removed,
+			'sku_regions' => array_intersect_key( $regions, array_flip( array_merge( ...array_map( 'array_values', array_values( $map ) ) ) ) ),
 		);
+	}
+
+	/**
+	 * Where Prodigi makes an SKU (v5 `manufacturingRegions`): its codes, e.g. EU, GB, DE.
+	 *
+	 * @param array<mixed> $row The SKU.
+	 * @return list<string>
+	 */
+	private static function regions_of( array $row ): array {
+		$codes = array();
+
+		foreach ( is_array( $row['manufacturingRegions'] ?? null ) ? $row['manufacturingRegions'] : array() as $code ) {
+			$code = is_string( $code ) ? strtoupper( trim( $code ) ) : '';
+
+			if ( 1 === preg_match( '/^[A-Z]{2}$/D', $code ) && ! in_array( $code, $codes, true ) ) {
+				$codes[] = $code;
+			}
+		}
+
+		return $codes;
 	}
 
 	/**
@@ -470,6 +537,34 @@ class ProdigiCatalog implements CatalogRenderer {
 			'GET /catalogue/products/' . $ref => $this->api->product( $ref ),
 			'GET /catalogue/products/' . $ref . '/variants' => $this->api->variants( $ref ),
 		);
+	}
+
+	/**
+	 * The products with an SKU with mockups by the owner's list (step 79.2),
+	 * each with how many of the list's SKUs can be used of how many.
+	 *
+	 * @param list<array{id: string, title: string, category: string}> $products Products.
+	 * @return list<array{id: string, title: string, category: string, usable: int, total: int}>
+	 */
+	public static function with_mockups( array $products ): array {
+		$offered = array();
+
+		foreach ( $products as $product ) {
+			if ( ProdigiScenes::none( $product['id'] ) ) {
+				continue;
+			}
+
+			$skus      = ProdigiScenes::skus( $product['id'] );
+			$offered[] = array_merge(
+				$product,
+				array(
+					'usable' => count( array_filter( $skus ) ),
+					'total'  => count( $skus ),
+				)
+			);
+		}
+
+		return $offered;
 	}
 
 	/**

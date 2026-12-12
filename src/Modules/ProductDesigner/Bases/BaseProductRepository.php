@@ -41,6 +41,11 @@ class BaseProductRepository {
 	public const PRODIGI_REFUSED = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z_]{1,40}$/D';
 
 	/**
+	 * A Prodigi SKU.
+	 */
+	private const SKU = '/^[A-Za-z0-9._~-]{1,120}$/D';
+
+	/**
 	 * Most refused scenes kept per base product.
 	 */
 	private const MAX_REFUSED = 500;
@@ -457,7 +462,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -517,7 +522,47 @@ class BaseProductRepository {
 			// Step 78.4: the scenes Prodigi made of the blank product (null until its photos were made), and those it refused per SKU (`SKU|scene`).
 			'prodigi_available' => $current && is_array( $decoded['prodigi_available'] ?? null ) ? self::scene_names( $decoded['prodigi_available'] ) : null,
 			'prodigi_refused'   => $current && is_array( $decoded['prodigi_refused'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_refused'], static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) ) ) : array(),
+			// Step 79.2 (ADR-138): Prodigi's variants the import left out, why by SKU.
+			'prodigi_removed'   => self::removed( $current && is_array( $decoded['prodigi_removed'] ?? null ) ? $decoded['prodigi_removed'] : array() ),
+			// ADR-139: where each SKU is made (Prodigi's codes); empty before 2.16.
+			'sku_regions'       => self::sku_regions( $current && is_array( $decoded['sku_regions'] ?? null ) ? $decoded['sku_regions'] : array() ),
 		);
+	}
+
+	/**
+	 * Prodigi's variants left out, why by SKU (step 79.2).
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return array<string, string>
+	 */
+	private static function removed( array $value ): array {
+		$removed = array();
+
+		foreach ( $value as $sku => $why ) {
+			if ( is_string( $why ) && 1 === preg_match( '/^[a-z_]{1,20}$/D', $why ) && 1 === preg_match( self::SKU, (string) $sku ) ) {
+				$removed[ (string) $sku ] = $why;
+			}
+		}
+
+		return $removed;
+	}
+
+	/**
+	 * Where each SKU is made (ADR-139): two-letter codes by SKU.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return array<string, list<string>>
+	 */
+	private static function sku_regions( array $value ): array {
+		$regions = array();
+
+		foreach ( $value as $sku => $codes ) {
+			if ( is_array( $codes ) && 1 === preg_match( self::SKU, (string) $sku ) ) {
+				$regions[ (string) $sku ] = array_values( array_unique( array_filter( $codes, static fn( mixed $code ): bool => is_string( $code ) && 1 === preg_match( '/^[A-Z]{2}$/D', $code ) ) ) );
+			}
+		}
+
+		return $regions;
 	}
 
 	/**

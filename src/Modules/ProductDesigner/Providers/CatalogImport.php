@@ -352,25 +352,26 @@ class CatalogImport {
 			}
 		}
 
-		$this->bases->set_provider(
-			$id,
-			$source,
-			$ref,
-			self::json(
-				array(
-					'placements' => array_column( $sides, 'placement', 'key' ),
-					'variants'   => $map,
-					'slots'      => array(),
-					'flat'       => $flat && ! $sheets,
-					'photos'     => $photos,
-					'stitches'   => $choice['stitches'] ?? array(),
-					'techniques' => array_column( $sides, 'technique', 'key' ),
-					'options'    => $choice['options'] ?? array(),
-					'axes'       => $choice['axes'] ?? array(),
-					'uids'       => $uids,
-				)
-			)
+		$template = array(
+			'placements' => array_column( $sides, 'placement', 'key' ),
+			'variants'   => $map,
+			'slots'      => array(),
+			'flat'       => $flat && ! $sheets,
+			'photos'     => $photos,
+			'stitches'   => $choice['stitches'] ?? array(),
+			'techniques' => array_column( $sides, 'technique', 'key' ),
+			'options'    => $choice['options'] ?? array(),
+			'axes'       => $choice['axes'] ?? array(),
+			'uids'       => $uids,
 		);
+
+		// Step 79.2 (ADR-138, ADR-139): Prodigi's variants left out with why, and where each SKU used is made.
+		if ( ProdigiCatalog::SOURCE === $source ) {
+			$template['prodigi_removed'] = is_array( $choice['removed'] ?? null ) ? $choice['removed'] : array();
+			$template['sku_regions']     = is_array( $choice['sku_regions'] ?? null ) ? $choice['sku_regions'] : array();
+		}
+
+		$this->bases->set_provider( $id, $source, $ref, self::json( $template ) );
 		$this->start(
 			$id,
 			array(
@@ -1454,6 +1455,9 @@ class CatalogImport {
 					// Step 78.4: the scenes found and refused stay until the blank product's photos are made again.
 					'prodigi_available' => $provider['prodigi_available'] ?? null,
 					'prodigi_refused'   => $provider['prodigi_refused'] ?? array(),
+					// Step 79.2: the variants left out and where each SKU is made.
+					'prodigi_removed'   => $provider['prodigi_removed'] ?? array(),
+					'sku_regions'       => $provider['sku_regions'] ?? array(),
 				)
 			)
 		);

@@ -97,6 +97,13 @@ final class ProdigiTest extends IntegrationTestCase {
 	 */
 	private array $answers = array();
 
+	/**
+	 * The test list's products in the file's shape (step 79.1).
+	 *
+	 * @var array<string, array<string, mixed>>
+	 */
+	private array $listed = array();
+
 	private ProdigiAccount $account;
 
 	private ProdigiApi $api;
@@ -406,6 +413,90 @@ final class ProdigiTest extends IntegrationTestCase {
 		} catch ( ProdigiException $e ) {
 			self::assertSame( ProdigiException::NO_SKUS, $e->reason() );
 		}
+	}
+
+	public function test_only_frames_with_mockups_by_the_list_are_offered_and_the_others_are_shown_with_why(): void {
+		$this->list_fixture();
+		$frame = static fn( string $sku, string $size, float $width, float $height ): array => array(
+			'sku'                  => $sku,
+			'attributes'           => array(
+				'color' => 'black',
+				'size'  => $size,
+			),
+			'dimensions'           => self::dimensions( $width, $height ),
+			'printAreas'           => array( self::print_area( 'default', $width, $height ) ),
+			'manufacturingRegions' => array( 'GB', 'EU', 'US', 'CA', 'AU', 'SE' ),
+		);
+
+		// As Prodigi's classic frames: by the owner's list only A4 has mockups (step 79.2, ADR-138).
+		$this->catalogue(
+			'prod-classic-frames',
+			array(
+				$frame( 'GLOBAL-CFP-A4', 'a4', 210, 297 ),
+				$frame( 'GLOBAL-CFP-14X24', '14x24"', 355.6, 609.6 ),
+				$frame( 'GLOBAL-CFP-18X18', '18x18"', 457.2, 457.2 ),
+				$frame( 'GLOBAL-CFP-99X99', '99x99"', 500, 500 ),
+			),
+			false
+		);
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-classic-frames' );
+		$skus   = array_merge( ...array_map( 'array_values', array_values( $choice['variants'] ) ) );
+
+		self::assertSame( array( 'GLOBAL-CFP-A4' ), array_values( array_unique( $skus ) ), 'Only the SKU with mockups.' );
+		self::assertSame(
+			array(
+				'GLOBAL-CFP-14X24' => ProdigiScenes::NONE,
+				'GLOBAL-CFP-18X18' => ProdigiScenes::NONE,
+				'GLOBAL-CFP-99X99' => ProdigiScenes::UNKNOWN,
+			),
+			$choice['removed'],
+			'Never left out silently: a new SKU at Prodigi is unknown to the list.'
+		);
+		self::assertSame( array( 'GLOBAL-CFP-A4' => array( 'GB', 'EU', 'US', 'CA', 'AU', 'SE' ) ), $choice['sku_regions'] );
+	}
+
+	public function test_a_product_without_an_sku_with_mockups_cannot_be_imported(): void {
+		$this->list_fixture();
+		$sku = static fn( string $id ): array => array(
+			'sku'        => $id,
+			'attributes' => array( 'size' => 'a4' ),
+			'dimensions' => self::dimensions( 210, 297 ),
+			'printAreas' => array( self::print_area( 'default', 210, 297 ) ),
+		);
+
+		// The undated calendars have no mockups; the latte mug has none at all.
+		$this->catalogue( 'prod-calendars', array( $sku( 'CALENDAR-A4-L-UNDATED' ), $sku( 'CALENDAR-A5-L-UNDATED' ) ), false );
+		$this->catalogue( 'prod-latte-mugs', array( $sku( 'H-MUG-CERAMIC-120Z' ) ), false );
+		$this->catalogue( 'prod-not-in-the-list', array( $sku( 'NEW-1' ) ), false );
+
+		foreach ( array( 'prod-calendars', 'prod-latte-mugs', 'prod-not-in-the-list' ) as $ref ) {
+			try {
+				( new ProdigiCatalog( $this->api ) )->choice( $ref );
+				self::fail( 'No SKU with mockups: ' . $ref );
+			} catch ( ProdigiException $e ) {
+				self::assertSame( ProdigiException::NO_MOCKUPS, $e->reason(), $ref );
+			}
+		}
+	}
+
+	public function test_the_import_keeps_the_variants_left_out_and_where_each_sku_is_made(): void {
+		// TEE-XL has no mockups by the list.
+		$this->list_product( 'prod-tee', array( 'TEE-S', 'TEE-M' ), array( 'TEE-XL' ) );
+		$id       = $this->import();
+		$provider = $this->bases->provider( $id );
+
+		self::assertNotNull( $provider );
+		self::assertSame( array( 'TEE-XL' => ProdigiScenes::NONE ), $provider['prodigi_removed'] );
+		self::assertSame(
+			array(
+				'TEE-S' => array( 'EU' ),
+				'TEE-M' => array( 'EU' ),
+			),
+			$provider['sku_regions']
+		);
+		self::assertSame( CatalogImport::READY, $this->bases->import( $id )['state'] ?? null, 'Kept through the import\'s last step.' );
+		self::assertNotContains( 'TEE-XL', ProdigiScenes::provider_skus( $provider ) );
 	}
 
 	public function test_a_base_product_is_a_white_sheet_in_the_shape_of_the_print_area(): void {
@@ -732,14 +823,11 @@ final class ProdigiTest extends IntegrationTestCase {
 	}
 
 	public function test_a_product_prodigi_makes_no_mockups_of_is_never_asked_for_them(): void {
-		ProdigiScenes::replace(
-			array(
-				'format'   => ProdigiScenes::FORMAT,
-				'products' => array( 'prod-tee' => array( 'none' => true ) ),
-			)
-		);
 		$version = $this->submit();
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+
+		// A base product imported before the list said so (step 79.2: such a product can no longer be imported).
+		$this->list_product( 'prod-tee', array() );
 		$uploads = $this->calls_of( 'POST', self::API . '/assets' );
 
 		$this->run_catalog_photos( $base );
@@ -1081,11 +1169,23 @@ final class ProdigiTest extends IntegrationTestCase {
 			)
 		);
 
+		$this->list_product( 'prod-gaming-mats', array( 'GLOBAL-GAMINGMAT' ), array( 'GLOBAL-GAMINGMAT-XL', 'GLOBAL-GAMINGMAT-XXL' ) );
+
 		$catalog = new ProdigiCatalog( $this->api );
 		$all     = $catalog->browse( '' );
 
-		self::assertSame( array( 'prod-poster', 'prod-tee', 'prod-gaming-mats' ), array_column( $all['products'], 'id' ), 'Every product, by name, also one without a category.' );
+		self::assertSame( array( 'prod-poster', 'prod-tee', 'prod-gaming-mats' ), array_column( $all['products'], 'id' ), 'Every product with mockups, by name, also one without a category.' );
 		self::assertSame( array( 3, 1, 1 ), array( $all['total'], $all['page'], $all['pages'] ) );
+		self::assertSame( array( 1, 3 ), array( $all['products'][2]['usable'], $all['products'][2]['total'] ), 'Step 79.2: 1 of 3 variants can be used.' );
+
+		// Step 79.2: a product the list gives no mockups is not shown, nor one it does not know.
+		$this->list_product( 'prod-gaming-mats', array() );
+		self::assertSame( array( 'prod-poster', 'prod-tee' ), array_column( $catalog->browse( '' )['products'], 'id' ) );
+		$this->listed = array();
+		$this->replace_list();
+		self::assertSame( array(), $catalog->browse( '' )['products'] );
+		$this->list_scenes( array( 'HeadOn' ) );
+		$this->list_product( 'prod-gaming-mats', array( 'GLOBAL-GAMINGMAT' ) );
 		self::assertSame( array( 'prod-gaming-mats' ), array_column( $catalog->browse( 'GAMING mat' )['products'], 'id' ), 'All the words, in any case.' );
 		self::assertSame( array( 'prod-poster' ), array_column( $catalog->browse( '', 'wall-art' )['products'], 'id' ), 'Prodigi\'s own filter with its subcategories.' );
 
@@ -1655,22 +1755,73 @@ final class ProdigiTest extends IntegrationTestCase {
 	 * @param string[] $scenes Scene names.
 	 */
 	private function list_scenes( array $scenes ): void {
-		$skus = array( 'TEE-S', 'TEE-M', 'TEE-XL', 'TEE-AA-1301' );
+		$this->listed['prod-tee']    = self::listed_product( array( 'TEE-S', 'TEE-M', 'TEE-XL' ), $scenes, 'front' );
+		$this->listed['prod-poster'] = self::listed_product( array( 'POSTER-A4' ), array( 'HeadOn' ), 'default' );
+		$this->replace_list();
+	}
 
+	/**
+	 * Adds the list bin/prodigi-scenes.mjs makes of the fixtures cut from the
+	 * owner's real lists (frames, calendars, greeting cards, a latte mug, golf
+	 * balls) to the test list.
+	 */
+	private function list_fixture(): void {
+		$data = json_decode( (string) file_get_contents( dirname( __DIR__, 2 ) . '/Fixtures/prodigi-scenes/prodigi-scenes.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test reads its fixture.
+
+		self::assertIsArray( $data );
+		self::assertIsArray( $data['products'] ?? null );
+		$this->listed = array_merge( $this->listed, $data['products'] );
+		$this->replace_list();
+	}
+
+	/**
+	 * Puts a product in the test list.
+	 *
+	 * @phpstan-param list<string> $usable
+	 * @phpstan-param list<string> $none
+	 *
+	 * @param string   $ref    Catalogue product.
+	 * @param string[] $usable SKUs with mockups (HeadOn on `default`).
+	 * @param string[] $none   SKUs the list marks without mockups.
+	 */
+	private function list_product( string $ref, array $usable, array $none = array() ): void {
+		$this->listed[ $ref ] = array() === $usable ? array( 'none' => true ) : self::listed_product( $usable, array( 'HeadOn' ), 'default', $none );
+		$this->replace_list();
+	}
+
+	/**
+	 * Gives ProdigiScenes the test list; tearDown() reads the real list again.
+	 */
+	private function replace_list(): void {
 		ProdigiScenes::replace(
 			array(
 				'format'   => ProdigiScenes::FORMAT,
 				'labels'   => array( 'HeadOn' => array( 'Head On', 'Forfra' ) ),
-				'products' => array(
-					'prod-tee' => array(
-						'scenes' => $scenes,
-						'sets'   => array( $scenes ),
-						'skus'   => array_fill_keys( $skus, 0 ),
-						'area'   => array_fill_keys( $skus, 'front' ),
-						'areas'  => array_fill_keys( $skus, array( 'front' ) ),
-					),
-				),
+				'products' => $this->listed,
 			)
+		);
+	}
+
+	/**
+	 * A product of the list in its file's shape: one scene set.
+	 *
+	 * @phpstan-param list<string> $skus
+	 * @phpstan-param list<string> $scenes
+	 * @phpstan-param list<string> $none
+	 *
+	 * @param string[] $skus   SKUs with mockups.
+	 * @param string[] $scenes Their scenes.
+	 * @param string   $area   Their print area.
+	 * @param string[] $none   SKUs without mockups.
+	 * @return array<string, mixed>
+	 */
+	private static function listed_product( array $skus, array $scenes, string $area, array $none = array() ): array {
+		return array(
+			'scenes' => $scenes,
+			'sets'   => array( $scenes ),
+			'skus'   => array_fill_keys( $skus, 0 ) + array_fill_keys( $none, 'none' ),
+			'area'   => array_fill_keys( $skus, $area ),
+			'areas'  => array_fill_keys( $skus, array( $area ) ),
 		);
 	}
 
@@ -2008,8 +2159,13 @@ final class ProdigiTest extends IntegrationTestCase {
 	 *
 	 * @param string             $ref  Catalogue product.
 	 * @param list<array<mixed>> $rows SKUs.
+	 * @param bool               $listed Also put every SKU in the test list as one with mockups (step 79.2).
 	 */
-	private function catalogue( string $ref, array $rows ): void {
+	private function catalogue( string $ref, array $rows, bool $listed = true ): void {
+		if ( $listed && array() !== $rows ) {
+			$this->list_product( $ref, array_map( static fn( array $row ): string => (string) ( $row['sku'] ?? $row['id'] ?? '' ), $rows ) );
+		}
+
 		$this->answers[ 'GET ' . self::API . '/catalogue/products/' . $ref ]                                  = self::answer(
 			array(
 				'data' => array(
