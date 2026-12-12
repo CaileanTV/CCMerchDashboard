@@ -111,6 +111,11 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - En ændring på et grundprodukt skjuler varianter uden for valget uden at slette dem, og admin får en liste.
   - "Laves i: EU" vises pr. variant i admin. Kunder ser det aldrig.
   - Et pristilbud (`POST /quotes/order`, ingen ordre) til DK pr. region viser `fulfillmentLocation` i admin.
+- ✅ **79.3a Egne SKU-valg (ADR-139 punkt 11)** (08b7860d).
+  - Grundproduktet viser alle SKU'er med varianter, "Laves i" og status, og et flueben pr. SKU slår den til eller fra uanset produktionsstedet.
+  - Kun afvigelserne gemmes og bliver stående, når produktionsstedet ændres. "Følg produktionsstedet igen" fjerner dem.
+  - Søgning, filtre (status, sted), 200 rækker ad gangen og en tæller. Mindst én SKU skal være i brug, også efter et nyt produktionssted.
+  - Fravalgte varianter skjules for creatoren og i butikken, aldrig slettet.
 - **79.4 Mockups rigtigt første gang (ADR-140).**
   - Billed-SKU'en er den første SKU med mockups i den højest prioriterede region.
   - Trykområdet tages fra `area[SKU]`, og ved 422 prøves de andre områder. Det område, der virkede, gemmes.
