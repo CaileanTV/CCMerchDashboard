@@ -127,14 +127,14 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - Admin advarer om sider, der falder ud ved `MAX_SIDES`, om formater over `BaseView::MAX_MM` og om SKU'er uden trykområde. Det logges, når `ProdigiApi::MAX_ROWS` nås.
   - Ingen bleed i denne fase; felterne viser "uden bleed".
   - Mockup-området er det område, designfeltet bygges på.
-- **79.6 Tests** (grønne før stg): scriptet, `listed`, SKU-valg på tværs af størrelser og regioner, flervalget og begge tilstande, READY_ACTION → katalogbilleder, nye forsøg ved 409, timeout og 5xx, pollbudgettet, afvisning pr. side og advarslerne. Fixtures er rammer, kalendere og kort.
+- ✅ **79.6 Tests** (e1186db4, grønne før stg): scriptet, `listed`, SKU-valg på tværs af størrelser og regioner, flervalget og begge tilstande, READY_ACTION → katalogbilleder, nye forsøg ved 409, timeout og 5xx, pollbudgettet, afvisning pr. side og advarslerne. Fixtures er rammer, kalendere og kort.
 - **79.7 stg (aldrig live).**
   - Ny version på stg. Projektejeren indtaster nøglen. Kun assets, `mockups:fromConfig`, GET af mockups og pristilbud.
   - Oprettes i første forsøg: rammer, kalender, kort, spillemåtte, Dibond 20×20 og et produkt med flere trykområder.
   - Scenerne bekræftes pr. scenesæt med projektejerens OK og en grænse pr. minut.
   - `fulfillmentLocation` for DK og flervalget prøves.
   - Rapport med skærmbilleder.
-- **79.8 Faste regler.**
+- ✅ **79.8 Faste regler** (465941e9).
   - Intet på live-siden, før projektejeren har godkendt det konkrete forslag.
   - Kunder ser aldrig "Prodigi" (tekst, billeder, filnavne, metadata); wp-admin må gerne.
   - Ingen konti, vilkår eller ordrer, og API-nøgler indtastes kun af projektejeren.
