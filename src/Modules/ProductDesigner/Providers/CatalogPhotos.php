@@ -120,6 +120,12 @@ final class CatalogPhotos {
 	public const MAX_POLLS = 45;
 
 	/**
+	 * The steps a provider is guessed to work on the photos (the bar in
+	 * admin): a Prodigi mockup and its image take 1–2 polls (2026-11-28).
+	 */
+	private const POLLS_GUESS = 3;
+
+	/**
 	 * The longest side of the transparent file sent to Printify.
 	 */
 	private const UPLOAD_PIXELS = 2000;
@@ -340,6 +346,59 @@ final class CatalogPhotos {
 		$last = max( (int) ( $state['started'] ?? 0 ), (int) ( $state['touched'] ?? 0 ) );
 
 		return self::RUNNING === ( $state['state'] ?? '' ) && time() - $last < self::STALE_AFTER;
+	}
+
+	/**
+	 * How far a running job is, for the bar in admin: the steps taken, the
+	 * steps still expected and the time they take at the job's own pace so
+	 * far. The provider's own work is a guess (POLLS_GUESS), so the bar stops
+	 * short of 100 until the photos are kept; null when no job is running.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @param int|null    $now  The time (tests); now by default.
+	 * @return array{percent: int, seconds: int}|null
+	 */
+	public static function progress( BaseProduct $base, ?int $now = null ): ?array {
+		$state = $base->provider_photos;
+
+		if ( self::RUNNING !== ( $state['state'] ?? '' ) ) {
+			return null;
+		}
+
+		$now      = $now ?? time();
+		$task     = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+		$pending  = is_array( $state['pending'] ?? null ) ? $state['pending'] : array();
+		$attempts = (int) ( $state['attempts'] ?? 0 );
+		$done     = $attempts + (int) ( $state['downloads'] ?? 0 );
+		$prodigi  = ProdigiCatalog::SOURCE === $base->source;
+		$colors   = $prodigi ? 1 : count( is_array( $task['colors'] ?? null ) ? $task['colors'] : $base->colors );
+		$fetches  = (int) ceil( max( 1, $colors ) / self::COLORS_PER_STEP );
+
+		if ( array() !== $pending ) {
+			// The provider is done: only the downloads are left.
+			$left = (int) ceil( count( $pending ) / self::COLORS_PER_STEP );
+		} elseif ( array() === $task ) {
+			// Not begun: the start, Prodigi's scenes one per step, the provider's work and the downloads.
+			$left = 1 + ( $prodigi ? self::MAX_PHOTOS : 0 ) + self::POLLS_GUESS + $fetches;
+		} else {
+			// Prodigi asks for one scene per step before it waits for them.
+			$asked = $prodigi ? count( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array() ) : 0;
+			$asks  = $prodigi ? max( 0, (int) ( $task['want'] ?? 0 ) - $asked ) : 0;
+			$polls = max( 0, $attempts - 1 - $asked );
+			$left  = $asks + max( 1, self::POLLS_GUESS - $polls ) + $fetches;
+		}
+
+		// The job's own pace (the provider, WP-Cron and the downloads), else the poll delay with some slack.
+		$spent = max( 0, max( (int) ( $state['touched'] ?? 0 ), (int) ( $state['started'] ?? 0 ) ) - (int) ( $state['started'] ?? 0 ) );
+		$pace  = $done >= 2 && $spent > 0 ? (int) round( $spent / $done ) : self::POLL_DELAY + 10;
+		$pace  = min( 300, max( 5, $pace ) );
+		// Time since the last step counts against the next one.
+		$since = max( 0, $now - max( (int) ( $state['touched'] ?? 0 ), (int) ( $state['started'] ?? 0 ) ) );
+
+		return array(
+			'percent' => min( 99, (int) round( 100 * $done / max( 1, $done + $left ) ) ),
+			'seconds' => max( 0, $left * $pace - min( $since, $pace ) ),
+		);
 	}
 
 	/**

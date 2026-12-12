@@ -16,6 +16,7 @@ Fase 79 (ADR-138–ADR-141). Ingen databaseændring (schema-version 63). Bygger 
 - **Ændret:** grundproduktets leverandørdata skrives med compare-and-set, så to samtidige job ikke overskriver hinanden.
 - **Tilføjet:** admin ser, hvad en Prodigi-import udelod: sider ud over seks, for store trykområder, formatgrupper ud over grænsen og en SKU-liste, der blev afkortet. Prodigis sider viser "Uden bleed".
 - **Tilføjet:** grundproduktets side i wp-admin viser leverandørens billeder af det blanke produkt pr. farve med scenens navn, de samme som creatoren ser i kataloget. Et klik åbner billedet i fuld størrelse.
+- **Tilføjet:** mens leverandøren laver billederne af det blanke produkt, viser grundproduktet en bjælke med hvor langt jobbet er og ca. hvor lang tid der er tilbage, regnet ud fra jobbets eget tempo. Den opdateres hvert 10. sekund, og siden genindlæses, når billederne er klar.
 
 ## [2.15.0] - 2026-12-11
 

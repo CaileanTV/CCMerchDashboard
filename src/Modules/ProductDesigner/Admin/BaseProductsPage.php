@@ -86,6 +86,11 @@ final class BaseProductsPage {
 	public const STATUS_ACTION = 'merchboard_base_import_status';
 
 	/**
+	 * The admin-ajax action of the bar of the photos from the provider.
+	 */
+	public const PHOTO_STATUS_ACTION = 'merchboard_base_photo_status';
+
+	/**
 	 * The most colour photos of one request; PHP's own limit may be lower.
 	 */
 	private const PHOTOS_PER_REQUEST = 10;
@@ -694,12 +699,36 @@ final class BaseProductsPage {
 			return;
 		}
 
+		echo '<h3>' . esc_html__( 'Photos from the provider', 'merchboard' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'The finished product as the provider photographs it (the mockups, a poster\'s environment photos, a mouse mat\'s scenes) in every colour, without a design. Creators see them first in the catalog; a colour without photos shows the drawn pictures. Prodigi can only photograph the start colour, and a colour with other sides than the start colour keeps the drawn pictures.', 'merchboard' ) . '</p>';
+		// Everything is escaped in photo_status().
+		echo '<div id="merchboard-photo-status" aria-live="polite">' . $this->photo_status( $base ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- photo_status() escapes.
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+
+		$this->render_provider_photo_list( $base );
+
+		if ( CatalogPhotos::RUNNING === ( $base->provider_photos['state'] ?? '' ) ) {
+			$this->enqueue_photo_status( (int) $base->id );
+		}
+	}
+
+	/**
+	 * The state of a base product's photos from the provider as escaped HTML:
+	 * while a job runs, a bar with how far it is and about how long is left
+	 * (CatalogPhotos::progress()).
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @throws DatabaseException When its provider data cannot be read.
+	 */
+	private function photo_status( BaseProduct $base ): string {
 		$state  = $base->provider_photos;
 		$count  = CatalogPhotos::colors_with_photos( $base );
 		$all    = count( $base->colors );
 		$status = match ( $state['state'] ?? '' ) {
-			/* translators: 1: steps taken, 2: the most steps (the poll budget). */
-			CatalogPhotos::RUNNING => sprintf( __( 'The provider is making the photos (step %1$d of at most %2$d). Reload the page in a minute or two.', 'merchboard' ), (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::MAX_POLLS ),
+			CatalogPhotos::RUNNING => __( 'The provider is making the photos.', 'merchboard' ),
 			/* translators: 1: date and time, 2: this try, 3: all tries. */
 			CatalogPhotos::WAITING => sprintf( __( 'The provider had no photos yet. They are asked for again at %1$s (try %2$d of %3$d).', 'merchboard' ), wp_date( (string) get_option( 'time_format' ), (int) ( $state['retry_at'] ?? 0 ) ), (int) ( $state['empty'] ?? 0 ), count( CatalogPhotos::EMPTY_DELAYS ) ),
 			CatalogPhotos::FAILED => 'no_photos' === ( $state['error'] ?? '' )
@@ -715,14 +744,103 @@ final class BaseProductsPage {
 			$status .= ' ' . __( 'The colours or the choice of photos changed since: fetch them again.', 'merchboard' );
 		}
 
-		echo '<h3>' . esc_html__( 'Photos from the provider', 'merchboard' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'The finished product as the provider photographs it (the mockups, a poster\'s environment photos, a mouse mat\'s scenes) in every colour, without a design. Creators see them first in the catalog; a colour without photos shows the drawn pictures. Prodigi can only photograph the start colour, and a colour with other sides than the start colour keeps the drawn pictures.', 'merchboard' ) . '</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>' . esc_html( $status ) . ' ';
-		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
-		wp_nonce_field( BaseProductActions::ACTION );
-		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
+		$progress = CatalogPhotos::progress( $base );
 
-		$this->render_provider_photo_list( $base );
+		if ( null === $progress ) {
+			return '<p>' . esc_html( $status ) . '</p>';
+		}
+
+		$minutes = (int) ceil( $progress['seconds'] / 60 );
+		$left    = $progress['seconds'] < 60
+			? __( 'less than a minute left', 'merchboard' )
+			/* translators: %d: minutes. */
+			: sprintf( _n( 'about %d minute left', 'about %d minutes left', $minutes, 'merchboard' ), $minutes );
+		/* translators: 1: percent done, 2: time left, 3: steps taken, 4: the most steps (the poll budget). */
+		$detail = sprintf( __( '%1$d %% · %2$s (step %3$d of at most %4$d)', 'merchboard' ), $progress['percent'], $left, (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::MAX_POLLS );
+
+		return '<p>' . esc_html( $status ) . '</p><p style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><progress max="100" value="' . esc_attr( (string) $progress['percent'] ) . '" style="width:min(24rem,100%)" aria-label="' . esc_attr__( 'Photos from the provider', 'merchboard' ) . '">' . esc_html( $progress['percent'] . ' %' ) . '</progress> <span>' . esc_html( $detail ) . '</span></p>';
+	}
+
+	/**
+	 * The state of a base product's photos for the script that keeps it up to
+	 * date. Order of checks: capability → nonce.
+	 *
+	 * @param array<mixed> $input Unslashed request data (`base`, `nonce`).
+	 * @return array{status: int, data: array{state?: string, html?: string}}
+	 */
+	public function photo_status_response( array $input ): array {
+		$nonce = is_scalar( $input['nonce'] ?? null ) ? (string) $input['nonce'] : '';
+
+		if ( ! current_user_can( Capabilities::MANAGE_DESIGNER ) || 1 !== wp_verify_nonce( $nonce, self::PHOTO_STATUS_ACTION ) ) {
+			return array(
+				'status' => 403,
+				'data'   => array(),
+			);
+		}
+
+		try {
+			$base = $this->bases->find( absint( is_scalar( $input['base'] ?? null ) ? $input['base'] : 0 ) );
+
+			if ( null === $base ) {
+				return array(
+					'status' => 404,
+					'data'   => array(),
+				);
+			}
+
+			return array(
+				'status' => 200,
+				'data'   => array(
+					'state' => is_string( $base->provider_photos['state'] ?? null ) ? $base->provider_photos['state'] : '',
+					'html'  => $this->photo_status( $base ),
+				),
+			);
+		} catch ( DatabaseException ) {
+			return array(
+				'status' => 500,
+				'data'   => array(),
+			);
+		}
+	}
+
+	/**
+	 * Answers the script that keeps the photos' bar up to date
+	 * (admin-ajax.php, PHOTO_STATUS_ACTION).
+	 */
+	public function handle_photo_status(): void {
+		$result = $this->photo_status_response( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in photo_status_response().
+
+		if ( 200 === $result['status'] ) {
+			wp_send_json_success( $result['data'] );
+		}
+
+		wp_send_json_error( null, $result['status'] );
+	}
+
+	/**
+	 * Loads the script that keeps the photos' bar up to date while the job
+	 * runs; the page works without it (reload to see the state).
+	 *
+	 * @param int $id Base product.
+	 */
+	private function enqueue_photo_status( int $id ): void {
+		if ( '' === $this->plugin_url ) {
+			return;
+		}
+
+		wp_enqueue_script( 'merchboard-photo-status', $this->plugin_url . 'assets/js/designer-photo-status.js', array(), defined( 'MERCHBOARD_VERSION' ) ? (string) constant( 'MERCHBOARD_VERSION' ) : false, true );
+		wp_add_inline_script(
+			'merchboard-photo-status',
+			'window.merchboardPhotoStatus = ' . (string) wp_json_encode(
+				array(
+					'url'    => admin_url( 'admin-ajax.php' ),
+					'action' => self::PHOTO_STATUS_ACTION,
+					'nonce'  => wp_create_nonce( self::PHOTO_STATUS_ACTION ),
+					'base'   => $id,
+				)
+			) . ';',
+			'before'
+		);
 	}
 
 	/**

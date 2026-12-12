@@ -706,6 +706,12 @@ final class ProductDesignerModule implements Module {
 				$container->get( BaseProductsPage::class )->handle_status();
 			}
 		);
+		add_action(
+			'wp_ajax_' . BaseProductsPage::PHOTO_STATUS_ACTION,
+			static function () use ( $container ): void {
+				$container->get( BaseProductsPage::class )->handle_photo_status();
+			}
+		);
 		DesignerNotifications::register();
 		( new DesignerDashboardSection() )->register();
 		$container->get( DesignerOrderFiles::class )->register();

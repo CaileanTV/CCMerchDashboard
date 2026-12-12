@@ -26,6 +26,7 @@ use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerAssetDownload;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
@@ -1291,6 +1292,63 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertNotNull( $base );
 		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
 		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array() );
+	}
+
+	public function test_the_bar_of_the_blank_product_s_photos_says_how_far_they_are_and_how_long_is_left(): void {
+		$id   = $this->import();
+		$base = function ( array $state ) use ( $id ): BaseProduct {
+			$this->bases->set_provider_photos( $id, $state );
+
+			return $this->bases->find( $id ) ?? $this->fail( 'Imported.' );
+		};
+
+		// The owner on stg, 2026-12-12: a bar and the time left. Two of four scenes asked in three steps of 30 s each.
+		$asking = array(
+			'state'    => CatalogPhotos::RUNNING,
+			'started'  => 1000,
+			'touched'  => 1090,
+			'attempts' => 3,
+			'task'     => array(
+				'want'    => 4,
+				'mockups' => array(
+					'Angled' => 'm1',
+					'HeadOn' => 'm2',
+				),
+			),
+		);
+
+		self::assertSame( array( 'percent' => 33, 'seconds' => 170 ), CatalogPhotos::progress( $base( $asking ), 1100 ), 'Two scenes, the guessed polls and a download at 30 s, less the 10 s since the last step.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'percent' => 89, 'seconds' => 11 ), CatalogPhotos::progress( $base( array( 'pending' => array( 'white' => array() ), 'attempts' => 8 ) + $asking ), 1090 ), 'Only the download is left, at the pace of eight steps in 90 s.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( 91, CatalogPhotos::progress( $base( array( 'attempts' => 40 ) + $asking ), 1090 )['percent'] ?? null, 'Long polls keep it short of full until the photos are kept.' );
+		self::assertNull( CatalogPhotos::progress( $base( array( 'state' => CatalogPhotos::READY ) + $asking ) ) );
+
+		// The page's script asks for the state as the job goes on.
+		$page   = new BaseProductsPage( $this->bases, new DesignerAssetRepository( $this->wpdb ), 2, 'DKK' );
+		$photos = $this->catalog_photos();
+		$nonce  = wp_create_nonce( BaseProductsPage::PHOTO_STATUS_ACTION );
+		$input  = array(
+			'base'  => (string) $id,
+			'nonce' => $nonce,
+		);
+
+		$photos->start( $id );
+		$running = $page->photo_status_response( $input );
+
+		self::assertSame( array( 200, CatalogPhotos::RUNNING ), array( $running['status'], $running['data']['state'] ?? null ) );
+		self::assertStringContainsString( '<progress max="100" value="0"', $running['data']['html'] ?? '' );
+		self::assertSame( 403, $page->photo_status_response( array( 'nonce' => 'wrong' ) + $input )['status'] );
+		self::assertSame( 404, $page->photo_status_response( array( 'base' => '999999' ) + $input )['status'] );
+
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			40
+		);
+		$ready = $page->photo_status_response( $input );
+
+		self::assertSame( CatalogPhotos::READY, $ready['data']['state'] ?? null );
+		self::assertStringNotContainsString( '<progress', $ready['data']['html'] ?? '' );
 	}
 
 	public function test_the_administrator_sees_the_blank_product_s_photos_on_the_base_product(): void {
