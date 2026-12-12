@@ -1382,6 +1382,43 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( array( 'HeadOn' ), array_column( CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'label' ) );
 		self::assertLessThanOrEqual( 12, $hung, 'Waited for a few minutes, not the whole budget.' );
 		self::assertSame( 1, $this->calls_of( 'DELETE', $url . 'hung1' ), 'The hung mockup is removed at Prodigi too.' );
+
+		// What Prodigi answered stays on the base product for the administrator.
+		$trace = array_column( CatalogPhotos::trace( $base ), 3 );
+
+		self::assertMatchesRegularExpression( '/^Transparent sheet \d+×\d+ px sent as asset ref1$/u', $trace[0] ?? '' );
+		self::assertContains( 'Angled asked on front: mockup hung1', $trace );
+		self::assertContains( 'Asset ref1: ready', $trace );
+		self::assertContains( 'Angled: processing, image URL given', $trace );
+		self::assertContains( 'Angled: processing, image URL given; HeadOn: completed, image URL given', $trace );
+		self::assertSame( array( 'Photos of HeadOn', 'Photos kept' ), array_slice( $trace, -2 ) );
+		self::assertGreaterThan( 1, array_column( CatalogPhotos::trace( $base ), 2 )[ array_search( 'Angled: processing, image URL given', $trace, true ) ] ?? 0, 'The same answer is one line with a count.' );
+	}
+
+	public function test_a_test_with_a_visible_sheet_shows_what_prodigi_finished_and_keeps_nothing(): void {
+		$id     = $this->import();
+		$photos = $this->catalog_photos();
+
+		// The stg test 2026-12-12: whether Prodigi finishes a coloured sheet when the transparent one hangs.
+		self::assertTrue( $photos->start( $id, false, true ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			40
+		);
+
+		$base  = $this->bases->find( $id );
+		$sheet = (string) ( array_values( array_filter( $this->calls, static fn( array $call ): bool => 'PUT' === $call[0] ) )[0][2]['body'] ?? '' );
+
+		self::assertNotNull( $base );
+		self::assertSame( array( CatalogPhotos::FAILED, CatalogPhotos::TEST_SHEET, 'HeadOn' ), array( $base->provider_photos['state'] ?? null, $base->provider_photos['error'] ?? null, $base->provider_photos['detail'] ?? null ) );
+		self::assertNull( CatalogPhotos::shown( $base ), 'The test photos are never kept.' );
+		self::assertStringStartsWith( "\x89PNG", $sheet );
+		self::assertStringNotContainsString( 'tRNS', $sheet, 'The sheet is visible.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'Nothing stays at Prodigi.' );
+		self::assertMatchesRegularExpression( '/^Visible test sheet \d+×\d+ px sent as asset ref1$/u', array_column( CatalogPhotos::trace( $base ), 3 )[0] ?? '' );
+		self::assertSame( 'Stopped: test_sheet (HeadOn)', array_column( CatalogPhotos::trace( $base ), 3 )[ count( CatalogPhotos::trace( $base ) ) - 1 ] ?? null );
 	}
 
 	public function test_the_administrator_sees_the_blank_product_s_photos_on_the_base_product(): void {

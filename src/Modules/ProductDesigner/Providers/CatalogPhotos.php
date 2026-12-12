@@ -133,6 +133,17 @@ final class CatalogPhotos {
 	private const STUCK_POLLS = 10;
 
 	/**
+	 * The most lines a job's trace keeps (the newest).
+	 */
+	private const TRACE_LINES = 60;
+
+	/**
+	 * The reason of a test with a visible sheet that Prodigi finished: shown,
+	 * never kept as photos.
+	 */
+	public const TEST_SHEET = 'test_sheet';
+
+	/**
 	 * The longest side of the transparent file sent to Printify.
 	 */
 	private const UPLOAD_PIXELS = 2000;
@@ -356,6 +367,53 @@ final class CatalogPhotos {
 	}
 
 	/**
+	 * What the provider answered during the running job, or the last one
+	 * (the stg test 2026-12-12): first and last time, how many times, what.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return list<array{0: int, 1: int, 2: int, 3: string}>
+	 */
+	public static function trace( BaseProduct $base ): array {
+		$state = $base->provider_photos;
+		$trace = is_array( $state['task'] ?? null ) && is_array( $state['task']['trace'] ?? null ) && array() !== $state['task']['trace'] ? $state['task']['trace'] : ( $state['trace'] ?? array() );
+		$lines = array();
+
+		foreach ( is_array( $trace ) ? $trace : array() as $entry ) {
+			if ( is_array( $entry ) && is_int( $entry[0] ?? null ) && is_int( $entry[1] ?? null ) && is_int( $entry[2] ?? null ) && is_string( $entry[3] ?? null ) ) {
+				$lines[] = array( $entry[0], $entry[1], $entry[2], $entry[3] );
+			}
+		}
+
+		return $lines;
+	}
+
+	/**
+	 * A task with one more line in its trace (the stg test 2026-12-12): a line
+	 * the same as the last one only moves its end and count, and the oldest
+	 * go after TRACE_LINES. Prodigi's statuses and ids only, never a URL or key.
+	 *
+	 * @param array<string, mixed> $task The task.
+	 * @param string               $text What happened.
+	 * @return array<string, mixed>
+	 */
+	private static function traced( array $task, string $text ): array {
+		$trace = is_array( $task['trace'] ?? null ) ? array_values( $task['trace'] ) : array();
+		$last  = end( $trace );
+		$now   = time();
+		$text  = mb_substr( $text, 0, 300 );
+
+		if ( is_array( $last ) && ( $last[3] ?? null ) === $text ) {
+			$trace[ count( $trace ) - 1 ] = array( (int) $last[0], $now, (int) $last[2] + 1, $text );
+		} else {
+			$trace[] = array( $now, $now, 1, $text );
+		}
+
+		$task['trace'] = array_slice( $trace, -self::TRACE_LINES );
+
+		return $task;
+	}
+
+	/**
 	 * How far a running job is, for the bar in admin: the steps taken, the
 	 * steps still expected and the time they take at the job's own pace so
 	 * far. The provider's own work is a guess (POLLS_GUESS), so the bar stops
@@ -414,21 +472,22 @@ final class CatalogPhotos {
 	 *
 	 * @param int  $id    Base product.
 	 * @param bool $again Asked again after Prodigi's empty answer (RETRY_HOOK): the tries so far are kept.
+	 * @param bool $test  Prodigi only: a test with a visible sheet (the stg test 2026-12-12); what Prodigi finishes is shown, never kept.
 	 * @return bool Whether a job is at work now.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	public function start( int $id, bool $again = false ): bool {
+	public function start( int $id, bool $again = false, bool $test = false ): bool {
 		$base     = $this->bases->find( $id );
 		$provider = null === $base ? null : $this->bases->provider( $id );
 		$color    = null === $base ? null : BlankImages::start_color( $base );
 
-		if ( null === $base || null === $provider || null === $color || ! self::offered( $base ) || ! $this->available( $base->source ) ) {
+		if ( null === $base || null === $provider || null === $color || ! self::offered( $base ) || ! $this->available( $base->source ) || ( $test && ProdigiCatalog::SOURCE !== $base->source ) ) {
 			return false;
 		}
 
 		$token = 0;
 		$left  = $this->transaction->run(
-			function () use ( $id, $base, $provider, $color, $again, &$token ): ?array {
+			function () use ( $id, $base, $provider, $color, $again, $test, &$token ): ?array {
 				$state = $this->bases->locked_provider_photos( $id );
 
 				if ( self::busy( $state ) ) {
@@ -455,7 +514,7 @@ final class CatalogPhotos {
 						'errors'    => 0,
 						// Shown until new ones replace them, colour by colour.
 						'photos'    => self::by_color( $state ),
-					) + ( ProdigiCatalog::SOURCE === $base->source ? array( 'sku' => (string) self::prodigi_sku( $provider, $color['key'] ) ) : array() )
+					) + ( ProdigiCatalog::SOURCE === $base->source ? array( 'sku' => (string) self::prodigi_sku( $provider, $color['key'] ) ) : array() ) + ( $test ? array( 'test' => true ) : array() )
 				);
 
 				// What a job that stopped answering left at the provider.
@@ -615,7 +674,7 @@ final class CatalogPhotos {
 		$this->save( $id, $state );
 
 		if ( array() === $task ) {
-			$state['task'] = $this->begin( $base, $provider, self::requested( $base, $provider ) );
+			$state['task'] = $this->begin( $base, $provider, self::requested( $base, $provider ), true === ( $state['test'] ?? false ) );
 			$this->save( $id, $state );
 			$this->schedule( $id, $token, self::POLL_DELAY );
 
@@ -636,6 +695,14 @@ final class CatalogPhotos {
 		if ( array() === $urls ) {
 			// Step 79.4 (ADR-140): Prodigi's empty answer is not final; asked again later.
 			$this->no_photos( $id, $token, $base );
+
+			return;
+		}
+
+		// A test with a visible sheet (the stg test 2026-12-12) ends here: what Prodigi finished is shown, never kept.
+		if ( true === ( $state['test'] ?? false ) ) {
+			$this->save( $id, $state );
+			$this->fail( $id, $token, self::TEST_SHEET, implode( ', ', array_column( array_merge( ...array_values( $urls ) ), 'label' ) ) );
 
 			return;
 		}
@@ -766,12 +833,13 @@ final class CatalogPhotos {
 	 * @param BaseProduct           $base     Base product.
 	 * @param array<string, mixed>  $provider Its provider data.
 	 * @param array<string, string> $colors   Variant by colour key (requested()), the start colour first.
+	 * @param bool                  $test     Prodigi: a visible test sheet instead of the transparent one.
 	 * @return array<string, mixed> What to ask about next; `colors`: the provider's variant by colour key.
 	 * @throws DesignerException When the base product has no variant or side to photograph.
 	 * @throws GelatoException When Gelato refuses or fails (Printful and Printify throw their own).
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 */
-	private function begin( BaseProduct $base, array $provider, array $colors ): array {
+	private function begin( BaseProduct $base, array $provider, array $colors, bool $test = false ): array {
 		$start      = (string) array_key_first( $colors );
 		$placements = is_array( $provider['placements'] ?? null ) ? $provider['placements'] : array();
 		$sides      = self::sides( $base, $provider, $start );
@@ -840,7 +908,8 @@ final class CatalogPhotos {
 				}
 
 				[ $width, $height ] = $sides[0]->print_pixels();
-				$png                = ProdigiMasks::reference( $width, $height, true );
+				// The stg test 2026-12-12: a test sheet in the reference's colour (visible) instead of the transparent one.
+				$png = ProdigiMasks::reference( $width, $height, ! $test );
 
 				if ( null === $png ) {
 					throw new ProdigiException( ProdigiException::INVALID );
@@ -860,8 +929,9 @@ final class CatalogPhotos {
 				$scenes = ProdigiScenes::listed( $ref, $sku );
 				$chosen = $provider['prodigi_scenes'] ?? null;
 
-				return array(
-					'asset'   => $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' ),
+				$asset = $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' );
+				$task  = array(
+					'asset'   => $asset,
 					'sku'     => $sku,
 					'area'    => $areas[0],
 					'areas'   => $areas,
@@ -871,7 +941,11 @@ final class CatalogPhotos {
 					'chosen'  => is_array( $chosen ) ? $chosen : null,
 					'mockups' => array(),
 					'colors'  => array( $start => $sku ),
+					'test'    => $test,
 				);
+				$task  = self::traced( $task, sprintf( '%s sheet %d×%d px sent as asset %s', $test ? 'Visible test' : 'Transparent', $width, $height, $asset ) );
+
+				return self::traced( $task, sprintf( 'SKU %s, print areas %s, scenes %s', $sku, implode( ', ', $areas ), implode( ', ', $scenes ) ) );
 			case PrintifyCatalog::SOURCE:
 				return $this->printify_product( $provider, $colors, $sides );
 		}
@@ -1134,7 +1208,7 @@ final class CatalogPhotos {
 					$task['mockups']   = $mockups;
 					$task['area']      = $try;
 
-					return array( $task, null );
+					return array( self::traced( $task, sprintf( '%s asked on %s: mockup %s', $scene, $try, (string) $mockups[ $scene ] ) ), null );
 				} catch ( ProdigiException $e ) {
 					if ( ProdigiException::UNAVAILABLE !== $e->reason() ) {
 						throw $e;
@@ -1142,6 +1216,7 @@ final class CatalogPhotos {
 
 					// No mockup of this scene on this print area: nothing was made, so the next is tried in the same step.
 					++$refused;
+					$task = self::traced( $task, sprintf( '%s refused on %s', $scene, $try ) );
 				}
 			}
 
@@ -1184,11 +1259,23 @@ final class CatalogPhotos {
 		$urls          = array();
 		$failed        = array();
 		$seen          = array();
+		$all           = array();
+
+		// The asset's own state now and then: a sheet Prodigi never took in would hang every mockup.
+		if ( 1 === $task['polls'] || 0 === $task['polls'] % self::STUCK_POLLS ) {
+			try {
+				$task = self::traced( $task, 'Asset ' . $asset . ': ' . $api->asset_status( $asset ) );
+			} catch ( ProdigiException $e ) {
+				$task = self::traced( $task, 'Asset ' . $asset . ': not read (' . $e->reason() . ')' );
+			}
+		}
 
 		foreach ( $asked as $scene ) {
 			$answer = $api->mockup( $asset, (string) $mockups[ $scene ] );
 			$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
 			$url    = is_array( $answer['result'] ?? null ) && is_string( $answer['result']['url'] ?? null ) ? $answer['result']['url'] : '';
+
+			$all[] = $scene . ': ' . ( '' === $status ? 'no status' : $status ) . ( '' === $url ? ', no image URL' : ', image URL given' );
 
 			if ( 'completed' === $status && '' !== $url ) {
 				$urls[ $scene ] = $url;
@@ -1205,6 +1292,7 @@ final class CatalogPhotos {
 		}
 
 		$task['seen'] = mb_substr( implode( '; ', $seen ), 0, 200 );
+		$task         = self::traced( $task, implode( '; ', $all ) );
 
 		if ( count( $failed ) === count( $asked ) ) {
 			throw new ProdigiException( ProdigiException::FAILED, 0, 'mockup', implode( ', ', $failed ) );
@@ -1225,6 +1313,7 @@ final class CatalogPhotos {
 			$ready = array_slice( array_values( array_unique( array_merge( $ready, array_keys( $urls ) ) ) ), 0, count( $wanted ) );
 		}
 
+		$task   = self::traced( $task, 'Photos of ' . implode( ', ', $ready ) );
 		$photos = array_map(
 			static fn( string $scene ): array => array(
 				'label' => $scene,
@@ -1491,6 +1580,7 @@ final class CatalogPhotos {
 					if ( $done ) {
 						$state['state'] = array() === $kept ? self::FAILED : self::READY;
 						$state['error'] = array() === $kept ? 'no_photos' : '';
+						$state['trace'] = self::traced( $task, 'Photos kept' )['trace'];
 						$state['task']  = array();
 					}
 
@@ -1783,6 +1873,7 @@ final class CatalogPhotos {
 					$state['state']   = self::FAILED;
 					$state['error']   = $reason;
 					$state['detail']  = mb_substr( $detail, 0, 200 );
+					$state['trace']   = self::traced( $task, 'Stopped: ' . $reason . ( '' === $detail ? '' : ' (' . $detail . ')' ) )['trace'];
 					$state['task']    = array();
 					$state['pending'] = array();
 					$this->bases->set_provider_photos( $id, $state );

@@ -214,6 +214,9 @@ final class BaseProductActions {
 				case 'catalog_photos':
 					// Phase 65: the provider's photos of the blank product in the start colour.
 					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id ) ? 'catalog_photos_started' : 'catalog_photos_unavailable' );
+				case 'catalog_photos_test':
+					// The stg test 2026-12-12: the same mockups of a visible sheet; shown, never kept.
+					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id, false, true ) ? 'catalog_photos_test_started' : 'catalog_photos_unavailable' );
 				case 'catalog_photos_all':
 					return add_query_arg( 'started', $this->photos?->start_stale() ?? 0, BaseProductsPage::url( 'catalog_photos_all_started' ) );
 				case 'product_names':

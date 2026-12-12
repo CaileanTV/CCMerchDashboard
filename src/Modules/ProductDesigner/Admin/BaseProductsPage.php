@@ -257,6 +257,7 @@ final class BaseProductsPage {
 			'price_applied'                         => array( __( 'The new prices are set; products in the shop follow.', 'merchboard' ), 'success' ),
 			'price_not_planned'                     => array( __( 'Nothing was changed: no price increase is planned.', 'merchboard' ), 'warning' ),
 			'catalog_photos_started'                => array( __( 'The provider makes the photos of the blank product now. Reload the page in a minute.', 'merchboard' ), 'success' ),
+			'catalog_photos_test_started'           => array( __( 'Prodigi makes the mockups of the visible test sheet now. Follow them under "Photos from the provider".', 'merchboard' ), 'success' ),
 			'catalog_photos_unavailable'            => array( __( 'The photos cannot be fetched: the provider is not set up, or the base product is retired or has no colours.', 'merchboard' ), 'warning' ),
 			'catalog_photos_all_started'            => array( __( 'The providers make the photos of the base products that lacked them. It takes a few minutes.', 'merchboard' ), 'success' ),
 			'catalog_image_saved'                   => array( __( 'The catalog image was saved. Creators see it in the catalog instead of the drawn product.', 'merchboard' ), 'success' ),
@@ -708,6 +709,14 @@ final class BaseProductsPage {
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
 
+		// The stg test 2026-12-12: whether Prodigi finishes mockups of a visible sheet when the transparent one hangs.
+		if ( ProdigiCatalog::SOURCE === $base->source ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>';
+			echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos_test"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<button type="submit" class="button">' . esc_html__( 'Test with a visible sheet', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Asks Prodigi for the same mockups of a coloured sheet instead of the transparent one, to see whether Prodigi finishes them. The test photos are never kept and are deleted at Prodigi.', 'merchboard' ) . '</span></p></form>';
+		}
+
 		$this->render_provider_photo_list( $base );
 
 		if ( CatalogPhotos::RUNNING === ( $base->provider_photos['state'] ?? '' ) ) {
@@ -731,11 +740,14 @@ final class BaseProductsPage {
 			CatalogPhotos::RUNNING => __( 'The provider is making the photos.', 'merchboard' ),
 			/* translators: 1: date and time, 2: this try, 3: all tries. */
 			CatalogPhotos::WAITING => sprintf( __( 'The provider had no photos yet. They are asked for again at %1$s (try %2$d of %3$d).', 'merchboard' ), wp_date( (string) get_option( 'time_format' ), (int) ( $state['retry_at'] ?? 0 ) ), (int) ( $state['empty'] ?? 0 ), count( CatalogPhotos::EMPTY_DELAYS ) ),
-			CatalogPhotos::FAILED => 'no_photos' === ( $state['error'] ?? '' )
-				? __( 'The provider has no photos of this variant. The drawn pictures are shown.', 'merchboard' )
+			CatalogPhotos::FAILED => match ( $state['error'] ?? '' ) {
+				'no_photos' => __( 'The provider has no photos of this variant. The drawn pictures are shown.', 'merchboard' ),
+				/* translators: %s: the scenes Prodigi finished. */
+				CatalogPhotos::TEST_SHEET => sprintf( __( 'Test with a visible sheet: Prodigi finished %s. The test photos were not kept, and the drawn pictures are shown.', 'merchboard' ), is_string( $state['detail'] ?? null ) ? $state['detail'] : '' ),
 				// The provider's last answer follows the code (the stg test 2026-12-12), e.g. "timeout: Angled: processing".
 				/* translators: %s: reason code and the provider's last answer. */
-				: sprintf( __( 'The provider refused the photos (%s). The drawn pictures are shown until they are made.', 'merchboard' ), (string) ( $state['error'] ?? '' ) . ( is_string( $state['detail'] ?? null ) && '' !== $state['detail'] ? ': ' . $state['detail'] : '' ) ),
+				default => sprintf( __( 'The provider refused the photos (%s). The drawn pictures are shown until they are made.', 'merchboard' ), (string) ( $state['error'] ?? '' ) . ( is_string( $state['detail'] ?? null ) && '' !== $state['detail'] ? ': ' . $state['detail'] : '' ) ),
+			},
 			/* translators: 1: colours with photos, 2: all colours. */
 			CatalogPhotos::READY => sprintf( _n( '%1$d of %2$d colour has photos from the provider in the catalog.', '%1$d of %2$d colours have photos from the provider in the catalog.', $all, 'merchboard' ), $count, $all ),
 			default => __( 'No photos from the provider yet: the drawn pictures are shown.', 'merchboard' ),
@@ -746,9 +758,10 @@ final class BaseProductsPage {
 		}
 
 		$progress = CatalogPhotos::progress( $base );
+		$trace    = self::photo_trace( $base );
 
 		if ( null === $progress ) {
-			return '<p>' . esc_html( $status ) . '</p>';
+			return '<p>' . esc_html( $status ) . '</p>' . $trace;
 		}
 
 		$minutes = (int) ceil( $progress['seconds'] / 60 );
@@ -759,7 +772,31 @@ final class BaseProductsPage {
 		/* translators: 1: percent done, 2: time left, 3: steps taken, 4: the most steps (the poll budget). */
 		$detail = sprintf( __( '%1$d %% · %2$s (step %3$d of at most %4$d)', 'merchboard' ), $progress['percent'], $left, (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::MAX_POLLS );
 
-		return '<p>' . esc_html( $status ) . '</p><p style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><progress max="100" value="' . esc_attr( (string) $progress['percent'] ) . '" style="width:min(24rem,100%)" aria-label="' . esc_attr__( 'Photos from the provider', 'merchboard' ) . '">' . esc_html( $progress['percent'] . ' %' ) . '</progress> <span>' . esc_html( $detail ) . '</span></p>';
+		return '<p>' . esc_html( $status ) . '</p><p style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><progress max="100" value="' . esc_attr( (string) $progress['percent'] ) . '" style="width:min(24rem,100%)" aria-label="' . esc_attr__( 'Photos from the provider', 'merchboard' ) . '">' . esc_html( $progress['percent'] . ' %' ) . '</progress> <span>' . esc_html( $detail ) . '</span></p>' . $trace;
+	}
+
+	/**
+	 * What Prodigi answered during the photos' job, step by step (the stg
+	 * test 2026-12-12), as escaped HTML; '' without a trace. Only in wp-admin.
+	 *
+	 * @param BaseProduct $base Base product.
+	 */
+	private static function photo_trace( BaseProduct $base ): string {
+		$lines = CatalogPhotos::trace( $base );
+
+		if ( array() === $lines ) {
+			return '';
+		}
+
+		$items = '';
+
+		foreach ( $lines as [ $first, $last, $count, $text ] ) {
+			$when = wp_date( 'H:i:s', $first ) . ( $last > $first ? '–' . wp_date( 'H:i:s', $last ) : '' );
+			/* translators: %d: how many times the same answer came. */
+			$items .= '<li><code>' . esc_html( (string) $when ) . '</code> ' . esc_html( $text ) . ( $count > 1 ? ' ' . esc_html( sprintf( __( '(%d times)', 'merchboard' ), $count ) ) : '' ) . '</li>';
+		}
+
+		return '<details><summary>' . esc_html__( 'What the provider answered (diagnosis)', 'merchboard' ) . '</summary><ol style="max-height:20rem;overflow:auto">' . $items . '</ol></details>';
 	}
 
 	/**
