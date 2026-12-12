@@ -64,6 +64,7 @@ use MerchBoard\Tests\Integration\Support\RecordingDesignerWriter;
 use MerchBoard\Tests\Unit\Support\FakeJobQueue;
 use MerchBoard\Tests\Unit\Support\RecordingLogger;
 use PHPUnit\Framework\Attributes\CoversClass;
+use ReflectionMethod;
 use WP_Error;
 use WP_REST_Request;
 
@@ -1419,6 +1420,58 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertGreaterThan( 1, array_column( CatalogPhotos::trace( $base ), 2 )[ array_search( 'Angled: processing, image URL given', $trace, true ) ] ?? 0, 'The same answer is one line with a count.' );
 	}
 
+	public function test_an_sku_prodigi_finishes_no_scene_of_gives_way_to_the_next(): void {
+		$this->list_scenes( array( 'HeadOn' ) );
+		$id  = $this->import();
+		$url = self::API . '/assets/ref1/mockups/';
+
+		// The stg test 2026-12-12: every graph notebook stayed `processing` for 13 minutes; the lined one was done in 20 seconds.
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = function (): array {
+			$last = end( $this->calls );
+			$sku  = json_decode( (string) ( $last[2]['body'] ?? '' ), true )['catalogueVariantId'] ?? '';
+
+			return self::answer( array( 'data' => array( 'id' => 'TEE-S' === $sku ? 'hungS' : 'doneM', 'status' => 'processing' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers[ 'GET ' . $url . 'hungS' ]                                 = self::answer( array( 'data' => array( 'status' => 'processing', 'result' => array( 'url' => 'https://cdn.example/hungS.png' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->answers[ 'GET ' . $url . 'doneM' ]                                 = self::answer( array( 'data' => array( 'status' => 'completed', 'result' => array( 'url' => 'https://cdn.example/doneM.png' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->answers['GET https://cdn.example/doneM.png']                       = $this->answers['GET https://cdn.example/refmock1.png'];
+		$this->answers[ 'DELETE ' . $url . 'hungS' ]                              = self::answer( array(), 204 );
+		$this->answers[ 'DELETE ' . $url . 'doneM' ]                              = self::answer( array(), 204 );
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null, 'Never a timeout while another SKU can be photographed.' );
+		self::assertSame( array( 'HeadOn' ), array_column( CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'label' ) );
+		self::assertSame( array( 'TEE-S', 'TEE-M' ), array_column( $this->asked( '/assets/ref1/mockups:fromConfig' ), 'catalogueVariantId' ) );
+		self::assertSame( 'TEE-M', $base->provider_photos['sku'] ?? null, 'The SKU the photos are of.' );
+		self::assertSame( array( 'TEE-S' ), $this->bases->provider( $id )['prodigi_hung'] ?? null, 'Remembered for later photos and the creators\' mockups.' );
+		self::assertSame( 'TEE-M', CatalogPhotos::prodigi_sku( $this->bases->provider( $id ), 'white' ), 'Next time the photos start with an SKU Prodigi finishes.' );
+		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ), 'So the photos are not made again at once.' );
+
+		$page         = new BaseProductsPage( $this->bases, new DesignerAssetRepository( $this->wpdb ), 2, 'DKK' );
+		$_GET['base'] = (string) $id;
+
+		try {
+			ob_start();
+			$page->render();
+			$html = (string) ob_get_clean();
+		} finally {
+			unset( $_GET['base'] );
+		}
+
+		self::assertStringContainsString( 'Prodigi never finished a mockup of TEE-S.', $html, 'The administrator sees which SKU is passed over.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', $url . 'hungS' ), 'The hung mockup is removed at Prodigi too.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'One sheet for both SKUs.' );
+
+		$trace = array_column( CatalogPhotos::trace( $base ), 3 );
+
+		self::assertContains( 'Prodigi finished no scene of TEE-S after 11 polls: switched to TEE-M (scenes HeadOn)', $trace );
+		self::assertContains( 'HeadOn asked on front: mockup doneM', $trace );
+		self::assertSame( array( 'Photos of HeadOn', 'Photos kept' ), array_slice( $trace, -2 ) );
+	}
+
 	public function test_a_test_with_a_visible_sheet_shows_what_prodigi_finished_and_keeps_nothing(): void {
 		$id     = $this->import();
 		$photos = $this->catalog_photos();
@@ -1672,6 +1725,42 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
 		self::assertSame( array( 'TEE-M' ), array_values( array_unique( array_column( $this->asked( '/assets/asset1/mockups:fromConfig' ), 'catalogueVariantId' ) ) ) );
+	}
+
+	public function test_a_design_s_mockup_passes_over_an_sku_prodigi_finished_no_mockup_of(): void {
+		$version = $this->submit();
+		$base_id = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+
+		// The stg test 2026-12-12: the blank product's photos found that Prodigi never finishes the small tee.
+		$this->bases->add_prodigi_hung( $base_id, array( 'TEE-S' ) );
+		self::assertSame( array( 'TEE-S' ), $this->bases->provider( $base_id )['prodigi_hung'] ?? null );
+
+		$mockups = $this->mockups();
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( array( 'TEE-M' ), array_values( array_unique( array_column( $this->asked( '/assets/asset1/mockups:fromConfig' ), 'catalogueVariantId' ) ) ) );
+
+		// Every graph notebook hung: the lined one of the same size stands in (the cover is the same).
+		$ref                  = 'prod-spiral-notebooks-custom-cover';
+		$this->listed[ $ref ] = self::listed_product( array( 'NB-GRAPH', 'NB-LINED', 'NB-GRAPH-A4', 'NB-LINED-A4' ), array( 'HeadOn' ), 'default' );
+		$this->replace_list();
+
+		$known = array(
+			'graph' => array(
+				'14.8x21cm' => 'NB-GRAPH',
+				'21x29.7cm' => 'NB-GRAPH-A4',
+			),
+			'lined' => array(
+				'14.8x21cm' => 'NB-LINED',
+				'21x29.7cm' => 'NB-LINED-A4',
+			),
+		);
+
+		self::assertSame( array( 'NB-LINED' ), ( new ReflectionMethod( ProdigiMockups::class, 'stand_ins' ) )->invoke( null, $known, 'graph', array( '14.8x21cm' ), null, $ref, array( 'NB-GRAPH', 'NB-GRAPH-A4' ) ) );
+		self::assertSame( array(), ( new ReflectionMethod( ProdigiMockups::class, 'stand_ins' ) )->invoke( null, $known, 'graph', array( '14.8x21cm' ), null, $ref, array( 'NB-GRAPH', 'NB-LINED' ) ), 'Never an SKU that hung too.' );
 	}
 
 	public function test_the_provider_data_is_changed_by_one_compare_and_set_and_old_refusals_go(): void {

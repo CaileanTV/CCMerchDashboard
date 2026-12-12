@@ -133,6 +133,16 @@ final class CatalogPhotos {
 	private const STUCK_POLLS = 10;
 
 	/**
+	 * The other SKUs Prodigi's photos switch to when it finishes no scene of
+	 * one (the stg test 2026-12-12: every graph notebook hung, the lined one
+	 * was done in 20 seconds), and the steps each switch adds to the budget:
+	 * the scenes asked again and the polls before the next switch.
+	 */
+	private const SKU_SWITCHES = 2;
+
+	private const SWITCH_STEPS = self::MAX_PHOTOS + self::STUCK_POLLS + 2;
+
+	/**
 	 * The most lines a job's trace keeps (the newest).
 	 */
 	private const TRACE_LINES = 60;
@@ -243,20 +253,39 @@ final class CatalogPhotos {
 	 * @param string               $start    The start colour.
 	 */
 	public static function prodigi_sku( array $provider, string $start ): ?string {
+		return self::prodigi_skus( $provider, $start )[0] ?? null;
+	}
+
+	/**
+	 * Every SKU Prodigi's photos of a base product can be made of, the best
+	 * first (see prodigi_sku()): the next is used when Prodigi never
+	 * finishes a mockup of one (the stg test 2026-12-12: every graph
+	 * notebook hung, the lined one was done in 20 seconds).
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $start    The start colour.
+	 * @return list<string>
+	 */
+	public static function prodigi_skus( array $provider, string $start ): array {
 		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
 		$usable = static fn( array $skus ): array => array_values( array_filter( array_unique( $skus ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
 		$own    = $usable( is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array() );
 		$all    = $usable( ProdigiScenes::provider_skus( $provider ) );
 		$chosen = is_array( $provider['prodigi_scenes'] ?? null ) ? array_map( 'strval', $provider['prodigi_scenes'] ) : array();
 		$fits   = static fn( array $skus ): array => array() === $chosen ? $skus : array_values( array_filter( $skus, static fn( string $sku ): bool => array() !== array_intersect( $chosen, ProdigiScenes::listed( $ref, $sku ) ) ) );
+		$list   = array();
 
 		foreach ( array( $fits( $own ), $own, $fits( $all ), $all ) as $pool ) {
 			if ( array() !== $pool ) {
-				return ProdigiRegions::ranked( array_values( array_map( 'strval', $pool ) ), $provider )[0] ?? null;
+				$list = array_merge( $list, ProdigiRegions::ranked( array_values( array_map( 'strval', $pool ) ), $provider ) );
 			}
 		}
 
-		return null;
+		$list = array_values( array_unique( array_map( 'strval', $list ) ) );
+		// SKUs Prodigi finished no mockup of go last (the stg test 2026-12-12).
+		$hung = is_array( $provider['prodigi_hung'] ?? null ) ? array_map( 'strval', $provider['prodigi_hung'] ) : array();
+
+		return array_merge( array_diff( $list, $hung ), array_intersect( $list, $hung ) );
 	}
 
 	/**
@@ -648,7 +677,7 @@ final class CatalogPhotos {
 			$state['downloads'] = (int) ( $state['downloads'] ?? 0 ) + 1;
 
 			if ( $state['downloads'] > self::MAX_POLLS ) {
-				$this->spent( $id, 'downloads' );
+				$this->spent( $id, 'downloads', self::MAX_POLLS );
 				$this->fail( $id, $token, 'timeout', 'the image was never there to download' );
 
 				return;
@@ -662,8 +691,8 @@ final class CatalogPhotos {
 
 		$state['attempts'] = (int) ( $state['attempts'] ?? 0 ) + 1;
 
-		if ( $state['attempts'] > self::MAX_POLLS ) {
-			$this->spent( $id, 'polls' );
+		if ( $state['attempts'] > self::budget( $state ) ) {
+			$this->spent( $id, 'polls', self::budget( $state ) );
 			// The stg test 2026-12-12: the provider's last answer says why it never finished.
 			$this->fail( $id, $token, 'timeout', is_array( $state['task'] ?? null ) && is_string( $state['task']['seen'] ?? null ) ? $state['task']['seen'] : '' );
 
@@ -684,6 +713,11 @@ final class CatalogPhotos {
 		[ $task, $urls ] = $this->collect( $base, $provider, $task, (string) ( $state['color'] ?? '' ) );
 		$state['task']   = $task;
 		$state['errors'] = 0;
+
+		// The SKU the photos are of, after a switch too (stale() compares it).
+		if ( ProdigiCatalog::SOURCE === $base->source && is_string( $task['sku'] ?? null ) ) {
+			$state['sku'] = $task['sku'];
+		}
 
 		if ( null === $urls ) {
 			$this->save( $id, $state );
@@ -930,9 +964,25 @@ final class CatalogPhotos {
 				$scenes = ProdigiScenes::listed( $ref, $sku );
 				$chosen = $provider['prodigi_scenes'] ?? null;
 
+				// The SKUs to switch to when Prodigi never finishes one, with their print areas.
+				$next = array();
+
+				foreach ( array_slice( array_diff( self::prodigi_skus( $provider, $start ), array( $sku ) ), 0, self::SKU_SWITCHES ) as $other ) {
+					$other_areas = ProdigiScenes::mockup_areas( $provider, $other, $sides[0]->key );
+
+					if ( array() !== ProdigiScenes::listed( $ref, $other ) ) {
+						$next[] = array(
+							'sku'   => $other,
+							'areas' => array() === $other_areas ? array( (string) $placements[ $sides[0]->key ] ) : $other_areas,
+						);
+					}
+				}
+
 				$asset = $this->api( $this->prodigi )->upload_asset( $png, 'merchboard-catalog-' . $sides[0]->key . '.png' );
 				$task  = array(
 					'asset'   => $asset,
+					'ref'     => $ref,
+					'next'    => $next,
 					'sku'     => $sku,
 					'area'    => $areas[0],
 					'areas'   => $areas,
@@ -1303,6 +1353,16 @@ final class CatalogPhotos {
 		$open  = array_diff( $wanted, $ready, $failed );
 
 		if ( array() !== $open || array() === $ready ) {
+			// The stg test 2026-12-12: Prodigi finished no scene of the SKU (every graph notebook hung), so the next SKU is asked.
+			$switched = $late && array() === $urls ? self::switched( $task ) : null;
+
+			if ( null !== $switched ) {
+				// Remembered on the base product: its later photos and the creators' mockups pass the SKU over.
+				$this->bases->add_prodigi_hung( $id, array( (string) ( $task['sku'] ?? '' ) ) );
+
+				return array( $switched, null );
+			}
+
 			if ( ! $late || array() === $urls ) {
 				// Every wanted scene failed: the others are asked at the next step.
 				$task['polls'] = array() === $open ? max( $task['polls'], self::STUCK_POLLS ) : $task['polls'];
@@ -1324,6 +1384,46 @@ final class CatalogPhotos {
 		);
 
 		return array( $task, array( $color => $photos ) );
+	}
+
+	/**
+	 * The task moved to the next SKU of `next`, its scenes asked anew on the
+	 * same sheet; null when there is none left. The hung mockups are kept in
+	 * `dropped`, so they are deleted at Prodigi with the rest.
+	 *
+	 * @param array<string, mixed> $task The task.
+	 * @return array<string, mixed>|null
+	 */
+	private static function switched( array $task ): ?array {
+		$next     = is_array( $task['next'] ?? null ) ? array_values( $task['next'] ) : array();
+		$switched = is_array( $task['switched'] ?? null ) ? array_values( $task['switched'] ) : array();
+		$to       = $next[0] ?? null;
+		$sku      = is_array( $to ) && is_string( $to['sku'] ?? null ) ? $to['sku'] : '';
+		$scenes   = '' === $sku ? array() : ProdigiScenes::listed( (string) ( $task['ref'] ?? '' ), $sku );
+
+		if ( array() === $scenes || count( $switched ) >= self::SKU_SWITCHES ) {
+			return null;
+		}
+
+		$from  = (string) ( $task['sku'] ?? '' );
+		$areas = array_values( array_map( 'strval', is_array( $to['areas'] ?? null ) ? $to['areas'] : array() ) );
+		$hung  = array_values( array_filter( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array(), 'is_string' ) );
+		$polls = (int) ( $task['polls'] ?? 0 );
+
+		unset( $task['found'] );
+		$task['dropped']  = array_values( array_merge( is_array( $task['dropped'] ?? null ) ? $task['dropped'] : array(), $hung ) );
+		$task['switched'] = array_merge( $switched, array( $from ) );
+		$task['next']     = array_slice( $next, 1 );
+		$task['sku']      = $sku;
+		$task['area']     = $areas[0] ?? (string) ( $task['area'] ?? '' );
+		$task['areas']    = array() === $areas ? array( $task['area'] ) : $areas;
+		$task['scenes']   = $scenes;
+		$task['want']     = count( $scenes );
+		$task['mockups']  = array();
+		$task['polls']    = 0;
+		$task['colors']   = array_map( static fn(): string => $sku, is_array( $task['colors'] ?? null ) ? $task['colors'] : array() );
+
+		return self::traced( $task, sprintf( 'Prodigi finished no scene of %1$s after %2$d polls: switched to %3$s (scenes %4$s)', $from, $polls, $sku, implode( ', ', $scenes ) ) );
 	}
 
 	/**
@@ -1460,8 +1560,8 @@ final class CatalogPhotos {
 		if ( ProdigiCatalog::SOURCE === $source && null !== $prodigi && is_string( $task['asset'] ?? null ) ) {
 			$asset = $task['asset'];
 
-			// A refused scene (false) made nothing.
-			foreach ( array_filter( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array(), 'is_string' ) as $mockup ) {
+			// A refused scene (false) made nothing; `dropped` holds the mockups of an SKU switched from.
+			foreach ( array_filter( array_merge( array_values( is_array( $task['mockups'] ?? null ) ? $task['mockups'] : array() ), is_array( $task['dropped'] ?? null ) ? $task['dropped'] : array() ), 'is_string' ) as $mockup ) {
 				$calls[] = static fn() => $prodigi->delete_mockup( $asset, $mockup );
 			}
 
@@ -1827,18 +1927,31 @@ final class CatalogPhotos {
 	/**
 	 * Logs that a job spent its poll budget (step 79.4, ADR-140).
 	 *
-	 * @param int    $id   Base product.
-	 * @param string $kind `polls` or `downloads`.
+	 * @param int    $id     Base product.
+	 * @param string $kind   `polls` or `downloads`.
+	 * @param int    $budget The steps it had.
 	 */
-	private function spent( int $id, string $kind ): void {
+	private function spent( int $id, string $kind, int $budget ): void {
 		$this->logger->warning(
 			'The provider photos of a base product used their whole poll budget.',
 			array(
 				'base_id' => $id,
 				'kind'    => $kind,
-				'budget'  => self::MAX_POLLS,
+				'budget'  => $budget,
 			)
 		);
+	}
+
+	/**
+	 * The steps a job may take: MAX_POLLS, and more for each SKU Prodigi's
+	 * photos switched from.
+	 *
+	 * @param array<string, mixed> $state The job's state.
+	 */
+	public static function budget( array $state ): int {
+		$task = is_array( $state['task'] ?? null ) ? $state['task'] : array();
+
+		return self::MAX_POLLS + self::SWITCH_STEPS * count( is_array( $task['switched'] ?? null ) ? $task['switched'] : array() );
 	}
 
 	/**

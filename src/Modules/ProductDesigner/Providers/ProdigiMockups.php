@@ -1869,12 +1869,13 @@ class ProdigiMockups {
 	 * @return array<string, array{sku: string, attributes: array<string, string>}>
 	 */
 	private function chosen( array $version, BaseProduct $base, array $known, string $side = '', ?array $provider = null ): array {
-		$chosen = json_decode( (string) $version['colors'], true );
-		$sizes  = json_decode( (string) $version['sizes'], true );
-		$names  = array_column( $base->colors, 'name', 'key' );
-		$view   = '' === $side ? null : ( array_values( array_filter( $base->views, static fn( BaseView $view ): bool => $view->key === $side ) )[0] ?? null );
-		$map    = array();
-		$skus   = array();
+		$chosen   = json_decode( (string) $version['colors'], true );
+		$sizes    = json_decode( (string) $version['sizes'], true );
+		$names    = array_column( $base->colors, 'name', 'key' );
+		$view     = '' === $side ? null : ( array_values( array_filter( $base->views, static fn( BaseView $view ): bool => $view->key === $side ) )[0] ?? null );
+		$map      = array();
+		$skus     = array();
+		$sizes_of = array();
 
 		foreach ( is_array( $chosen ) ? $chosen : array() as $key ) {
 			// A format side is on its own values only (a mount makes another print area at the same size).
@@ -1898,25 +1899,62 @@ class ProdigiMockups {
 				}
 
 				if ( null !== $sku ) {
-					$skus[ (string) $key ][] = (string) $sku;
+					$skus[ (string) $key ][]     = (string) $sku;
+					$sizes_of[ (string) $key ][] = (string) $size;
 				}
 			}
 		}
 
 		// Step 79.4 (ADR-140): of a colour's sizes, an SKU with mockups by the list in use, made in the highest chosen place.
 		if ( null !== $provider ) {
-			$ref = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+			$ref  = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+			$hung = is_array( $provider['prodigi_hung'] ?? null ) ? array_map( 'strval', $provider['prodigi_hung'] ) : array();
 
 			foreach ( $skus as $key => $list ) {
 				$usable = array_values( array_filter( $list, static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
+				$pool   = array() === $usable ? $list : $usable;
+				// The stg test 2026-12-12: an SKU Prodigi finished no mockup of is passed over; when all of the colour's are, the same size of another colour stands in (a graph notebook's cover is the lined one's).
+				$fine = array_values( array_diff( $pool, $hung ) );
+				$fine = array() === $fine ? self::stand_ins( $known, (string) $key, $sizes_of[ $key ] ?? array(), $view, $ref, $hung ) : $fine;
 
 				if ( isset( $map[ $key ] ) ) {
-					$map[ $key ]['sku'] = ProdigiRegions::ranked( array() === $usable ? $list : $usable, $provider )[0] ?? $map[ $key ]['sku'];
+					$map[ $key ]['sku'] = ProdigiRegions::ranked( array() === $fine ? $pool : $fine, $provider )[0] ?? $map[ $key ]['sku'];
 				}
 			}
 		}
 
 		return $map;
+	}
+
+	/**
+	 * The SKUs of the same sizes in the other colours (on the side) with
+	 * mockups by the list that Prodigi does finish: they stand in for a
+	 * colour whose every SKU hung (the stg test 2026-12-12).
+	 *
+	 * @param array<string, array<string, string>> $known SKU by colour key and size.
+	 * @param string                               $key   The colour.
+	 * @param string[]                             $sizes Its chosen sizes.
+	 * @param BaseView|null                        $view  The side, if one.
+	 * @param string                               $ref   Prodigi's product.
+	 * @param string[]                             $hung  SKUs Prodigi finished no mockup of.
+	 * @return list<string>
+	 */
+	private static function stand_ins( array $known, string $key, array $sizes, ?BaseView $view, string $ref, array $hung ): array {
+		$found = array();
+
+		foreach ( $sizes as $size ) {
+			foreach ( $known as $other => $by_size ) {
+				$sku = $by_size[ $size ] ?? null;
+
+				if ( (string) $other === $key || null === $sku || in_array( $sku, $hung, true ) || ! ProdigiScenes::usable( $ref, $sku ) || ( null !== $view && ! $view->on_color( (string) $other ) ) ) {
+					continue;
+				}
+
+				$found[] = $sku;
+			}
+		}
+
+		return array_values( array_unique( $found ) );
 	}
 
 	/**

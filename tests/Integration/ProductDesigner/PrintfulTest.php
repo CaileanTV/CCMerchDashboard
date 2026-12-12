@@ -310,6 +310,7 @@ final class PrintfulTest extends IntegrationTestCase {
 				'prodigi_region_mode' => '',
 				'prodigi_sku_on'      => array(),
 				'prodigi_sku_off'     => array(),
+				'prodigi_hung'        => array(),
 				'prodigi_areas'       => array(),
 				'prodigi_fulfillment' => null,
 			),

@@ -491,7 +491,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -563,6 +563,8 @@ class BaseProductRepository {
 			// Step 79.3a: SKUs the administrator switched on or off by hand, whatever the places say.
 			'prodigi_sku_on'      => self::sku_list( $current && is_array( $decoded['prodigi_sku_on'] ?? null ) ? $decoded['prodigi_sku_on'] : array() ),
 			'prodigi_sku_off'     => self::sku_list( $current && is_array( $decoded['prodigi_sku_off'] ?? null ) ? $decoded['prodigi_sku_off'] : array() ),
+			// The stg test 2026-12-12: SKUs Prodigi finished no mockup of (every graph notebook), passed over for photos and mockups.
+			'prodigi_hung'        => self::sku_list( $current && is_array( $decoded['prodigi_hung'] ?? null ) ? $decoded['prodigi_hung'] : array() ),
 			// Step 79.4 (ADR-140): the print area that gave an SKU's mockups of a side, tried first next time.
 			'prodigi_areas'       => self::areas( $current && is_array( $decoded['prodigi_areas'] ?? null ) ? $decoded['prodigi_areas'] : array() ),
 			// Where Prodigi would make one SKU per place for a customer in Denmark (a quote, no order); null until checked.
@@ -900,6 +902,41 @@ class BaseProductRepository {
 				}
 
 				$decoded['prodigi_refused'] = $all;
+
+				return $decoded;
+			}
+		);
+	}
+
+	/**
+	 * Adds SKUs Prodigi finished no mockup of (the stg test 2026-12-12: every
+	 * graph notebook stayed `processing`); photos and mockups pass them over.
+	 * The newest MAX_REFUSED are kept.
+	 *
+	 * @phpstan-param list<string> $skus
+	 *
+	 * @param int      $id   Id.
+	 * @param string[] $skus SKUs.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function add_prodigi_hung( int $id, array $skus ): void {
+		$skus = self::sku_list( $skus );
+
+		if ( array() === $skus ) {
+			return;
+		}
+
+		$this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $skus ): ?array {
+				$known = self::sku_list( is_array( $decoded['prodigi_hung'] ?? null ) ? $decoded['prodigi_hung'] : array() );
+				$all   = array_slice( array_values( array_unique( array_merge( $known, $skus ) ) ), -self::MAX_REFUSED );
+
+				if ( ( $decoded['prodigi_hung'] ?? null ) === $all ) {
+					return null;
+				}
+
+				$decoded['prodigi_hung'] = $all;
 
 				return $decoded;
 			}

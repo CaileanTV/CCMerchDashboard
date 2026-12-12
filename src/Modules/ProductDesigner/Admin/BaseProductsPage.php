@@ -715,6 +715,14 @@ final class BaseProductsPage {
 			echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos_test"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 			wp_nonce_field( BaseProductActions::ACTION );
 			echo '<button type="submit" class="button">' . esc_html__( 'Test with a visible sheet', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Asks Prodigi for the same mockups of a coloured sheet instead of the transparent one, to see whether Prodigi finishes them. The test photos are never kept and are deleted at Prodigi.', 'merchboard' ) . '</span></p></form>';
+
+			// The stg test 2026-12-12: SKUs Prodigi never finished a mockup of (every graph notebook).
+			$hung = $this->bases->provider( (int) $base->id )['prodigi_hung'] ?? array();
+
+			if ( array() !== $hung ) {
+				/* translators: %s: Prodigi's SKUs. */
+				echo '<p class="description">' . esc_html( sprintf( __( 'Prodigi never finished a mockup of %s. These SKUs are passed over for the photos and the creators\' mockups; a colour whose every SKU hung borrows the same size of another colour.', 'merchboard' ), implode( ', ', $hung ) ) ) . '</p>';
+			}
 		}
 
 		$this->render_provider_photo_list( $base );
@@ -770,7 +778,7 @@ final class BaseProductsPage {
 			/* translators: %d: minutes. */
 			: sprintf( _n( 'about %d minute left', 'about %d minutes left', $minutes, 'merchboard' ), $minutes );
 		/* translators: 1: percent done, 2: time left, 3: steps taken, 4: the most steps (the poll budget). */
-		$detail = sprintf( __( '%1$d %% · %2$s (step %3$d of at most %4$d)', 'merchboard' ), $progress['percent'], $left, (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::MAX_POLLS );
+		$detail = sprintf( __( '%1$d %% · %2$s (step %3$d of at most %4$d)', 'merchboard' ), $progress['percent'], $left, (int) ( $state['attempts'] ?? 0 ) + (int) ( $state['downloads'] ?? 0 ), CatalogPhotos::budget( $state ) );
 
 		return '<p>' . esc_html( $status ) . '</p><p style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><progress max="100" value="' . esc_attr( (string) $progress['percent'] ) . '" style="width:min(24rem,100%)" aria-label="' . esc_attr__( 'Photos from the provider', 'merchboard' ) . '">' . esc_html( $progress['percent'] . ' %' ) . '</progress> <span>' . esc_html( $detail ) . '</span></p>' . $trace;
 	}
