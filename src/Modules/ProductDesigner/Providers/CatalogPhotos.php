@@ -36,7 +36,7 @@ defined( 'ABSPATH' ) || exit;
  *   administrator's mockup styles (model, flat and lifestyle photos);
  * - Gelato: one hidden product from the template with a variant per colour,
  *   its images at the chosen positions (environment photos of posters too);
- * - Prodigi: a transparent asset and a mockup per chosen scene, in the start
+ * - Prodigi: a white asset (a transparent one turned black on a notebook) and a mockup per chosen scene, in the start
  *   colour only: its mockup API cannot choose a colour;
  * - Printify: one temporary product of every colour, the photos of the
  *   chosen cameras.
@@ -867,7 +867,7 @@ final class CatalogPhotos {
 	 * @param BaseProduct           $base     Base product.
 	 * @param array<string, mixed>  $provider Its provider data.
 	 * @param array<string, string> $colors   Variant by colour key (requested()), the start colour first.
-	 * @param bool                  $test     Prodigi: a visible test sheet instead of the transparent one.
+	 * @param bool                  $test     Prodigi: a visible test sheet instead of the white one.
 	 * @return array<string, mixed> What to ask about next; `colors`: the provider's variant by colour key.
 	 * @throws DesignerException When the base product has no variant or side to photograph.
 	 * @throws GelatoException When Gelato refuses or fails (Printful and Printify throw their own).
@@ -949,8 +949,9 @@ final class CatalogPhotos {
 
 				// The stg test 2026-12-12: Prodigi never finishes a mockup of a sheet of another size than the SKU's print area (an A4 sheet for the A5 notebook).
 				[ $width, $height ] = self::sku_pixels( $sides[0], $provider, $sku );
-				// The stg test 2026-12-12: a test sheet in the reference's colour (visible) instead of the transparent one.
-				$png = ProdigiMasks::reference( $width, $height, ! $test );
+				// The stg test 2026-12-12: a test sheet in the reference's colour (visible); else a white one, as Prodigi drew the transparent one black on a notebook.
+				$clear = BaseProductRepository::SHEET_CLEAR === ( $provider['prodigi_sheet'] ?? null );
+				$png   = $test ? ProdigiMasks::reference( $width, $height ) : ( $clear ? ProdigiMasks::reference( $width, $height, true ) : ProdigiMasks::white( $width, $height ) );
 
 				if ( null === $png ) {
 					throw new ProdigiException( ProdigiException::INVALID );
@@ -994,7 +995,7 @@ final class CatalogPhotos {
 					'colors'  => array( $start => $sku ),
 					'test'    => $test,
 				);
-				$task  = self::traced( $task, sprintf( '%s sheet %d×%d px sent as asset %s', $test ? 'Visible test' : 'Transparent', $width, $height, $asset ) );
+				$task  = self::traced( $task, sprintf( '%s sheet %d×%d px sent as asset %s', $test ? 'Visible test' : ( $clear ? 'Transparent' : 'White' ), $width, $height, $asset ) );
 
 				return self::traced( $task, sprintf( 'SKU %s, print areas %s, scenes %s', $sku, implode( ', ', $areas ), implode( ', ', $scenes ) ) );
 			case PrintifyCatalog::SOURCE:

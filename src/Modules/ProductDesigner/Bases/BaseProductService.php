@@ -554,6 +554,29 @@ class BaseProductService {
 	}
 
 	/**
+	 * The sheet of the blank product's Prodigi photos, white or transparent
+	 * (the owner on stg, 2026-12-13). Nothing a design was made on changes:
+	 * no new version.
+	 *
+	 * @param int    $id    Base product.
+	 * @param string $sheet BaseProductRepository::SHEET_WHITE or SHEET_CLEAR.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_prodigi_sheet( int $id, string $sheet ): void {
+		self::authorize();
+
+		$this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || ProdigiCatalog::SOURCE !== $provider['source'] || $provider['prodigi_sheet'] === $sheet ) {
+			return;
+		}
+
+		$this->bases->set_prodigi_sheet( $id, $sheet );
+	}
+
+	/**
 	 * Which of Prodigi's scenes make the mockups (step 62.4): the ticked
 	 * ones among the product's scenes (ProdigiScenes::offered(), step 78.4),
 	 * in their order. Nothing a design was made

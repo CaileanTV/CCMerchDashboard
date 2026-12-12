@@ -43,6 +43,15 @@ class BaseProductRepository {
 	public const PRODIGI_REFUSED = '/^[A-Za-z0-9._~-]{1,120}\|[A-Za-z0-9._ -]{1,80}\|[A-Za-z_]{1,40}$/D';
 
 	/**
+	 * The sheets of the blank product's Prodigi photos (the owner on stg,
+	 * 2026-12-13): white by default, as Prodigi drew a transparent one
+	 * black on a notebook; transparent by choice.
+	 */
+	public const SHEET_WHITE = 'white';
+
+	public const SHEET_CLEAR = 'clear';
+
+	/**
 	 * The print area that gave an SKU's mockups of a side (step 79.4): the
 	 * key `sku|side's print area`.
 	 */
@@ -491,7 +500,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -565,6 +574,8 @@ class BaseProductRepository {
 			'prodigi_sku_off'     => self::sku_list( $current && is_array( $decoded['prodigi_sku_off'] ?? null ) ? $decoded['prodigi_sku_off'] : array() ),
 			// The stg test 2026-12-12: SKUs Prodigi finished no mockup of (every graph notebook), passed over for photos and mockups.
 			'prodigi_hung'        => self::sku_list( $current && is_array( $decoded['prodigi_hung'] ?? null ) ? $decoded['prodigi_hung'] : array() ),
+			// The owner on stg, 2026-12-13: the sheet of the blank product's photos, white (the default) or transparent.
+			'prodigi_sheet'       => $current && self::SHEET_CLEAR === ( $decoded['prodigi_sheet'] ?? null ) ? self::SHEET_CLEAR : self::SHEET_WHITE,
 			// Step 79.4 (ADR-140): the print area that gave an SKU's mockups of a side, tried first next time.
 			'prodigi_areas'       => self::areas( $current && is_array( $decoded['prodigi_areas'] ?? null ) ? $decoded['prodigi_areas'] : array() ),
 			// Where Prodigi would make one SKU per place for a customer in Denmark (a quote, no order); null until checked.
@@ -906,6 +917,18 @@ class BaseProductRepository {
 				return $decoded;
 			}
 		);
+	}
+
+	/**
+	 * Stores the sheet of the blank product's Prodigi photos: SHEET_WHITE or
+	 * SHEET_CLEAR (anything else is white).
+	 *
+	 * @param int    $id    Id.
+	 * @param string $sheet The sheet.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_prodigi_sheet( int $id, string $sheet ): void {
+		$this->set_template_fields( $id, array( 'prodigi_sheet' => self::SHEET_CLEAR === $sheet ? self::SHEET_CLEAR : self::SHEET_WHITE ) );
 	}
 
 	/**

@@ -88,6 +88,33 @@ final class ProdigiMasks {
 	 * @return string|null Null for a size out of bounds.
 	 */
 	public static function reference( int $width, int $height, bool $clear = false ): ?string {
+		return self::sheet( $width, $height, self::REFERENCE, $clear );
+	}
+
+	/**
+	 * An opaque white PNG, the blank product Prodigi photographs: Prodigi
+	 * draws a transparent sheet black on a notebook's cover (the stg test
+	 * 2026-12-12), and every Prodigi product with mockups by the list is a
+	 * printed surface that is white when blank.
+	 *
+	 * @param int $width  Width.
+	 * @param int $height Height.
+	 * @return string|null Null for a size out of bounds.
+	 */
+	public static function white( int $width, int $height ): ?string {
+		return self::sheet( $width, $height, array( 255, 255, 255 ), false );
+	}
+
+	/**
+	 * A PNG of one colour, one bit a pixel, written row by row.
+	 *
+	 * @param int                  $width  Width.
+	 * @param int                  $height Height.
+	 * @param array{int, int, int} $rgb    Its colour.
+	 * @param bool                 $clear  Fully transparent.
+	 * @return string|null Null for a size out of bounds.
+	 */
+	private static function sheet( int $width, int $height, array $rgb, bool $clear ): ?string {
 		if ( $width < 1 || $height < 1 || $width > self::MAX_SIDE || $height > self::MAX_SIDE ) {
 			return null;
 		}
@@ -109,7 +136,7 @@ final class ProdigiMasks {
 
 		return "\x89PNG\r\n\x1a\n"
 			. self::chunk( 'IHDR', pack( 'NNCCCCC', $width, $height, 1, 3, 0, 0, 0 ) )
-			. self::chunk( 'PLTE', pack( 'CCC', ...self::REFERENCE ) )
+			. self::chunk( 'PLTE', pack( 'CCC', ...$rgb ) )
 			// Phase 65: palette entry 0 fully transparent.
 			. ( $clear ? self::chunk( 'tRNS', "\0" ) : '' )
 			. self::chunk( 'IDAT', $data )

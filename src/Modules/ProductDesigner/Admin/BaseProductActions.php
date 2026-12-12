@@ -212,6 +212,11 @@ final class BaseProductActions {
 
 					return BaseProductsPage::edit_url( $id, 'catalog_image_removed' );
 				case 'catalog_photos':
+					// The owner on stg, 2026-12-13: Prodigi's photos on a white or a transparent sheet, chosen with the button.
+					if ( '' !== $text( 'prodigi_sheet' ) ) {
+						$this->bases->set_prodigi_sheet( $id, $text( 'prodigi_sheet' ) );
+					}
+
 					// Phase 65: the provider's photos of the blank product in the start colour.
 					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id ) ? 'catalog_photos_started' : 'catalog_photos_unavailable' );
 				case 'catalog_photos_test':

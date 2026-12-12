@@ -1494,6 +1494,7 @@ class CatalogImport {
 					'prodigi_sku_on'      => $provider['prodigi_sku_on'] ?? array(),
 					'prodigi_sku_off'     => $provider['prodigi_sku_off'] ?? array(),
 					'prodigi_hung'        => $provider['prodigi_hung'] ?? array(),
+					'prodigi_sheet'       => $provider['prodigi_sheet'] ?? BaseProductRepository::SHEET_WHITE,
 					'prodigi_areas'       => $provider['prodigi_areas'] ?? array(),
 					'prodigi_fulfillment' => $provider['prodigi_fulfillment'] ?? null,
 				)

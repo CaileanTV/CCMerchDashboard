@@ -599,6 +599,9 @@ final class ProdigiTest extends IntegrationTestCase {
 			$size,
 			'A5: 153.2 × 214.5 mm at 300 dpi.'
 		);
+		// The owner on stg, 2026-12-13: Prodigi drew the transparent sheet black on the notebook; the blank is white.
+		self::assertStringContainsString( "PLTE\xff\xff\xff", $sheet, 'A white sheet.' );
+		self::assertStringNotContainsString( 'tRNS', $sheet, 'Opaque.' );
 	}
 
 	public function test_a_product_without_skus_says_so(): void {
@@ -1411,7 +1414,7 @@ final class ProdigiTest extends IntegrationTestCase {
 		// What Prodigi answered stays on the base product for the administrator.
 		$trace = array_column( CatalogPhotos::trace( $base ), 3 );
 
-		self::assertMatchesRegularExpression( '/^Transparent sheet \d+×\d+ px sent as asset ref1$/u', $trace[0] ?? '' );
+		self::assertMatchesRegularExpression( '/^White sheet \d+×\d+ px sent as asset ref1$/u', $trace[0] ?? '' );
 		self::assertContains( 'Angled asked on front: mockup hung1', $trace );
 		self::assertContains( 'Asset ref1: ready', $trace );
 		self::assertContains( 'Angled: processing, image URL given', $trace );
@@ -1470,6 +1473,34 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertContains( 'Prodigi finished no scene of TEE-S after 11 polls: switched to TEE-M (scenes HeadOn)', $trace );
 		self::assertContains( 'HeadOn asked on front: mockup doneM', $trace );
 		self::assertSame( array( 'Photos of HeadOn', 'Photos kept' ), array_slice( $trace, -2 ) );
+	}
+
+	public function test_the_administrator_chooses_a_transparent_sheet_for_the_blank_product_s_photos(): void {
+		$id = $this->import();
+
+		// The owner on stg, 2026-12-13: white by default (Prodigi drew a transparent sheet black on a notebook), transparent by choice.
+		self::assertSame( BaseProductRepository::SHEET_WHITE, $this->bases->provider( $id )['prodigi_sheet'] ?? null );
+		$this->bases->set_prodigi_sheet( $id, 'black' );
+		self::assertSame( BaseProductRepository::SHEET_WHITE, $this->bases->provider( $id )['prodigi_sheet'] ?? null, 'Anything else is white.' );
+		$this->bases->set_prodigi_sheet( $id, BaseProductRepository::SHEET_CLEAR );
+		self::assertSame( BaseProductRepository::SHEET_CLEAR, $this->bases->provider( $id )['prodigi_sheet'] ?? null );
+
+		$photos = $this->catalog_photos();
+
+		self::assertTrue( $photos->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $photos ): void {
+				$photos->run( $args[0] ?? 0, $args[1] ?? 0 );
+			},
+			1
+		);
+
+		$sheet = (string) ( array_values( array_filter( $this->calls, static fn( array $call ): bool => 'PUT' === $call[0] ) )[0][2]['body'] ?? '' );
+		$base  = $this->bases->find( $id );
+
+		self::assertNotNull( $base );
+		self::assertStringContainsString( 'tRNS', $sheet, 'Transparent.' );
+		self::assertMatchesRegularExpression( '/^Transparent sheet \d+×\d+ px sent as asset ref1$/u', array_column( CatalogPhotos::trace( $base ), 3 )[0] ?? '' );
 	}
 
 	public function test_a_test_with_a_visible_sheet_shows_what_prodigi_finished_and_keeps_nothing(): void {

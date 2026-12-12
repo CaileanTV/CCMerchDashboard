@@ -707,14 +707,31 @@ final class BaseProductsPage {
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>';
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );
-		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button></p></form>';
 
-		// The stg test 2026-12-12: whether Prodigi finishes mockups of a visible sheet when the transparent one hangs.
+		// The owner on stg, 2026-12-13: Prodigi drew the transparent sheet black on a notebook, so the sheet is chosen.
+		if ( ProdigiCatalog::SOURCE === $base->source ) {
+			$sheet = $this->bases->provider( (int) $base->id )['prodigi_sheet'] ?? BaseProductRepository::SHEET_WHITE;
+
+			echo '<label for="merchboard-prodigi-sheet">' . esc_html__( 'Sheet for the photos', 'merchboard' ) . '</label> <select id="merchboard-prodigi-sheet" name="prodigi_sheet">';
+			echo '<option value="' . esc_attr( BaseProductRepository::SHEET_WHITE ) . '"' . selected( $sheet, BaseProductRepository::SHEET_WHITE, false ) . '>' . esc_html__( 'White', 'merchboard' ) . '</option>';
+			echo '<option value="' . esc_attr( BaseProductRepository::SHEET_CLEAR ) . '"' . selected( $sheet, BaseProductRepository::SHEET_CLEAR, false ) . '>' . esc_html__( 'Transparent', 'merchboard' ) . '</option>';
+			echo '</select> ';
+		}
+
+		echo '<button type="submit" class="button">' . esc_html__( 'Fetch the photos from the provider', 'merchboard' ) . '</button>';
+
+		if ( ProdigiCatalog::SOURCE === $base->source ) {
+			echo ' <span class="description">' . esc_html__( 'White shows the blank product as it is printed; transparent lets the product show through, but Prodigi draws it black on some products (a notebook).', 'merchboard' ) . '</span>';
+		}
+
+		echo '</p></form>';
+
+		// The stg test 2026-12-12: whether Prodigi finishes mockups of a visible sheet when the blank one hangs.
 		if ( ProdigiCatalog::SOURCE === $base->source ) {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><p>';
 			echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="catalog_photos_test"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 			wp_nonce_field( BaseProductActions::ACTION );
-			echo '<button type="submit" class="button">' . esc_html__( 'Test with a visible sheet', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Asks Prodigi for the same mockups of a coloured sheet instead of the transparent one, to see whether Prodigi finishes them. The test photos are never kept and are deleted at Prodigi.', 'merchboard' ) . '</span></p></form>';
+			echo '<button type="submit" class="button">' . esc_html__( 'Test with a visible sheet', 'merchboard' ) . '</button> <span class="description">' . esc_html__( 'Asks Prodigi for the same mockups of a coloured sheet instead of the white one, to see whether Prodigi finishes them. The test photos are never kept and are deleted at Prodigi.', 'merchboard' ) . '</span></p></form>';
 
 			// The stg test 2026-12-12: SKUs Prodigi never finished a mockup of (every graph notebook).
 			$hung = $this->bases->provider( (int) $base->id )['prodigi_hung'] ?? array();
