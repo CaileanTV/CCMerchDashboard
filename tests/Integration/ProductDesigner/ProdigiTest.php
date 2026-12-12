@@ -508,7 +508,7 @@ final class ProdigiTest extends IntegrationTestCase {
 			$this->import(
 				false,
 				array(
-					'prodigi_regions'     => array( 'GB', 'DE', 'xx' ),
+					'prodigi_regions'     => array( 'GB', 'DE', 'not a code' ),
 					'prodigi_region_mode' => 'prefer',
 				)
 			)
@@ -576,7 +576,14 @@ final class ProdigiTest extends IntegrationTestCase {
 		$provider = $this->bases->provider( $id );
 
 		self::assertSame( array( 'EU' ), $provider['prodigi_regions'] ?? null );
-		self::assertSame( array( 'TEE-M' => true ), ProdigiRegions::off( $provider ) );
+		// TEE-XL is made only in the UK too (an SKU the import did not tick).
+		self::assertSame(
+			array(
+				'TEE-M'  => true,
+				'TEE-XL' => true,
+			),
+			ProdigiRegions::off( $provider )
+		);
 		self::assertSame( array( 'white' => array( 'S' ) ), DesignerVariations::pairs( $base, $provider ), 'Made only in the UK: hidden, never deleted.' );
 		self::assertSame( array( 'S', 'M' ), $base->sizes );
 		$counts = array( $fired );

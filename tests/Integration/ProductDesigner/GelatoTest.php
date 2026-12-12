@@ -1476,6 +1476,7 @@ final class GelatoTest extends IntegrationTestCase {
 	}
 
 	public function test_changed_variants_of_a_base_product_write_its_live_products_variations_again(): void {
+		$this->account->set( self::KEY, self::STORE );
 		[ $product, , $wc ] = $this->live();
 		$before             = count( $this->writer->contents ?? array() );
 		$sync               = new DesignerVariantSync( $this->wpdb, $this->products, $this->guard ?? self::fail( 'No guard.' ), $this->apply ?? self::fail( 'No apply.' ), $this->queue, new RecordingLogger() );
