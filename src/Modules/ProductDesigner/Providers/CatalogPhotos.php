@@ -126,6 +126,13 @@ final class CatalogPhotos {
 	private const POLLS_GUESS = 3;
 
 	/**
+	 * The polls a Prodigi scene is waited for before the scenes Prodigi
+	 * finished are used instead: a mockup takes 1–2 polls, and one Prodigi
+	 * never finished stayed `processing` (the stg test 2026-12-12).
+	 */
+	private const STUCK_POLLS = 10;
+
+	/**
 	 * The longest side of the transparent file sent to Printify.
 	 */
 	private const UPLOAD_PIXELS = 2000;
@@ -583,7 +590,7 @@ final class CatalogPhotos {
 
 			if ( $state['downloads'] > self::MAX_POLLS ) {
 				$this->spent( $id, 'downloads' );
-				$this->fail( $id, $token, 'timeout', '' );
+				$this->fail( $id, $token, 'timeout', 'the image was never there to download' );
 
 				return;
 			}
@@ -598,7 +605,8 @@ final class CatalogPhotos {
 
 		if ( $state['attempts'] > self::MAX_POLLS ) {
 			$this->spent( $id, 'polls' );
-			$this->fail( $id, $token, 'timeout', '' );
+			// The stg test 2026-12-12: the provider's last answer says why it never finished.
+			$this->fail( $id, $token, 'timeout', is_array( $state['task'] ?? null ) && is_string( $state['task']['seen'] ?? null ) ? $state['task']['seen'] : '' );
 
 			return;
 		}
@@ -1162,30 +1170,70 @@ final class CatalogPhotos {
 		$chosen = $probe && is_array( $task['chosen'] ?? null ) ? array_values( array_intersect( array_map( 'strval', $task['chosen'] ), $made ) ) : null;
 		// Review of phase 79: none of the chosen scenes made, but others were: the first is shown, never "no photos".
 		$chosen = array() === $chosen ? null : $chosen;
-		$shown  = array_slice( $chosen ?? ( $probe ? array_slice( $made, 0, 1 ) : $made ), 0, self::MAX_PHOTOS );
-		$photos = array();
+		$wanted = array_slice( $chosen ?? ( $probe ? array_slice( $made, 0, 1 ) : $made ), 0, self::MAX_PHOTOS );
 
-		foreach ( $shown as $scene ) {
-			$mockup = $mockups[ $scene ];
-			$answer = $api->mockup( $asset, (string) $mockup );
+		if ( array() === $wanted ) {
+			return array( $task, array() );
+		}
+
+		// The stg test 2026-12-12: Prodigi left a notebook's Angled mockup `processing` for 15 minutes and never made its image.
+		// After STUCK_POLLS every scene it made is asked, and the ones it finished are used instead of one that hangs.
+		$task['polls'] = (int) ( $task['polls'] ?? 0 ) + 1;
+		$late          = $task['polls'] > self::STUCK_POLLS;
+		$asked         = $late ? array_values( array_unique( array_merge( $wanted, $made ) ) ) : $wanted;
+		$urls          = array();
+		$failed        = array();
+		$seen          = array();
+
+		foreach ( $asked as $scene ) {
+			$answer = $api->mockup( $asset, (string) $mockups[ $scene ] );
 			$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
 			$url    = is_array( $answer['result'] ?? null ) && is_string( $answer['result']['url'] ?? null ) ? $answer['result']['url'] : '';
 
-			if ( 'failed' === $status ) {
-				throw new ProdigiException( ProdigiException::FAILED, 0, 'mockup', (string) $scene );
+			if ( 'completed' === $status && '' !== $url ) {
+				$urls[ $scene ] = $url;
+
+				continue;
 			}
 
-			if ( 'completed' !== $status || '' === $url ) {
+			if ( 'failed' === $status ) {
+				$failed[] = $scene;
+			}
+
+			// Kept for a timeout's log and admin: Prodigi's own status, never a URL or key.
+			$seen[] = $scene . ': ' . ( '' === $status ? 'no status' : $status ) . ( '' === $url ? ', no image URL' : '' );
+		}
+
+		$task['seen'] = mb_substr( implode( '; ', $seen ), 0, 200 );
+
+		if ( count( $failed ) === count( $asked ) ) {
+			throw new ProdigiException( ProdigiException::FAILED, 0, 'mockup', implode( ', ', $failed ) );
+		}
+
+		$ready = array_values( array_intersect( $wanted, array_keys( $urls ) ) );
+		$open  = array_diff( $wanted, $ready, $failed );
+
+		if ( array() !== $open || array() === $ready ) {
+			if ( ! $late || array() === $urls ) {
+				// Every wanted scene failed: the others are asked at the next step.
+				$task['polls'] = array() === $open ? max( $task['polls'], self::STUCK_POLLS ) : $task['polls'];
+
 				return array( $task, null );
 			}
 
-			$photos[] = array(
-				'label' => (string) $scene,
-				'url'   => $url,
-			);
+			// The wanted scenes that are done, then the others Prodigi finished, as many as were wanted.
+			$ready = array_slice( array_values( array_unique( array_merge( $ready, array_keys( $urls ) ) ) ), 0, count( $wanted ) );
 		}
 
-		return array( $task, array() === $photos ? array() : array( $color => $photos ) );
+		$photos = array_map(
+			static fn( string $scene ): array => array(
+				'label' => $scene,
+				'url'   => $urls[ $scene ],
+			),
+			$ready
+		);
+
+		return array( $task, array( $color => $photos ) );
 	}
 
 	/**
@@ -1723,7 +1771,7 @@ final class CatalogPhotos {
 		try {
 			// What the work left at the provider goes after a failure too.
 			$task = $this->transaction->run(
-				function () use ( $id, $token, $reason ): array {
+				function () use ( $id, $token, $reason, $detail ): array {
 					$state = $this->bases->locked_provider_photos( $id );
 
 					// Started again meanwhile: that job and its task go on.
@@ -1734,6 +1782,7 @@ final class CatalogPhotos {
 					$task             = is_array( $state['task'] ?? null ) ? $state['task'] : array();
 					$state['state']   = self::FAILED;
 					$state['error']   = $reason;
+					$state['detail']  = mb_substr( $detail, 0, 200 );
 					$state['task']    = array();
 					$state['pending'] = array();
 					$this->bases->set_provider_photos( $id, $state );

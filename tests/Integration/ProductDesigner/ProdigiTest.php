@@ -1351,6 +1351,39 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertStringNotContainsString( '<progress', $ready['data']['html'] ?? '' );
 	}
 
+	public function test_a_scene_prodigi_never_finishes_gives_way_to_one_it_finished(): void {
+		$this->list_scenes( array( 'Angled', 'HeadOn' ) );
+		$id   = $this->import();
+		$url  = self::API . '/assets/ref1/mockups/';
+		$hung = 0;
+
+		// The stg test 2026-12-12: a notebook's Angled mockup stayed `processing` for 15 minutes; HeadOn is done.
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = function (): array {
+			$last  = end( $this->calls );
+			$scene = json_decode( (string) ( $last[2]['body'] ?? '' ), true )['scene'] ?? '';
+
+			return self::answer( array( 'data' => array( 'id' => 'Angled' === $scene ? 'hung1' : 'done1', 'status' => 'processing' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers[ 'GET ' . $url . 'hung1' ]                                 = static function () use ( &$hung ): array {
+			++$hung;
+
+			return self::answer( array( 'data' => array( 'status' => 'processing', 'result' => array( 'url' => 'https://cdn.example/hung1.png' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers[ 'GET ' . $url . 'done1' ]                                 = self::answer( array( 'data' => array( 'status' => 'completed', 'result' => array( 'url' => 'https://cdn.example/done1.png' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->answers['GET https://cdn.example/done1.png']                       = $this->answers['GET https://cdn.example/refmock1.png'];
+		$this->answers[ 'DELETE ' . $url . 'hung1' ]                              = self::answer( array(), 204 );
+		$this->answers[ 'DELETE ' . $url . 'done1' ]                              = self::answer( array(), 204 );
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null, 'Never a timeout while another scene is done.' );
+		self::assertSame( array( 'HeadOn' ), array_column( CatalogPhotos::shown( $base )['colors']['white'] ?? array(), 'label' ) );
+		self::assertLessThanOrEqual( 12, $hung, 'Waited for a few minutes, not the whole budget.' );
+		self::assertSame( 1, $this->calls_of( 'DELETE', $url . 'hung1' ), 'The hung mockup is removed at Prodigi too.' );
+	}
+
 	public function test_the_administrator_sees_the_blank_product_s_photos_on_the_base_product(): void {
 		$id = $this->import();
 		$this->run_catalog_photos( $id );
@@ -1523,6 +1556,9 @@ final class ProdigiTest extends IntegrationTestCase {
 
 		self::assertSame( array( CatalogPhotos::FAILED, 'timeout' ), array( $base?->provider_photos['state'] ?? null, $base?->provider_photos['error'] ?? null ) );
 		self::assertContains( 'The provider photos of a base product used their whole poll budget.', array_column( $log->at( 'warning' ), 'message' ) );
+		// The stg test 2026-12-12: Prodigi's last answer is kept and logged.
+		self::assertSame( 'HeadOn: pending, no image URL', $base?->provider_photos['detail'] ?? null );
+		self::assertContains( 'HeadOn: pending, no image URL', array_column( array_column( $log->at( 'warning' ), 'context' ), 'detail' ) );
 		self::assertSame( 1, $this->calls_of( 'DELETE', self::API . '/assets/ref1' ), 'Nothing stays at Prodigi.' );
 	}
 

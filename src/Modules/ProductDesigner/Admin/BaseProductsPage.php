@@ -733,8 +733,9 @@ final class BaseProductsPage {
 			CatalogPhotos::WAITING => sprintf( __( 'The provider had no photos yet. They are asked for again at %1$s (try %2$d of %3$d).', 'merchboard' ), wp_date( (string) get_option( 'time_format' ), (int) ( $state['retry_at'] ?? 0 ) ), (int) ( $state['empty'] ?? 0 ), count( CatalogPhotos::EMPTY_DELAYS ) ),
 			CatalogPhotos::FAILED => 'no_photos' === ( $state['error'] ?? '' )
 				? __( 'The provider has no photos of this variant. The drawn pictures are shown.', 'merchboard' )
-				/* translators: %s: reason code. */
-				: sprintf( __( 'The provider refused the photos (%s). The drawn pictures are shown until they are made.', 'merchboard' ), (string) ( $state['error'] ?? '' ) ),
+				// The provider's last answer follows the code (the stg test 2026-12-12), e.g. "timeout: Angled: processing".
+				/* translators: %s: reason code and the provider's last answer. */
+				: sprintf( __( 'The provider refused the photos (%s). The drawn pictures are shown until they are made.', 'merchboard' ), (string) ( $state['error'] ?? '' ) . ( is_string( $state['detail'] ?? null ) && '' !== $state['detail'] ? ': ' . $state['detail'] : '' ) ),
 			/* translators: 1: colours with photos, 2: all colours. */
 			CatalogPhotos::READY => sprintf( _n( '%1$d of %2$d colour has photos from the provider in the catalog.', '%1$d of %2$d colours have photos from the provider in the catalog.', $all, 'merchboard' ), $count, $all ),
 			default => __( 'No photos from the provider yet: the drawn pictures are shown.', 'merchboard' ),
