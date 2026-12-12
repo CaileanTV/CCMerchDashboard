@@ -101,9 +101,10 @@ class DesignerVariantSync {
 	 * @param int $product_id Designer product.
 	 * @param int $attempt    Attempt (1 for the first).
 	 * @param int $delay      Seconds to wait.
+	 * @param int $round      Portions written so far (DesignerApply::ROUNDS).
 	 */
-	public function schedule( int $product_id, int $attempt = 1, int $delay = 0 ): void {
-		if ( $this->queue->available() && $this->queue->enqueue( self::HOOK, array( $product_id, $attempt ), $delay ) ) {
+	public function schedule( int $product_id, int $attempt = 1, int $delay = 0, int $round = 0 ): void {
+		if ( $this->queue->available() && $this->queue->enqueue( self::HOOK, 0 === $round ? array( $product_id, $attempt ) : array( $product_id, $attempt, $round ), $delay ) ) {
 			return;
 		}
 
@@ -130,13 +131,18 @@ class DesignerVariantSync {
 	/**
 	 * Writes one product's variations (the job); never throws.
 	 *
+	 * After DesignerApply::ROUNDS portions the rest is written at once, so a
+	 * product is never queued again for ever (review of phase 79).
+	 *
 	 * @param mixed $product_id Designer product.
 	 * @param mixed $attempt    Attempt.
 	 * @param bool  $portions   Whether to write a portion per run (in a queue).
+	 * @param mixed $round      Portions written so far.
 	 */
-	public function run( mixed $product_id, mixed $attempt = 1, bool $portions = true ): void {
+	public function run( mixed $product_id, mixed $attempt = 1, bool $portions = true, mixed $round = 0 ): void {
 		$id      = is_numeric( $product_id ) ? (int) $product_id : 0;
 		$attempt = is_numeric( $attempt ) ? max( 1, (int) $attempt ) : 1;
+		$round   = is_numeric( $round ) ? max( 0, (int) $round ) : 0;
 		$wpdb    = $this->wpdb;
 
 		if ( $id < 1 ) {
@@ -147,14 +153,14 @@ class DesignerVariantSync {
 
 		if ( ! is_numeric( $acquired ) || 1 !== (int) $acquired ) {
 			// Another job holds the product: try again a little later.
-			$this->schedule( $id, $attempt, 30 );
+			$this->schedule( $id, $attempt, 30, $round );
 
 			return;
 		}
 
 		try {
-			if ( ! $this->write( $id, $portions ) ) {
-				$this->schedule( $id, 1, self::PORTION_DELAY );
+			if ( ! $this->write( $id, $portions && $round < DesignerApply::ROUNDS ) ) {
+				$this->schedule( $id, 1, self::PORTION_DELAY, $round + 1 );
 			}
 		} catch ( Throwable $e ) {
 			$this->failed( $id, $attempt, $e );

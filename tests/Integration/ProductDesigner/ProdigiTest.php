@@ -1174,6 +1174,63 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 'front', $this->asked( '/assets/ref1/mockups:fromConfig' )[ count( $asked ) ]['printArea'] ?? null );
 	}
 
+	public function test_the_blank_product_s_photo_is_of_an_sku_that_has_the_chosen_scene(): void {
+		// Review of phase 79: a product of two scene sets (as Prodigi's cork pin boards); only TEE-M's set has Angled.
+		$this->listed['prod-tee']           = self::listed_product( array( 'TEE-S', 'TEE-M' ), array( 'HeadOn', 'Angled' ), 'front' );
+		$this->listed['prod-tee']['sets']   = array( array( 'HeadOn' ), array( 'Angled' ) );
+		$this->listed['prod-tee']['skus']   = array(
+			'TEE-S' => 0,
+			'TEE-M' => 1,
+		);
+		$this->listed['prod-tee']['scenes'] = array( 'HeadOn', 'Angled' );
+		$this->replace_list();
+		$id = $this->import();
+		$this->base_service()->set_prodigi_scenes( $id, array( 'Angled' ) );
+
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+
+		self::assertSame( CatalogPhotos::READY, $base?->provider_photos['state'] ?? null );
+		self::assertSame( array( array( 'TEE-M', 'Angled' ) ), array_map( static fn( array $body ): array => array( $body['catalogueVariantId'] ?? '', $body['scene'] ?? '' ), $this->asked( '/assets/ref1/mockups:fromConfig' ) ) );
+		self::assertSame( 'TEE-M', $base?->provider_photos['sku'] ?? null );
+	}
+
+	public function test_a_chosen_scene_prodigi_refused_shows_another_scene_it_made(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled' ) );
+		$id = $this->import();
+		$this->base_service()->set_prodigi_scenes( $id, array( 'Angled' ) );
+
+		$this->answers[ 'POST ' . self::API . '/assets/ref1/mockups:fromConfig' ] = $this->refusing( array( 'Angled' ) );
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+
+		// Review of phase 79: never "no photos" while Prodigi made one.
+		self::assertNotNull( $base );
+		self::assertSame( CatalogPhotos::READY, $base->provider_photos['state'] ?? null );
+		self::assertCount( 1, CatalogPhotos::shown( $base )['colors']['white'] ?? array() );
+	}
+
+	public function test_the_blank_product_s_photos_are_made_again_when_their_sku_is_no_longer_first(): void {
+		$id = $this->import();
+		$this->run_catalog_photos( $id );
+
+		$base = $this->bases->find( $id );
+
+		self::assertNotNull( $base );
+		self::assertSame( array( CatalogPhotos::READY, 'TEE-S' ), array( $base->provider_photos['state'] ?? null, $base->provider_photos['sku'] ?? null ) );
+		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
+
+		// Review of phase 79: the photo's SKU is switched off by hand, so the photos are of another one now.
+		$this->base_service()->set_prodigi_skus( $id, array(), array( 'TEE-S' ) );
+		$base = $this->bases->find( $id );
+
+		self::assertNotNull( $base );
+		self::assertTrue( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
+		self::assertSame( 'TEE-M', CatalogPhotos::prodigi_sku( $this->bases->provider( $id ) ?? array(), 'white' ) );
+	}
+
 	public function test_an_empty_answer_of_prodigi_is_asked_again_later_and_then_given_up(): void {
 		$id      = $this->import();
 		$photos  = $this->catalog_photos();

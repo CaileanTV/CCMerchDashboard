@@ -201,7 +201,38 @@ final class CatalogPhotos {
 			return false;
 		}
 
-		return self::offered( $base ) && ( self::READY !== ( $state['state'] ?? '' ) || ( $state['stamp'] ?? '' ) !== self::stamp( $base, $provider ) );
+		// Review of phase 79: Prodigi's photos are of another SKU once the production location or the SKUs in use changed.
+		$now   = ProdigiCatalog::SOURCE === $base->source ? (string) self::prodigi_sku( $provider ?? array(), (string) ( BlankImages::start_color( $base )['key'] ?? '' ) ) : '';
+		$moved = is_string( $state['sku'] ?? null ) && ProdigiCatalog::SOURCE === $base->source && $now !== $state['sku'];
+
+		return self::offered( $base ) && ( self::READY !== ( $state['state'] ?? '' ) || ( $state['stamp'] ?? '' ) !== self::stamp( $base, $provider ) || $moved );
+	}
+
+	/**
+	 * The SKU Prodigi's photos of a base product are made of: one with
+	 * mockups by the list (step 79.1, ADR-138), of the start colour if it
+	 * has one, in use and made in the highest chosen place (step 79.4,
+	 * ADR-140). One whose scenes include a scene the administrator chose
+	 * goes first (review of phase 79: a product of several scene sets).
+	 *
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param string               $start    The start colour.
+	 */
+	public static function prodigi_sku( array $provider, string $start ): ?string {
+		$ref    = is_string( $provider['ref'] ?? null ) ? $provider['ref'] : '';
+		$usable = static fn( array $skus ): array => array_values( array_filter( array_unique( $skus ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
+		$own    = $usable( is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array() );
+		$all    = $usable( ProdigiScenes::provider_skus( $provider ) );
+		$chosen = is_array( $provider['prodigi_scenes'] ?? null ) ? array_map( 'strval', $provider['prodigi_scenes'] ) : array();
+		$fits   = static fn( array $skus ): array => array() === $chosen ? $skus : array_values( array_filter( $skus, static fn( string $sku ): bool => array() !== array_intersect( $chosen, ProdigiScenes::listed( $ref, $sku ) ) ) );
+
+		foreach ( array( $fits( $own ), $own, $fits( $all ), $all ) as $pool ) {
+			if ( array() !== $pool ) {
+				return ProdigiRegions::ranked( array_values( array_map( 'strval', $pool ) ), $provider )[0] ?? null;
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -358,7 +389,7 @@ final class CatalogPhotos {
 						'errors'    => 0,
 						// Shown until new ones replace them, colour by colour.
 						'photos'    => self::by_color( $state ),
-					)
+					) + ( ProdigiCatalog::SOURCE === $base->source ? array( 'sku' => (string) self::prodigi_sku( $provider, $color['key'] ) ) : array() )
 				);
 
 				// What a job that stopped answering left at the provider.
@@ -748,11 +779,7 @@ final class CatalogPhotos {
 					throw new ProdigiException( ProdigiException::INVALID );
 				}
 
-				// Step 79.1 (ADR-138): an SKU of the start colour with mockups by the list, else one of another colour;
-				// step 79.4 (ADR-140): of those, one in use made in the highest chosen place.
-				$usable = static fn( array $skus ): array => array_values( array_filter( array_unique( $skus ), static fn( string $sku ): bool => ProdigiScenes::usable( $ref, $sku ) ) );
-				$skus   = $usable( is_array( $provider['variants'][ $start ] ?? null ) ? array_map( 'strval', array_values( $provider['variants'][ $start ] ) ) : array() );
-				$sku    = ProdigiRegions::ranked( array() === $skus ? $usable( ProdigiScenes::provider_skus( $provider ) ) : $skus, $provider )[0] ?? null;
+				$sku = self::prodigi_sku( $provider, $start );
 
 				if ( null === $sku ) {
 					throw new ProdigiException( ProdigiException::UNAVAILABLE );
@@ -1074,6 +1101,8 @@ final class CatalogPhotos {
 		}
 
 		$chosen = $probe && is_array( $task['chosen'] ?? null ) ? array_values( array_intersect( array_map( 'strval', $task['chosen'] ), $made ) ) : null;
+		// Review of phase 79: none of the chosen scenes made, but others were: the first is shown, never "no photos".
+		$chosen = array() === $chosen ? null : $chosen;
 		$shown  = array_slice( $chosen ?? ( $probe ? array_slice( $made, 0, 1 ) : $made ), 0, self::MAX_PHOTOS );
 		$photos = array();
 

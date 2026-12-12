@@ -765,11 +765,11 @@ final class ProductDesignerModule implements Module {
 		);
 		add_action(
 			DesignerVariantSync::HOOK,
-			static function ( mixed $product, mixed $attempt = 1 ) use ( $container ): void {
-				$container->get( DesignerVariantSync::class )->run( $product, $attempt );
+			static function ( mixed $product, mixed $attempt = 1, mixed $round = 0 ) use ( $container ): void {
+				$container->get( DesignerVariantSync::class )->run( $product, $attempt, true, $round );
 			},
 			10,
-			2
+			3
 		);
 		add_action(
 			DesignerWeightSync::FILL_HOOK,
