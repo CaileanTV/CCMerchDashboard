@@ -346,7 +346,8 @@ final class AlertWebhooksTest extends IntegrationTestCase {
 			),
 			$event['items']
 		);
-		self::assertStringNotContainsString( '1500', $body, 'Never the order number.' );
+		// The event id and order reference are random hex, which can hold "1500" by chance (CI 2026-12-12: order_ref 8486b15003cc8726).
+		self::assertStringNotContainsString( '1500', str_replace( array( $event['id'], $event['order_ref'] ), '', $body ), 'Never the order number.' );
 
 		// The same order again (another status change, e.g. completed): not sent again (25.13 review).
 		$this->dispatcher->order_paid( 500 );
