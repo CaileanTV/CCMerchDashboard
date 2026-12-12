@@ -426,6 +426,7 @@ final class GelatoTest extends IntegrationTestCase {
 				'prodigi_available'   => null,
 				'prodigi_refused'     => array(),
 				'prodigi_removed'     => array(),
+				'prodigi_warnings'    => array(),
 				'sku_regions'         => array(),
 				'prodigi_regions'     => array(),
 				'prodigi_region_mode' => '',

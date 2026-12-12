@@ -59,6 +59,11 @@ class BaseProductRepository {
 	private const MAX_AREAS = 2000;
 
 	/**
+	 * Most import warnings kept per base product (step 79.5, ADR-141).
+	 */
+	private const MAX_WARNINGS = 200;
+
+	/**
 	 * How often a change of the provider data is tried when another writer
 	 * changed it in between (step 79.4, ADR-140).
 	 */
@@ -486,7 +491,7 @@ class BaseProductRepository {
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -548,6 +553,8 @@ class BaseProductRepository {
 			'prodigi_refused'     => $current && is_array( $decoded['prodigi_refused'] ?? null ) ? array_values( array_unique( array_filter( $decoded['prodigi_refused'], static fn( mixed $key ): bool => is_string( $key ) && 1 === preg_match( self::PRODIGI_REFUSED, $key ) ) ) ) : array(),
 			// Step 79.2 (ADR-138): Prodigi's variants the import left out, why by SKU.
 			'prodigi_removed'     => self::removed( $current && is_array( $decoded['prodigi_removed'] ?? null ) ? $decoded['prodigi_removed'] : array() ),
+			// Step 79.5 (ADR-141): what else the import left out (sides, too large print areas, groups of sizes, a cut list).
+			'prodigi_warnings'    => self::warnings( $current && is_array( $decoded['prodigi_warnings'] ?? null ) ? $decoded['prodigi_warnings'] : array() ),
 			// ADR-139: where each SKU is made (Prodigi's codes); empty before 2.16.
 			'sku_regions'         => self::sku_regions( $current && is_array( $decoded['sku_regions'] ?? null ) ? $decoded['sku_regions'] : array() ),
 			// Step 79.3 (ADR-139): the base product's own choice of places, in order, and its mode; empty for the settings' default.
@@ -647,6 +654,37 @@ class BaseProductRepository {
 		}
 
 		return $removed;
+	}
+
+	/**
+	 * What an import left out (step 79.5, ADR-141): a code, a name, a print
+	 * size in mm and the sizes it would have covered; at most MAX_WARNINGS.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>
+	 */
+	private static function warnings( array $value ): array {
+		$warnings = array();
+
+		foreach ( $value as $one ) {
+			if ( ! is_array( $one ) || ! is_string( $one['code'] ?? null ) || 1 !== preg_match( '/^[a-z_]{1,20}$/D', $one['code'] ) ) {
+				continue;
+			}
+
+			$warnings[] = array(
+				'code'      => $one['code'],
+				'name'      => is_string( $one['name'] ?? null ) ? mb_substr( sanitize_text_field( $one['name'] ), 0, 120 ) : '',
+				'width_mm'  => is_int( $one['width_mm'] ?? null ) ? max( 0, min( 100000, $one['width_mm'] ) ) : 0,
+				'height_mm' => is_int( $one['height_mm'] ?? null ) ? max( 0, min( 100000, $one['height_mm'] ) ) : 0,
+				'sizes'     => array_values( array_slice( array_map( static fn( string $size ): string => mb_substr( $size, 0, 60 ), array_filter( is_array( $one['sizes'] ?? null ) ? $one['sizes'] : array(), 'is_string' ) ), 0, BaseProduct::MAX_SIZES ) ),
+			);
+
+			if ( count( $warnings ) >= self::MAX_WARNINGS ) {
+				break;
+			}
+		}
+
+		return $warnings;
 	}
 
 	/**

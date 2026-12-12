@@ -59,7 +59,7 @@ class ProdigiApi {
 	/**
 	 * Most rows read of one list.
 	 */
-	private const MAX_ROWS = 1000;
+	public const MAX_ROWS = 1000;
 
 	/**
 	 * The HTTP call: (method, url, args) → WordPress response or WP_Error.
@@ -67,6 +67,13 @@ class ProdigiApi {
 	 * @var Closure(string, string, array<string, mixed>): (array<string, mixed>|WP_Error)
 	 */
 	private Closure $http;
+
+	/**
+	 * Whether the last list read stopped at MAX_ROWS (step 79.5, ADR-141).
+	 *
+	 * @var bool
+	 */
+	private bool $capped = false;
 
 	/**
 	 * Constructor.
@@ -80,6 +87,14 @@ class ProdigiApi {
 		$this->http = $http ?? static function ( string $method, string $url, array $args ): array|WP_Error {
 			return wp_safe_remote_request( $url, array_merge( $args, array( 'method' => $method ) ) );
 		};
+	}
+
+	/**
+	 * Whether the last list read stopped at the most rows read, so rows may
+	 * be missing (step 79.5, ADR-141).
+	 */
+	public function capped(): bool {
+		return $this->capped;
 	}
 
 	/**
@@ -419,8 +434,9 @@ class ProdigiApi {
 	 * @throws ProdigiException When a call fails.
 	 */
 	private function paged( string $path ): array {
-		$join = str_contains( $path, '?' ) ? '&' : '?';
-		$rows = array();
+		$join   = str_contains( $path, '?' ) ? '&' : '?';
+		$rows   = array();
+		$capped = true;
 
 		for ( $offset = 0; $offset < self::MAX_ROWS; $offset += self::PAGE ) {
 			$answer = $this->call( 'GET', $path . $join . 'limit=' . self::PAGE . '&offset=' . $offset );
@@ -429,9 +445,12 @@ class ProdigiApi {
 
 			// Without a total, the docs say to stop at an empty page; a short one is the last too.
 			if ( count( $page ) < self::PAGE ) {
+				$capped = false;
 				break;
 			}
 		}
+
+		$this->capped = $capped;
 
 		return $rows;
 	}

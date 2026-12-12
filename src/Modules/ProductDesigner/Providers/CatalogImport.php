@@ -380,6 +380,19 @@ class CatalogImport {
 		if ( ProdigiCatalog::SOURCE === $source ) {
 			$template['prodigi_removed'] = is_array( $choice['removed'] ?? null ) ? $choice['removed'] : array();
 			$template['sku_regions']     = is_array( $choice['sku_regions'] ?? null ) ? $choice['sku_regions'] : array();
+			// Step 79.5 (ADR-141): what else the import left out, shown to the administrator and logged.
+			$template['prodigi_warnings'] = is_array( $choice['warnings'] ?? null ) ? array_values( $choice['warnings'] ) : array();
+
+			if ( array() !== $template['prodigi_warnings'] ) {
+				$this->logger->warning(
+					'The Prodigi import of a base product left parts out.',
+					array(
+						'base_id' => $id,
+						'ref'     => $ref,
+						'codes'   => array_count_values( array_map( static fn( mixed $one ): string => is_array( $one ) ? (string) ( $one['code'] ?? '' ) : '', $template['prodigi_warnings'] ) ),
+					)
+				);
+			}
 
 			if ( null !== $regions ) {
 				$template['prodigi_regions']     = $regions['regions'];
@@ -1473,6 +1486,7 @@ class CatalogImport {
 					'prodigi_refused'     => $provider['prodigi_refused'] ?? array(),
 					// Step 79.2: the variants left out and where each SKU is made.
 					'prodigi_removed'     => $provider['prodigi_removed'] ?? array(),
+					'prodigi_warnings'    => $provider['prodigi_warnings'] ?? array(),
 					'sku_regions'         => $provider['sku_regions'] ?? array(),
 					// Step 79.3: the base product's own choice of places, and the last check for Denmark.
 					'prodigi_regions'     => $provider['prodigi_regions'] ?? array(),

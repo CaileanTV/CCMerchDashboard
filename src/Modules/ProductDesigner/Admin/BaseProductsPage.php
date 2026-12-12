@@ -33,6 +33,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
+use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -608,6 +609,7 @@ final class BaseProductsPage {
 
 			self::render_removed( $gelato['prodigi_removed'] );
 			self::render_removed( $without, true );
+			self::render_warnings( $gelato['prodigi_warnings'] );
 
 			// Phase 63: the fixed shapes that cut the backdrop away.
 			// A scene without background ('') cuts nothing: only the stored shapes count.
@@ -663,7 +665,7 @@ final class BaseProductsPage {
 		$index = 0;
 
 		foreach ( $base->views ?? array() as $view ) {
-			$this->render_view( $index++, $view, $psd, $base->colors ?? array(), 'own' === ( $base->source ?? 'own' ) );
+			$this->render_view( $index++, $view, $psd, $base->colors ?? array(), 'own' === ( $base->source ?? 'own' ), ProdigiCatalog::SOURCE === ( $base->source ?? '' ) );
 		}
 
 		$this->render_view( $index, null, $psd, $base->colors ?? array(), 'own' === ( $base->source ?? 'own' ) );
@@ -979,8 +981,9 @@ final class BaseProductsPage {
 	 * @param bool          $psd    Whether the PSD import is loaded.
 	 * @param array[]       $colors The base product's colours (a background per colour).
 	 * @param bool          $own    Whether the base product is an own one (sides per size).
+	 * @param bool          $no_bleed Whether the side is from Prodigi, which names no bleed (step 79.5).
 	 */
-	private function render_view( int $index, ?BaseView $view, bool $psd, array $colors = array(), bool $own = false ): void {
+	private function render_view( int $index, ?BaseView $view, bool $psd, array $colors = array(), bool $own = false, bool $no_bleed = false ): void {
 		$field = static fn( string $name ): string => 'views[' . $index . '][' . $name . ']';
 		$value = static fn( ?int $number ): string => null === $number ? '' : (string) $number;
 
@@ -1082,6 +1085,11 @@ final class BaseProductsPage {
 			[ $width, $height ] = $view->print_pixels();
 			/* translators: 1: width in px, 2: height in px. */
 			echo ' <span class="description">' . esc_html( sprintf( __( 'Print file: %1$d × %2$d px', 'merchboard' ), $width, $height ) ) . '</span>';
+		}
+
+		// Step 79.5 (ADR-141): Prodigi names no bleed for its print areas.
+		if ( $no_bleed ) {
+			echo ' <strong>' . esc_html__( 'Without bleed', 'merchboard' ) . '</strong> <span class="description">' . esc_html__( 'Prodigi names no bleed for its print areas: the design field is the print area itself.', 'merchboard' ) . '</span>';
 		}
 
 		echo '</p><p><label>' . esc_html__( 'Embroidery pack', 'merchboard' ) . ' ' . self::pack_select( $field( 'thread_pack' ), $view->thread_pack ?? '' ) . '</label> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pack_select() escapes.
@@ -1505,6 +1513,58 @@ final class BaseProductsPage {
 	}
 
 	/**
+	 * What a Prodigi import left out besides whole variants (step 79.5,
+	 * ADR-141): sides beyond the most sides, print areas too large to print,
+	 * groups of sizes beyond the most sides, and a list of SKUs cut short.
+	 *
+	 * @param array<mixed> $warnings The import's warnings.
+	 */
+	private static function render_warnings( array $warnings ): void {
+		$lines = array();
+
+		foreach ( $warnings as $one ) {
+			if ( ! is_array( $one ) || ! is_string( $one['code'] ?? null ) ) {
+				continue;
+			}
+
+			$name = is_string( $one['name'] ?? null ) ? $one['name'] : '';
+			$size = is_int( $one['width_mm'] ?? null ) && is_int( $one['height_mm'] ?? null ) && $one['width_mm'] > 0 && $one['height_mm'] > 0
+				/* translators: 1: a side, 2: width in mm, 3: height in mm. */
+				? sprintf( __( '%1$s (%2$d × %3$d mm)', 'merchboard' ), $name, $one['width_mm'], $one['height_mm'] )
+				: $name;
+			$sizes = is_array( $one['sizes'] ?? null ) ? implode( ', ', array_filter( $one['sizes'], 'is_string' ) ) : '';
+			$line  = match ( $one['code'] ) {
+				/* translators: 1: a side with its print size, 2: the most sides. */
+				ProdigiCatalog::WARN_SIDES     => sprintf( __( '%1$s is left out: a base product from Prodigi has at most %2$d sides.', 'merchboard' ), $size, ProdigiCatalog::MAX_SIDES ),
+				/* translators: 1: a side with its print size, 2: the largest print size in mm. */
+				ProdigiCatalog::WARN_TOO_LARGE => sprintf( __( '%1$s is left out: it is larger than %2$d mm, or its print file would be too large.', 'merchboard' ), $size, BaseView::MAX_MM ),
+				/* translators: 1: a group of sizes, 2: the most sides. */
+				ProdigiCatalog::WARN_VIEWS     => sprintf( __( '%1$s is left out: a base product has at most %2$d sides.', 'merchboard' ), $size, BaseProduct::MAX_VIEWS ),
+				/* translators: %d: the most SKUs read. */
+				ProdigiCatalog::WARN_ROWS      => sprintf( __( 'Prodigi lists more than %d SKUs of this product: only those were read, so variants may be missing.', 'merchboard' ), ProdigiApi::MAX_ROWS ),
+				default                        => '',
+			};
+
+			if ( '' !== $line ) {
+				/* translators: %s: sizes. */
+				$lines[] = '' === $sizes ? $line : $line . ' ' . sprintf( __( 'Sizes: %s', 'merchboard' ), $sizes );
+			}
+		}
+
+		if ( array() === $lines ) {
+			return;
+		}
+
+		echo '<p>' . esc_html__( 'The import left this out:', 'merchboard' ) . '</p><ul style="list-style:disc;margin-left:1.5em">';
+
+		foreach ( $lines as $line ) {
+			echo '<li>' . esc_html( $line ) . '</li>';
+		}
+
+		echo '</ul>';
+	}
+
+	/**
 	 * Printify's catalog: search the words, pick a product, then its producer.
 	 * Producers anywhere are offered, the ones in the EU first.
 	 *
@@ -1809,6 +1869,13 @@ final class BaseProductsPage {
 		if ( is_array( $choice['removed'] ?? null ) && array() !== $choice['removed'] ) {
 			echo '<div class="notice notice-info inline">';
 			self::render_removed( $choice['removed'] );
+			echo '</div>';
+		}
+
+		// Step 79.5 (ADR-141): what else the import leaves out, never silently.
+		if ( is_array( $choice['warnings'] ?? null ) && array() !== $choice['warnings'] ) {
+			echo '<div class="notice notice-warning inline">';
+			self::render_warnings( $choice['warnings'] );
 			echo '</div>';
 		}
 

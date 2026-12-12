@@ -42,7 +42,21 @@ class ProdigiCatalog implements CatalogRenderer {
 	/**
 	 * Most sides offered.
 	 */
-	private const MAX_SIDES = 6;
+	public const MAX_SIDES = 6;
+
+	/**
+	 * What an import left out, for the administrator (step 79.5, ADR-141):
+	 * a print area beyond MAX_SIDES, one over BaseView::MAX_MM or whose print
+	 * file would be too large, a group of sizes beyond BaseProduct::MAX_VIEWS,
+	 * and a list of SKUs that stopped at ProdigiApi's most rows.
+	 */
+	public const WARN_SIDES = 'sides';
+
+	public const WARN_TOO_LARGE = 'too_large';
+
+	public const WARN_VIEWS = 'views';
+
+	public const WARN_ROWS = 'rows';
 
 	/**
 	 * The print resolution when Prodigi names none.
@@ -290,11 +304,12 @@ class ProdigiCatalog implements CatalogRenderer {
 	 * ADR-138); the others are in `removed` with why (`none`, `unknown`, or
 	 * `no_area` for an SKU without a print area). A print area without a size
 	 * gets the SKU's own dimensions. `sku_regions` holds where each SKU used
-	 * is made.
+	 * is made. `warnings` holds what else was left out (step 79.5, ADR-141);
+	 * the list's mockup areas are never the sides cut at MAX_SIDES.
 	 *
 	 * @param string $ref   Catalogue product.
 	 * @param int    $group Not used: everything is one base product.
-	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array<string, mixed>>, variants: array<string, array<string, string>>, flat: bool, grouped: bool, axes: array{color: string, size: string}, duplicates: int, left_out: int, options: list<array{name: string, value: string}>, removed: array<string, string>, sku_regions: array<string, list<string>>}
+	 * @return array{name: string, description: string, image: string, colors: list<array{name: string, hex: string}>, sizes: list<string>, sides: list<array<string, mixed>>, variants: array<string, array<string, string>>, flat: bool, grouped: bool, axes: array{color: string, size: string}, duplicates: int, left_out: int, options: list<array{name: string, value: string}>, removed: array<string, string>, sku_regions: array<string, list<string>>, warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>}
 	 * @throws ProdigiException When Prodigi refuses or fails, or the product cannot be a base product.
 	 */
 	public function choice( string $ref, int $group = 0 ): array {
@@ -302,6 +317,9 @@ class ProdigiCatalog implements CatalogRenderer {
 
 		$product = $this->api->product( $ref );
 		$rows    = array_values( array_filter( $this->api->variants( $ref ), 'is_array' ) );
+
+		// Step 79.5 (ADR-141): a list cut at the most rows may miss SKUs.
+		$warnings = $this->api->capped() ? array( self::warning( self::WARN_ROWS, '' ) ) : array();
 
 		if ( array() === $rows ) {
 			self::fail( ProdigiException::NO_SKUS );
@@ -334,6 +352,7 @@ class ProdigiCatalog implements CatalogRenderer {
 		}
 
 		$rows       = $usable;
+		$listed     = array_values( array_unique( array_merge( ...array_map( static fn( array $row ): array => ProdigiScenes::areas( $ref, self::sku_of( $row ) ), $rows ) ) ) );
 		$axes       = self::axes( $rows );
 		$map        = array();
 		$geo        = array();
@@ -392,7 +411,7 @@ class ProdigiCatalog implements CatalogRenderer {
 		}
 
 		$grouped = 1 < count( $shapes );
-		$sides   = $grouped ? self::format_sides( $geo, $map, $sizes ) : self::sides( array_values( $shapes )[0] ?? array() );
+		$sides   = $grouped ? self::format_sides( $geo, $map, $sizes, $warnings ) : self::sides( array_values( $shapes )[0] ?? array(), $listed, $warnings );
 		$all     = array_sum( array_map( 'count', $map ) );
 
 		if ( $grouped ) {
@@ -432,6 +451,29 @@ class ProdigiCatalog implements CatalogRenderer {
 			'options'     => array(),
 			'removed'     => $removed,
 			'sku_regions' => array_intersect_key( $regions, array_flip( array_merge( ...array_map( 'array_values', array_values( $map ) ) ) ) ),
+			'warnings'    => $warnings,
+		);
+	}
+
+	/**
+	 * A warning of what an import left out (step 79.5, ADR-141).
+	 *
+	 * @phpstan-param list<string> $sizes
+	 *
+	 * @param string   $code      One of the WARN_ codes.
+	 * @param string   $name      The side or group.
+	 * @param float    $width_mm  Its print width in mm, 0 when not known.
+	 * @param float    $height_mm Its print height in mm, 0 when not known.
+	 * @param string[] $sizes     The sizes it would have covered.
+	 * @return array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}
+	 */
+	private static function warning( string $code, string $name, float $width_mm = 0.0, float $height_mm = 0.0, array $sizes = array() ): array {
+		return array(
+			'code'      => $code,
+			'name'      => $name,
+			'width_mm'  => (int) round( $width_mm ),
+			'height_mm' => (int) round( $height_mm ),
+			'sizes'     => $sizes,
 		);
 	}
 
@@ -662,19 +704,44 @@ class ProdigiCatalog implements CatalogRenderer {
 	/**
 	 * The sides of print areas: each one, at the highest resolution up to
 	 * the recommended one that gives a print file the designer can make.
+	 * At most MAX_SIDES: the list's mockup areas are kept first, so the
+	 * mockups are made on a print area that has a design field (step 79.5,
+	 * ADR-141); the sides keep Prodigi's order. What is left out is warned of.
 	 *
-	 * @param list<array{0: string, 1: float, 2: float, 3: int}> $areas Print areas.
+	 * @phpstan-param list<string> $listed
+	 *
+	 * @param list<array{0: string, 1: float, 2: float, 3: int}>                                          $areas    Print areas.
+	 * @param string[]                                                                                    $listed   The list's mockup areas of the SKUs.
+	 * @param list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}> $warnings What was left out, added to.
 	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, mm: array{0: float, 1: float}}>
 	 */
-	private static function sides( array $areas ): array {
+	private static function sides( array $areas, array $listed, array &$warnings ): array {
+		$keep = array_slice( array_keys( array_filter( $areas, static fn( array $area ): bool => in_array( $area[0], $listed, true ) ) ), 0, self::MAX_SIDES );
+
+		foreach ( array_keys( $areas ) as $at ) {
+			if ( count( $keep ) < self::MAX_SIDES && ! in_array( $at, $keep, true ) ) {
+				$keep[] = $at;
+			}
+		}
+
 		$sides = array();
 
-		foreach ( array_slice( $areas, 0, self::MAX_SIDES ) as [ $placement, $width_mm, $height_mm, $wanted ] ) {
-			$side = self::side( $placement, self::side_name( $placement ), $width_mm, $height_mm, $wanted );
+		foreach ( $areas as $at => [ $placement, $width_mm, $height_mm, $wanted ] ) {
+			$name = self::side_name( $placement );
 
-			if ( null !== $side ) {
-				$sides[] = $side;
+			if ( ! in_array( $at, $keep, true ) ) {
+				$warnings[] = self::warning( self::WARN_SIDES, '' === $name ? $placement : $name, $width_mm, $height_mm );
+				continue;
 			}
+
+			$side = self::side( $placement, $name, $width_mm, $height_mm, $wanted );
+
+			if ( null === $side ) {
+				$warnings[] = self::warning( self::WARN_TOO_LARGE, '' === $name ? $placement : $name, $width_mm, $height_mm );
+				continue;
+			}
+
+			$sides[] = $side;
 		}
 
 		return $sides;
@@ -746,12 +813,13 @@ class ProdigiCatalog implements CatalogRenderer {
 	 *
 	 * @phpstan-param list<string> $sizes
 	 *
-	 * @param array<string, array<string, list<array{0: string, 1: float, 2: float, 3: int}>>> $geo   Print areas by value and size.
-	 * @param array<string, array<string, string>>                                             $map   SKU by value and size.
-	 * @param string[]                                                                         $sizes The sizes in order.
+	 * @param array<string, array<string, list<array{0: string, 1: float, 2: float, 3: int}>>>            $geo   Print areas by value and size.
+	 * @param array<string, array<string, string>>                                                        $map   SKU by value and size.
+	 * @param string[]                                                                                    $sizes The sizes in order.
+	 * @param list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}> $warnings What was left out, added to (step 79.5).
 	 * @return list<array<string, mixed>>
 	 */
-	private static function format_sides( array $geo, array $map, array $sizes ): array {
+	private static function format_sides( array $geo, array $map, array $sizes, array &$warnings ): array {
 		$values = array_map( 'strval', array_keys( $geo ) );
 
 		usort( $values, static fn( string $a, string $b ): int => count( $geo[ $b ] ) <=> count( $geo[ $a ] ) );
@@ -810,6 +878,7 @@ class ProdigiCatalog implements CatalogRenderer {
 					$side  = self::side( $placement, mb_substr( $label, 0, 60 ), $width_mm, $height_mm, $wanted );
 
 					if ( null === $side ) {
+						$warnings[] = self::warning( self::WARN_TOO_LARGE, mb_substr( $label, 0, 60 ), $width_mm, $height_mm, $group['sizes'] );
 						continue;
 					}
 
@@ -837,6 +906,9 @@ class ProdigiCatalog implements CatalogRenderer {
 				// A group comes whole or not at all: its sizes are then left out (choice() counts them).
 				if ( count( $sides ) + count( $found ) <= BaseProduct::MAX_VIEWS ) {
 					$sides = array_merge( $sides, $found );
+				} else {
+					/* translators: %d: the number of a group of sizes with one shape. */
+					$warnings[] = self::warning( self::WARN_VIEWS, sprintf( __( 'Format %d', 'merchboard' ), $number ), 0.0, 0.0, $group['sizes'] );
 				}
 			}
 		}

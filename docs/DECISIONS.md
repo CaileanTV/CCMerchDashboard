@@ -8337,5 +8337,16 @@ Admin kunne ikke se det. Prodigis trykområder har ingen oplysning om bleed.
 ## Consequences
 - Ingen ændring for creatorer. Advarslerne ses kun i wp-admin.
 
+## Implementering (trin 79.5)
+- **Advarslerne** gemmes i leverandørdata som `prodigi_warnings`: kode, navn, trykmål og de størrelser, der berøres (højst 200). Koderne er:
+  - `sides`: en side ud over `MAX_SIDES`;
+  - `too_large`: et trykområde over `BaseView::MAX_MM`, eller en printfil, der ville blive for stor;
+  - `views`: en formatgruppe ud over `BaseProduct::MAX_VIEWS`;
+  - `rows`: listen stoppede ved `ProdigiApi::MAX_ROWS` (`ProdigiApi::capped()`).
+- **Hvor de vises:** både ved valget i importen og på grundproduktet. Importen logger dem samlet, og kun når der er nogen.
+- **SKU'er uden trykområde** vises med listen fra trin 79.2 (`prodigi_removed`, årsag `no_area`).
+- **Felterne** viser "Uden bleed" på Prodigis grundprodukter.
+- **Samme trykområde:** når der skæres ved `MAX_SIDES`, beholdes listens mockup-områder først, og siderne beholder Prodigis rækkefølge. Mockups laves dermed altid på et område med designfelt, og ADR-140's områdeorden bruger aldrig en anden sides område.
+
 ## Related
 ADR-115, ADR-137, ADR-140.

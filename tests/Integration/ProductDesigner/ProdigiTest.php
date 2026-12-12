@@ -407,6 +407,93 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertTrue( DesignerFiles::print_fits( (int) ( $side['width'] ?? 0 ), (int) ( $side['height'] ?? 0 ) ) );
 	}
 
+	public function test_the_import_warns_of_sides_left_out_and_never_cuts_the_list_s_mockup_area(): void {
+		$areas = array( self::print_area( 'a1', 100, 100 ), self::print_area( 'huge', 6000, 100 ) );
+
+		foreach ( range( 2, 8 ) as $number ) {
+			$areas[] = self::print_area( 'a' . $number, 100, 100 );
+		}
+
+		$this->catalogue(
+			'prod-many-sides',
+			array(
+				array(
+					'id'         => 'MANY-1',
+					'attributes' => array( 'size' => 'one' ),
+					'printAreas' => $areas,
+				),
+			),
+			false
+		);
+		// The list's mockups are made on the last print area Prodigi names.
+		$this->listed['prod-many-sides'] = self::listed_product( array( 'MANY-1' ), array( 'HeadOn' ), 'a8' );
+		$this->replace_list();
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-many-sides' );
+
+		// Step 79.5 (ADR-141): at most six sides, the list's area among them, in Prodigi's order.
+		self::assertSame( array( 'a1', 'a2', 'a3', 'a4', 'a8' ), array_column( $choice['sides'], 'placement' ) );
+		self::assertSame(
+			array(
+				array( ProdigiCatalog::WARN_TOO_LARGE, 'Huge', 6000, 100 ),
+				array( ProdigiCatalog::WARN_SIDES, 'A5', 100, 100 ),
+				array( ProdigiCatalog::WARN_SIDES, 'A6', 100, 100 ),
+				array( ProdigiCatalog::WARN_SIDES, 'A7', 100, 100 ),
+			),
+			array_map( static fn( array $one ): array => array( $one['code'], $one['name'], $one['width_mm'], $one['height_mm'] ), $choice['warnings'] )
+		);
+	}
+
+	public function test_a_list_of_skus_cut_at_the_most_rows_is_warned_of(): void {
+		$this->catalogue( 'prod-endless', array() );
+		$this->list_product( 'prod-endless', array( 'ROW-0' ) );
+
+		for ( $offset = 0; $offset < 1000; $offset += 100 ) {
+			$rows = array();
+
+			foreach ( range( $offset, $offset + 99 ) as $number ) {
+				$rows[] = array(
+					'id'         => 'ROW-' . $number,
+					'attributes' => array( 'size' => 'S' . $number ),
+					'printAreas' => array( self::print_area( 'default', 100, 100 ) ),
+				);
+			}
+
+			$this->answers[ 'GET ' . self::API . '/catalogue/products/prod-endless/variants?limit=100&offset=' . $offset ] = self::answer( array( 'data' => $rows ) );
+		}
+
+		$choice = ( new ProdigiCatalog( $this->api ) )->choice( 'prod-endless' );
+
+		self::assertTrue( $this->api->capped() );
+		self::assertSame( array( ProdigiCatalog::WARN_ROWS ), array_column( $choice['warnings'], 'code' ), 'Variants may be missing: the administrator is told.' );
+		self::assertSame( 0, $this->calls_of( 'GET', self::API . '/catalogue/products/prod-endless/variants?limit=100&offset=1000' ), 'Never more than the most rows.' );
+
+		$this->api->variants( 'prod-tee' );
+		self::assertFalse( $this->api->capped(), 'A short list is whole.' );
+	}
+
+	public function test_the_import_keeps_its_warnings_on_the_base_product(): void {
+		$key  = 'GET ' . self::API . '/catalogue/products/prod-tee/variants?limit=100&offset=0';
+		$body = json_decode( (string) ( $this->answers[ $key ]['body'] ?? '' ), true );
+
+		self::assertIsArray( $body );
+		self::assertIsArray( $body['data'] ?? null );
+
+		foreach ( $body['data'] as $at => $row ) {
+			self::assertIsArray( $row );
+			$body['data'][ $at ]['printAreas'][] = self::print_area( 'banner', 4000, 6000 );
+		}
+
+		$this->answers[ $key ] = self::answer( $body );
+		$this->list_scenes( array( 'HeadOn' ) );
+
+		$provider = $this->bases->provider( $this->import() );
+
+		self::assertNotNull( $provider );
+		self::assertSame( array( ProdigiCatalog::WARN_TOO_LARGE ), array_column( $provider['prodigi_warnings'], 'code' ), 'Kept through the import\'s last step.' );
+		self::assertSame( array( 'Banner', 4000, 6000 ), array( $provider['prodigi_warnings'][0]['name'] ?? null, $provider['prodigi_warnings'][0]['width_mm'] ?? null, $provider['prodigi_warnings'][0]['height_mm'] ?? null ) );
+	}
+
 	public function test_a_product_without_skus_says_so(): void {
 		$this->catalogue( 'prod-golf-balls', array() );
 
