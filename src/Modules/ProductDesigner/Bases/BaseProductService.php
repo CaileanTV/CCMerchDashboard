@@ -62,6 +62,11 @@ class BaseProductService {
 	public const PRICE_CHANGED = 'merchboard_designer_base_price_changed';
 
 	/**
+	 * Most creators chosen for one base product (phase 80).
+	 */
+	private const MAX_CHOSEN = 5000;
+
+	/**
 	 * After a commit that changed a base product's product tags (ADR-100):
 	 * its products in the shop get them (DesignerTagSync).
 	 */
@@ -549,6 +554,39 @@ class BaseProductService {
 						'status'         => $base->status,
 					)
 				);
+			}
+		);
+	}
+
+	/**
+	 * Who may start designs on a base product (phase 80, ADR-142): every
+	 * creator, none, or the chosen ones. What creators already made on it is
+	 * not touched (the owner's choice 2026-12-13): no new version.
+	 *
+	 * @param int        $id       Base product.
+	 * @param string     $mode     BaseProductRepository::ACCESS_ALL, ACCESS_NONE or ACCESS_CHOSEN.
+	 * @param array<int> $creators The chosen creators' ids (kept for `chosen` only to show again).
+	 * @throws DesignerException When the user may not, the base product is unknown or the choice is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_access( int $id, string $mode, array $creators ): void {
+		self::authorize();
+
+		$this->existing( $id );
+
+		if ( ! in_array( $mode, array( BaseProductRepository::ACCESS_ALL, BaseProductRepository::ACCESS_NONE, BaseProductRepository::ACCESS_CHOSEN ), true ) ) {
+			self::reject( DesignerException::BASE_ACCESS );
+		}
+
+		$chosen = array_values( array_unique( array_filter( array_map( 'intval', $creators ), static fn( int $creator ): bool => $creator > 0 ) ) );
+
+		if ( count( $chosen ) > self::MAX_CHOSEN ) {
+			self::reject( DesignerException::BASE_ACCESS );
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $mode, $chosen ): void {
+				$this->bases->set_access( $id, $mode, $chosen );
 			}
 		);
 	}

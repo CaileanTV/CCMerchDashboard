@@ -120,19 +120,22 @@ function DesignCard( props: {
 						? __( 'Edit', 'merchboard' )
 						: __( 'Open', 'merchboard' ) }
 				</Button>
-				<Button
-					size="sm"
-					variant="secondary"
-					onClick={ props.onCopy }
-					disabled={ props.busy }
-					aria-label={ sprintf(
-						/* translators: %s: design title. */
-						__( 'Copy %s as a new design', 'merchboard' ),
-						product.title
-					) }
-				>
-					{ __( 'Copy design', 'merchboard' ) }
-				</Button>
+				{ /* Phase 80: no new design on a product no longer open to the creator. */ }
+				{ base?.open === false ? null : (
+					<Button
+						size="sm"
+						variant="secondary"
+						onClick={ props.onCopy }
+						disabled={ props.busy }
+						aria-label={ sprintf(
+							/* translators: %s: design title. */
+							__( 'Copy %s as a new design', 'merchboard' ),
+							product.title
+						) }
+					>
+						{ __( 'Copy design', 'merchboard' ) }
+					</Button>
+				) }
 				{ props.onMove === undefined ? null : (
 					<Button
 						size="sm"

@@ -127,7 +127,7 @@ class DesignerDrafts {
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	public function create( Creator $creator, int $base_id, ?string $color = null ): int {
-		$base  = $this->active_base( $base_id );
+		$base  = $this->active_base( $base_id, $creator );
 		$first = in_array( $color, array_column( $base->colors, 'key' ), true ) ? (string) $color : ( $base->colors[0]['key'] ?? '' );
 
 		return $this->transaction->run(
@@ -180,7 +180,7 @@ class DesignerDrafts {
 	public function duplicate( Creator $creator, int $product, DesignValidator $validator ): int {
 		$row     = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 		$version = $this->products->newest( $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
-		$base    = $this->active_base( (int) $row['base_id'] );
+		$base    = $this->active_base( (int) $row['base_id'], $creator );
 		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
 		$design  = json_decode( (string) $version['design'], true );
 		$offered = array_column( $base->colors, 'key' );
@@ -239,7 +239,7 @@ class DesignerDrafts {
 		$row     = $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 		$version = $this->products->newest( $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 		$from    = $this->bases->find( (int) $row['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
-		$base    = $this->active_base( $target );
+		$base    = $this->active_base( $target, $creator );
 
 		if ( ! DesignTransfer::allowed( $from, $base ) ) {
 			self::refuse( DesignerException::DESIGN_TRANSFER );
@@ -423,7 +423,10 @@ class DesignerDrafts {
 			return array();
 		}
 
-		return array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && DesignTransfer::allowed( $from, $base ) ) );
+		// Phase 80 (ADR-142): only base products open to the creator.
+		$open = $this->bases->open_to( $creator->id );
+
+		return array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) && DesignTransfer::allowed( $from, $base ) ) );
 	}
 
 	/**
@@ -654,16 +657,18 @@ class DesignerDrafts {
 	}
 
 	/**
-	 * An active base product.
+	 * An active base product the creator may start designs on (phase 80,
+	 * ADR-142: one hidden from the creator is unknown to them).
 	 *
-	 * @param int $base_id Base product.
-	 * @throws DesignerException When it is unknown or not active.
+	 * @param int     $base_id Base product.
+	 * @param Creator $creator The creator starting a design on it.
+	 * @throws DesignerException When it is unknown, not active or not open to the creator.
 	 * @throws DatabaseException When it cannot be read.
 	 */
-	private function active_base( int $base_id ): BaseProduct {
+	private function active_base( int $base_id, Creator $creator ): BaseProduct {
 		$base = $this->bases->find( $base_id );
 
-		if ( null === $base || BaseProduct::ACTIVE !== $base->status ) {
+		if ( null === $base || BaseProduct::ACTIVE !== $base->status || ! $this->bases->open_for( (int) $base->id, $creator->id ) ) {
 			self::refuse( DesignerException::BASE_UNKNOWN );
 		}
 

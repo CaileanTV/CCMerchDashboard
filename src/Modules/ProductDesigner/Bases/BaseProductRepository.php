@@ -52,6 +52,17 @@ class BaseProductRepository {
 	public const SHEET_CLEAR = 'clear';
 
 	/**
+	 * Who may start designs on a base product (phase 80, ADR-142): every
+	 * creator (as before), none, or the chosen creators. What a creator
+	 * already made on it is not touched.
+	 */
+	public const ACCESS_ALL = 'all';
+
+	public const ACCESS_NONE = 'none';
+
+	public const ACCESS_CHOSEN = 'chosen';
+
+	/**
 	 * The print area that gave an SKU's mockups of a side (step 79.4): the
 	 * key `sku|side's print area`.
 	 */
@@ -294,6 +305,136 @@ class BaseProductRepository {
 		}
 
 		return 1 === (int) $done;
+	}
+
+	/**
+	 * Who may start designs on a base product (phase 80, ADR-142): its mode
+	 * and the chosen creators, kept also while the mode is not `chosen`, so
+	 * switching back restores them.
+	 *
+	 * @param int $id Base product.
+	 * @return array{mode: string, creators: list<int>}
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function access( int $id ): array {
+		$wpdb     = $this->wpdb;
+		$mode     = $wpdb->get_var( $wpdb->prepare( 'SELECT creator_access FROM %i WHERE id = %d', $this->table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+		$creators = $wpdb->get_col( $wpdb->prepare( 'SELECT creator_id FROM %i WHERE base_id = %d ORDER BY creator_id', $this->creators_table(), $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the creator access of the base product.' );
+		}
+
+		return array(
+			'mode'     => self::access_mode( $mode ),
+			'creators' => array_map( 'intval', $creators ),
+		);
+	}
+
+	/**
+	 * Every base product's access mode and number of chosen creators, by id.
+	 *
+	 * @return array<int, array{mode: string, chosen: int}>
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function accesses(): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT b.id, b.creator_access, COUNT(c.creator_id) AS chosen FROM %i b LEFT JOIN %i c ON c.base_id = b.id GROUP BY b.id, b.creator_access', $this->table(), $this->creators_table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the creator access of the base products.' );
+		}
+
+		$found = array();
+
+		foreach ( $rows as $row ) {
+			$found[ (int) $row['id'] ] = array(
+				'mode'   => self::access_mode( $row['creator_access'] ?? null ),
+				'chosen' => (int) $row['chosen'],
+			);
+		}
+
+		return $found;
+	}
+
+	/**
+	 * The ids of the base products a creator may start designs on, whatever
+	 * their status: every one open to all, and the chosen ones the creator
+	 * is chosen for.
+	 *
+	 * @param int $creator_id Creator.
+	 * @return array<int, true>
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function open_to( int $creator_id ): array {
+		$wpdb = $this->wpdb;
+		$ids  = $wpdb->get_col( $wpdb->prepare( 'SELECT b.id FROM %i b LEFT JOIN %i c ON c.base_id = b.id AND c.creator_id = %d WHERE b.creator_access = %s OR ( b.creator_access = %s AND c.creator_id IS NOT NULL )', $this->table(), $this->creators_table(), $creator_id, self::ACCESS_ALL, self::ACCESS_CHOSEN ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the base products open to the creator.' );
+		}
+
+		return array_fill_keys( array_map( 'intval', $ids ), true );
+	}
+
+	/**
+	 * Whether a creator may start designs on a base product.
+	 *
+	 * @param int $id         Base product.
+	 * @param int $creator_id Creator.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function open_for( int $id, int $creator_id ): bool {
+		return isset( $this->open_to( $creator_id )[ $id ] );
+	}
+
+	/**
+	 * Stores who may start designs on a base product: the mode and the
+	 * chosen creators (replaced). Run inside a transaction.
+	 *
+	 * @phpstan-param list<int> $creators
+	 *
+	 * @param int    $id       Base product.
+	 * @param string $mode     ACCESS_ALL, ACCESS_NONE or ACCESS_CHOSEN.
+	 * @param int[]  $creators Chosen creators.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_access( int $id, string $mode, array $creators ): void {
+		$wpdb = $this->wpdb;
+
+		$wpdb->update( $this->table(), array( 'creator_access' => self::access_mode( $mode ) ), array( 'id' => $id ), array( '%s' ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+		$wpdb->delete( $this->creators_table(), array( 'base_id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+
+		foreach ( array_unique( $creators ) as $creator_id ) {
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- The designer's own table.
+				$this->creators_table(),
+				array(
+					'base_id'    => $id,
+					'creator_id' => $creator_id,
+				),
+				array( '%d', '%d' )
+			);
+		}
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not store the creator access of the base product.' );
+		}
+	}
+
+	/**
+	 * A stored access mode; anything else is open to all.
+	 *
+	 * @param mixed $mode Stored value.
+	 */
+	private static function access_mode( mixed $mode ): string {
+		return in_array( $mode, array( self::ACCESS_NONE, self::ACCESS_CHOSEN ), true ) ? (string) $mode : self::ACCESS_ALL;
+	}
+
+	/**
+	 * The table of the creators chosen for base products.
+	 */
+	private function creators_table(): string {
+		return Tables::name( $this->wpdb, Tables::DESIGNER_BASE_CREATORS );
 	}
 
 	/**

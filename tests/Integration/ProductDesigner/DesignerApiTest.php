@@ -17,9 +17,11 @@ use MerchBoard\Core\Security\ProtectedProductMeta;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\Access\CreatorContext;
 use MerchBoard\Modules\Alerts\Fonts\AlertFonts;
+use MerchBoard\Modules\Creators\CreatorRepository;
 use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\Dashboard\DashboardSections;
+use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
@@ -296,6 +298,87 @@ final class DesignerApiTest extends IntegrationTestCase {
 
 		wp_set_current_user( $this->create_user( 'not-a-creator' ) );
 		self::assertSame( 403, $this->call( 'GET', '/merchboard/v1/me/designer' )->get_status() );
+	}
+
+	public function test_a_base_product_takes_new_designs_only_from_the_creators_it_is_open_to(): void {
+		$bases   = new BaseProductRepository( $this->wpdb );
+		$service = new BaseProductService( $bases, new DesignerAssetRepository( $this->wpdb ), new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ) ), $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, 'DKK' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test upload move.
+		$open    = static fn( array $overview ): array => array_map( static fn( array $base ): array => array( $base['name'], $base['open'] ), $overview['bases'] );
+		$third   = $this->create_user( 'designer-c' );
+		$chosen  = $this->service( CreatorService::class )->create( 'Designer C', CreatorStatus::Active, $third )->id;
+
+		self::assertSame( array( 'mode' => BaseProductRepository::ACCESS_ALL, 'creators' => array() ), $bases->access( $this->base ), 'Open to all, as every base product was before.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// Designer B starts a draft while every creator may.
+		wp_set_current_user( $this->other );
+		$theirs = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];
+
+		wp_set_current_user( 1 );
+		$service->set_access( $this->base, BaseProductRepository::ACCESS_CHOSEN, array( $chosen, $chosen, 0 ) );
+		self::assertSame( array( 'mode' => BaseProductRepository::ACCESS_CHOSEN, 'creators' => array( $chosen ) ), $bases->access( $this->base ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( 'mode' => BaseProductRepository::ACCESS_CHOSEN, 'chosen' => 1 ), $bases->accesses()[ $this->base ] ?? null ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// The chosen creator designs on it.
+		wp_set_current_user( $third );
+		self::assertSame( array( array( 'Organic tee', true ) ), $open( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) ) ) );
+		self::assertSame( 201, $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_status() );
+
+		// Designer B is not chosen: only the draft they have, never a new design.
+		wp_set_current_user( $this->other );
+		self::assertSame( array( array( 'Organic tee', false ) ), $open( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) ) ), 'Kept for the draft they have.' );
+		self::assertSame( array( 404, 'base_unknown' ), $this->refusal( $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) ) ) );
+		self::assertSame( 404, $this->call( 'POST', '/merchboard/v1/me/designer/products/' . $theirs . '/copy' )->get_status(), 'A copy is a new design.' );
+		self::assertSame( 200, $this->call( 'PUT', '/merchboard/v1/me/designer/products/' . $theirs, $this->draft( array( self::rect() ) ) )->get_status(), 'Their draft can still be finished.' );
+
+		// Designer A has nothing on it: it is gone from their catalog.
+		wp_set_current_user( $this->user );
+		self::assertSame( array(), $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'] );
+		self::assertSame( 404, $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_status() );
+
+		// Hidden from everyone, the chosen creators are kept for later.
+		wp_set_current_user( 1 );
+		$service->set_access( $this->base, BaseProductRepository::ACCESS_NONE, array( $chosen ) );
+		wp_set_current_user( $third );
+		self::assertSame( array( array( 'Organic tee', false ) ), $open( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) ) ), 'Their own draft keeps it in the list.' );
+		self::assertSame( 404, $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_status() );
+		self::assertSame( array( 'mode' => BaseProductRepository::ACCESS_NONE, 'creators' => array( $chosen ) ), $bases->access( $this->base ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		// Open to all again at once.
+		wp_set_current_user( 1 );
+		$service->set_access( $this->base, BaseProductRepository::ACCESS_ALL, array() );
+		wp_set_current_user( $this->user );
+		self::assertSame( array( array( 'Organic tee', true ) ), $open( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) ) ) );
+		self::assertSame( 201, $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_status() );
+
+		// The administrator's form and list.
+		wp_set_current_user( 1 );
+		$service->set_access( $this->base, BaseProductRepository::ACCESS_NONE, array( $chosen ) );
+		$page         = new BaseProductsPage( $bases, new DesignerAssetRepository( $this->wpdb ), 2, 'DKK', creators: $this->service( CreatorRepository::class ) );
+		$_GET['base'] = (string) $this->base;
+
+		try {
+			ob_start();
+			$page->render();
+			$form = (string) ob_get_clean();
+		} finally {
+			unset( $_GET['base'] );
+		}
+
+		ob_start();
+		$page->render();
+		$list = (string) ob_get_clean();
+
+		self::assertStringContainsString( 'name="creator_access" value="none" checked=\'checked\'', $form );
+		self::assertStringContainsString( 'name="access_creators[]" value="' . $chosen . '" checked=\'checked\'', $form, 'The chosen creator stays ticked.' );
+		self::assertStringContainsString( 'Designer A', $form );
+		self::assertStringContainsString( 'hidden from creators', $list );
+
+		try {
+			$service->set_access( $this->base, 'some', array() );
+			self::fail( 'An unknown mode.' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::BASE_ACCESS, $e->reason() );
+		}
 	}
 
 	public function test_a_draft_keeps_the_colour_designs_of_its_chosen_colours(): void {

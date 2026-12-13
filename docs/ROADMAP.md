@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–77 (senest 2.14.1 med fase 77; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 78 (bygget; 2.15.0 venter på OK fra stg) og 79 (Prodigi: kun varianter med mockups, produktionssted, mockups rigtigt første gang) |
-| Kommende | Ingen planlagte faser. Nye faser får næste ledige nummer (80) og skrives her under overblikket |
+| Kommende | 80 (creatorernes adgang til grundprodukter, 2.16.1). Nye faser får næste ledige nummer (81) og skrives her under overblikket |
 
 ---
 
@@ -139,6 +139,18 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
   - Kunder ser aldrig "Prodigi" (tekst, billeder, filnavne, metadata); wp-admin må gerne.
   - Ingen konti, vilkår eller ordrer, og API-nøgler indtastes kun af projektejeren.
   - Nye varianter hos Prodigi: projektejeren kører `node opdater.js --alle` og `node liste.js` i `prodigi-mockups/` og derefter `node bin/prodigi-scenes.mjs …` her.
+
+## Fase 80 – Creatorernes adgang til grundprodukter (projektejerens ønske 2026-12-13, version 2.16.1)
+
+**Målet:** et aktivt grundprodukt kan være åbent for alle creatorer, skjult for alle eller kun åbent for udvalgte creatorer. Beslutningen står i ADR-142.
+
+**Projektejerens valg:** når en creator mister adgang, spærres kun nye designs. Kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som i dag, og produkterne bliver i butikken.
+
+**Trin:**
+- **80.1 Data:** migration 64. Kolonnen `creator_access` (`all`, `none`, `chosen`; standard `all`) på grundprodukterne og tabellen `merchboard_designer_base_creators` (grundprodukt, creator). Ryddes med creatoren og ved afinstallation.
+- **80.2 Admin:** på grundproduktet vælges "Alle creatorer", "Ingen (skjult)" eller "Udvalgte creatorer" med en liste over creatorer. Listen over grundprodukter viser adgangen.
+- **80.3 Creatorer:** grundprodukter uden adgang vises ikke i kataloget. Nyt design, "Dupliker" og "Flyt design" til dem afvises. Et grundprodukt, creatoren allerede har designs på, bliver i listen, så kladderne kan redigeres.
+- **80.4 Tests, docs og udgivelse:** integrationstests i CI, Jest, ADR-142, DATABASE, feature-dokument, CHANGELOG, oversættelser, bump til 2.16.1 og testpakke. Tag først efter OK på stg og grøn CI.
 
 ---
 

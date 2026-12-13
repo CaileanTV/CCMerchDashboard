@@ -180,6 +180,11 @@ export interface DesignerBase {
 	readonly pairs?: Readonly< Record< string, readonly string[] > > | null;
 	/** The most variants one product can have (phase 78). */
 	readonly maxVariations?: number;
+	/**
+	 * False when the creator may not start new designs on it, only finish
+	 * their own (phase 80); absent means open.
+	 */
+	readonly open?: boolean;
 	readonly currency: string;
 	/** The template's version: a new one may change how the product looks. */
 	readonly version: number;
@@ -863,6 +868,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 				maxVariations: isInt( value.max_variations, 1 )
 					? value.max_variations
 					: MAX_VARIATIONS,
+				open: value.open !== false,
 				currency: value.currency,
 				version: isInt( value.version, 1 ) ? value.version : 1,
 				defaultColor:

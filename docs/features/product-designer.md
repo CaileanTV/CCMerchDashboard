@@ -346,6 +346,13 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Implementeret (trin 30.5):** markøren `_merchboard_designer_token`, `DesignerProductGuard`, `WooCommerceDesignerWriter` og arkitekturtesten `LegacyGuardArchitectureTest`.
 - **Kontrol:** runtime-testen i 30.15 sammenligner alle legacy-produkter før og efter (pris, billeder, varianter, meta).
 
+## Adgang for creators (fase 80, ADR-142, 2026-12-13)
+- **Admin:** på grundproduktets side vælges under "Adgang for creators" mellem "Alle creators" (standard), "Ingen creators (skjult)" og "Udvalgte creators". De udvalgte vælges i en liste over creators, der kan søges i. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte. Ændringen virker med det samme.
+- **De udvalgte gemmes,** også når "Alle creators" eller "Ingen creators" vælges. Et skift tilbage giver samme liste.
+- **Creatoren:** et grundprodukt uden adgang vises ikke i kataloget. "Kopiér design" er skjult på designs af det, og "Flyt design" tilbyder det ikke.
+- **Kun nye designs spærres:** kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som før, og produkterne bliver i butikken.
+- **Serveren** afviser nyt design, kopi og flytning til et grundprodukt uden adgang med 404 `base_unknown`, som for et ukendt grundprodukt.
+
 ## Produktønsker (fase 75, ADR-135, 2026-12-08)
 - **Creatoren:** under Produktdesigner → fanen "Produktønsker" sender creatoren et ønske om et nyt produkt: produkttype, beskrivelse, et valgfrit link (`https`) og ét valgfrit billede (PNG, JPG eller WebP). Højst 5 ønsker i et døgn; derefter er formularen lukket, til det ældste er over et døgn gammelt.
 - **"Mine ønsker":** creatoren ser kun sine egne ønsker med status (Sendt, Overvejes, Laves, Ikke nu, Lavet), admins note og, når det er lavet, produktets navn. Andre creatorers ønsker vises aldrig.

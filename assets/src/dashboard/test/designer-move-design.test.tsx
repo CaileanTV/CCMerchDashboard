@@ -55,6 +55,14 @@ describe( 'Use on another product', () => {
 		);
 	} );
 
+	it( 'is offered only onto products open to the creator (phase 80)', () => {
+		const closed = { ...base( 2, true ), open: false } as DesignerBase;
+		const own = { ...base( 1, true ), open: false } as DesignerBase;
+
+		expect( canMove( [ base( 1, true ), closed ], 1 ) ).toBe( false );
+		expect( canMove( [ own, base( 2, true ) ], 1 ) ).toBe( true );
+	} );
+
 	it( 'tells the creator what was left out or made smaller', () => {
 		expect( movedNotice( moved( [], [] ) ).tone ).toBe( 'success' );
 

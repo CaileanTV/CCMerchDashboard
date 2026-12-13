@@ -12,6 +12,8 @@ namespace MerchBoard\Modules\ProductDesigner\Admin;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
+use MerchBoard\Modules\Creators\Creator;
+use MerchBoard\Modules\Creators\CreatorRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
@@ -118,8 +120,9 @@ final class BaseProductsPage {
 	 * @param bool                    $prodigi_ready  Whether a Prodigi key is stored.
 	 * @param PrintifyCatalog|null    $printify       Printify's catalog.
 	 * @param bool                    $printify_ready Whether a Printify token is stored.
+	 * @param CreatorRepository|null  $creators       The creators, for the access to a base product (phase 80).
 	 */
-	public function __construct( private BaseProductRepository $bases, private DesignerAssetRepository $assets, private int $decimals, private string $currency, private string $plugin_dir = '', private string $plugin_url = '', private bool $printful_ready = false, private bool $gelato_ready = false, private ?CatalogImport $catalog = null, private ?PrintfulCatalog $printful = null, private ?GelatoCatalog $gelato = null, private ?ProdigiCatalog $prodigi = null, private bool $prodigi_ready = false, private ?PrintifyCatalog $printify = null, private bool $printify_ready = false ) {
+	public function __construct( private BaseProductRepository $bases, private DesignerAssetRepository $assets, private int $decimals, private string $currency, private string $plugin_dir = '', private string $plugin_url = '', private bool $printful_ready = false, private bool $gelato_ready = false, private ?CatalogImport $catalog = null, private ?PrintfulCatalog $printful = null, private ?GelatoCatalog $gelato = null, private ?ProdigiCatalog $prodigi = null, private bool $prodigi_ready = false, private ?PrintifyCatalog $printify = null, private bool $printify_ready = false, private ?CreatorRepository $creators = null ) {
 	}
 
 	/**
@@ -306,6 +309,7 @@ final class BaseProductsPage {
 			ProdigiException::NO_REGION             => array( __( 'None of the ticked variants is made in the chosen production locations. Choose more locations, "Prefer the chosen", or other variants.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_SKUS         => array( __( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ), 'error' ),
+			'access_saved'                          => array( __( 'The access for creators was saved.', 'merchboard' ), 'success' ),
 			'regions_saved'                         => array( __( 'The production locations were saved. Products in the shop show or hide their variants in the background.', 'merchboard' ), 'success' ),
 			'skus_saved'                            => array( __( 'The variants in use were saved. Products in the shop show or hide them in the background.', 'merchboard' ), 'success' ),
 			'fulfillment_checked'                   => array( __( 'Prodigi\'s quotes for a customer in Denmark are shown under Production location. No order was made.', 'merchboard' ), 'success' ),
@@ -327,6 +331,7 @@ final class BaseProductsPage {
 			DesignerException::BASE_VIEW            => array( __( 'Check the sides: each needs a unique name, a background or colour mask, a print area inside the template and a print size of 1–5000 mm at 72–600 dpi that gives a print file of at most 12000 pixels on the longest edge and 64 megapixels in all.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_LAYER_SIZE      => array( __( 'All layers of a side must have the same size in pixels.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_INCOMPLETE      => array( __( 'An active base product needs at least one colour, one size and one side.', 'merchboard' ), 'error' ),
+			DesignerException::BASE_ACCESS          => array( __( 'Choose all creators, no creators or the chosen creators.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_UNKNOWN         => array( __( 'The base product no longer exists.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_IN_USE          => array( __( 'The base product has designs and cannot be deleted.', 'merchboard' ), 'error' ),
 			DesignerException::THREAD_PACK          => array( __( 'The embroidery pack does not exist.', 'merchboard' ), 'error' ),
@@ -405,12 +410,15 @@ final class BaseProductsPage {
 
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Name', 'merchboard' ) . '</th><th>' . esc_html__( 'Status', 'merchboard' ) . '</th><th>' . esc_html__( 'Base price', 'merchboard' ) . '</th><th>' . esc_html__( 'Colours', 'merchboard' ) . '</th><th>' . esc_html__( 'Sizes', 'merchboard' ) . '</th><th>' . esc_html__( 'Weight', 'merchboard' ) . '</th><th>' . esc_html__( 'Sides', 'merchboard' ) . '</th><th>' . esc_html__( 'Version', 'merchboard' ) . '</th><th>' . esc_html__( 'Designs', 'merchboard' ) . '</th></tr></thead><tbody>';
 
+		// Phase 80 (ADR-142): who may start designs on each.
+		$accesses = $this->bases->accesses();
+
 		foreach ( $bases as $base ) {
 			printf(
 				'<tr><td><a href="%1$s"><strong>%2$s</strong></a></td><td>%3$s</td><td>%4$s</td><td>%5$s</td><td>%6$s</td><td>%10$s</td><td>%7$s</td><td>%8$s</td><td>%9$s</td></tr>',
 				esc_url( self::edit_url( (int) $base->id ) ),
 				esc_html( $base->name ),
-				esc_html( self::status( $base->status ) . self::import_label( $this->bases->import( (int) $base->id )['state'] ?? CatalogImport::NONE ) ),
+				esc_html( self::status( $base->status ) . self::import_label( $this->bases->import( (int) $base->id )['state'] ?? CatalogImport::NONE ) . self::access_label( $accesses[ (int) $base->id ] ?? null ) ),
 				esc_html( $this->money( $base->base_units ) . ' ' . $base->currency . ( $base->extra_side_units > 0 ? ' + ' . $this->money( $base->extra_side_units ) : '' ) . ( $base->small_side_units > 0 ? ' / ' . $this->money( $base->small_side_units ) : '' ) ),
 				esc_html( (string) count( $base->colors ) ),
 				esc_html( implode( ', ', $base->sizes ) ),
@@ -683,8 +691,70 @@ final class BaseProductsPage {
 			$this->render_prodigi_regions( $base );
 			$this->render_catalog_image( $base );
 			$this->render_product_names( $base, $designs );
+			$this->render_creator_access( $base );
 			$this->render_status( $base, $designs );
 		}
+	}
+
+	/**
+	 * Who may start designs on the base product (phase 80, ADR-142): all
+	 * creators, none, or the ticked ones. The list is searched by the
+	 * browser; ticks are kept while another mode is chosen.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	private function render_creator_access( BaseProduct $base ): void {
+		if ( BaseProduct::RETIRED === $base->status ) {
+			return;
+		}
+
+		$access   = $this->bases->access( (int) $base->id );
+		$chosen   = array_flip( $access['creators'] );
+		$creators = null === $this->creators ? array() : $this->creators->all();
+		$modes    = array(
+			BaseProductRepository::ACCESS_ALL    => __( 'All creators', 'merchboard' ),
+			BaseProductRepository::ACCESS_NONE   => __( 'No creators (hidden)', 'merchboard' ),
+			BaseProductRepository::ACCESS_CHOSEN => __( 'Chosen creators', 'merchboard' ),
+		);
+
+		echo '<hr><h3 id="merchboard-creator-access">' . esc_html__( 'Access for creators', 'merchboard' ) . '</h3>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="creator_access"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Access for creators', 'merchboard' ) . '</legend>';
+
+		foreach ( $modes as $mode => $label ) {
+			echo '<p><label><input type="radio" name="creator_access" value="' . esc_attr( $mode ) . '"' . checked( $access['mode'], $mode, false ) . '> ' . esc_html( $label ) . '</label></p>';
+		}
+
+		echo '</fieldset>';
+		echo '<p class="description">' . esc_html__( 'Only who may start new designs on it. What creators already made on it stays: their drafts can still be finished and sent, and their products stay in the shop.', 'merchboard' ) . '</p>';
+
+		if ( array() === $creators ) {
+			echo '<p>' . esc_html__( 'There are no creators yet.', 'merchboard' ) . '</p>';
+		} else {
+			/* translators: 1: chosen creators, 2: all creators. */
+			echo '<p><strong>' . esc_html( sprintf( __( 'Chosen creators (%1$d of %2$d), used with "Chosen creators":', 'merchboard' ), count( array_intersect_key( $chosen, array_flip( array_map( static fn( Creator $creator ): int => $creator->id, $creators ) ) ) ), count( $creators ) ) ) . '</strong></p>';
+			echo '<p><input type="search" class="regular-text" data-merchboard-access-search placeholder="' . esc_attr__( 'Search creators', 'merchboard' ) . '" aria-label="' . esc_attr__( 'Search creators', 'merchboard' ) . '"></p>';
+			echo '<ul data-merchboard-access-list style="max-height:18rem;overflow:auto;border:1px solid #c3c4c7;padding:6px 12px;background:#fff;max-width:40rem">';
+
+			foreach ( $creators as $creator ) {
+				$name = $creator->is_active() ? $creator->display_name : sprintf(
+					/* translators: %s: creator name. */
+					__( '%s (inactive)', 'merchboard' ),
+					$creator->display_name
+				);
+
+				echo '<li data-name="' . esc_attr( mb_strtolower( $creator->display_name ) ) . '"><label><input type="checkbox" name="access_creators[]" value="' . esc_attr( (string) $creator->id ) . '"' . checked( isset( $chosen[ $creator->id ] ), true, false ) . '> ' . esc_html( $name ) . '</label></li>';
+			}
+
+			echo '</ul>';
+			// The search only hides rows: every tick is still sent.
+			wp_print_inline_script_tag( 'document.querySelectorAll("[data-merchboard-access-search]").forEach(function(f){var l=f.closest("form").querySelector("[data-merchboard-access-list]");f.addEventListener("input",function(){var q=f.value.trim().toLowerCase();l.querySelectorAll("li").forEach(function(r){r.hidden=q!==""&&r.dataset.name.indexOf(q)<0;});});});' );
+		}
+
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Save access', 'merchboard' ) . '</button></p></form>';
 	}
 
 	/**
@@ -2543,6 +2613,25 @@ final class BaseProductsPage {
 	 */
 	private static function new_url( array $args ): string {
 		return self::page_url( array_merge( array( 'view' => 'new' ), array_filter( $args, static fn( int|string $value ): bool => '' !== $value && 0 !== $value ) ), '' );
+	}
+
+	/**
+	 * Who may start designs on it, after the status in the list (phase 80):
+	 * '' for all creators.
+	 *
+	 * @param array{mode: string, chosen: int}|null $access Its access.
+	 */
+	private static function access_label( ?array $access ): string {
+		if ( null === $access || BaseProductRepository::ACCESS_ALL === $access['mode'] ) {
+			return '';
+		}
+
+		if ( BaseProductRepository::ACCESS_NONE === $access['mode'] ) {
+			return ' · ' . __( 'hidden from creators', 'merchboard' );
+		}
+
+		/* translators: %d: number of chosen creators. */
+		return ' · ' . sprintf( _n( '%d chosen creator', '%d chosen creators', $access['chosen'], 'merchboard' ), $access['chosen'] );
 	}
 
 	/**

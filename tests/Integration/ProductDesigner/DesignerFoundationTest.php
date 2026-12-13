@@ -76,7 +76,7 @@ final class DesignerFoundationTest extends IntegrationTestCase {
 		$unique = array_column( (array) $this->wpdb->get_results( $this->wpdb->prepare( 'SHOW INDEX FROM %i WHERE Non_unique = 0', $this->table( Tables::DESIGNER_VERSIONS ) ), ARRAY_A ), 'Key_name' );
 		self::assertContains( 'pending_key', $unique, 'At most one pending change per designer product.' );
 		self::assertContains( 'product_number', $unique );
-		self::assertSame( 63, (int) get_option( 'merchboard_db_version' ) );
+		self::assertSame( 64, (int) get_option( 'merchboard_db_version' ) );
 	}
 
 	public function test_migration_38_widens_the_provider_template_and_adds_the_import_once(): void {
@@ -230,6 +230,10 @@ final class DesignerFoundationTest extends IntegrationTestCase {
 		$this->version( $theirs, $other->id );
 		$this->asset( $creator->id );
 		$this->asset( null );
+		// Phase 80: the base products chosen for the creator, and for another one.
+		$chosen = Tables::name( $this->wpdb, Tables::DESIGNER_BASE_CREATORS );
+		$this->wpdb->insert( $chosen, array( 'base_id' => 1, 'creator_id' => $creator->id ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->wpdb->insert( $chosen, array( 'base_id' => 1, 'creator_id' => $other->id ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$found = $this->service( CreatorRepository::class )->find( $creator->id );
 		self::assertNotNull( $found );
@@ -251,12 +255,14 @@ final class DesignerFoundationTest extends IntegrationTestCase {
 				'products'    => 1,
 				'assets'      => 1,
 				'wishes'      => 0,
+				'base_access' => 1,
 				'files'       => 1,
 				'unpublished' => 1,
 			),
 			$counts
 		);
 		self::assertSame( array( $shipped ), $taken, 'The product in the shop is taken out of it.' );
+		self::assertSame( array( (string) $other->id ), $this->wpdb->get_col( $this->wpdb->prepare( 'SELECT creator_id FROM %i', $chosen ) ), 'Only the deleted creator is no longer chosen.' );
 		self::assertSame( array( (string) $shipped, (string) $theirs ), array_map( 'strval', array_column( $this->rows( Tables::DESIGNER_PRODUCTS ), 'id' ) ), 'A product in the shop stays for the order history; other creators are untouched.' );
 		self::assertCount( 2, $this->rows( Tables::DESIGNER_VERSIONS ) );
 		self::assertSame( array( null ), array_column( $this->rows( Tables::DESIGNER_ASSETS ), 'creator_id' ), 'The administrator\'s cliparts stay.' );

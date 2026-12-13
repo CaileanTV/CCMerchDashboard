@@ -55,8 +55,11 @@ export function canMove(
 	bases: readonly DesignerBase[],
 	baseId: number
 ): boolean {
-	const stitched = bases.filter( ( base ) =>
-		base.views.some( ( view ) => view.embroidery !== null )
+	// Phase 80: a target must be open to the creator; the design's own product may be closed.
+	const stitched = bases.filter(
+		( base ) =>
+			( base.open !== false || base.id === baseId ) &&
+			base.views.some( ( view ) => view.embroidery !== null )
 	);
 
 	return (

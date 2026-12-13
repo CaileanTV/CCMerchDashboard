@@ -8356,3 +8356,47 @@ Admin kunne ikke se det. Prodigis trykområder har ingen oplysning om bleed.
 
 ## Related
 ADR-115, ADR-137, ADR-140.
+
+---
+
+# ADR-142: Creatorernes adgang til grundprodukter
+
+## Date
+2026-12-13
+
+## Status
+Accepteret af projektejeren 2026-12-13 (fase 80, version 2.16.1).
+
+## Context
+Et aktivt grundprodukt kan i dag bruges af alle creators. Projektejeren vil kunne have grundprodukter, som kun nogle creators må designe på, eller som er skjult for alle (fx mens de afprøves). Det skal også kunne åbnes for alle igen med det samme.
+
+## Decision
+1. **Tre tilstande pr. grundprodukt:**
+   - `all`: alle creators (standard; sådan virker alle eksisterende grundprodukter);
+   - `none`: skjult for alle creators;
+   - `chosen`: kun de udvalgte creators.
+2. **De udvalgte creators gemmes,** også mens tilstanden er `all` eller `none`. Et skift tilbage til "Udvalgte creators" giver dermed samme liste igen.
+3. **Kun nye designs spærres** (projektejerens valg 2026-12-13). En creator uden adgang kan ikke:
+   - starte et nyt design;
+   - kopiere et design;
+   - flytte et design til grundproduktet.
+
+   Kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som før. Produkterne bliver i butikken.
+4. **Kataloget** viser kun grundprodukter, creatoren har adgang til. Et grundprodukt, creatoren allerede har designs på, sendes stadig med (med `open: false`), så kladderne kan åbnes.
+5. **Kun admin** ændrer adgangen på grundproduktets side i wp-admin. Ændringen virker med det samme.
+
+## Consequences
+- Ingen ændring, før admin vælger en anden tilstand end "Alle creators".
+- Serveren håndhæver spærringen. Et kald til et grundprodukt uden adgang giver samme svar som et ukendt grundprodukt (404 `base_unknown`), så det ikke afsløres, at grundproduktet findes.
+
+## Implementering (fase 80)
+- **Data (migration 64, `AddDesignerBaseAccess`):** kolonnen `merchboard_designer_bases.creator_access` (`varchar(10) NOT NULL DEFAULT 'all'`) og tabellen `merchboard_designer_base_creators` (`base_id`, `creator_id`). En ukendt værdi i kolonnen tæller som `all`.
+- **Repository:** `BaseProductRepository::access()`, `accesses()`, `open_to()`, `open_for()` og `set_access()`.
+- **Service:** `BaseProductService::set_access()` (kræver `manage_options`, i én transaktion, højst 5.000 creators). En ukendt tilstand afvises med `base_access`.
+- **Spærring:** `DesignerDrafts::active_base()` kræver adgang ved oprettelse, kopi og flytning, og `transfer_targets()` tilbyder kun grundprodukter med adgang.
+- **Synlighed:** `GET /me/designer` sender `open` pr. grundprodukt. Skabelonlag og kliparts følger samme regel som kataloget.
+- **Admin:** grundproduktets side har sektionen "Adgang for creators" med en søgbar liste over creators. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte.
+- **Oprydning:** creatorens rækker slettes med creatoren (`DesignerCreatorCleanup`), og tabellen slettes ved afinstallation.
+
+## Related
+ADR-007, ADR-080, ADR-096, ADR-133.

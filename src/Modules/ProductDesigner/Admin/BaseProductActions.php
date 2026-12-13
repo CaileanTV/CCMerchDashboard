@@ -270,6 +270,11 @@ final class BaseProductActions {
 					}
 
 					return BaseProductsPage::edit_url( $this->catalog->create( sanitize_key( $text( 'source' ) ), trim( $text( 'ref' ) ), $picked ), 'importing' );
+				case 'creator_access':
+					// Phase 80 (ADR-142): all creators, none, or the ticked ones.
+					$this->bases->set_access( $id, sanitize_key( $text( 'creator_access' ) ), array_map( 'absint', array_filter( is_array( $input['access_creators'] ?? null ) ? $input['access_creators'] : array(), 'is_numeric' ) ) );
+
+					return BaseProductsPage::edit_url( $id, 'access_saved' );
 				case 'prodigi_regions':
 					// Step 79.3 (ADR-139): the base product's own production locations; none ticked changes nothing.
 					$this->bases->set_prodigi_regions( $id, is_array( $input['prodigi_regions'] ?? null ) ? $input['prodigi_regions'] : array(), $text( 'prodigi_region_mode' ) );

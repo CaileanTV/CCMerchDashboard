@@ -349,6 +349,12 @@ final class Tables {
 	public const PRODUCT_WISHES = 'merchboard_product_wishes';
 
 	/**
+	 * The creators a base product with chosen creators is open to (schema 64,
+	 * ADR-142).
+	 */
+	public const DESIGNER_BASE_CREATORS = 'merchboard_designer_base_creators';
+
+	/**
 	 * All tables owned by the plugin.
 	 */
 	private const ALL = array(
@@ -409,6 +415,7 @@ final class Tables {
 		self::COLLECTION_REQUESTS,
 		self::COLLECTION_REQUEST_ITEMS,
 		self::PRODUCT_WISHES,
+		self::DESIGNER_BASE_CREATORS,
 	);
 
 	/**

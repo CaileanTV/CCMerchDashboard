@@ -388,7 +388,9 @@ export function DesignerSection() {
 				) : null }
 				{ shownTab === 'catalog' ? (
 					<Card title={ __( 'Design a new product', 'merchboard' ) }>
-						{ overview.bases.length === 0 ? (
+						{ overview.bases.every(
+							( base ) => base.open === false
+						) ? (
 							<EmptyState
 								title={ __(
 									'No products to design yet.',
@@ -397,7 +399,9 @@ export function DesignerSection() {
 							/>
 						) : (
 							<BaseCatalog
-								bases={ overview.bases }
+								bases={ overview.bases.filter(
+									( base ) => base.open !== false
+								) }
 								locale={ locale }
 								onOpen={ ( base ) => {
 									setNotice( null );

@@ -90,13 +90,15 @@ class DesignerCreatorCleanup implements CreatorDataCleaner {
 		}
 
 		$counts = array(
-			'tasks'    => $this->query( 'DELETE t FROM %i t INNER JOIN %i v ON v.id = t.version_id INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL', $tasks, $versions, $products, $creator->id ),
-			'versions' => $this->query( 'DELETE v FROM %i v INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL', $versions, $products, $creator->id ),
-			'products' => $this->query( 'DELETE FROM %i WHERE creator_id = %d AND wc_product_id IS NULL', $products, $creator->id ),
-			'assets'   => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $assets, $creator->id ),
+			'tasks'       => $this->query( 'DELETE t FROM %i t INNER JOIN %i v ON v.id = t.version_id INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL', $tasks, $versions, $products, $creator->id ),
+			'versions'    => $this->query( 'DELETE v FROM %i v INNER JOIN %i p ON p.id = v.design_product_id WHERE p.creator_id = %d AND p.wc_product_id IS NULL', $versions, $products, $creator->id ),
+			'products'    => $this->query( 'DELETE FROM %i WHERE creator_id = %d AND wc_product_id IS NULL', $products, $creator->id ),
+			'assets'      => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $assets, $creator->id ),
 			// Other creators' wishes grouped with one of these stand alone again.
-			'grouped'  => $this->query( 'UPDATE %i w INNER JOIN %i own ON own.id = w.group_id SET w.group_id = NULL WHERE own.creator_id = %d', $wishes, $wishes, $creator->id ),
-			'wishes'   => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $wishes, $creator->id ),
+			'grouped'     => $this->query( 'UPDATE %i w INNER JOIN %i own ON own.id = w.group_id SET w.group_id = NULL WHERE own.creator_id = %d', $wishes, $wishes, $creator->id ),
+			'wishes'      => $this->query( 'DELETE FROM %i WHERE creator_id = %d', $wishes, $creator->id ),
+			// Phase 80 (ADR-142): the base products chosen for the creator.
+			'base_access' => $this->query( 'DELETE FROM %i WHERE creator_id = %d', Tables::name( $this->wpdb, Tables::DESIGNER_BASE_CREATORS ), $creator->id ),
 		);
 
 		unset( $counts['grouped'] );

@@ -85,6 +85,9 @@ final class DesignerException extends RuntimeException {
 
 	public const BASE_INCOMPLETE = 'base_incomplete';
 
+	// Phase 80 (ADR-142): an unknown access mode, or too many chosen creators.
+	public const BASE_ACCESS = 'base_access';
+
 	public const BASE_UNKNOWN = 'base_unknown';
 
 	public const BASE_IN_USE = 'base_in_use';

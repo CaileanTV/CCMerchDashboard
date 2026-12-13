@@ -369,8 +369,10 @@ final class MeDesignerController extends RestController {
 				return true;
 			}
 
+			$open = $this->bases->open_to( $creator->id );
+
 			foreach ( $this->bases->all() as $base ) {
-				if ( BaseProduct::ACTIVE === $base->status && $clipart->offered_on( (int) $base->id ) ) {
+				if ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) && $clipart->offered_on( (int) $base->id ) ) {
 					return true;
 				}
 			}
@@ -394,10 +396,12 @@ final class MeDesignerController extends RestController {
 			return true;
 		}
 
-		$own = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
+		$own  = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
+		$open = $this->bases->open_to( $creator->id );
 
 		foreach ( $this->bases->all() as $base ) {
-			if ( ( BaseProduct::ACTIVE === $base->status || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			// Phase 80 (ADR-142): an active one only while it is open to the creator.
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1217,11 +1221,14 @@ final class MeDesignerController extends RestController {
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	private function describe( Creator $creator ): array {
-		$bases = array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status ) );
+		// Phase 80 (ADR-142): the active base products open to the creator, and those the creator already has designs on (`open` false), so their drafts still open.
+		$open  = $this->bases->open_to( $creator->id );
+		$own   = array_flip( array_map( static fn( array $row ): int => (int) $row['base_id'], $this->products->for_creator( $creator->id ) ) );
+		$bases = array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && ( isset( $open[ (int) $base->id ] ) || isset( $own[ (int) $base->id ] ) ) ) );
 
 		return array(
 			'creator'  => $creator->display_name,
-			'bases'    => array_map( $this->base_data( ... ), $bases ),
+			'bases'    => array_map( fn( BaseProduct $base ): array => $this->base_data( $base ) + array( 'open' => isset( $open[ (int) $base->id ] ) ), $bases ),
 			'cliparts' => array_values( array_map( self::clipart_data( ... ), array_filter( $this->assets->cliparts(), static fn( Clipart $clipart ): bool => self::in_library( $clipart, $bases ) ) ) ),
 			'uploads'  => array_map( self::asset_data( ... ), $this->assets->owned( $creator->id, CreatorUploads::UPLOAD ) ),
 			'fonts'    => array_values( array_map( static fn( AlertFont $font ): array => $font->to_array(), $this->fonts->approved() ) ),
