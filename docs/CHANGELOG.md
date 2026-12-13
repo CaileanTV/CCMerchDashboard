@@ -4,6 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.1] - 2026-12-13
+
+Fase 80 (ADR-142). Migration 64 (schema-version 64): kolonnen `creator_access` på grundprodukterne og tabellen `merchboard_designer_base_creators`.
+
+- **Tilføjet:** hvert grundprodukt kan være åbent for alle creators (standard, som før), skjult for alle eller kun åbent for udvalgte creators. Admin vælger det under "Adgang for creators" på grundproduktets side, med en liste over creators, der kan søges i. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte. De udvalgte gemmes, også når "Alle creators" eller "Ingen creators" vælges.
+- **Ændret:** en creator uden adgang ser ikke grundproduktet i kataloget og kan ikke starte et nyt design, kopiere et design eller flytte et design til det. Kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som før, og produkterne bliver i butikken.
+
 ## [2.16.0] - 2026-12-12
 
 Fase 79 (ADR-138–ADR-141). Ingen databaseændring (schema-version 63). Bygger på 2.15.0, som ikke er tagget endnu.
