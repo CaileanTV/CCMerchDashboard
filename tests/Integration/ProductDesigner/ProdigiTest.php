@@ -1160,13 +1160,21 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertSame( 'image/jpeg', ( new DesignerAssetRepository( $this->wpdb ) )->find( $shown['colors']['white'][0]['id'] )['mime'] ?? null, 'Kept as a JPEG on white.' );
 		self::assertFalse( CatalogPhotos::stale( $base, $this->bases->provider( $id ) ) );
 
-		// The design was a transparent file of the print area; the mockup was of the white tee's SKU.
+		// The design was a white file of the print area (the default sheet since 3552efd1); the mockup was of the white tee's SKU.
 		$upload = (string) ( $this->call( 'PUT', self::UPLOAD )[2]['body'] ?? '' );
 		$image  = imagecreatefromstring( $upload );
 		self::assertNotFalse( $image );
 		$index = imagecolorat( $image, 5, 5 );
 		self::assertIsInt( $index );
-		self::assertSame( 127, imagecolorsforindex( $image, $index )['alpha'] );
+		self::assertSame(
+			array(
+				'red'   => 255,
+				'green' => 255,
+				'blue'  => 255,
+				'alpha' => 0,
+			),
+			imagecolorsforindex( $image, $index )
+		);
 		self::assertSame( 'TEE-S', json_decode( (string) ( $this->call( 'POST', self::API . '/assets/ref1/mockups:fromConfig' )[2]['body'] ?? '' ), true )['catalogueVariantId'] ?? null );
 
 		// Nothing stays at Prodigi.
