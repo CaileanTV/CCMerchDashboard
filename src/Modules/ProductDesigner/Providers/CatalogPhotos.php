@@ -1064,12 +1064,7 @@ final class CatalogPhotos {
 							array(
 								'type'     => 'file',
 								'url'      => BlankPrintFiles::url( $width, $height ),
-								'position' => array(
-									'width'  => round( $view->width_mm / 25.4, 3 ),
-									'height' => round( $view->height_mm / 25.4, 3 ),
-									'top'    => 0,
-									'left'   => 0,
-								),
+								'position' => PrintfulMockups::position( $view->width_mm, $view->height_mm ),
 							),
 						),
 					);

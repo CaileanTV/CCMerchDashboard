@@ -71,6 +71,11 @@ class PrintfulMockups {
 	private const MAX_POLLS = 40;
 
 	/**
+	 * How much larger than Printful's print area a side's whole mm can be.
+	 */
+	private const MM_ROUNDING = 0.5;
+
+	/**
 	 * The side of a flat version's one task (it holds every used side).
 	 */
 	public const TASK_SIDE = 'all';
@@ -680,6 +685,29 @@ class PrintfulMockups {
 	}
 
 	/**
+	 * A layer that fills a side, in inches, as Printful v2 takes it. The base
+	 * product keeps Printful's print area in whole mm, rounded, so the area
+	 * itself can be up to half a mm smaller, and Printful refuses a layer wider
+	 * or taller than its area (stg 2026-12-17: 1.26" on a 1.2533" area). Each
+	 * side of the layer is therefore the smallest the area can be; the print
+	 * file is stretched by at most half a mm.
+	 *
+	 * @param int $width_mm  The side's width in mm.
+	 * @param int $height_mm The side's height in mm.
+	 * @return array{width: float, height: float, top: int, left: int}
+	 */
+	public static function position( int $width_mm, int $height_mm ): array {
+		$inches = static fn( int $mm ): float => max( 0.001, floor( ( max( 1, $mm ) - self::MM_ROUNDING ) / 25.4 * 1000 ) / 1000 );
+
+		return array(
+			'width'  => $inches( $width_mm ),
+			'height' => $inches( $height_mm ),
+			'top'    => 0,
+			'left'   => 0,
+		);
+	}
+
+	/**
 	 * The body of a v2 task. A layer's position is in inches.
 	 *
 	 * @phpstan-param array{photos: list<string>, options: array<mixed>} $provider
@@ -703,12 +731,7 @@ class PrintfulMockups {
 						array(
 							'type'     => 'file',
 							'url'      => $side['url'],
-							'position' => array(
-								'width'  => round( $side['width_mm'] / 25.4, 3 ),
-								'height' => round( $side['height_mm'] / 25.4, 3 ),
-								'top'    => 0,
-								'left'   => 0,
-							),
+							'position' => self::position( $side['width_mm'], $side['height_mm'] ),
 						),
 					),
 				),
