@@ -688,22 +688,30 @@ class PrintfulMockups {
 	 * A layer that fills a side, in inches, as Printful v2 takes it. The base
 	 * product keeps Printful's print area in whole mm, rounded, so the area
 	 * itself can be up to half a mm smaller, and Printful refuses a layer wider
-	 * or taller than its area (stg 2026-12-17: 1.26" on a 1.2533" area). Each
-	 * side of the layer is therefore the smallest the area can be; the print
-	 * file is stretched by at most half a mm.
+	 * or taller than its area (stg 2026-12-17: 1.26" on a 1.2533" area). It
+	 * also refuses a layer that does not have its file's shape (stg
+	 * 2026-12-17: 189 × 77 px). The layer is therefore the file's shape, as
+	 * large as fits the smallest area the mm can stand for, and centred in it.
 	 *
 	 * @param int $width_mm  The side's width in mm.
 	 * @param int $height_mm The side's height in mm.
-	 * @return array{width: float, height: float, top: int, left: int}
+	 * @param int $width_px  The print file's width in px.
+	 * @param int $height_px The print file's height in px.
+	 * @return array{width: float, height: float, top: float, left: float}
 	 */
-	public static function position( int $width_mm, int $height_mm ): array {
-		$inches = static fn( int $mm ): float => max( 0.001, floor( ( max( 1, $mm ) - self::MM_ROUNDING ) / 25.4 * 1000 ) / 1000 );
+	public static function position( int $width_mm, int $height_mm, int $width_px, int $height_px ): array {
+		$down   = static fn( float $inches ): float => max( 0.0, floor( $inches * 10000 ) / 10000 );
+		$area_w = max( 0.5, $width_mm - self::MM_ROUNDING ) / 25.4;
+		$area_h = max( 0.5, $height_mm - self::MM_ROUNDING ) / 25.4;
+		$shape  = max( 1, $width_px ) / max( 1, $height_px );
+		$width  = max( 0.0001, $down( min( $area_w, $area_h * $shape ) ) );
+		$height = max( 0.0001, $down( $width / $shape ) );
 
 		return array(
-			'width'  => $inches( $width_mm ),
-			'height' => $inches( $height_mm ),
-			'top'    => 0,
-			'left'   => 0,
+			'width'  => $width,
+			'height' => $height,
+			'top'    => $down( ( $area_h - $height ) / 2 ),
+			'left'   => $down( ( $area_w - $width ) / 2 ),
 		);
 	}
 
@@ -712,10 +720,10 @@ class PrintfulMockups {
 	 *
 	 * @phpstan-param array{photos: list<string>, options: array<mixed>} $provider
 	 *
-	 * @param int                                                                                                         $product  Printful product.
-	 * @param int[]                                                                                                       $variants Variants.
-	 * @param array<array{key: string, placement: string, technique: string, url: string, width_mm: int, height_mm: int}> $sides    Sides.
-	 * @param array                                                                                                       $provider The base product's provider data.
+	 * @param int                                                                                                                                  $product  Printful product.
+	 * @param int[]                                                                                                                                $variants Variants.
+	 * @param array<array{key: string, placement: string, technique: string, url: string, width: int, height: int, width_mm: int, height_mm: int}> $sides    Sides.
+	 * @param array                                                                                                                                $provider The base product's provider data.
 	 * @return array<string, mixed>
 	 */
 	private static function task_v2( int $product, array $variants, array $sides, array $provider ): array {
@@ -731,7 +739,7 @@ class PrintfulMockups {
 						array(
 							'type'     => 'file',
 							'url'      => $side['url'],
-							'position' => self::position( $side['width_mm'], $side['height_mm'] ),
+							'position' => self::position( $side['width_mm'], $side['height_mm'], $side['width'], $side['height'] ),
 						),
 					),
 				),

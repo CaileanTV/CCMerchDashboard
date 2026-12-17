@@ -8,7 +8,7 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 Rettelse. Ingen databaseændring (schema-version 64). Bygger på 2.16.1, som ikke er tagget endnu.
 
-- **Rettet:** Printful afviste billederne af nogle produkter med små trykfelter (stg 17.12.: "Printfile width: 1.26 inches cannot exceed print area width: 1.2533333333333 inches"). Grundproduktet gemmer Printfuls trykfelt i hele mm, og 31,83 mm blev rundet op til 32 mm. Billedlaget sendes nu højst så stort, som trykfeltet kan være ud fra de hele mm (højst en halv mm mindre). Det gælder både creatorens mockups og billederne af det blanke produkt.
+- **Rettet:** Printful afviste billederne af nogle produkter med små trykfelter (stg 17.12.: "Printfile width: 1.26 inches cannot exceed print area width: 1.2533333333333 inches"). Grundproduktet gemmer Printfuls trykfelt i hele mm, og 31,83 mm blev rundet op til 32 mm. Billedlaget sendes nu i printfilens form (Printful afviser også et lag med en anden form end filen, "File ratio was: 2.45"), så stort det kan være inden for det mindste trykfelt, de hele mm kan stå for, og centreret i det. Det bliver højst ca. en mm mindre. Det gælder både creatorens mockups og billederne af det blanke produkt.
 
 ## [2.16.1] - 2026-12-13
 

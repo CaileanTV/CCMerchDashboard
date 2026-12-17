@@ -527,7 +527,7 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		self::assertSame( array( array( 'name' => 'stitch_color', 'value' => 'white' ) ), $task['product_options'] ?? null ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		self::assertSame( 257, $task['catalog_product_id'] ?? null );
 		self::assertSame( 'png', $body['format'] ?? null, 'PNG, without background where Printful has one (ADR-114).' );
-		self::assertSame( array( 1.988, 2.972 ), array( $task['placements'][0]['layers'][0]['position']['width'] ?? 0, $task['placements'][0]['layers'][0]['position']['height'] ?? 0 ), 'Inches within the 2" x 3" area: 51 x 76 mm less the half mm the rounding can add (stg 2026-12-17).' );
+		self::assertSame( array( 1.9881, 2.9574, 0.0075, 0 ), array_values( $task['placements'][0]['layers'][0]['position'] ?? array() ), 'Inches in the 201 x 299 px file\'s shape, inside the 2" x 3" area: 51 x 76 mm less the half mm the rounding can add, centred (stg 2026-12-17).' );
 		self::assertStringContainsString( '/designer-print/' . $version . '/front-print', urldecode( (string) ( $task['placements'][0]['layers'][0]['url'] ?? '' ) ) );
 
 		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );

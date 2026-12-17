@@ -522,7 +522,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 
 ### Version 2.16.2 – rettelse: Printfuls trykfelt i tommer (projektejerens fund på stg 2026-12-17)
 
-- [x] Billedlaget til Printfuls mockups sendes inden for trykfeltet, også når de hele mm er rundet op (`PrintfulMockups::position()`). Versions-bump 2.16.2.
+- [x] Billedlaget til Printfuls mockups sendes inden for trykfeltet, også når de hele mm er rundet op, og i printfilens form (`PrintfulMockups::position()`; første forsøg 94e9b552 gav "Aspect ratio … is invalid" på stg). Versions-bump 2.16.2.
 - [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI. 2.16.1 tagges ikke for sig, hvis den testes sammen med 2.16.2.
 
 ### Version 2.16.1 – fase 80: creatorernes adgang til grundprodukter (projektejerens ønske 2026-12-13)
