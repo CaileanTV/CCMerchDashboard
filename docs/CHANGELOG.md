@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.2] - 2026-12-17
+
+Rettelse. Ingen databaseændring (schema-version 64). Bygger på 2.16.1, som ikke er tagget endnu.
+
+- **Rettet:** Printful afviste billederne af nogle produkter med små trykfelter (stg 17.12.: "Printfile width: 1.26 inches cannot exceed print area width: 1.2533333333333 inches"). Grundproduktet gemmer Printfuls trykfelt i hele mm, og 31,83 mm blev rundet op til 32 mm. Billedlaget sendes nu højst så stort, som trykfeltet kan være ud fra de hele mm (højst en halv mm mindre). Det gælder både creatorens mockups og billederne af det blanke produkt.
+
 ## [2.16.1] - 2026-12-13
 
 Fase 80 (ADR-142). Migration 64 (schema-version 64): kolonnen `creator_access` på grundprodukterne og tabellen `merchboard_designer_base_creators`.
