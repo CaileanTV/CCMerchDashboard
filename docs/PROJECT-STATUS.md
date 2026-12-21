@@ -523,13 +523,13 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Version 2.16.2 – rettelse: Printfuls trykfelt i tommer (projektejerens fund på stg 2026-12-17)
 
 - [x] Billedlaget til Printfuls mockups sendes inden for trykfeltet, også når de hele mm er rundet op, og i printfilens form (`PrintfulMockups::position()`; første forsøg 94e9b552 gav "Aspect ratio … is invalid" på stg). Versions-bump 2.16.2.
-- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI. 2.16.1 tagges ikke for sig, hvis den testes sammen med 2.16.2.
+- [x] Testpakken sha256 `bbc7acf5…` (bf107463) testet ✅ på stg 2026-12-17 (projektejeren: "Testpakken er på stg nu OG virker"). Tag efter grøn CI. 2.16.1 tagges ikke for sig: 2.16.2 indeholder den.
 
 ### Version 2.16.1 – fase 80: creatorernes adgang til grundprodukter (projektejerens ønske 2026-12-13)
 
 - [x] 80.1–80.3 Adgang pr. grundprodukt (alle, ingen eller udvalgte creators), admin-sektion og spærring af nye designs, migration 64 (ADR-142).
 - [x] 80.4 Tests (integration i CI, Jest), docs og danske tekster. Versions-bump 2.16.1.
-- [ ] stg-test af projektejeren (aldrig live) af testpakken sha256 `e29e4e82…` (78df8260); tag efter OK og grøn CI.
+- [x] Testet på stg 2026-12-17 sammen med 2.16.2 (testpakken `bbc7acf5…`); udgives som 2.16.2.
 
 ### Version 2.16.0 – fase 79: Prodigi kun med mockups, produktionssted EU før GB, og rigtige mockups første gang (projektejerens ønske 2026-12-12)
 
