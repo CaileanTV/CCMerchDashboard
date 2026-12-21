@@ -630,7 +630,7 @@ final class CommunityModule implements Module {
 				$c->get( GiveawayRepository::class ),
 				$c->get( GiftRepository::class ),
 				$c->get( GiftDraws::class ),
-				static fn( int $product_id, int $creator_id ): ?array => $c->get( GiveawayCost::class )->quote( $product_id, $creator_id ),
+				static fn( int $product_id, int $creator_id, int $variation_id = 0 ): ?array => $c->get( GiveawayCost::class )->quote( $product_id, $creator_id, $variation_id ),
 				$c->get( PayoutBalances::class ),
 				$c->get( PayoutRepository::class ),
 				$c->get( PayoutAdjustmentRepository::class ),
@@ -691,7 +691,7 @@ final class CommunityModule implements Module {
 	 *
 	 * @param Container $c          Container.
 	 * @param int       $creator_id Creator.
-	 * @return list<array{id: int, name: string, image: string, cost: string, currency: string, collection: array{id: int, name: string, free_choice_cost: string|null}|null}>
+	 * @return list<array{id: int, name: string, image: string, cost: string, currency: string, collection: array{id: int, name: string, free_choice_cost: string|null}|null, levels: list<array{variation_id: int, label: string, cost: string}>}>
 	 * @throws DatabaseException When the pricing data cannot be read.
 	 */
 	private static function giveaway_products( Container $c, int $creator_id ): array {
@@ -730,6 +730,8 @@ final class CommunityModule implements Module {
 					'image'      => (string) get_the_post_thumbnail_url( $product_id, 'thumbnail' ),
 					'cost'       => $quote['cost'],
 					'currency'   => $quote['currency'],
+					// Version 2.16.3: the variant the code covers up to, when the variants cost different amounts.
+					'levels'     => null === $collection ? $c->get( GiveawayCost::class )->levels( $product_id, $creator_id ) : array(),
 					'collection' => $collection,
 				);
 			}

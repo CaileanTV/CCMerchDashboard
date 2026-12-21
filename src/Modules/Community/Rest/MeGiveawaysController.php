@@ -230,6 +230,7 @@ final class MeGiveawaysController extends RestController {
 				$body    = (array) $request->get_json_params();
 				$product = $body['product_id'] ?? null;
 				$free    = $body['collection_id'] ?? null;
+				$variant = $body['variation_id'] ?? 0;
 				$mode    = $body['mode'] ?? null;
 				$funding = $body['funding'] ?? null;
 				$window  = $body['window'] ?? GiftingSettings::DEFAULT_WINDOW;
@@ -241,6 +242,11 @@ final class MeGiveawaysController extends RestController {
 					}
 				} elseif ( null !== $product || ! is_int( $free ) || $free < 1 ) {
 					$fields['collection_id'] = 'invalid';
+				}
+
+				// Version 2.16.3: the variant the code covers up to; never with a collection.
+				if ( ! is_int( $variant ) || $variant < 0 || ( null !== $free && 0 !== $variant ) ) {
+					$fields['variation_id'] = 'invalid';
 				}
 
 				if ( ! in_array( $mode, array( Giveaway::BOT, Giveaway::MANUAL ), true ) ) {
@@ -260,7 +266,7 @@ final class MeGiveawaysController extends RestController {
 				}
 
 				try {
-					$giveaway = $this->giveaways->create( $creator->id, (int) $product, (string) $mode, (string) $funding, (int) $window, null === $free ? null : (int) $free );
+					$giveaway = $this->giveaways->create( $creator->id, (int) $product, (string) $mode, (string) $funding, (int) $window, null === $free ? null : (int) $free, is_int( $variant ) ? $variant : 0 );
 				} catch ( GiveawayException $e ) {
 					return self::refused( $e );
 				} catch ( PayoutException ) {

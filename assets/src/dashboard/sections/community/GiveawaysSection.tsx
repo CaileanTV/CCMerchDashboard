@@ -219,6 +219,8 @@ export function GiveawaysSection() {
 	const locale = useConfig().locale;
 	const [ current, setCurrent ] = useState< GiveawaysState | null >( null );
 	const [ productId, setProductId ] = useState< number >( 0 );
+	// Version 2.16.3: the variant the code covers up to; 0 for the cheapest.
+	const [ variationId, setVariationId ] = useState< number >( 0 );
 	const [ mode, setMode ] = useState< GiveawayMode >( 'manual' );
 	const [ funding, setFunding ] = useState< GiveawayFunding >( 'balance' );
 	const [ seconds, setSeconds ] = useState< number >( 60 );
@@ -303,10 +305,20 @@ export function GiveawaysSection() {
 				currency: free.designs[ 0 ]?.currency ?? 'DKK',
 			}
 		: current.products.find( ( item ) => item.id === productId );
+	const levels =
+		free === undefined
+			? ( current.products.find( ( item ) => item.id === productId )
+					?.levels ?? [] )
+			: [];
+	const level = levels.find( ( item ) => item.variationId === variationId );
+	const priced =
+		product !== undefined && level !== undefined
+			? { ...product, cost: level.cost }
+			: product;
 	const covers =
-		product !== undefined &&
+		priced !== undefined &&
 		current.available !== null &&
-		Number( current.available ) >= Number( product.cost );
+		Number( current.available ) >= Number( priced.cost );
 	// Without a product nothing says how it is paid.
 	const paysInShop =
 		product !== undefined && ( ! covers || funding === 'shop' );
@@ -350,6 +362,7 @@ export function GiveawaysSection() {
 		const result = await createGiveaway( {
 			productId,
 			freeChoice: free !== undefined,
+			variationId: level?.variationId ?? 0,
 			mode,
 			funding: shop ? 'shop' : 'balance',
 			window: seconds,
@@ -609,9 +622,12 @@ export function GiveawaysSection() {
 								id="merchboard-giveaway-product"
 								className="merchboard-input"
 								value={ productId }
-								onChange={ ( event ) =>
-									setProductId( Number( event.target.value ) )
-								}
+								onChange={ ( event ) => {
+									setProductId(
+										Number( event.target.value )
+									);
+									setVariationId( 0 );
+								} }
 							>
 								<option value={ 0 } disabled>
 									{ __(
@@ -658,6 +674,57 @@ export function GiveawaysSection() {
 								) }
 							</p>
 						</div>
+						{ levels.length > 0 && product !== undefined ? (
+							<div className="merchboard-field">
+								<label
+									className="merchboard-field__label"
+									htmlFor="merchboard-giveaway-level"
+								>
+									{ __( 'Covers up to', 'merchboard' ) }
+								</label>
+								<select
+									id="merchboard-giveaway-level"
+									className="merchboard-input"
+									value={
+										level?.variationId ??
+										levels[ 0 ]?.variationId ??
+										0
+									}
+									onChange={ ( event ) =>
+										setVariationId(
+											Number( event.target.value )
+										)
+									}
+								>
+									{ levels.map( ( item ) => (
+										<option
+											key={ item.variationId }
+											value={ item.variationId }
+										>
+											{ sprintf(
+												/* translators: 1: variant, e.g. "15 oz", 2: price. */
+												__(
+													'%1$s – %2$s',
+													'merchboard'
+												),
+												item.label,
+												moneyText(
+													item.cost,
+													product.currency,
+													locale
+												)
+											) }
+										</option>
+									) ) }
+								</select>
+								<p className="merchboard-field__help">
+									{ __(
+										'The variants of this product cost different amounts. The winner can choose any variant up to the price of the one you choose here; a dearer one the winner pays the difference for.',
+										'merchboard'
+									) }
+								</p>
+							</div>
+						) : null }
 						<fieldset className="merchboard-field">
 							<legend className="merchboard-field__label">
 								{ __(

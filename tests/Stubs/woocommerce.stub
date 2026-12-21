@@ -132,6 +132,18 @@ class WC_Coupon extends WC_Data {
 
 	/**
 	 * @param string $context 'view' or 'edit'.
+	 * @return int
+	 */
+	public function get_usage_limit( $context = 'view' ) {}
+
+	/**
+	 * @param string $context 'view' or 'edit'.
+	 * @return int
+	 */
+	public function get_usage_count( $context = 'view' ) {}
+
+	/**
+	 * @param string $context 'view' or 'edit'.
 	 * @return string
 	 */
 	public function get_discount_type( $context = 'view' ) {}

@@ -15,6 +15,7 @@ CI er grøn med integrationstests, og testpakken lå på stg før tagget. Giveaw
 ## User-facing functionality
 **Creatoren (MitCCMerch → Community Features → Giveaways):**
 - Vælger et af sine produkter i shoppen. Listen viser prisen: grundprisen for den billigste variant plus 50 kr. i fragt.
+- **Dækker op til (2.16.3):** koster produktets varianter forskelligt (fx en kop i to størrelser), vælger creatoren, hvilken variant giveawayen dækker. Prisen bliver den variants grundpris plus 50 kr. Vinderen kan vælge alle varianter op til den pris; en dyrere betaler vinderen selv forskellen for.
 - Vælger, hvordan vinderen findes:
   - **Mit eget giveaway-system:** creatoren får et link med kopiknap og giver det selv videre.
   - **Vores bot i Twitch-chatten:** creatoren starter giveawayen med "Start i chatten", mens creatoren er live, og vælger, hvor mange sekunder chatten kan skrive `!enter` (20–180).
@@ -28,6 +29,7 @@ CI er grøn med integrationstests, og testpakken lå på stg før tagget. Giveaw
 
 **Seeren med linket (eget giveaway-system):**
 - Linket åbner gavesiden med produktet og knappen "Indløs" – uden Twitch-login. Den, der har linket, får gavekoden og vælger størrelse og farve i shoppen.
+- Linket starter vinderens WooCommerce-session, så koden lægges i kurven uden login (rettet i 2.16.3). Koden bliver i sessionen, til den er brugt, så vinderen kan skifte størrelse og farve i kurven.
 - Linket kan indløses i 30 dage. Den indløste kode gælder i 30 dage, én gang, kun for produktet. Den dækker den billigste variant og op til 50 kr. af fragten; en dyrere variant eller fragt betaler vinderen selv.
 
 **Chatten (bot-tilstand):**

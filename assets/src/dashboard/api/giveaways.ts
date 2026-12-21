@@ -74,6 +74,15 @@ export interface GiveawayCollection {
 	readonly freeChoiceCost: string | null;
 }
 
+/** A variant the code can cover up to (version 2.16.3). */
+export interface GiveawayLevel {
+	readonly variationId: number;
+	/** What the variants of that price have in common, e.g. "15 oz". */
+	readonly label: string;
+	/** Its base price plus 50 kr. shipping (decimal). */
+	readonly cost: string;
+}
+
 export interface GiveawayProduct {
 	readonly id: number;
 	readonly name: string;
@@ -84,6 +93,8 @@ export interface GiveawayProduct {
 	readonly currency: string;
 	/** The collection that sells it, or null (ADR-120). */
 	readonly collection: GiveawayCollection | null;
+	/** One per price, cheapest first; empty when every variant costs the same. */
+	readonly levels: readonly GiveawayLevel[];
 }
 
 export interface GiveawaysState {
@@ -114,6 +125,8 @@ export interface NewGiveaway {
 	readonly productId: number;
 	/** Whether a collection is given with free choice (ADR-120). */
 	readonly freeChoice: boolean;
+	/** The variant the code covers up to; 0 for the cheapest. */
+	readonly variationId?: number;
 	readonly mode: GiveawayMode;
 	readonly funding: GiveawayFunding;
 	readonly window: number;
@@ -284,7 +297,30 @@ function parseProduct( body: unknown ): GiveawayProduct | null {
 		return null;
 	}
 
-	return { id, name, image, cost, currency, collection };
+	const levels: GiveawayLevel[] = [];
+
+	for ( const level of Array.isArray( body.levels ) ? body.levels : [] ) {
+		const variationId = isRecord( level )
+			? whole( level.variation_id )
+			: null;
+
+		if (
+			isRecord( level ) &&
+			variationId !== null &&
+			variationId > 0 &&
+			typeof level.label === 'string' &&
+			typeof level.cost === 'string' &&
+			AMOUNT.test( level.cost )
+		) {
+			levels.push( {
+				variationId,
+				label: level.label,
+				cost: level.cost,
+			} );
+		}
+	}
+
+	return { id, name, image, cost, currency, collection, levels };
 }
 
 /**
@@ -388,7 +424,12 @@ export function createGiveaway(
 			data: {
 				...( values.freeChoice
 					? { collection_id: values.productId }
-					: { product_id: values.productId } ),
+					: {
+							product_id: values.productId,
+							...( values.variationId
+								? { variation_id: values.variationId }
+								: {} ),
+						} ),
 				mode: values.mode,
 				funding: values.funding,
 				window: values.window,

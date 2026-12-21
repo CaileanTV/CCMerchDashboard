@@ -248,6 +248,55 @@ describe( 'Giveaways (ADR-110)', () => {
 		);
 	} );
 
+	it( 'lets the creator choose the variant a mug covers up to (2.16.3)', async () => {
+		const mug = {
+			id: 80,
+			name: 'Mug',
+			image: '',
+			cost: '99.0000',
+			currency: 'DKK',
+			collection: null,
+			levels: [
+				{ variation_id: 801, label: '11 oz', cost: '99.0000' },
+				{ variation_id: 802, label: '15 oz', cost: '129.0000' },
+			],
+		};
+		const withMug = { ...STATE, products: [ ...STATE.products, mug ] };
+		const { container, requests } = await show( {
+			[ `GET ${ PATH }` ]: () => response( 200, withMug ),
+			[ `POST ${ PATH }` ]: () =>
+				response( 201, { ...withMug, created: 7 } ),
+		} );
+
+		expect(
+			container.querySelector( '#merchboard-giveaway-level' )
+		).toBeNull();
+
+		await choose( container, '80' );
+
+		const level = container.querySelector(
+			'#merchboard-giveaway-level'
+		) as HTMLSelectElement;
+		expect( level.textContent ).toContain( '15 oz' );
+
+		act( () => {
+			level.value = '802';
+			level.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+		await flush();
+		await submit( container );
+
+		expect(
+			requests.find( ( request ) => request.method === 'POST' )?.data
+		).toEqual( {
+			product_id: 80,
+			variation_id: 802,
+			mode: 'manual',
+			funding: 'balance',
+			window: 60,
+		} );
+	} );
+
 	it( 'pays in the shop when the balance does not cover the product', async () => {
 		// A blocked tab: the creator pays with the button in the list instead.
 		const open = jest.spyOn( window, 'open' ).mockReturnValue( null );

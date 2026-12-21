@@ -107,14 +107,14 @@ final class Giveaways {
 	/**
 	 * The price of giving a product away now (GiveawayCost::quote()).
 	 *
-	 * @var Closure(int, int): (array{variation_id: int, unit_price: string, base_price: string, shipping: string, cost: string, currency: string}|null)
+	 * @var Closure(int, int, int): (array{variation_id: int, unit_price: string, base_price: string, shipping: string, cost: string, currency: string}|null)
 	 */
 	private Closure $quote;
 
 	/**
 	 * Constructor.
 	 *
-	 * @phpstan-param Closure(int, int): (array{variation_id: int, unit_price: string, base_price: string, shipping: string, cost: string, currency: string}|null) $quote
+	 * @phpstan-param Closure(int, int, int): (array{variation_id: int, unit_price: string, base_price: string, shipping: string, cost: string, currency: string}|null) $quote
 	 * @phpstan-param Closure(string, array<int, int>, int): bool $enqueue
 	 * @phpstan-param Closure(): DateTimeImmutable $clock
 	 * @phpstan-param Closure(int): string $creator_name
@@ -124,7 +124,7 @@ final class Giveaways {
 	 * @param GiveawayRepository         $giveaways    Giveaways.
 	 * @param GiftRepository             $gifts        Their gifts.
 	 * @param GiftDraws                  $draws        The draws in the chat.
-	 * @param Closure                    $quote        The price of a product (product, creator), GiveawayCost::quote().
+	 * @param Closure                    $quote        The price of a product (product, creator, variant), GiveawayCost::quote().
 	 * @param PayoutBalances             $balances     Balances.
 	 * @param PayoutRepository           $payouts      The creator's payout lock.
 	 * @param PayoutAdjustmentRepository $adjustments  Charges.
@@ -185,11 +185,12 @@ final class Giveaways {
 	 * @param string   $funding       `balance` or `shop`.
 	 * @param int      $window        The `!enter` window of a bot giveaway, in seconds.
 	 * @param int|null $collection_id The collection to give with free choice (ADR-120).
+	 * @param int      $variation_id  The variant the code covers up to; 0 for the cheapest (not with a collection).
 	 * @throws GiveawayException When it is refused.
 	 * @throws PayoutException When the creator's payout lock is busy or the creator is gone.
 	 * @throws DatabaseException When it cannot be read or stored.
 	 */
-	public function create( int $creator_id, int $product_id, string $mode, string $funding, int $window, ?int $collection_id = null ): Giveaway {
+	public function create( int $creator_id, int $product_id, string $mode, string $funding, int $window, ?int $collection_id = null, int $variation_id = 0 ): Giveaway {
 		if ( ! Settings::giveaways_enabled() ) {
 			self::refuse( GiveawayException::DISABLED );
 		}
@@ -207,11 +208,12 @@ final class Giveaways {
 				self::refuse( GiveawayException::PRODUCT );
 			}
 
-			$lock       = $offer['lock'];
-			$product_id = $offer['product_id'];
+			$lock         = $offer['lock'];
+			$product_id   = $offer['product_id'];
+			$variation_id = 0;
 		}
 
-		$quote = ( $this->quote )( $product_id, $creator_id );
+		$quote = ( $this->quote )( $product_id, $creator_id, max( 0, $variation_id ) );
 
 		if ( null === $quote ) {
 			self::refuse( GiveawayException::PRODUCT );
