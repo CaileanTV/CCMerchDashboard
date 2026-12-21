@@ -114,6 +114,17 @@ describe( 'Product wishes (ADR-135)', () => {
 			'We are looking for a supplier.'
 		);
 		expect( container.textContent ).toContain( 'With image' );
+
+		const more = container.querySelector(
+			'.merchboard-product-wishes__more a'
+		);
+		expect( more?.getAttribute( 'href' ) ).toBe(
+			'https://ccmerch.alltextiles.dk/da/home'
+		);
+		expect( more?.getAttribute( 'target' ) ).toBe( '_blank' );
+		expect( container.textContent ).toContain(
+			'These are not all the products we can make.'
+		);
 	} );
 
 	it( 'sends a wish as a form with its fields', async () => {

@@ -106,6 +106,9 @@ function wishDate( iso: string, locale: string ): string {
  * @param props        Props.
  * @param props.locale The dashboard's locale, for dates.
  */
+/** More products the company can make (the owner's wish 2026-12-21). */
+const MORE_PRODUCTS = 'https://ccmerch.alltextiles.dk/da/home';
+
 export function ProductWishes( { locale }: { readonly locale: string } ) {
 	const [ state, setState ] = useState< WishesState | null >( null );
 	const [ error, setError ] = useState< ApiError | null >( null );
@@ -216,6 +219,23 @@ export function ProductWishes( { locale }: { readonly locale: string } ) {
 				<p>
 					{ __(
 						'Is there a product you would like to design on that is not in the catalog? Tell us, and we will look at it. You can follow your wishes and our answer below.',
+						'merchboard'
+					) }
+				</p>
+				<p className="merchboard-product-wishes__more">
+					{ __(
+						'Looking for ideas? See more products we can make:',
+						'merchboard'
+					) }{ ' ' }
+					<a
+						href={ MORE_PRODUCTS }
+						target="_blank"
+						rel="noopener noreferrer"
+					>
+						{ __( 'See the product range', 'merchboard' ) }
+					</a>{ ' ' }
+					{ __(
+						'These are not all the products we can make. If you wish for something else, we are happy to hear about it and look into the options.',
 						'merchboard'
 					) }
 				</p>
