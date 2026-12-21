@@ -17,7 +17,10 @@ use MerchBoard\Modules\Alerts\Chatbot\TwitchCustomerSession;
 use MerchBoard\Modules\Alerts\Rest\ShopTwitchController;
 use Throwable;
 use WC_Cart;
+use WC_Coupon;
+use WC_Discounts;
 use WC_Session;
+use WC_Session_Handler;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -126,6 +129,11 @@ final class GiftClaim {
 	/**
 	 * `woocommerce_add_to_cart`: applies a claimed gift code once its
 	 * product is in the cart.
+	 *
+	 * Version 2.16.3: the code stays in the session until it is used, so a
+	 * winner who takes another size or colour out and puts another in gets it
+	 * again. It is only applied when WooCommerce accepts it for the cart, so a
+	 * winner shopping other products sees no error.
 	 */
 	public function apply(): void {
 		$cart    = function_exists( 'WC' ) ? WC()->cart : null;
@@ -136,8 +144,21 @@ final class GiftClaim {
 			return;
 		}
 
-		if ( $cart->apply_coupon( $code ) ) {
+		try {
+			$coupon = new WC_Coupon( $code );
+		} catch ( Throwable ) {
+			$coupon = null;
+		}
+
+		// Gone or used: nothing more to apply.
+		if ( ! $coupon instanceof WC_Coupon || $coupon->get_id() < 1 || ( $coupon->get_usage_limit() > 0 && $coupon->get_usage_count() >= $coupon->get_usage_limit() ) ) {
 			$session->set( self::SESSION_KEY, null );
+
+			return;
+		}
+
+		if ( true === ( new WC_Discounts( $cart ) )->is_coupon_valid( $coupon ) ) {
+			$cart->apply_coupon( $code );
 		}
 	}
 
@@ -278,7 +299,10 @@ final class GiftClaim {
 			( $this->notify )( 'claimed', $gift, array( 'code' => $code ) );
 		}
 
-		self::session()?->set( self::SESSION_KEY, $code );
+		// A winner with a giveaway link (ADR-110) has no Twitch login and, in a new
+		// browser, no session yet: without its cookie the code and the notice
+		// below were lost on the way to the product (stg 2026-12-21).
+		self::session( true )?->set( self::SESSION_KEY, $code );
 
 		if ( null !== $gift->free_choice && null !== $this->designs ) {
 			return $this->to_choice( $gift, $gift->free_choice, $this->designs, $code );
@@ -386,9 +410,15 @@ final class GiftClaim {
 
 	/**
 	 * The customer's WooCommerce session, or null.
+	 *
+	 * @param bool $start Whether a guest without one gets its cookie, so what is set is kept.
 	 */
-	private static function session(): ?WC_Session {
+	private static function session( bool $start = false ): ?WC_Session {
 		$session = function_exists( 'WC' ) ? WC()->session : null;
+
+		if ( $start && $session instanceof WC_Session_Handler && ! $session->has_session() ) {
+			$session->set_customer_session_cookie( true );
+		}
 
 		return $session instanceof WC_Session ? $session : null;
 	}
