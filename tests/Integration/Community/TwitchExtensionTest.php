@@ -114,6 +114,7 @@ final class TwitchExtensionTest extends IntegrationTestCase {
 
 	protected function tearDown(): void {
 		delete_option( TwitchExtensionApp::OPTION );
+		delete_option( Settings::OPTION );
 		delete_transient( TwitchExtensionRepository::CACHE_PREFIX . $this->nova );
 		wp_set_current_user( 0 );
 		parent::tearDown();

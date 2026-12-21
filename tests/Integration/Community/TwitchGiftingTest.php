@@ -90,7 +90,7 @@ final class TwitchGiftingTest extends IntegrationTestCase {
 		parent::setUp();
 		$this->install();
 		// Both community features are off by default (ADR-108).
-		Settings::save( array_merge( Settings::all(), array( Settings::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => true, Settings::COMMUNITY_TWITCH_GIFTING_ENABLED => true ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Compact fixture.
+		Settings::save( array_merge( Settings::all(), array( Settings::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => true, Settings::COMMUNITY_TWITCH_GIFTING_ENABLED => true, Settings::COMMUNITY_TWITCH_EXTENSION_ENABLED => false ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Compact fixture.
 
 		$creators    = new CreatorRepository( $this->wpdb );
 		$this->nova  = $creators->create( 'Nova', CreatorStatus::Active )->id;
