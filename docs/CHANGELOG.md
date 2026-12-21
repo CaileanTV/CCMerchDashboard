@@ -4,6 +4,14 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.3] - 2026-12-21
+
+Rettelser til giveaways. Ingen databaseændring (schema-version 64).
+
+- **Rettet:** en vinder med et direkte giveaway-link (uden Twitch-login) fik ikke gavekoden i kurven og så ikke beskeden med koden, fordi WooCommerce-sessionen ikke var startet. Vinderen betalte derfor fuld pris. Sessionen startes nu, når linket indløses.
+- **Rettet:** gavekoden blev kun lagt i kurven én gang. Tog vinderen den første variant ud og valgte en anden størrelse eller farve, kom koden ikke med igen, så den kun virkede på den første variant. Koden bliver nu i sessionen, til den er brugt, og lægges kun i kurven, når WooCommerce godtager den.
+- **Tilføjet:** når produktets varianter koster forskelligt (fx en kop i to størrelser), vælger creatoren under "Dækker op til", hvilken variant giveawayen dækker. Prisen bliver den variants grundpris + 50 kr. Vinderen kan vælge alle varianter op til den pris og betaler selv forskellen for en dyrere.
+
 ## [2.16.2] - 2026-12-17
 
 Rettelse. Ingen databaseændring (schema-version 64). Bygger på 2.16.1, som ikke er tagget endnu.
