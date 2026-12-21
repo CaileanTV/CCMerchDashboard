@@ -22,6 +22,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
@@ -300,6 +301,9 @@ final class BaseProductActions {
 					$this->fulfillment->check( $id );
 
 					return BaseProductsPage::edit_url( $id, 'fulfillment_checked' );
+				case 'printify_place':
+					// 2.16.4: a producer that makes the products in the EU, away from its address at Printify.
+					return BaseProductsPage::printify_url( PrintifyCatalog::set_place( absint( $text( 'producer' ) ), sanitize_text_field( $text( 'country' ) ) ) ? 'printify_place_saved' : 'printify_place_invalid' );
 				case 'photo_move':
 					$move = $text( 'move' );
 

@@ -142,6 +142,7 @@ final class PrintifyTest extends IntegrationTestCase {
 		delete_option( PrintifyAccount::TOKEN_OPTION );
 		delete_option( PrintifyAccount::SHOP_OPTION );
 		delete_option( PrintifyCatalog::LEFTOVERS );
+		delete_option( PrintifyCatalog::PLACES );
 		delete_transient( PrintifyCatalog::BLUEPRINTS );
 		delete_transient( PrintifyCatalog::PRODUCERS );
 		delete_transient( PrintifyCatalog::PRODUCER_PRODUCTS . '26' );
@@ -332,6 +333,29 @@ final class PrintifyTest extends IntegrationTestCase {
 		$catalog->producers( 77 );
 
 		self::assertSame( $calls + 1, count( $this->calls ), 'Only the producers of the product are asked again.' );
+	}
+
+	public function test_a_producer_placed_in_the_eu_by_the_administrator_counts_as_one(): void {
+		// 2.16.4: WOYC has an address in the US at Printify but makes phone cases in Italy.
+		$catalog = new PrintifyCatalog( $this->api );
+		$ids     = static fn( array $found ): array => array_column( $found['products'], 'id' );
+
+		self::assertSame( array( 77 ), $ids( $catalog->browse( '', '', true ) ) );
+		self::assertTrue( PrintifyCatalog::set_place( 29, 'IT' ) );
+
+		self::assertSame( array( 5, 77 ), $ids( $catalog->browse( '', '', true ) ), 'What the producer makes shows with the EU filter.' );
+		self::assertSame( array( 'Monster Digital', 'Textildruck Europa' ), array_column( $catalog->all_producers( true ), 'title' ) );
+
+		$producers = $catalog->producers( 77, true );
+
+		self::assertSame( array( 'IT', 'DE' ), array_column( $producers, 'country' ) );
+		self::assertSame( array( '', 'Halle (Saale)' ), array_column( $producers, 'city' ), 'Not the city of the address in the US.' );
+		self::assertSame( array( true, true ), array_column( $producers, 'eu' ) );
+
+		self::assertFalse( PrintifyCatalog::set_place( 29, 'US' ), 'Only a member state.' );
+		self::assertTrue( PrintifyCatalog::set_place( 29, '' ) );
+		self::assertSame( array( 77 ), $ids( $catalog->browse( '', '', true ) ), 'Back at the address.' );
+		self::assertFalse( get_option( PrintifyCatalog::PLACES ) );
 	}
 
 	public function test_producers_a_page_has_no_time_for_are_read_in_the_background(): void {

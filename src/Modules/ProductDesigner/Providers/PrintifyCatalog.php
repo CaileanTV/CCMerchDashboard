@@ -161,9 +161,77 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 	public const PRODUCERS = 'merchboard_printify_producers';
 
 	/**
+	 * The administrator's own country for a producer whose address at
+	 * Printify is not where it makes the products (2.16.4): WOYC has an
+	 * address in the US and makes phone cases in Italy. Producer => code.
+	 */
+	public const PLACES = 'merchboard_printify_places';
+
+	/**
 	 * The member states: a producer here is listed first.
 	 */
 	private const EU = array( 'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE' );
+
+	/**
+	 * The member states, for the administrator's choice.
+	 *
+	 * @return list<string>
+	 */
+	public static function eu_countries(): array {
+		return self::EU;
+	}
+
+	/**
+	 * The countries the administrator chose for producers, by producer.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function chosen_places(): array {
+		$stored = get_option( self::PLACES, array() );
+		$places = array();
+
+		foreach ( is_array( $stored ) ? $stored : array() as $producer => $country ) {
+			if ( is_numeric( $producer ) && (int) $producer > 0 && is_string( $country ) && in_array( $country, self::EU, true ) ) {
+				$places[ (int) $producer ] = $country;
+			}
+		}
+
+		ksort( $places );
+
+		return $places;
+	}
+
+	/**
+	 * Sets where a producer makes the products: a member state, or '' for
+	 * the address Printify shows again.
+	 *
+	 * @param int    $producer Producer.
+	 * @param string $country  Country code or ''.
+	 * @return bool False for an unknown producer or a country outside the EU.
+	 */
+	public static function set_place( int $producer, string $country ): bool {
+		$country = strtoupper( trim( $country ) );
+
+		if ( $producer < 1 || ( '' !== $country && ! in_array( $country, self::EU, true ) ) ) {
+			return false;
+		}
+
+		$places = self::chosen_places();
+
+		if ( '' === $country ) {
+			unset( $places[ $producer ] );
+		} else {
+			$places[ $producer ] = $country;
+		}
+
+		if ( array() === $places ) {
+			delete_option( self::PLACES );
+		} else {
+			update_option( self::PLACES, $places, false );
+		}
+
+		return true;
+	}
 
 	/**
 	 * Constructor.
@@ -991,7 +1059,8 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 	}
 
 	/**
-	 * Where the producers are, by producer.
+	 * Where the producers are, by producer: the address Printify shows, or
+	 * the country the administrator chose (2.16.4).
 	 *
 	 * @return array<int, array{title: string, country: string, city: string}>
 	 * @throws PrintifyException When Printify refuses or fails.
@@ -1025,6 +1094,14 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 
 		if ( ! $cached ) {
 			set_transient( self::PRODUCERS, $places, 12 * HOUR_IN_SECONDS );
+		}
+
+		// The administrator's choice wins over the address (2.16.4); the city is the address's.
+		foreach ( self::chosen_places() as $id => $country ) {
+			if ( isset( $places[ $id ] ) ) {
+				$places[ $id ]['country'] = $country;
+				$places[ $id ]['city']    = '';
+			}
 		}
 
 		return $places;

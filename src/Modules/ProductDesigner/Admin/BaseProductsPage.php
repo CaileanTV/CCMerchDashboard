@@ -199,6 +199,21 @@ final class BaseProductsPage {
 	}
 
 	/**
+	 * Printify's catalog's URL (2.16.4).
+	 *
+	 * @param string $result Outcome code.
+	 */
+	public static function printify_url( string $result = '' ): string {
+		return self::page_url(
+			array(
+				'view'   => 'new',
+				'source' => PrintifyCatalog::SOURCE,
+			),
+			$result
+		);
+	}
+
+	/**
 	 * The cliparts tab's URL.
 	 *
 	 * @param string $result Outcome code.
@@ -310,6 +325,8 @@ final class BaseProductsPage {
 			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_SKUS         => array( __( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ), 'error' ),
 			'access_saved'                          => array( __( 'The access for creators was saved.', 'merchboard' ), 'success' ),
+			'printify_place_saved'                  => array( __( 'The producer\'s country was saved. The EU filter uses it at once.', 'merchboard' ), 'success' ),
+			'printify_place_invalid'                => array( __( 'Choose a producer and a country in the EU.', 'merchboard' ), 'error' ),
 			'regions_saved'                         => array( __( 'The production locations were saved. Products in the shop show or hide their variants in the background.', 'merchboard' ), 'success' ),
 			'skus_saved'                            => array( __( 'The variants in use were saved. Products in the shop show or hide them in the background.', 'merchboard' ), 'success' ),
 			'fulfillment_checked'                   => array( __( 'Prodigi\'s quotes for a customer in Denmark are shown under Production location. No order was made.', 'merchboard' ), 'success' ),
@@ -1926,8 +1943,10 @@ final class BaseProductsPage {
 		echo '</select></label> <label><input type="checkbox" name="eu" value="1"' . checked( $eu_only, true, false ) . '> ' . esc_html__( 'Only producers in the EU', 'merchboard' ) . '</label> ';
 		echo '<button type="submit" class="button">' . esc_html__( 'Show', 'merchboard' ) . '</button></p></form>';
 
+		self::render_printify_places( $eu_only ? $printify->all_producers() : $producers );
+
 		/* translators: %d: number of products. */
-		echo '<p class="description">' . esc_html( sprintf( _n( '%d product.', '%d products.', $found['total'], 'merchboard' ), $found['total'] ) ) . ( $eu_only ? ' ' . esc_html__( 'A producer is in the EU by the address Printify shows for it.', 'merchboard' ) : '' ) . '</p>';
+		echo '<p class="description">' . esc_html( sprintf( _n( '%d product.', '%d products.', $found['total'], 'merchboard' ), $found['total'] ) ) . ( $eu_only ? ' ' . esc_html__( 'A producer is in the EU by the address Printify shows for it, or by the country chosen under "Producers that make the products in the EU".', 'merchboard' ) : '' ) . '</p>';
 
 		if ( ! $found['complete'] ) {
 			echo '<p class="description">' . esc_html__( 'The producers are being read in the background. Reload the page in a minute to see all of them on the products.', 'merchboard' ) . '</p>';
@@ -1954,6 +1973,62 @@ final class BaseProductsPage {
 		echo '</ul>';
 
 		echo self::pager( $args, $found['page'], $found['pages'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pager() escapes.
+	}
+
+	/**
+	 * The administrator's own country for producers that make the products
+	 * in the EU away from their address at Printify (2.16.4).
+	 *
+	 * @param array<array{id: int, title: string, country: string, city: string, eu: bool}> $producers Every producer.
+	 */
+	private static function render_printify_places( array $producers ): void {
+		$chosen = PrintifyCatalog::chosen_places();
+		$names  = array_column( $producers, 'title', 'id' );
+		$start  = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline"><input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="printify_place">' . wp_nonce_field( BaseProductActions::ACTION, '_wpnonce', true, false );
+
+		usort( $producers, static fn( array $a, array $b ): int => strcasecmp( $a['title'], $b['title'] ) );
+
+		echo '<details' . ( array() === $chosen ? '' : ' open' ) . ' style="margin:0 0 1em"><summary><strong>' . esc_html__( 'Producers that make the products in the EU', 'merchboard' ) . '</strong></summary>';
+		echo '<p class="description">' . esc_html__( 'Printify shows one address per producer, which is not always where it makes the products: a producer can have its address in the US and make phone cases in Italy. The country chosen here is used by the EU filter and shown at the producer.', 'merchboard' ) . '</p>';
+
+		if ( array() !== $chosen ) {
+			echo '<ul>';
+
+			foreach ( $chosen as $id => $country ) {
+				echo '<li>' . esc_html( ( $names[ $id ] ?? '#' . $id ) . ': ' . $country ) . ' ' . $start . '<input type="hidden" name="producer" value="' . esc_attr( (string) $id ) . '"><input type="hidden" name="country" value=""><button type="submit" class="button-link">' . esc_html__( 'Use Printify\'s address again', 'merchboard' ) . '</button></form></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $start is escaped above.
+			}
+
+			echo '</ul>';
+		}
+
+		echo '<p>' . $start . '<label>' . esc_html__( 'Producer', 'merchboard' ) . ' <select name="producer" required><option value="">' . esc_html__( '— Choose —', 'merchboard' ) . '</option>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $start is escaped above.
+
+		foreach ( $producers as $entry ) {
+			echo '<option value="' . esc_attr( (string) $entry['id'] ) . '">' . esc_html( self::with_country( $entry['title'], $entry['country'] ) ) . '</option>';
+		}
+
+		echo '</select></label> <label>' . esc_html__( 'Makes the products in', 'merchboard' ) . ' <select name="country" required><option value="">' . esc_html__( '— Choose —', 'merchboard' ) . '</option>';
+
+		foreach ( PrintifyCatalog::eu_countries() as $code ) {
+			echo '<option value="' . esc_attr( $code ) . '">' . esc_html( self::country_name( $code ) ) . '</option>';
+		}
+
+		echo '</select></label> <button type="submit" class="button">' . esc_html__( 'Save', 'merchboard' ) . '</button></form></p></details>';
+	}
+
+	/**
+	 * A country's name in the store's language when WooCommerce knows it, else
+	 * its code.
+	 *
+	 * @param string $code Country code.
+	 */
+	private static function country_name( string $code ): string {
+		$list  = function_exists( 'WC' ) ? WC()->countries : null;
+		$names = is_object( $list ) && method_exists( $list, 'get_countries' ) ? $list->get_countries() : array();
+		$names = is_array( $names ) ? $names : array();
+		$name  = is_string( $names[ $code ] ?? null ) ? $names[ $code ] : '';
+
+		return '' === $name ? $code : html_entity_decode( $name, ENT_QUOTES ) . ' (' . $code . ')';
 	}
 
 	/**
