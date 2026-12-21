@@ -525,7 +525,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Admin vælger et EU-land for en Printify-producent, hvis adresse ikke er der, hvor den producerer (WOYC → Italien), `PrintifyCatalog::PLACES` (c5885ee4).
 - [x] Produktønsker linker til produktudvalget og byder andre ønsker velkommen (15ac678a).
 - [x] Test-læk mellem Twitch-testene rettet (c0b7e76d). Versions-bump 2.16.4.
-- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+- [x] Testet på stg af projektejeren 2026-12-21; tagget v2.16.4 på 17734db8 efter grøn CI.
 
 ### Version 2.16.3 – rettelser til giveaways (projektejerens fund på stg 2026-12-21)
 
