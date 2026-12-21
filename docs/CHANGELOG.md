@@ -4,6 +4,14 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.4] - 2026-12-21
+
+Mindre opdatering. Ingen databaseændring (schema-version 64).
+
+- **Tilføjet:** Printify giver én adresse pr. producent, og den er ikke altid der, hvor produkterne laves. WOYC har adresse i USA og laver telefoncovers i Italien, så dens produkter manglede med "Kun producenter i EU". Admin kan nu på Printify-kataloget vælge et EU-land for en producent under "Producenter, der laver produkterne i EU". EU-filteret, kortene og producentlisten bruger landet i stedet for adressen, og "Brug Printifys adresse igen" fjerner valget.
+- **Tilføjet:** kortet "Ønsk et nyt produkt" under Produktønsker linker til produktudvalget på ccmerch.alltextiles.dk (ny fane) og siger, at det ikke er alle de produkter, vi kan lave, og at andre ønsker er velkomne.
+- **Test:** en integrationstest lod Twitch-udvidelsen stå slået til, så gifting-testen fejlede i nogle rækkefølger (release-kørslen for 2.16.2).
+
 ## [2.16.3] - 2026-12-21
 
 Rettelser til giveaways. Ingen databaseændring (schema-version 64).
