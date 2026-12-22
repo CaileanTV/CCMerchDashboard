@@ -43,6 +43,7 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
@@ -406,12 +407,28 @@ final class MeDesignerController extends RestController {
 
 		foreach ( $this->bases->all() as $base ) {
 			// Phase 80 (ADR-142): an active one only while it is open to the creator.
-			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) || in_array( $asset['id'], $this->scene_atlases( $base ), true ) ) ) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * The atlases of a Podbase base product's model scenes (step 85.5): the
+	 * creator's browser draws each model's mockup from them.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return list<int>
+	 * @throws DatabaseException When the provider data cannot be read.
+	 */
+	private function scene_atlases( BaseProduct $base ): array {
+		if ( PodbaseCatalog::SOURCE !== $base->source || null === $base->id ) {
+			return array();
+		}
+
+		return PodbaseScenes::assets( $this->bases->provider( (int) $base->id )['model_scenes'] ?? array() );
 	}
 
 	/**
