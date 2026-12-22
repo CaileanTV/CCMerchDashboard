@@ -322,7 +322,9 @@ class WooCommerceDesignerWriter {
 					// Phase 78: each value is compared with the stored one, so an unchanged variation is not saved again.
 					$changed    = 0 === $variation->get_id();
 					$attributes = array_merge( $vary_color ? array( $color_slug => $name ) : array(), $vary_size ? array( $size_slug => $size ) : array(), $vary_extra ? array( $extra_slug => $extra_name ) : array() );
-					$image      = (int) ( $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
+					// Phase 82: a model's own photo by its size and value; else the size's, else the colour's.
+					$model_key = null === $content->extra || '' === $extra_key ? $size : $content->extra->price_key( $size, $extra_key );
+					$image     = (int) ( $content->size_images[ $model_key ][ $color_key ] ?? $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
 
 					if ( $changed ) {
 						$variation->set_parent_id( $product->wc_product_id );

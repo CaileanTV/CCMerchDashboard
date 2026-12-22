@@ -166,6 +166,14 @@ Med en butik i `merchboard_designer_printify_shop` giver `PrintifyCatalog::choic
 - Farvekoderne måles på fotoene (`measure_hex`).
 - `CatalogCleanup::forget()` sletter produkterne, når importen er færdig, fejler eller startes forfra. Det, der ikke kan slettes, logges.
 
+## Printify-billeder pr. model (fase 82, ADR-144, 2.18.0)
+Til Printify-produkter, hvor størrelserne er forskellige ting, fx 92 telefonmodeller. Det slås til under "Billeder pr. model" på grundproduktet og er slået fra som standard.
+
+- **Vinkler:** admin vælger op til 6 vinkler i prioriteret rækkefølge. En model får den første vinkel på listen, den har, ellers Printifys standardbillede. En værdi af det tredje valg (fx "Med") uden nogen af vinklerne får standardværdiens billede af samme model, aldrig Printifys standard, så emballagen ikke bliver hovedbillede. Listen viser de vinkler, der er set på produktets billeder.
+- **Kataloget:** baggrundsjobbet `PrintifyModelPhotos` laver de blanke billeder pr. model med midlertidige produkter på højst 90 varianter. Det henter 8 billeder ad gangen og sletter produktet og uploadsene bagefter. Det startes, når importen er færdig, når indstillingen ændres, og når varianterne ændres. Slås det fra, slettes billederne. Admin ser "Katalogbilleder pr. model: X af Y modeller". Produktsiden i creatorens katalog får valget "Se en model".
+- **Butikken:** når farvernes mockups er klar, laver `PrintifyMockups` i samme opgave et trin `models` med de valgte farver × størrelser × værdier. Hver variation får sin models billede (`size_images`). Produktbillede og galleri er uændrede. Fejler trinnet, er versionens mockups stadig klar, og variationerne viser farvens billede.
+- Billederne pr. model klippes ikke fri og har Printifys hvide baggrund.
+
 ## Rundt print og Printifys mockups (ADR-122, statusnote 2026-11-23)
 - **Rundt print:** `CatalogImport::finish()` giver en Printify-side et ark (`ImageProbe::sheet`) med hele printfeltet, når `ImageProbe::print_size()` ville skære printfeltet ned til det, fotoet viser. Fotoene, der kun blev hentet for farvekoderne, slettes.
 - **Visninger:** `collect()` gemmer et lille billede pr. kameranavn i første farve (`printify_thumbs`, asset-id pr. navn). Admins valg ligger i `printify_photos` (`null` = alle) og sættes med `BaseProductService::set_printify_photos()`.

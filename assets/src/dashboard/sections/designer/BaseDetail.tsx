@@ -132,6 +132,8 @@ export function BaseDetail( props: BaseDetailProps ) {
 	const [ colorKey, setColorKey ] = useState< string | null >( () =>
 		startColor( base )
 	);
+	// Phase 82: a model chosen to see its own photo (e.g. a phone model); '' for none.
+	const [ modelKey, setModelKey ] = useState( '' );
 
 	// The page opens where the card was: the focus (and the view) moves to its top.
 	useEffect( () => {
@@ -183,18 +185,28 @@ export function BaseDetail( props: BaseDetailProps ) {
 		}
 	}, [ current, first ] );
 
-	const large = useImage( pictureKey( base, shown, colorKey ), () =>
-		pictureOf( base, shown, colorKey )
+	const models =
+		colorKey === null ? [] : ( base.modelPhotos?.[ colorKey ] ?? [] );
+	const model = models.find( ( item ) => item.key === modelKey );
+	const largeKey = model === undefined ? shown : `${ PHOTO }${ model.id }`;
+	const large = useImage( pictureKey( base, largeKey, colorKey ), () =>
+		pictureOf( base, largeKey, colorKey )
 	);
+	let what = shown === OWN ? undefined : current?.label;
+
+	if ( model !== undefined ) {
+		what = model.label;
+	}
+
 	const alt =
-		shown === OWN || current === undefined
+		what === undefined
 			? base.name
 			: sprintf(
 					/* translators: 1: product, 2: colour, 3: side or photo. */
 					__( '%1$s in %2$s – %3$s', 'merchboard' ),
 					base.name,
 					color?.name ?? '',
-					current.label
+					what
 				);
 	const money = ( amount: string ) =>
 		moneyText( amount, base.currency, locale );
@@ -235,8 +247,14 @@ export function BaseDetail( props: BaseDetailProps ) {
 									shown={ picture.key }
 									colorKey={ colorKey }
 									label={ picture.label }
-									current={ shown === picture.key }
-									onChoose={ () => setShown( picture.key ) }
+									current={
+										model === undefined &&
+										shown === picture.key
+									}
+									onChoose={ () => {
+										setModelKey( '' );
+										setShown( picture.key );
+									} }
 								/>
 							) ) }
 						</div>
@@ -284,6 +302,36 @@ export function BaseDetail( props: BaseDetailProps ) {
 								<strong>{ __( 'Sizes', 'merchboard' ) }</strong>
 								{ ': ' }
 								{ base.sizes.join( ', ' ) }
+							</p>
+						) }
+						{ models.length === 0 ? null : (
+							<p className="merchboard-product-designer__base-model">
+								<label
+									htmlFor={ `merchboard-base-${ base.id }-model` }
+								>
+									{ __( 'See a model', 'merchboard' ) }
+								</label>{ ' ' }
+								<select
+									id={ `merchboard-base-${ base.id }-model` }
+									value={
+										model === undefined ? '' : modelKey
+									}
+									onChange={ ( event ) =>
+										setModelKey( event.target.value )
+									}
+								>
+									<option value="">
+										{ __( '(the pictures)', 'merchboard' ) }
+									</option>
+									{ models.map( ( item ) => (
+										<option
+											key={ item.key }
+											value={ item.key }
+										>
+											{ item.label }
+										</option>
+									) ) }
+								</select>
 							</p>
 						) }
 						<dl className="merchboard-product-designer__base-prices">

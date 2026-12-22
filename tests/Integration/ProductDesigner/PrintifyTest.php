@@ -37,6 +37,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 use MerchBoard\Tests\Integration\Alerts\AlertImagesTest;
@@ -225,6 +226,58 @@ final class PrintifyTest extends IntegrationTestCase {
 		$state = (array) ( $this->bases->find( $id )->provider_photos ?? array() );
 		self::assertSame( array( CatalogPhotos::READY, array( 'ash', 'black' ) ), array( $state['state'] ?? null, array_keys( (array) ( $state['photos'] ?? array() ) ) ) );
 		self::assertArrayHasKey( 'touched', $state, 'Each step marks the job alive.' );
+	}
+
+	public function test_the_catalog_gets_each_model_s_photo_and_nothing_stays_at_printify(): void {
+		$this->printify_shop();
+		$this->account->set_shop( self::SHOP );
+		$id     = $this->import( '77-26', array( 'S', 'M', 'L' ), array( 'front', 'back' ), '', array( 'Ash', 'Black' ), true );
+		$models = new PrintifyModelPhotos( $this->wpdb, $this->bases, new DesignerAssetRepository( $this->wpdb ), $this->files, $this->queue, $this->service( Logger::class ), $this->api, $this->account, new PrintifyCatalog( $this->api, null, null, 3.0, $this->account ) );
+
+		// Phase 82: off by default; the administrator's order keeps only cameras there are.
+		self::assertFalse( $models->start( $id ) );
+		$this->base_service()->set_printify_models( $id, true, array( 'back', 'no-such-camera' ) );
+		$provider = $this->bases->provider( $id );
+		self::assertSame( array( true, array( 'back' ) ), array( $provider['printify_models'] ?? null, $provider['printify_main'] ?? null ) );
+		self::assertSame( array( 'printify_models' ), json_decode( (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT context FROM %i WHERE action = %s ORDER BY id DESC LIMIT 1', $this->wpdb->prefix . 'merchboard_audit_log', 'designer_base_changed' ) ), true )['changed_fields'] ?? null );
+
+		$before = count( $this->calls );
+
+		self::assertTrue( $models->start( $id ) );
+		$this->queue->drain(
+			static function ( string $hook, array $args ) use ( $models ): void {
+				if ( PrintifyModelPhotos::HOOK === $hook ) {
+					$models->run( $args[0] ?? 0, $args[1] ?? 0 );
+				}
+			},
+			30
+		);
+
+		$calls   = array_slice( $this->calls, $before );
+		$create  = array_values( array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/shops/' . self::SHOP . '/products.json' === $call[1] ) );
+		$product = (array) json_decode( (string) ( $create[0][2]['body'] ?? '' ), true );
+		$base    = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$summary = PrintifyModelPhotos::summary( $base );
+		$shown   = PrintifyModelPhotos::shown( $base );
+
+		self::assertCount( 1, $create, 'One temporary product for every model.' );
+		self::assertSame( $summary['total'] ?? null, count( $product['variants'] ?? array() ), 'Every colour and size with a variant.' );
+		self::assertSame( PrintifyModelPhotos::READY, $summary['state'] ?? null );
+		self::assertNotNull( $shown );
+		self::assertArrayHasKey( 'ash', $shown, 'The first colour\'s models have photos.' );
+		self::assertContains( 'back', $this->bases->provider( $id )['printify_cameras'] ?? array(), 'The cameras seen are the administrator\'s choice.' );
+		self::assertNotContains( 'size-chart', $this->bases->provider( $id )['printify_cameras'] ?? array() );
+		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'DELETE' === $call[0] && str_contains( $call[1], '/shops/' . self::SHOP . '/products/' ) ), 'The temporary product is deleted.' );
+		self::assertNotSame( array(), array_filter( $calls, static fn( array $call ): bool => 'POST' === $call[0] && str_ends_with( $call[1], '/archive.json' ) ), 'The transparent file is archived.' );
+
+		$assets = PrintifyModelPhotos::assets( $base );
+		self::assertNotSame( array(), $assets );
+
+		// Switched off: the photos go.
+		$this->base_service()->set_printify_models( $id, false, array() );
+		self::assertFalse( $models->start( $id ) );
+		self::assertNull( PrintifyModelPhotos::shown( $this->bases->find( $id ) ?? self::fail( 'Gone.' ) ) );
+		self::assertNull( ( new DesignerAssetRepository( $this->wpdb ) )->find( $assets[0] ) );
 	}
 
 	public function test_the_catalog_s_uploads_are_archived_when_printify_refuses_the_temporary_product(): void {
@@ -786,6 +839,54 @@ final class PrintifyTest extends IntegrationTestCase {
 
 		$review->approve( $version );
 		self::assertSame( 'approved', $this->products->version( $version )['status'] ?? null );
+	}
+
+	public function test_with_photos_per_model_each_model_gets_its_own_photo_and_nothing_stays(): void {
+		$version = $this->printify_submitted( 'Model tee' );
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$mockups = $this->printify_mockups();
+
+		// Phase 82: the front of each model; Printify shows a photo of ash S only (the fake shop).
+		$this->bases->set_printify_models( $base, true, array( 'front' ) );
+		$this->calls = array();
+		$mockups->submitted( $version );
+		$this->drain_mockups( $mockups );
+
+		$create = array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/shops/' . self::SHOP . '/products.json' === $call[1] ) );
+		$models = (array) json_decode( (string) ( $create[1][2]['body'] ?? '' ), true );
+		$files  = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null );
+
+		self::assertCount( 2, $create, 'The colours\' product, then one of the models.' );
+		self::assertSame( array( 32870, 32871, 32880 ), array_column( (array) ( $models['variants'] ?? array() ), 'id' ), 'Every chosen colour and size with a variant.' );
+		self::assertSame( 'ready', $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( array( 'ash' => array( 'S' ) ), array_map( 'array_keys', $files['models'] ), 'Each model Printify showed gets its photo.' );
+		self::assertArrayHasKey( 'ash', $files['mockups']['front'] ?? array(), 'The colours\' photos stay.' );
+		self::assertNotNull( $this->first_call( 'DELETE', self::API . '/shops/' . self::SHOP . '/products/' . self::BLANK . '.json' ), 'The colours\' product is deleted.' );
+		self::assertNotNull( $this->first_call( 'DELETE', self::API . '/shops/' . self::SHOP . '/products/' . self::MARKER . '.json' ), 'The models\' product is deleted.' );
+		self::assertContains( 'front', $this->bases->provider( $base )['printify_cameras'] ?? array() );
+	}
+
+	public function test_with_no_view_chosen_only_each_model_gets_its_photo(): void {
+		$version = $this->printify_submitted( 'Model only tee' );
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$mockups = $this->printify_mockups();
+		$before  = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null )['mockups']['front'];
+
+		// Review of phase 82: the models' photos need no view of the colours.
+		$this->bases->set_printify_photos( $base, array() );
+		$this->bases->set_printify_models( $base, true, array( 'front' ) );
+		$this->calls = array();
+		$mockups->submitted( $version );
+		$this->drain_mockups( $mockups );
+
+		$create = array_values( array_filter( $this->calls, static fn( array $call ): bool => 'POST' === $call[0] && self::API . '/shops/' . self::SHOP . '/products.json' === $call[1] ) );
+		$files  = SubmissionFiles::decode( $this->products->version( $version )['files'] ?? null );
+
+		self::assertCount( 1, $create, 'Only the models\' product.' );
+		self::assertSame( 'ready', $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertSame( array( 'ash' => array( 'S' ) ), array_map( 'array_keys', $files['models'] ) );
+		self::assertSame( $before['ash']['file'], $files['mockups']['front']['ash']['file'] ?? null, 'The browser\'s mockups stay.' );
+		self::assertNotNull( $this->first_call( 'DELETE', self::API . '/shops/' . self::SHOP . '/products/' . self::MARKER . '.json' ), 'The models\' product is deleted.' );
 	}
 
 	public function test_a_light_colour_is_cut_against_a_dark_one_printify_makes_only_for_that(): void {

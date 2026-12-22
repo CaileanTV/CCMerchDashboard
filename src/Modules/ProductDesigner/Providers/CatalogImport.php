@@ -1586,6 +1586,10 @@ class CatalogImport {
 					'printify_thumbs'     => $printify ? $thumbs : array(),
 					'printify_photos'     => ! $printify || null === $names ? null : array_values( array_intersect( $names, array_map( 'strval', array_keys( $thumbs ) ) ) ),
 					'printify_drawings'   => $drawings,
+					// Phase 82: the choice of photos per model stays; the cameras seen are found again by the photos.
+					'printify_models'     => $printify && ( $provider['printify_models'] ?? false ),
+					'printify_main'       => $printify ? ( $provider['printify_main'] ?? array() ) : array(),
+					'printify_cameras'    => $printify ? ( $provider['printify_cameras'] ?? array() ) : array(),
 					'prodigi_scenes'      => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
 					'prodigi_masks'       => $this->bases->provider( $id )['prodigi_masks'] ?? array(),

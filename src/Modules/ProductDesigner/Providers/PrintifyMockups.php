@@ -15,6 +15,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
+use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
@@ -60,6 +61,11 @@ class PrintifyMockups {
 	 * The version's one task (the product holds every side).
 	 */
 	public const TASK_SIDE = 'all';
+
+	/**
+	 * The stage of a task after the colours' photos: each model's photo (phase 82, ADR-144).
+	 */
+	private const MODELS = 'models';
 
 	private const PROVIDER = 'printify';
 
@@ -391,7 +397,7 @@ class PrintifyMockups {
 			$provider = null === $version ? null : $this->bases->provider( (int) $version['base_id'] );
 			$base     = null === $version ? null : $this->bases->find( (int) $version['base_id'] );
 
-			if ( null === $version || null === $provider || null === $base || PrintifyCatalog::SOURCE !== $provider['source'] || array() === $provider['printify_photos'] || array() === self::printed( $version, $provider['placements'], $base ) ) {
+			if ( null === $version || null === $provider || null === $base || PrintifyCatalog::SOURCE !== $provider['source'] || ( array() === $provider['printify_photos'] && ! PrintifyModels::enabled( $provider ) ) || array() === self::printed( $version, $provider['placements'], $base ) ) {
 				return;
 			}
 
@@ -498,7 +504,7 @@ class PrintifyMockups {
 		if ( null !== $task && in_array( $task['status'], array( ProviderTaskRepository::QUEUED, ProviderTaskRepository::PENDING ), true ) ) {
 			// Colours left to download go on at once; a product without photos yet is looked at later.
 			$result = json_decode( (string) ( $task['result'] ?? '' ), true );
-			$this->schedule( $id, is_array( $result ) && array() !== ( $result['done'] ?? array() ) ? 1 : self::POLL_DELAY );
+			$this->schedule( $id, is_array( $result ) && ( array() !== ( $result['done'] ?? array() ) || true === ( $result['fast'] ?? false ) ) ? 1 : self::POLL_DELAY );
 		} elseif ( null !== $task && ProviderTaskRepository::FAILED === $task['status'] ) {
 			$this->failed( $id, 'task' );
 		} else {
@@ -518,11 +524,91 @@ class PrintifyMockups {
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	private function create( int $id, array $provider, array $version, BaseProduct $base, array $task ): void {
-		$shop     = $this->account->shop();
-		$variants = self::variants( $version, $provider['variants'] );
-		$design   = self::design_of( $version );
-		$areas    = array();
-		$earlier  = json_decode( (string) ( $task['result'] ?? '' ), true );
+		$earlier = json_decode( (string) ( $task['result'] ?? '' ), true );
+		$earlier = is_array( $earlier ) ? $earlier : array();
+
+		// Phase 82 (ADR-144): the next batch of models.
+		if ( self::MODELS === ( $earlier['stage'] ?? '' ) ) {
+			$this->create_models( $id, $provider, $version, $base, $task, $earlier );
+
+			return;
+		}
+
+		// No view of the colours chosen: only each model's photo (phase 82).
+		if ( array() === $provider['printify_photos'] ) {
+			$models = self::models_of( $version, $provider, $base );
+
+			if ( array() === $models ) {
+				$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE ) );
+
+				return;
+			}
+
+			$this->create_models(
+				$id,
+				$provider,
+				$version,
+				$base,
+				$task,
+				array(
+					'stage'     => self::MODELS,
+					'entries'   => $models,
+					'at'        => 0,
+					'uploads'   => array(),
+					'fast'      => true,
+					'forgotten' => false,
+				)
+			);
+
+			return;
+		}
+
+		$made = $this->make_product( $id, $provider, $version, $base, $task, self::variants( $version, $provider['variants'] ), true, array() );
+
+		if ( null === $made ) {
+			return;
+		}
+
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'status'   => ProviderTaskRepository::PENDING,
+				'task_key' => $made['key'],
+				'result'   => (string) wp_json_encode(
+					array(
+						'uploads' => $made['uploads'],
+						'colors'  => array_map( 'strval', $made['variants'] ),
+						'refs'    => $made['refs'],
+						'done'    => array(),
+					)
+				),
+			)
+		);
+	}
+
+	/**
+	 * Uploads the print files and creates a temporary product of variants,
+	 * each colour with its own design's files (ADR-096). An upload is stored
+	 * in the task's result at once (beside what `$keep` holds), so every one
+	 * is archived, even if the product is never made.
+	 *
+	 * @param int                   $id        Version.
+	 * @param array<string, mixed>  $provider  The base product's provider data.
+	 * @param array<string, mixed>  $version   Version.
+	 * @param BaseProduct           $base      Base product.
+	 * @param array<string, mixed>  $task      Task row.
+	 * @param array<string, string> $variants  Colour key by Printify's variant.
+	 * @param bool                  $with_refs Whether to add a colour to cut a light one's photos against (step 57.21).
+	 * @param array<string, mixed>  $keep      What the result holds besides the uploads.
+	 * @return array{key: string, uploads: list<string>, variants: array<string, string>, refs: array<string, string>}|null Null when no variant has a printed side (the task failed).
+	 * @throws PrintifyException When Printify refuses or fails.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function make_product( int $id, array $provider, array $version, BaseProduct $base, array $task, array $variants, bool $with_refs, array $keep ): ?array {
+		$shop    = $this->account->shop();
+		$design  = self::design_of( $version );
+		$areas   = array();
+		$earlier = json_decode( (string) ( $task['result'] ?? '' ), true );
 		// Uploads of an earlier attempt (a 429 midway) are kept, so every one is archived.
 		$uploads = array_values( array_filter( is_array( $earlier ) && is_array( $earlier['uploads'] ?? null ) ? $earlier['uploads'] : array(), 'is_string' ) );
 
@@ -548,7 +634,7 @@ class PrintifyMockups {
 					$upload    = $this->api->upload_url( 'print-' . $id . '-' . substr( (string) preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $side ) ), 0, 40 ) . '.png', SignedPrintFiles::url( $id, $side, null, $part ) );
 					$uploads[] = $upload;
 					// Stored at once: every upload is archived, even if the product is never made.
-					$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( array( 'uploads' => $uploads ) ) ) );
+					$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( array_merge( $keep, array( 'uploads' => $uploads ) ) ) ) );
 					$places[] = array(
 						'position' => $provider['placements'][ $side ],
 						'images'   => array(
@@ -579,11 +665,11 @@ class PrintifyMockups {
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'error' => 'no_variant' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 			$this->forget( $this->task( $id ) ?? $task );
 
-			return;
+			return null;
 		}
 
 		// A colour to cut a light one's photos against (step 57.21), with the first design.
-		$refs = self::references( $variants, $base, is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() );
+		$refs = $with_refs ? self::references( $variants, $base, is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() ) : array();
 
 		foreach ( array_keys( $refs ) as $variant ) {
 			$areas[ (string) array_key_first( $areas ) ]['variant_ids'][] = (int) $variant;
@@ -612,21 +698,266 @@ class PrintifyMockups {
 		// The product's key first: whatever fails after it, forget() can delete the product.
 		$this->tasks->update( (int) $task['id'], array( 'task_key' => $key ) );
 		$this->products->set_provider_ref( $id, $key );
+
+		return array(
+			'key'      => $key,
+			'uploads'  => $uploads,
+			'variants' => array_map( 'strval', $variants ),
+			'refs'     => $refs,
+		);
+	}
+
+	/**
+	 * Phase 82 (ADR-144): a temporary product of the next batch of models
+	 * (PrintifyModels::BATCH variants).
+	 *
+	 * @param int                  $id       Version.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param array<string, mixed> $version  Version.
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $task     Task row.
+	 * @param array<string, mixed> $result   The task's result (`entries`, `at`).
+	 * @throws PrintifyException When Printify refuses or fails.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function create_models( int $id, array $provider, array $version, BaseProduct $base, array $task, array $result ): void {
+		$batch    = array_slice( self::model_entries( $result ), (int) ( $result['at'] ?? 0 ), PrintifyModels::BATCH );
+		$variants = array();
+
+		foreach ( $batch as $entry ) {
+			$variants[ $entry['variant'] ] = $entry['color'];
+		}
+
+		if ( array() === $variants ) {
+			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE ) );
+
+			return;
+		}
+
+		$keep = array_merge(
+			$result,
+			array(
+				'looked'    => false,
+				'picked'    => array(),
+				'fast'      => false,
+				'forgotten' => false,
+			)
+		);
+		$made = $this->make_product( $id, $provider, $version, $base, $task, $variants, false, $keep );
+
+		if ( null === $made ) {
+			// No printed side in the batch's colours: the colours' photos stay ready.
+			$this->models_done( $id, $this->task( $id ) ?? $task, 'no_variant' );
+
+			return;
+		}
+
 		$this->tasks->update(
 			(int) $task['id'],
 			array(
 				'status'   => ProviderTaskRepository::PENDING,
-				'task_key' => $key,
+				'task_key' => $made['key'],
+				'attempts' => 0,
+				'result'   => (string) wp_json_encode( array_merge( $keep, array( 'uploads' => $made['uploads'] ) ) ),
+			)
+		);
+	}
+
+	/**
+	 * Phase 82 (ADR-144): looks at a batch's product once Printify lists its
+	 * photos and picks each model's photo (PrintifyModels::pick()), then
+	 * downloads PrintifyModels::PER_RUN per round into the version's files
+	 * (`models`, by colour and size or size and value). A done batch's
+	 * product goes before the next one is made; after the last the task is
+	 * done.
+	 *
+	 * @param int                  $id       Version.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $task     Task row.
+	 * @param array<string, mixed> $result   The task's result.
+	 * @throws PrintifyException When Printify refuses or fails.
+	 * @throws DatabaseException When it cannot be stored.
+	 * @throws DesignerException When a photo is not valid.
+	 */
+	private function poll_models( int $id, array $provider, BaseProduct $base, array $task, array $result ): void {
+		$entries = self::model_entries( $result );
+		$at      = (int) ( $result['at'] ?? 0 );
+		$batch   = array_slice( $entries, $at, PrintifyModels::BATCH );
+
+		[ $shop, $product ] = explode( ':', (string) $task['task_key'], 2 ) + array( '', '' );
+
+		if ( true !== ( $result['looked'] ?? false ) ) {
+			$models   = PrintifyCatalog::model_photos( $this->api->product( $shop, $product ), PrintifyModels::keys( $batch ) );
+			$attempts = (int) $task['attempts'] + 1;
+
+			if ( array() === $models ) {
+				$this->tasks->update( (int) $task['id'], array( 'attempts' => $attempts ) );
+
+				if ( $attempts >= self::MAX_POLLS ) {
+					// The photos per model never came: the colours' photos stay, the variations show them.
+					$this->models_done( $id, $task, 'no_photos' );
+				}
+
+				return;
+			}
+
+			if ( null !== $base->id ) {
+				$this->bases->add_printify_cameras( $base->id, PrintifyModels::cameras( $models ) );
+			}
+
+			$result['picked'] = PrintifyModels::pick( $models, $batch, PrintifyModels::order( $provider ) );
+			$result['looked'] = true;
+			$result['fast']   = true;
+			$this->tasks->update(
+				(int) $task['id'],
+				array(
+					'attempts' => $attempts,
+					'result'   => (string) wp_json_encode( $result ),
+				)
+			);
+
+			return;
+		}
+
+		$picked = is_array( $result['picked'] ?? null ) ? array_map( 'strval', $result['picked'] ) : array();
+		$stored = array();
+		$done   = false;
+
+		try {
+			foreach ( array_slice( $picked, 0, PrintifyModels::PER_RUN, true ) as $model => $url ) {
+				$stored[ (string) $model ] = $this->download( $url );
+				unset( $picked[ $model ] );
+			}
+
+			$done = true;
+		} finally {
+			// Files stored before a failure are never referenced: delete them.
+			if ( ! $done ) {
+				foreach ( array_filter( array_column( $stored, 'file' ), 'is_string' ) as $name ) {
+					$this->files->delete( $name );
+				}
+			}
+		}
+
+		$version  = $this->products->version( $id );
+		$files    = SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null );
+		$replaced = array();
+
+		foreach ( $stored as $model => $file ) {
+			[ $color, $key ] = PrintifyModels::split( (string) $model );
+
+			$replaced[]                        = $files['models'][ $color ][ $key ]['file'] ?? null;
+			$files['models'][ $color ][ $key ] = $file;
+		}
+
+		if ( array() !== $stored && ! $this->products->set_pending_files( $id, (string) wp_json_encode( $files ) ) ) {
+			// Decided meanwhile: nothing is kept.
+			$replaced = array_column( $stored, 'file' );
+		}
+
+		foreach ( array_filter( $replaced, 'is_string' ) as $name ) {
+			$this->files->delete( $name );
+		}
+
+		$result['picked'] = $picked;
+		$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( $result ) ) );
+
+		if ( array() !== $picked ) {
+			return;
+		}
+
+		// The batch is done: its product goes, then the next batch, or the task is done.
+		$this->forget( $this->task( $id ) ?? $task );
+
+		if ( $at + PrintifyModels::BATCH >= count( $entries ) ) {
+			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE ) );
+
+			return;
+		}
+
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'status'   => ProviderTaskRepository::QUEUED,
+				'task_key' => '',
+				'attempts' => 0,
 				'result'   => (string) wp_json_encode(
-					array(
-						'uploads' => $uploads,
-						'colors'  => array_map( 'strval', $variants ),
-						'refs'    => $refs,
-						'done'    => array(),
+					array_merge(
+						$result,
+						array(
+							'at'        => $at + PrintifyModels::BATCH,
+							'uploads'   => array(),
+							'looked'    => false,
+							'picked'    => array(),
+							'fast'      => true,
+							'forgotten' => false,
+						)
 					)
 				),
 			)
 		);
+	}
+
+	/**
+	 * Ends the models' stage early (phase 82): what is left at Printify
+	 * goes; the photos stored so far stay, and the version's mockups are
+	 * ready (the colours' photos are stored).
+	 *
+	 * @param int                  $id     Version.
+	 * @param array<string, mixed> $task   Task row.
+	 * @param string               $reason Why.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function models_done( int $id, array $task, string $reason ): void {
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'status' => ProviderTaskRepository::DONE,
+				'error'  => 'models: ' . mb_substr( $reason, 0, 60 ),
+			)
+		);
+		$this->forget( $this->task( $id ) ?? $task );
+		$this->logger->warning(
+			'Printify made the colours\' photos of a design, but not every model\'s photo.',
+			array(
+				'version_id' => $id,
+				'reason'     => $reason,
+			)
+		);
+	}
+
+	/**
+	 * The models of a version to photograph (phase 82): every chosen colour
+	 * whose design has a printed side, every chosen size and value of the
+	 * third choice; none unless the base product's photos are per model.
+	 *
+	 * @param array<string, mixed> $version  Version.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param BaseProduct          $base     Base product.
+	 * @return list<array{variant: string, color: string, key: string, size: string}>
+	 */
+	private static function models_of( array $version, array $provider, BaseProduct $base ): array {
+		if ( ! PrintifyModels::enabled( $provider ) ) {
+			return array();
+		}
+
+		$colors = json_decode( (string) $version['colors'], true );
+		$sizes  = json_decode( (string) $version['sizes'], true );
+		$design = self::design_of( $version );
+		$colors = array_values( array_filter( is_array( $colors ) ? array_map( 'strval', $colors ) : array(), static fn( string $color ): bool => array() !== self::printed( $version, $provider['placements'], $base, ColorDesigns::part_of( $design, $color ) ) ) );
+
+		return PrintifyModels::entries( $base, $provider, $colors, is_array( $sizes ) ? array_values( array_map( 'strval', $sizes ) ) : array(), DesignerPrices::extras( is_string( $version['extras'] ?? null ) ? $version['extras'] : null ) );
+	}
+
+	/**
+	 * The models of a task's result.
+	 *
+	 * @param array<string, mixed> $result The task's result.
+	 * @return list<array{variant: string, color: string, key: string, size: string}>
+	 */
+	private static function model_entries( array $result ): array {
+		return PrintifyModels::parse( $result['entries'] ?? null );
 	}
 
 	/**
@@ -645,6 +976,14 @@ class PrintifyMockups {
 	private function poll( int $id, array $provider, array $version, BaseProduct $base, array $task ): void {
 		$result = json_decode( (string) ( $task['result'] ?? '' ), true );
 		$result = is_array( $result ) ? $result : array();
+
+		// Phase 82 (ADR-144): after the colours' photos, each model's photo.
+		if ( self::MODELS === ( $result['stage'] ?? '' ) ) {
+			$this->poll_models( $id, $provider, $base, $task, $result );
+
+			return;
+		}
+
 		$colors = array_map( 'strval', is_array( $result['colors'] ?? null ) ? $result['colors'] : array() );
 		$refs   = array_map( 'strval', is_array( $result['refs'] ?? null ) ? $result['refs'] : array() );
 		$done   = array_map( 'strval', is_array( $result['done'] ?? null ) ? $result['done'] : array() );
@@ -668,8 +1007,32 @@ class PrintifyMockups {
 		if ( $stored ) {
 			if ( $this->cut( $id, $base, $photos, $task, $result ) ) {
 				$this->resolve_view( $id, $result );
-				$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE ) );
+				$models = self::models_of( $version, $provider, $base );
 				$this->forget( $this->task( $id ) ?? $task );
+
+				if ( array() === $models ) {
+					$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE ) );
+				} else {
+					// Phase 82 (ADR-144): then each model's photo, a batch of models per temporary product.
+					$this->tasks->update(
+						(int) $task['id'],
+						array(
+							'status'   => ProviderTaskRepository::QUEUED,
+							'task_key' => '',
+							'attempts' => 0,
+							'result'   => (string) wp_json_encode(
+								array(
+									'stage'     => self::MODELS,
+									'entries'   => $models,
+									'at'        => 0,
+									'uploads'   => array(),
+									'fast'      => true,
+									'forgotten' => false,
+								)
+							),
+						)
+					);
+				}
 			}
 
 			return;
@@ -1356,6 +1719,17 @@ class PrintifyMockups {
 	 */
 	private function failed( int $id, string $reason ): void {
 		try {
+			$open   = $this->task( $id );
+			$result = null === $open ? null : json_decode( (string) ( $open['result'] ?? '' ), true );
+
+			// Phase 82: the colours' photos are stored; a failure of the models' photos only ends that stage.
+			if ( null !== $open && is_array( $result ) && self::MODELS === ( $result['stage'] ?? '' ) ) {
+				$this->models_done( $id, $open, $reason );
+				$this->products->set_mockup_state( $id, PrintfulMockups::READY );
+
+				return;
+			}
+
 			$this->products->set_mockup_state( $id, PrintfulMockups::FAILED );
 			$version = $this->products->version( $id );
 			$task    = $this->task( $id );

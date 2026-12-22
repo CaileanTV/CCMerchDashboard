@@ -186,6 +186,11 @@ final class BaseProductActions {
 					if ( '1' === $text( 'printify_photos_shown' ) ) {
 						$this->bases->set_printify_photos( $saved, array_values( array_filter( is_array( $input['printify_photos'] ?? null ) ? $input['printify_photos'] : array(), static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( BaseProductRepository::CAMERA, $name ) ) ) );
 					}
+
+					// Phase 82 (ADR-144): photos per model and the order of cameras for each model's photo.
+					if ( '1' === $text( 'printify_models_shown' ) ) {
+						$this->bases->set_printify_models( $saved, '1' === $text( 'printify_models' ), array_values( array_filter( is_array( $input['printify_main'] ?? null ) ? $input['printify_main'] : array(), static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( BaseProductRepository::CAMERA, $name ) ) ) );
+					}
 					$after = BasePriceSchedule::scheduled( $saved );
 
 					return BaseProductsPage::edit_url( $saved, null !== $after && $after !== $before ? 'price_scheduled' : 'saved' );

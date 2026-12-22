@@ -12,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner\Bases;
 use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Tables;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
 use wpdb;
@@ -688,12 +689,15 @@ class BaseProductRepository {
 	 * for all, ADR-119), and from Printify a thumbnail of each camera by its
 	 * name (`printify_thumbs`) and the names chosen for mockups
 	 * (`printify_photos`; null for all, ADR-122) and a drawing of each view
-	 * of a print around the product (`printify_drawings`, step 57.19), and
+	 * of a print around the product (`printify_drawings`, step 57.19) and
+	 * whether its photos are made per model, the order of cameras for a
+	 * model's photo and every camera its models were seen with
+	 * (`printify_models`, `printify_main`, `printify_cameras`; phase 82), and
 	 * Prodigi's scenes chosen for mockups (`prodigi_scenes`; null for
 	 * Prodigi's default, step 62.4); null for an own base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -746,6 +750,10 @@ class BaseProductRepository {
 			'printify_thumbs'     => self::camera_thumbs( $current && is_array( $decoded['printify_thumbs'] ?? null ) ? $decoded['printify_thumbs'] : array() ),
 			'printify_photos'     => $current && is_array( $decoded['printify_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['printify_photos'], static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ) : null,
 			'printify_drawings'   => self::camera_thumbs( $current && is_array( $decoded['printify_drawings'] ?? null ) ? $decoded['printify_drawings'] : array() ),
+			// Phase 82 (ADR-144): photos per model, the order of cameras for each model's photo, and the cameras seen.
+			'printify_models'     => $current && true === ( $decoded['printify_models'] ?? false ),
+			'printify_main'       => self::camera_names( $current && is_array( $decoded['printify_main'] ?? null ) ? $decoded['printify_main'] : array(), PrintifyModels::MAX_ORDER ),
+			'printify_cameras'    => self::camera_names( $current && is_array( $decoded['printify_cameras'] ?? null ) ? $decoded['printify_cameras'] : array(), 60 ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
 			'prodigi_scenes'      => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
@@ -988,6 +996,17 @@ class BaseProductRepository {
 	}
 
 	/**
+	 * Camera names, once each, in order, at most a number.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @param int          $max   At most.
+	 * @return list<string>
+	 */
+	private static function camera_names( array $value, int $max ): array {
+		return array_slice( array_values( array_unique( array_filter( $value, static fn( mixed $name ): bool => is_string( $name ) && 1 === preg_match( self::CAMERA, $name ) ) ) ), 0, $max );
+	}
+
+	/**
 	 * Printify's thumbnails by camera name (ADR-122): asset id by name.
 	 *
 	 * @param array<mixed> $value Decoded JSON.
@@ -1049,6 +1068,50 @@ class BaseProductRepository {
 	 */
 	public function set_printify_photos( int $id, array $names ): void {
 		$this->set_template_field( $id, 'printify_photos', $names );
+	}
+
+	/**
+	 * Stores whether a Printify base product's photos are made per model and
+	 * the order of cameras for a model's photo (phase 82, ADR-144).
+	 *
+	 * @phpstan-param list<string> $order
+	 *
+	 * @param int      $id    Id.
+	 * @param bool     $on    Per model.
+	 * @param string[] $order Camera names in order.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_printify_models( int $id, bool $on, array $order ): void {
+		$this->set_template_fields(
+			$id,
+			array(
+				'printify_models' => $on,
+				'printify_main'   => $order,
+			)
+		);
+	}
+
+	/**
+	 * Adds the cameras a Printify base product's models were seen with
+	 * (phase 82): the administrator chooses among them.
+	 *
+	 * @phpstan-param list<string> $names
+	 *
+	 * @param int      $id    Id.
+	 * @param string[] $names Camera names.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function add_printify_cameras( int $id, array $names ): void {
+		$this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $names ): ?array {
+				$before = is_array( $decoded['printify_cameras'] ?? null ) ? array_values( array_filter( $decoded['printify_cameras'], 'is_string' ) ) : array();
+				$after  = array_values( array_unique( array_merge( $before, $names ) ) );
+				sort( $after );
+
+				return $after === $before ? null : array_merge( $decoded, array( 'printify_cameras' => array_slice( $after, 0, 60 ) ) );
+			}
+		);
 	}
 
 	/**

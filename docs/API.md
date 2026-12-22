@@ -629,6 +629,8 @@ Grundprodukter i `GET /me/designer` har:
 
 Grundprodukter har også `provider_photos`: udbyderens færdige billeder af det blanke produkt pr. farve, `{ start, colors: { "<farve>": [ { id, label } ] } }` (JPEG). `start` er startfarven, hvis første billede står på kortet. En farve uden billeder er udeladt og viser de tegnede billeder. Uden billeder er feltet `null`. Billederne hentes som lagene, og de forrige vises, mens nye laves. Indtil 2.12 var formen `{ color, photos }` med startfarven alene (fase 70).
 
+Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu.
+
 Offentlig (ingen login), kun til Printful: `GET /merchboard/v1/designer-blank/{w}x{h}?expires=…&signature=…` giver et helt gennemsigtigt PNG i den størrelse (`no-store`, `nosniff`). Signaturen har sit eget HMAC-domæne og gælder højst 1 time. Ellers svarer ruten 404.
 
 Admin (`admin-post.php`, `action=merchboard_base_product`): `do=catalog_photos&base_id=<id>` starter udbyderens billeder af ét grundprodukt, og `do=catalog_photos_all` starter dem for alle importerede grundprodukter, der mangler dem.

@@ -23,6 +23,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerContent;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerDefaults;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerImages;
@@ -226,6 +227,21 @@ class DesignerApply {
 
 		$step  = $this->step( $id, 'media' );
 		$files = SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null );
+
+		// Phase 82: hundreds of photos per model are copied in portions, one per run, like the variations.
+		$copied = 1 === preg_match( '/^media-(\d+)$/', (string) ( $version['apply_step'] ?? '' ), $match ) ? (int) $match[1] : 0;
+
+		while ( ! $this->media->import_models( $id, $files, $product->wc_product_id, $title, $copied < self::ROUNDS ? DesignerMedia::MODELS_PER_RUN : PHP_INT_MAX ) ) {
+			++$copied;
+			$step = $this->step( $id, 'media-' . $copied );
+
+			if ( null !== $this->requeue ) {
+				( $this->requeue )( $id );
+
+				return;
+			}
+		}
+
 		$media = $this->media->import( $id, $files, $product->wc_product_id, $title );
 
 		$step    = $this->step( $id, 'content' );
@@ -301,12 +317,12 @@ class DesignerApply {
 	/**
 	 * What the shop shows of a version.
 	 *
-	 * @param array<string, mixed>                                                                            $version Version.
-	 * @param BaseProduct                                                                                     $base    Base product.
-	 * @param array{stamp: string, print: array<string, mixed>, mockups: array<string, array<string, mixed>>} $files Files.
-	 * @param array<string, int>                                                                              $media   Attachment by slot.
-	 * @param int                                                                                             $creator_id Creator.
-	 * @param int                                                                                             $price      Customer's price in units.
+	 * @param array<string, mixed>                                                                                                                          $version Version.
+	 * @param BaseProduct                                                                                                                                   $base    Base product.
+	 * @param array{stamp: string, print: array<string, mixed>, mockups: array<string, array<string, mixed>>, models?: array<string, array<string, mixed>>} $files Files.
+	 * @param array<string, int>                                                                                                                            $media   Attachment by slot.
+	 * @param int                                                                                                                                           $creator_id Creator.
+	 * @param int                                                                                                                                           $price      Customer's price in units.
 	 * @throws DatabaseException When the creator's categories cannot be read.
 	 */
 	private function content( array $version, BaseProduct $base, array $files, array $media, int $creator_id, int $price ): DesignerContent {
@@ -334,6 +350,17 @@ class DesignerApply {
 					if ( null !== $attachment ) {
 						$size_images[ $size ][ $color['key'] ] ??= $attachment;
 					}
+				}
+			}
+		}
+
+		// Phase 82 (ADR-144): each model's own photo (Printify) is its variations' image; a value of the third choice without one shows the standard's.
+		foreach ( $files['models'] ?? array() as $color => $models ) {
+			foreach ( array_keys( $models ) as $key ) {
+				$attachment = $media[ PrintifyModels::slot( (string) $color, (string) $key ) ] ?? null;
+
+				if ( null !== $attachment ) {
+					$size_images[ (string) $key ][ (string) $color ] = $attachment;
 				}
 			}
 		}

@@ -139,6 +139,11 @@ export interface ProviderPhoto {
 	readonly label: string;
 }
 
+/** A model's photo of the blank product (phase 82): its size (or size and value) and what it is. */
+export interface ModelPhoto extends ProviderPhoto {
+	readonly key: string;
+}
+
 export interface DesignerBase {
 	readonly id: number;
 	readonly name: string;
@@ -213,6 +218,14 @@ export interface DesignerBase {
 		readonly start: string;
 		readonly colors: Readonly< Record< string, readonly ProviderPhoto[] > >;
 	} | null;
+	/**
+	 * Each model's photo of the blank product per colour key, in the base
+	 * product's order of sizes (phase 82, e.g. each phone model); null
+	 * without any.
+	 */
+	readonly modelPhotos: Readonly<
+		Record< string, readonly ModelPhoto[] >
+	> | null;
 	/**
 	 * The pictures of the blank product the administrator's browser made
 	 * (phase 65, JPEG assets): the card's, and each side's in each colour by
@@ -788,6 +801,47 @@ function parseProviderPhotos(
 			};
 }
 
+/**
+ * Each model's photo of a blank product per colour (phase 82); colours
+ * that are not the base product's are left out, and null without any.
+ *
+ * @param value  Value.
+ * @param colors The base product's colours.
+ */
+export function parseModelPhotos(
+	value: unknown,
+	colors: readonly DesignerColor[]
+): DesignerBase[ 'modelPhotos' ] {
+	if ( ! isRecord( value ) ) {
+		return null;
+	}
+
+	const byColor: Record< string, readonly ModelPhoto[] > = {};
+
+	for ( const color of colors ) {
+		const photos = list( value[ color.key ], ( entry ) =>
+			isRecord( entry ) &&
+			isInt( entry.id, 1 ) &&
+			isString( entry.key ) &&
+			entry.key !== ''
+				? {
+						id: entry.id,
+						key: entry.key,
+						label: isString( entry.label )
+							? entry.label
+							: entry.key,
+					}
+				: null
+		);
+
+		if ( photos !== null && photos.length > 0 ) {
+			byColor[ color.key ] = photos;
+		}
+	}
+
+	return Object.keys( byColor ).length === 0 ? null : byColor;
+}
+
 /** The most variants of one product when the server names none (phase 78). */
 export const MAX_VARIATIONS = 2000;
 
@@ -1000,6 +1054,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 					value.provider_photos,
 					colors
 				),
+				modelPhotos: parseModelPhotos( value.model_photos, colors ),
 				preview: value.preview === true,
 				previewChoice: value.preview_choice === true,
 				stitches: strings( value.stitches ) ?? [],

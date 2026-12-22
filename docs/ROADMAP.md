@@ -11,10 +11,26 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–80 (senest 2.16.2 med fase 80; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg) |
-| Kommende | Ingen. Nye faser får næste ledige nummer (82) og skrives her under overblikket |
+| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0) |
+| Kommende | Ingen. Nye faser får næste ledige nummer (83) og skrives her under overblikket |
 
 ---
+
+## Fase 82 – Printify-billeder pr. model (projektejerens ønske 2026-12-22, version 2.18.0)
+
+**Målet:** på Printify-produkter, hvor størrelserne er forskellige ting (fx 92 telefonmodeller), viser kataloget og butikken hver models eget billede. En probe 2026-12-22 viste, at Printify laver ét billede pr. model, men at vinklerne afhænger af modellen.
+
+**Projektejerens valg:**
+- hovedbilledet vælges efter en prioriteret liste af vinkler, ellers Printifys standard;
+- kontakten "Billeder pr. model" pr. grundprodukt er slået fra som standard;
+- "Med skærmbeskyttelse" viser front-bundle, ellers billedet uden beskyttelse.
+
+**Trin:**
+- **82.1 Indstilling:** kontakten og den prioriterede liste på grundproduktet. ✅
+- **82.2 Regler:** valget af billede pr. model (`PrintifyModels`, `PrintifyCatalog::model_photos()`). ✅
+- **82.3 Katalog:** blanke billeder pr. model (`PrintifyModelPhotos`) og valget "Se en model" på produktsiden. ✅
+- **82.4 Butik:** mockups pr. model efter farvernes billeder, som variationsbilleder. ✅
+- **82.5 Tests, docs og udgivelse:** tests, ADR-144, docs, oversættelser, review, bump til 2.18.0 og testpakke. Tag først efter OK på stg og grøn CI.
 
 ## Fase 81 – Et tredje valg på grundprodukter, fx skærmbeskyttelse (projektejerens ønske 2026-12-22, version 2.17.0)
 

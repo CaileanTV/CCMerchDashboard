@@ -149,6 +149,7 @@ final class SubmissionFilesTest extends TestCase {
 				'print'   => array(),
 				'designs' => array(),
 				'mockups' => array(),
+				'models'  => array(),
 			),
 			SubmissionFiles::decode( null )
 		);

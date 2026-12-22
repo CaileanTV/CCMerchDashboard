@@ -526,6 +526,109 @@ describe( 'the catalog of base products', () => {
 		expect( mockDrawn ).toEqual( [] );
 	} );
 
+	it( "shows a model's own photo when one is chosen (phase 82)", async () => {
+		const requests = mockApi( {
+			'GET /merchboard/v1/me/designer': () =>
+				response( 200, {
+					...OVERVIEW,
+					bases: [
+						{
+							...BASE,
+							provider_photos: {
+								start: 'white',
+								colors: {
+									white: [ { id: 50, label: 'Angled' } ],
+								},
+							},
+							model_photos: {
+								white: [
+									{ key: 'S', label: 'S', id: 60 },
+									{
+										key: 'M\u001fmed',
+										label: 'M – Lomme: Med',
+										id: 61,
+									},
+								],
+								// Not a colour of the base product: left out.
+								pink: [ { key: 'S', label: 'S', id: 70 } ],
+							},
+						},
+					],
+				} ),
+			...pictures(),
+			'GET /merchboard/v1/me/designer/assets/50': () =>
+				file( 'image/jpeg' ),
+			'GET /merchboard/v1/me/designer/assets/61': () =>
+				file( 'image/jpeg' ),
+		} );
+
+		rendered = render(
+			<ConfigContext.Provider value={ CONFIG }>
+				<DesignerSection />
+			</ConfigContext.Provider>
+		);
+		await settle();
+
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-card'
+			)
+		);
+		await settle();
+
+		const select = rendered.container.querySelector< HTMLSelectElement >(
+			'.merchboard-product-designer__base-model select'
+		);
+		const alt = () =>
+			rendered?.container
+				.querySelector( '.merchboard-product-designer__base-large img' )
+				?.getAttribute( 'alt' );
+
+		expect(
+			Array.from( select?.options ?? [] ).map( ( option ) => option.text )
+		).toEqual( [ '(the pictures)', 'S', 'M – Lomme: Med' ] );
+
+		act( () => {
+			if ( select !== null ) {
+				select.value = 'M\u001fmed';
+				select.dispatchEvent(
+					new Event( 'change', { bubbles: true } )
+				);
+			}
+		} );
+		await settle();
+
+		expect( alt() ).toBe( 'Organic tee in White – M – Lomme: Med' );
+		expect( requests.map( ( request ) => request.path ) ).toContain(
+			'/merchboard/v1/me/designer/assets/61'
+		);
+
+		// A thumbnail shows its picture again.
+		click(
+			rendered.container.querySelector< HTMLButtonElement >(
+				'.merchboard-product-designer__base-thumb'
+			)
+		);
+		await settle();
+
+		expect( alt() ).toBe( 'Organic tee in White – Angled' );
+		expect( select?.value ).toBe( '' );
+
+		// A colour without photos per model has no choice.
+		click(
+			rendered.container.querySelector< HTMLInputElement >(
+				'input[type="radio"][value="black"]'
+			)
+		);
+		await settle();
+
+		expect(
+			rendered.container.querySelector(
+				'.merchboard-product-designer__base-model'
+			)
+		).toBeNull();
+	} );
+
 	it( 'goes back to the catalog without starting anything', async () => {
 		const requests = mockApi( {
 			'GET /merchboard/v1/me/designer': () => response( 200, OVERVIEW ),

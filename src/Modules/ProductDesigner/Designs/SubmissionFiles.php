@@ -261,7 +261,7 @@ final class SubmissionFiles {
 	 * The stored files, normalised.
 	 *
 	 * @param string|null $json Stored JSON.
-	 * @return array{stamp: string, print: array<string, array<string, mixed>>, designs: array<string, array<string, array<string, mixed>>>, mockups: array<string, array<string, array<string, mixed>>>}
+	 * @return array{stamp: string, print: array<string, array<string, mixed>>, designs: array<string, array<string, array<string, mixed>>>, mockups: array<string, array<string, array<string, mixed>>>, models: array<string, array<string, array<string, mixed>>>}
 	 */
 	public static function decode( ?string $json ): array {
 		$data  = null === $json ? null : json_decode( $json, true );
@@ -271,6 +271,8 @@ final class SubmissionFiles {
 			'print'   => array(),
 			'designs' => array(),
 			'mockups' => array(),
+			// Phase 82 (ADR-144): Printify's photo of each model, by colour and size (or size and value of the third choice).
+			'models'  => array(),
 		);
 
 		foreach ( is_array( $data['print'] ?? null ) ? $data['print'] : array() as $side => $file ) {
@@ -295,6 +297,14 @@ final class SubmissionFiles {
 			}
 		}
 
+		foreach ( is_array( $data['models'] ?? null ) ? $data['models'] : array() as $color => $models ) {
+			foreach ( is_array( $models ) ? $models : array() as $key => $file ) {
+				if ( self::is_file( $file ) ) {
+					$files['models'][ (string) $color ][ (string) $key ] = $file;
+				}
+			}
+		}
+
 		return $files;
 	}
 
@@ -314,6 +324,10 @@ final class SubmissionFiles {
 
 		foreach ( $files['mockups'] as $colors ) {
 			$names = array_merge( $names, array_column( $colors, 'file' ) );
+		}
+
+		foreach ( $files['models'] as $models ) {
+			$names = array_merge( $names, array_column( $models, 'file' ) );
 		}
 
 		return array_values( array_filter( $names, 'is_string' ) );

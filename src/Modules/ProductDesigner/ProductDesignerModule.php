@@ -99,6 +99,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
@@ -244,6 +245,21 @@ final class ProductDesignerModule implements Module {
 				$c->get( PrintfulApi::class ),
 				$c->get( GelatoApi::class ),
 				$c->get( ProdigiApi::class ),
+				$c->get( PrintifyApi::class ),
+				$c->get( PrintifyAccount::class ),
+				$c->get( PrintifyCatalog::class )
+			)
+		);
+		// Phase 82 (ADR-144): the catalog's photos per model of a Printify base product.
+		$container->set(
+			PrintifyModelPhotos::class,
+			static fn( Container $c ): PrintifyModelPhotos => new PrintifyModelPhotos(
+				$c->get( wpdb::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( DesignerAssetRepository::class ),
+				self::downloads(),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class ),
 				$c->get( PrintifyApi::class ),
 				$c->get( PrintifyAccount::class ),
 				$c->get( PrintifyCatalog::class )
@@ -700,6 +716,25 @@ final class ProductDesignerModule implements Module {
 				}
 			}
 		);
+		// Phase 82 (ADR-144): the catalog's photos per model, made again when the import, the choice or the variants change.
+		add_action(
+			PrintifyModelPhotos::HOOK,
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( PrintifyModelPhotos::class )->run( $base, $token );
+			},
+			10,
+			2
+		);
+
+		foreach ( array( CatalogImport::READY_ACTION, 'merchboard_designer_printify_models_changed', BaseProductService::VARIANTS_CHANGED ) as $models_changed ) {
+			add_action(
+				$models_changed,
+				static function ( mixed $base ) use ( $container ): void {
+					$container->get( PrintifyModelPhotos::class )->changed( $base );
+				},
+				20
+			);
+		}
 		add_action(
 			'wp_ajax_' . BaseProductsPage::STATUS_ACTION,
 			static function () use ( $container ): void {

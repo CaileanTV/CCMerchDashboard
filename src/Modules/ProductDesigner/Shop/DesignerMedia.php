@@ -14,6 +14,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -33,6 +34,12 @@ class DesignerMedia {
 	 * only the product, so the merch ad and the Twitch panel show it as it is.
 	 */
 	public const TRANSPARENT = '_merchboard_transparent';
+
+	/**
+	 * The most photos per model (phase 82) copied in one run of the apply;
+	 * the next run goes on.
+	 */
+	public const MODELS_PER_RUN = 40;
 
 	/**
 	 * Constructor.
@@ -64,7 +71,22 @@ class DesignerMedia {
 			}
 		}
 
-		return $attachments;
+		return $attachments + $this->models( $version_id, $files, $owner, $title, PHP_INT_MAX )[0];
+	}
+
+	/**
+	 * Copies at most `$most` photos per model not copied yet (phase 82).
+	 *
+	 * @param int                  $version_id Version.
+	 * @param array<string, mixed> $files      SubmissionFiles::decode() of the version.
+	 * @param int                  $owner      Product the attachments belong to.
+	 * @param string               $title      Product title.
+	 * @param int                  $most       The most copies.
+	 * @return bool Whether every photo per model is copied; false: call again.
+	 * @throws DatabaseException When a photo is missing or cannot be imported.
+	 */
+	public function import_models( int $version_id, array $files, int $owner, string $title, int $most ): bool {
+		return $this->models( $version_id, $files, $owner, $title, $most )[1];
 	}
 
 	/**
@@ -180,7 +202,76 @@ class DesignerMedia {
 			}
 		}
 
-		return $media;
+		// Phase 82: each model's photo.
+		return $media + $this->models( $version_id, $files, 0, '', 0 )[0];
+	}
+
+	/**
+	 * Phase 82 (ADR-144): each model's photo, a variation's image only
+	 * (never in the gallery), by slot; at most `$most` copied now.
+	 *
+	 * @param int                  $version_id Version.
+	 * @param array<string, mixed> $files      SubmissionFiles::decode() of the version.
+	 * @param int                  $owner      Product the attachments belong to.
+	 * @param string               $title      Product title.
+	 * @param int                  $most       The most copies.
+	 * @return array{0: array<string, int>, 1: bool} The attachments and whether every photo has one.
+	 * @throws DatabaseException When a photo is missing or cannot be imported.
+	 */
+	private function models( int $version_id, array $files, int $owner, string $title, int $most ): array {
+		$models = is_array( $files['models'] ?? null ) ? $files['models'] : array();
+
+		if ( array() === $models ) {
+			return array( array(), true );
+		}
+
+		// One query for all of them: a version can have hundreds of models.
+		$found = array();
+		$ids   = get_posts(
+			array(
+				'post_type'        => 'attachment',
+				'post_status'      => 'any',
+				'fields'           => 'ids',
+				'numberposts'      => -1,
+				'suppress_filters' => true,
+				'meta_query'       => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Once per apply run.
+					array(
+						'key'     => self::META,
+						'value'   => '^' . $version_id . ':' . PrintifyModels::SLOT . ':',
+						'compare' => 'REGEXP',
+					),
+				),
+			)
+		);
+
+		foreach ( $ids as $attachment ) {
+			$slot = explode( ':', (string) get_post_meta( (int) $attachment, self::META, true ), 2 )[1] ?? '';
+
+			// The newest first.
+			if ( '' !== $slot && ! isset( $found[ $slot ] ) ) {
+				$found[ $slot ] = (int) $attachment;
+			}
+		}
+
+		$attachments = array();
+		$done        = true;
+
+		foreach ( $models as $color => $by_key ) {
+			foreach ( is_array( $by_key ) ? $by_key : array() as $key => $file ) {
+				$slot = PrintifyModels::slot( (string) $color, (string) $key );
+
+				if ( isset( $found[ $slot ] ) ) {
+					$attachments[ $slot ] = $found[ $slot ];
+				} elseif ( $most > 0 ) {
+					$attachments[ $slot ] = $this->copy( $version_id, $slot, is_array( $file ) ? $file : array(), $owner, $title );
+					--$most;
+				} else {
+					$done = false;
+				}
+			}
+		}
+
+		return array( $attachments, $done );
 	}
 
 	/**
@@ -202,7 +293,7 @@ class DesignerMedia {
 		}
 
 		$extension = 'image/png' === ( $file['mime'] ?? '' ) ? 'png' : ( 'image/webp' === ( $file['mime'] ?? '' ) ? 'webp' : 'jpg' );
-		$name      = sanitize_file_name( sanitize_title( $title ) . '-' . str_replace( ':', '-', substr( $slot, strlen( SubmissionFiles::MOCKUP ) + 1 ) ) . '.' . $extension );
+		$name      = sanitize_file_name( sanitize_title( $title ) . '-' . str_replace( ':', '-', substr( $slot, (int) strpos( $slot, ':' ) + 1 ) ) . '.' . $extension );
 		$upload    = wp_upload_bits( '' === $name ? 'mockup.jpg' : $name, null, $body );
 
 		if ( false !== $upload['error'] ) {

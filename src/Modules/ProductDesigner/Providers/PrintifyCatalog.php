@@ -727,6 +727,51 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 	}
 
 	/**
+	 * Phase 82 (ADR-144): a product's photos by model, each image of one
+	 * variant (the probe 2026-12-22: every image of a phone case belongs to
+	 * one model): by key the photos by camera name (slot_of()), and the one
+	 * Printify marks as its default. A size chart is left out.
+	 *
+	 * @param array<mixed>          $product Printify's product.
+	 * @param array<string, string> $keys    The caller's key by variant id.
+	 * @return array<string, array{cameras: array<string, string>, default: string|null}>
+	 */
+	public static function model_photos( array $product, array $keys ): array {
+		$models = array();
+
+		foreach ( is_array( $product['images'] ?? null ) ? $product['images'] : array() as $image ) {
+			$src = is_array( $image ) && is_string( $image['src'] ?? null ) ? $image['src'] : '';
+
+			if ( 1 !== preg_match( PrintifyApi::IMAGES, $src ) || 1 !== preg_match( '#/mockup/[0-9a-f]{24}/(\d{1,12})/(\d{1,12})/#', $src, $match ) ) {
+				continue;
+			}
+
+			$slot = self::slot_of( $src, $match[2] );
+			$key  = $keys[ $match[1] ] ?? null;
+
+			foreach ( null === $key && is_array( $image['variant_ids'] ?? null ) ? $image['variant_ids'] : array() as $variant ) {
+				$key ??= is_scalar( $variant ) ? ( $keys[ (string) $variant ] ?? null ) : null;
+			}
+
+			if ( null === $key || self::SIZE_CHART === $slot ) {
+				continue;
+			}
+
+			$models[ $key ]                     ??= array(
+				'cameras' => array(),
+				'default' => null,
+			);
+			$models[ $key ]['cameras'][ $slot ] ??= $src;
+
+			if ( true === ( $image['is_default'] ?? false ) ) {
+				$models[ $key ]['default'] ??= $src;
+			}
+		}
+
+		return $models;
+	}
+
+	/**
 	 * A photo's slot: Printify's camera name (`camera_label`, e.g. `front`
 	 * or `context-1`), the same in every colour and on both products. The
 	 * camera's id is not: a water bottle has another id per colour. Without a

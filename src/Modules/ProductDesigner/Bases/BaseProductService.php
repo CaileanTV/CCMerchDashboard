@@ -22,6 +22,9 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
@@ -287,6 +290,11 @@ class BaseProductService {
 
 		if ( null !== $existing && $existing->weight_grams !== $weight ) {
 			do_action( 'merchboard_designer_base_weight_changed', $saved[0] );
+		}
+
+		// Other colours or sizes: the photos per model are made again (phase 82).
+		if ( null !== $existing && ( array_column( $existing->colors, 'key' ) !== array_column( $colors, 'key' ) || $existing->sizes !== $sizes ) ) {
+			do_action( 'merchboard_designer_printify_models_changed', $saved[0] );
 		}
 
 		return $saved[0];
@@ -1074,6 +1082,60 @@ class BaseProductService {
 	}
 
 	/**
+	 * Phase 82 (ADR-144): whether a Printify base product's photos are made
+	 * per model, and the order of cameras for a model's photo, among the
+	 * cameras there are (the thumbnails and those the models were seen
+	 * with). Applies to designs sent in from now on; the catalog's photos
+	 * per model are made again (`merchboard_designer_printify_models_changed`).
+	 * Nothing a design was made on changes: no new version.
+	 *
+	 * @phpstan-param list<string> $order
+	 *
+	 * @param int      $id    Base product.
+	 * @param bool     $on    Per model.
+	 * @param string[] $order Camera names in order.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_printify_models( int $id, bool $on, array $order ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$known  = array_merge( array_map( 'strval', array_keys( $provider['printify_thumbs'] ) ), $provider['printify_cameras'] );
+		$chosen = array_slice( array_values( array_unique( array_intersect( $order, $known ) ) ), 0, PrintifyModels::MAX_ORDER );
+
+		if ( $on === $provider['printify_models'] && $chosen === $provider['printify_main'] ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $on, $chosen, $base ): void {
+				$this->bases->set_printify_models( $id, $on, $chosen );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'printify_models' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		// After the commit: the catalog's photos per model follow.
+		do_action( 'merchboard_designer_printify_models_changed', $id );
+	}
+
+	/**
 	 * Whether creators can share one design among a poster's formats
 	 * (ADR-118). Nothing a design was made on changes: no new version.
 	 *
@@ -1498,7 +1560,9 @@ class BaseProductService {
 		);
 
 		// Phase 65: the administrator's catalog image and the pictures of the blank product go with it.
-		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ) ) );
+		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ) ) );
+		// Phase 82: the photos per model went with them.
+		PrintifyModelPhotos::remove( $id );
 
 		// Phase 63: the shapes of Prodigi's scenes go with it.
 		foreach ( array_filter( $provider['prodigi_masks'] ?? array() ) as $file ) {

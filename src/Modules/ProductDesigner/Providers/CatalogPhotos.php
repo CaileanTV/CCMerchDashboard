@@ -1732,6 +1732,19 @@ final class CatalogPhotos {
 	 * @throws DesignerException When it is no image the designer takes.
 	 */
 	private function store( string $bytes ): ?array {
+		return self::store_jpeg( $this->files, $bytes );
+	}
+
+	/**
+	 * A provider's photo as a stored file: a JPEG on white of at most PIXELS;
+	 * null where GD cannot read it (also the photos per model, phase 82).
+	 *
+	 * @param DesignerFiles $files The private files.
+	 * @param string        $bytes The provider's image.
+	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}|null
+	 * @throws DesignerException When it is no image the designer takes.
+	 */
+	public static function store_jpeg( DesignerFiles $files, string $bytes ): ?array {
 		$image = function_exists( 'imagecreatefromstring' ) ? @imagecreatefromstring( $bytes ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A provider's image; failure is checked.
 		$jpeg  = null;
 
@@ -1762,7 +1775,7 @@ final class CatalogPhotos {
 		}
 
 		try {
-			return $this->files->store(
+			return $files->store(
 				array(
 					'name'     => 'photo.jpg',
 					'tmp_name' => $path,

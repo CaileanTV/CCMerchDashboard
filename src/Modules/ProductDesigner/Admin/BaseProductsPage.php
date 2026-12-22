@@ -34,6 +34,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
@@ -221,6 +223,46 @@ final class BaseProductsPage {
 	 */
 	public static function cliparts_url( string $result = '' ): string {
 		return self::page_url( array( 'view' => 'cliparts' ), $result );
+	}
+
+	/**
+	 * The row of photos per model of a Printify base product (phase 82, ADR-144).
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 */
+	private static function render_printify_models( BaseProduct $base, array $provider ): void {
+		$order   = PrintifyModels::order( $provider );
+		$cameras = array_values( array_unique( array_merge( array_map( 'strval', array_keys( is_array( $provider['printify_thumbs'] ?? null ) ? $provider['printify_thumbs'] : array() ) ), is_array( $provider['printify_cameras'] ?? null ) ? array_map( 'strval', $provider['printify_cameras'] ) : array(), $order ) ) );
+		sort( $cameras );
+
+		echo '<tr><th scope="row">' . esc_html__( 'Photos per model', 'merchboard' ) . '</th><td><input type="hidden" name="printify_models_shown" value="1">';
+		echo '<p><label><input type="checkbox" name="printify_models" value="1"' . checked( PrintifyModels::enabled( $provider ), true, false ) . '> ' . esc_html__( 'Show each size\'s own photo (e.g. each phone model) in the catalog and on the shop\'s variations', 'merchboard' ) . '</label></p>';
+		echo '<p>' . esc_html__( 'Camera of each model\'s photo, in order:', 'merchboard' ) . '</p><ol>';
+
+		for ( $index = 0; $index < PrintifyModels::MAX_ORDER; $index++ ) {
+			$current = $order[ $index ] ?? '';
+
+			/* translators: %d: place in the order, from 1. */
+			echo '<li><select name="printify_main[]" aria-label="' . esc_attr( sprintf( __( 'Camera %d', 'merchboard' ), $index + 1 ) ) . '"><option value="">' . esc_html__( '(none)', 'merchboard' ) . '</option>';
+
+			foreach ( $cameras as $camera ) {
+				echo '<option value="' . esc_attr( $camera ) . '"' . selected( $current, $camera, false ) . '>' . esc_html( ucfirst( str_replace( array( '-', '_' ), ' ', $camera ) ) ) . '</option>';
+			}
+
+			echo '</select></li>';
+		}
+
+		echo '</ol>';
+
+		$made = PrintifyModelPhotos::summary( $base );
+
+		if ( null !== $made ) {
+			/* translators: 1: models with a photo, 2: models. */
+			echo '<p>' . esc_html( sprintf( __( 'Catalog photos per model: %1$d of %2$d models.', 'merchboard' ), $made['done'], $made['total'] ) ) . ( PrintifyModelPhotos::RUNNING === $made['state'] ? ' ' . esc_html__( 'Being made…', 'merchboard' ) : '' ) . '</p>';
+		}
+
+		echo '<p class="description">' . esc_html__( 'Each model shows the first camera of the list it has; a model with none of them shows Printify\'s own main photo. A value of the extra choice (e.g. with a screen protector) with none of them shows the photo of the same model without it, never its packaging. The list of cameras grows once the catalog photos per model are made. Applies to designs sent in from now on.', 'merchboard' ) . '</p></td></tr>';
 	}
 
 	/**
@@ -687,6 +729,11 @@ final class BaseProductsPage {
 			}
 
 			echo '</div><p class="description">' . esc_html__( 'Printify makes the ticked views of each design that is sent in, in every chosen colour, and they are shown in the shop. The view of a side replaces the image drawn by the designer; the others are added after it. Applies to designs sent in from now on.', 'merchboard' ) . '</p></td></tr>';
+		}
+
+		// Phase 82 (ADR-144): photos per model, each by the first camera of the order the model has.
+		if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] ) {
+			self::render_printify_models( $base, $gelato );
 		}
 
 		echo '<tr><th scope="row">' . esc_html__( 'Price per size', 'merchboard' ) . '</th><td><label><input type="checkbox" id="merchboard-base-size-priced" name="size_priced" value="1"' . checked( array() !== ( $base->size_prices ?? array() ), true, false ) . '> ' . esc_html__( 'Different base prices per size', 'merchboard' ) . '</label>';

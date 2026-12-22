@@ -8445,3 +8445,46 @@ Projektejeren vil i stedet have et ægte tredje valg på produktsiden, "Skærmbe
 - **Service:** `BaseProductService::set_extra()` kræver `manage_options` og skriver i én transaktion med auditten `designer_base_changed` (`extra_choice`). Bagefter udløses `merchboard_designer_base_variants_changed` og `merchboard_designer_base_price_changed`. Et ufuldstændigt valg afvises med `base_extra_choice`.
 - **Import:** `PrintifyCatalog::extra_pairs()` finder parrene, og `CatalogImport` flytter "with"-varianterne til nøglen `X + "\x1F" + with` i leverandørens variantkort, når forslaget er slået til.
 - **Creator:** `GET /me/designer` sender `extra` pr. grundprodukt. Kladden har `extras`, og `PATCH /me/designer/products/{id}` tager `extras`.
+
+# ADR-144: Printify-billeder pr. model
+
+## Date
+2026-12-22
+
+## Status
+Accepteret af projektejeren 2026-12-22 (fase 82, version 2.18.0).
+
+## Context
+På Printify-produkter, hvor størrelserne er forskellige ting (fx 92 telefonmodeller af WOYC's Tough Cases), viste både kataloget og butikken det samme billede for alle modeller: farvens billede af den første model. En kunde, der vælger "Galaxy S24", så et iPhone-cover.
+
+En probe 2026-12-22 (testprodukt oprettet og slettet med projektejerens OK) viste:
+- Printify laver et billede pr. model. Hvert billede hører til præcis én variant og viser den rigtige telefon.
+- Vinklerne afhænger af telefonens generation. Fx findes "context" kun på 35 af 92 modeller, "front" kun på de nyeste og "front-and-side" på de ældre.
+- "with Screen Protector"-modellerne har front-bundle (cover, glas og linsebeskytter) og emballage. iPhone 18 Pro og Pro Max med beskyttelse har kun emballage.
+
+## Decision
+1. **En kontakt pr. grundprodukt:** "Billeder pr. model" er slået fra som standard og kun til Printify-produkter (projektejerens valg). Den er beregnet til produkter, hvor størrelserne ser forskellige ud.
+2. **Hovedbilledet pr. model vælges efter en prioriteret liste af vinkler**, som admin sætter (højst 6, projektejerens valg). En model får den første vinkel på listen, den har. Har den ingen af dem, får den Printifys standardbillede.
+3. **Værdier af det tredje valg** (ADR-143), fx "Med", bruger samme liste. Har modellen ingen af vinklerne, bruges standardværdiens billede af samme model, aldrig Printifys standard (projektejerens valg). Emballage bliver derfor aldrig hovedbillede, medmindre admin sætter den på listen.
+4. **Kataloget:** produktsiden får et valg "Se en model" med hver models blanke billede. Kortet og galleriet er uændrede.
+5. **Butikken:** hver variation får sin models billede. Produktbillede og galleri er uændrede, ellers ville galleriet få hundredvis af billeder.
+6. **Afgrænsning:**
+   - Billederne pr. model klippes ikke fri (57.21), fordi det kræver en referencefarve pr. model. De har Printifys hvide baggrund.
+   - Ingen migration.
+
+## Consequences
+- Godkendelsen af et design venter længere, fordi Printify laver ét midlertidigt produkt pr. portion af højst 90 varianter, og billederne hentes 8 ad gangen.
+- Fejler billederne pr. model, er designets mockups stadig klar, fordi farvernes billeder er gemt. Variationerne viser så farvens billede som før.
+- Listen af vinkler vokser, når katalogets billeder pr. model er lavet, fordi jobbet gemmer de vinkler, det har set.
+
+## Implementering (fase 82)
+- **Data:** provider-dataene har `printify_models`, `printify_main` og `printify_cameras` (`BaseProductRepository::set_printify_models()` og `add_printify_cameras()`). Indstillingen gemmes af `BaseProductService::set_printify_models()` med auditten `designer_base_changed` (`printify_models`).
+- **Regler:** `Providers\PrintifyModels` (`entries()`, `pick()`, `cameras()`, `slot()`). `PrintifyCatalog::model_photos()` læser billederne pr. variant med `is_default`.
+- **Katalog:** `Providers\PrintifyModelPhotos` (hook `merchboard_designer_printify_models`, lås og token pr. grundprodukt, state i optionen `merchboard_printify_models_<id>`). Det startes ved færdig import, ændret indstilling og ændrede varianter. `GET /me/designer` sender `model_photos` pr. farve.
+- **Butik:** `PrintifyMockups` får efter farvernes billeder trinnet `models` i samme opgave. Billederne gemmes i versionens filer under `models[farve][størrelse eller størrelse + "\x1F" + værdi]` og bliver vedhæftninger med slot `model:<farve>:<hash>`. `DesignerApply` lægger dem i `size_images`, og `WooCommerceDesignerWriter` slår først op på modellens nøgle, så størrelsen og til sidst farven.
+- **Review (fase 82):**
+  - Godkendelsen kopierer højst `DesignerMedia::MODELS_PER_RUN` (40) billeder pr. model ad gangen (trin `media-N`, som variationerne i fase 78) og finder de kopierede med én forespørgsel.
+  - Er ingen af farvernes vinkler valgt, laver butikkens opgave kun billederne pr. model.
+  - Fejler et parti af modellerne, er designets mockups stadig klar.
+  - Katalogjobbet sletter de billeder, en afbrudt runde nåede at lave, tjekker sit token, før det afslutter, og sletter det midlertidige produkt, når grundproduktet slettes. Nye farver eller størrelser starter det igen.
+  - Afinstallation fjerner jobbet og optionerne `merchboard_printify_models_<id>`.

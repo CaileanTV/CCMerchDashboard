@@ -422,6 +422,33 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertSame( array( 'publish', 'private' ), array( WcProductStorage::$products[11]['status'], WcProductStorage::$products[ $with ]['status'] ) );
 	}
 
+	public function test_each_model_shows_its_own_photo_and_a_value_without_one_the_standards(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		// Phase 82: Printify's photo of each model; M with the pocket has its own, black S none (the colour's image).
+		$this->writer()->set_content(
+			new GuardedProduct( 3, 10, 7 ),
+			self::with_pocket(
+				self::pocket(),
+				array( 'black', 'sand' ),
+				null,
+				array(
+					'M'        => array(
+						'black' => 701,
+						'sand'  => 801,
+					),
+					"M\x1Fmed" => array( 'black' => 702 ),
+				)
+			)
+		);
+
+		self::assertSame(
+			array( array( 'Black', 'S', 'Uden', 501 ), array( 'Black', 'M', 'Uden', 701 ), array( 'Black', 'M', 'Med', 702 ), array( 'Sand', 'S', 'Uden', 503 ), array( 'Sand', 'M', 'Uden', 801 ), array( 'Sand', 'M', 'Med', 801 ) ),
+			array_map( static fn( array $row ): array => array( $row['attributes']['colour'] ?? null, $row['attributes']['size'] ?? null, $row['attributes']['lomme'] ?? null, (int) ( $row['image_id'] ?? 0 ) ), self::variations() )
+		);
+	}
+
 	/**
 	 * "Lomme" with "Uden" everywhere and "Med" (+30) in M.
 	 *
@@ -452,11 +479,12 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 	 *
 	 * @phpstan-param list<string> $colors
 	 *
-	 * @param BaseExtra          $extra  The choice.
-	 * @param array<int, string> $colors Colour keys.
-	 * @param list<string>|null  $extras The ticked values; null for all.
+	 * @param BaseExtra                         $extra       The choice.
+	 * @param array<int, string>                $colors      Colour keys.
+	 * @param list<string>|null                 $extras      The ticked values; null for all.
+	 * @param array<string, array<string, int>> $size_images A variation's image by size (or size and value) and colour.
 	 */
-	private static function with_pocket( BaseExtra $extra, array $colors = array( 'black', 'sand' ), ?array $extras = null ): DesignerContent {
+	private static function with_pocket( BaseExtra $extra, array $colors = array( 'black', 'sand' ), ?array $extras = null, array $size_images = array() ): DesignerContent {
 		$plain = self::content( true, $colors );
 
 		return new DesignerContent(
@@ -475,6 +503,7 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 				'M'        => 2490000,
 				"M\x1Fmed" => 2790000,
 			),
+			$size_images,
 			extra: $extra,
 			extras: $extras
 		);
