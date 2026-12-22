@@ -38,19 +38,19 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ### Trin
 
-- **85.1 Konto og indstillinger:**
+- **85.1 Konto og indstillinger:** ✅ dbc6cf08
   - `PodbaseApi`, `PodbaseAccount` og `PodbaseException` efter Prodigi-mønstret;
   - nøglen i optionen `merchboard_designer_podbase_key`, krypteret med ChatCipher i konteksten `designer-podbase`, uden autoload, og auditeret kun som "sat" eller "fjernet". Det er det format, Lumise-addon'et læser;
   - kun kaldet `GET https://open-api.podbase.com/catalog` med headeren `x-api-key`. Ved 429 stopper kaldet med beskeden "Podbase har for travlt, prøv igen om et minut", og intet prøves igen automatisk;
   - "Test forbindelsen" = `GET /catalog`;
   - afbryderen `podbase_enabled` (fra som standard) og indstillingen `podbase_full_dpi` (dpi for "Full file area", standard 500).
-- **85.2 Printmål:**
+- **85.2 Printmål:** ✅ 0c19fc99
   - `bin/podbase-specs.mjs` laver `src/Modules/ProductDesigner/Providers/podbase-specs.json` ud fra en CSV-eksport af regnearket: pr. variant-id produkt, model, SKU, px og type (`full` eller `cutout`). Den genererede fil committes;
   - `PodbaseSpecs` læser filen og en nyere version, som admin har lagt op;
   - "Opdatér printmål" i wp-admin: admin uploader en ny CSV-eksport (højst 1 MB, kun CSV, kolonnerne tjekkes). Pluginet henter den ikke selv;
   - varianter uden printmål eller uden variant-id (fx iPhone 18 Pro i dag) bruges ikke og listes i admin;
   - mm regnes ud fra px: "Full file area" ved `podbase_full_dpi`, "Cut-out" ved 300 dpi.
-- **85.3 Katalog og import:**
+- **85.3 Katalog og import:** ✅ 5813b0c9 (afvigelse: modeller, der er væk, slås fra med knappen "Tjek mod Podbase" på grundproduktet; nye modeller kræver en ny import, og lagerstatus vises ikke endnu)
   - `PodbaseCatalog::search()` og `choice()` som de andre kilder: `GET /catalog` caches i 1 time;
   - ét grundprodukt pr. Podbase-produkt, og modellerne er størrelser. Telefoncovers bliver en modelside (ADR-146 punkt 1 og 9) med et format pr. model ud fra printmålene;
   - titlen foreslås uden udbyderens navn, og admin kan rette den;
