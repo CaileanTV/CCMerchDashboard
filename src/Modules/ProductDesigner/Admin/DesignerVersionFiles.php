@@ -231,7 +231,7 @@ final class DesignerVersionFiles {
 
 				// Step 85.6: Podbase's px, a Clear case cut out to its outline, Tough and Snap with the logo.
 				if ( $model && PodbaseCatalog::SOURCE === $base->source && null !== $this->podbase ) {
-					$body = $this->podbase->finish( $body, (string) $file['mime'], (string) $file['file'], $this->dpi->provider( $row ), $size, null );
+					$body = $this->podbase->finish( $body, (string) $file['mime'], (string) $file['file'], $this->dpi->provider( $row ), $size, $parts[2] );
 					$info = @getimagesizefromstring( $body ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file keeps the frame's dpi.
 					$px   = false === $info ? $px : (float) $info[0];
 				}

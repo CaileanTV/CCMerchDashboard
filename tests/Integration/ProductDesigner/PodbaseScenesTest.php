@@ -20,6 +20,7 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Tests\Integration\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -32,6 +33,8 @@ final class PodbaseScenesTest extends IntegrationTestCase {
 
 	private PodbaseScenes $scenes;
 
+	private BaseProductService $service;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->install();
@@ -41,9 +44,10 @@ final class PodbaseScenesTest extends IntegrationTestCase {
 		$this->bases  = new BaseProductRepository( $this->wpdb );
 		$this->assets = new DesignerAssetRepository( $this->wpdb );
 		// The ZIP's atlases are our own files, moved into place.
-		$files        = new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test files.
-		$service      = new BaseProductService( $this->bases, $this->assets, $files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, 'DKK' );
-		$this->scenes = new PodbaseScenes( $this->bases, $service, $this->assets, $files );
+		$files         = new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test files.
+		$service       = new BaseProductService( $this->bases, $this->assets, $files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, 'DKK' );
+		$this->scenes  = new PodbaseScenes( $this->bases, $service, $this->assets, $files );
+		$this->service = $service;
 	}
 
 	protected function tearDown(): void {
@@ -136,10 +140,35 @@ final class PodbaseScenesTest extends IntegrationTestCase {
 		wp_delete_file( $small );
 	}
 
+	public function test_a_clear_model_is_sold_once_its_shape_is_approved_and_the_shop_follows(): void {
+		$id   = $this->base( PodbaseSpecs::CUTOUT );
+		$path = self::zip( array( self::item( 'eeeeeeeeeeeeeeee.png', 'FS', 0, array( 'PBV-IP16-TG', 'PBV-IP15-TG', 'PBV-IP14-TG' ) ) ) );
+
+		$this->scenes->import( $id, $path );
+		wp_delete_file( $path );
+
+		self::assertSame( array( 'PBV-IP16-TG', 'PBV-IP15-TG', 'PBV-IP14-TG' ), array_keys( PodbaseCatalog::off( $this->bases->provider( $id ) ) ), 'A cut-out without an approved shape is not sold.' );
+
+		$synced = did_action( BaseProductService::VARIANTS_CHANGED );
+
+		// The administrator's own shape is approved at once.
+		$this->service->set_model_shape( $id, 'iPhone 16', array( 'outline' => array( array( 0.1, 0.1 ), array( 0.9, 0.1 ), array( 0.9, 0.9 ), array( 0.1, 0.9 ) ) ) );
+
+		self::assertSame( $synced + 1, did_action( BaseProductService::VARIANTS_CHANGED ), 'The shop\'s variations follow the shape.' );
+		self::assertSame( array( 'PBV-IP15-TG', 'PBV-IP14-TG' ), array_keys( PodbaseCatalog::off( $this->bases->provider( $id ) ) ) );
+
+		$this->service->set_model_shape( $id, 'iPhone 16', null );
+
+		self::assertSame( $synced + 2, did_action( BaseProductService::VARIANTS_CHANGED ) );
+		self::assertArrayHasKey( 'PBV-IP16-TG', PodbaseCatalog::off( $this->bases->provider( $id ) ) );
+	}
+
 	/**
 	 * A Podbase base product of three phone models.
+	 *
+	 * @param string $type Podbase's print file type (full area or cut-out).
 	 */
-	private function base(): int {
+	private function base( string $type = PodbaseSpecs::FULL ): int {
 		$id = $this->bases->insert(
 			new BaseProduct(
 				null,
@@ -168,6 +197,7 @@ final class PodbaseScenesTest extends IntegrationTestCase {
 			'PB-TOUGH',
 			(string) wp_json_encode(
 				array(
+					'podbase'  => array( 'type' => $type ),
 					'variants' => array(
 						'standard' => array(
 							'iPhone 16' => 'PBV-IP16-TG',

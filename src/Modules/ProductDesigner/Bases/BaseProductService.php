@@ -1320,6 +1320,11 @@ class BaseProductService {
 				'status'         => $base->status,
 			)
 		);
+
+		// Step 85.6: a Podbase Clear model is sold only with an approved shape, so the shop's variations follow.
+		if ( PodbaseCatalog::SOURCE === ( $this->bases->provider( $id )['source'] ?? null ) ) {
+			do_action( 'merchboard_designer_base_variants_changed', $id );
+		}
 	}
 
 	/**
