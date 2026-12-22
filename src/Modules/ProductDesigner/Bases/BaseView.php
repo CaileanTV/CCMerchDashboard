@@ -361,6 +361,18 @@ final readonly class BaseView {
 	}
 
 	/**
+	 * The side as it is drawn from another scene (step 85.5: a Podbase model
+	 * side's blank pictures from its first model's front scene).
+	 *
+	 * @param int                  $atlas The scene's atlas (asset id).
+	 * @param array<string, mixed> $scene The scene.
+	 * @throws InvalidArgumentException When the scene is not sound.
+	 */
+	public function with_scene( int $atlas, array $scene ): self {
+		return new self( $this->key, $this->name, $this->width, $this->height, array_merge( $this->layers, array( self::SCENE => $atlas ) ), $this->area, $this->width_mm, $this->height_mm, $this->dpi, $this->thread_pack, $this->flat, $scene, $this->sizes, $this->small, $this->colors, $this->formats, $this->guides );
+	}
+
+	/**
 	 * Whether the side belongs to a size.
 	 *
 	 * @param string $size The size.

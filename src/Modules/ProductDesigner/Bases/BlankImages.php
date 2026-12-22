@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Admin\DesignerAssetDownload;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 
 defined( 'ABSPATH' ) || exit;
@@ -86,17 +87,23 @@ final class BlankImages {
 	 * The pictures a base product needs: every side in every colour it
 	 * belongs to (ADR-115), and the card.
 	 *
-	 * @param BaseProduct $base Base product.
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data (a Podbase model side is drawn from a model's scene); null for none.
 	 * @return array<string, array{view: BaseView, color: array{key: string, name: string, hex: string}, size: int}>
 	 */
-	public static function slots( BaseProduct $base ): array {
+	public static function slots( BaseProduct $base, ?array $provider ): array {
 		$slots = array();
+		$drawn = array();
+
+		foreach ( $base->views as $view ) {
+			$drawn[ $view->key ] = self::drawn_view( $base, $view, $provider );
+		}
 
 		foreach ( $base->colors as $color ) {
 			foreach ( $base->views as $view ) {
 				if ( array() === $view->colors || in_array( $color['key'], $view->colors, true ) ) {
 					$slots[ $view->key . ':' . $color['key'] ] = array(
-						'view'  => $view,
+						'view'  => $drawn[ $view->key ],
 						'color' => $color,
 						'size'  => self::SIDE_PIXELS,
 					);
@@ -109,7 +116,7 @@ final class BlankImages {
 		foreach ( null === $start ? array() : $base->views as $view ) {
 			if ( null !== $start && isset( $slots[ $view->key . ':' . $start['key'] ] ) ) {
 				$slots[ self::CARD . ':' . $view->key . ':' . $start['key'] ] = array(
-					'view'  => $view,
+					'view'  => $drawn[ $view->key ],
 					'color' => $start,
 					'size'  => self::CARD_PIXELS,
 				);
@@ -118,6 +125,38 @@ final class BlankImages {
 		}
 
 		return $slots;
+	}
+
+	/**
+	 * The side a picture is drawn from. A Podbase model side has no scene of
+	 * its own and only a white sheet as its layers, so its pictures (the
+	 * catalog's card too) are drawn from the first model's front scene with
+	 * an empty print: Podbase's own photo of the case (the owner's wish
+	 * 2026-12-23). Its stamp changes with that scene, so new scenes give new
+	 * pictures.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param BaseView                  $view     Side.
+	 * @param array<string, mixed>|null $provider Provider data.
+	 */
+	public static function drawn_view( BaseProduct $base, BaseView $view, ?array $provider ): BaseView {
+		if ( null !== $view->scene || PodbaseCatalog::SOURCE !== $base->source || ! ModelFrames::is_model_side( $view, $base->source ) || ! is_array( $provider['model_scenes'] ?? null ) ) {
+			return $view;
+		}
+
+		foreach ( $base->sizes as $size ) {
+			$front = $provider['model_scenes'][ $size ][0] ?? null;
+
+			if ( $view->on_size( $size ) && is_array( $front ) && is_int( $front['asset'] ?? null ) && is_array( $front['scene'] ?? null ) ) {
+				try {
+					return $view->with_scene( $front['asset'], $front['scene'] );
+				} catch ( \InvalidArgumentException ) {
+					return $view;
+				}
+			}
+		}
+
+		return $view;
 	}
 
 	/**
@@ -147,13 +186,14 @@ final class BlankImages {
 	/**
 	 * The pictures that are missing or drawn from something that changed.
 	 *
-	 * @param BaseProduct $base Base product.
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data; null for none.
 	 * @return list<string> Their keys.
 	 */
-	public static function stale( BaseProduct $base ): array {
+	public static function stale( BaseProduct $base, ?array $provider ): array {
 		$stale = array();
 
-		foreach ( self::slots( $base ) as $key => $slot ) {
+		foreach ( self::slots( $base, $provider ) as $key => $slot ) {
 			if ( ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot ) ) {
 				$stale[] = $key;
 			}
@@ -174,7 +214,8 @@ final class BlankImages {
 		$card  = null;
 		$sides = array();
 
-		foreach ( array_keys( self::slots( $base ) ) as $key ) {
+		// The keys only: they are the same whatever a side is drawn from.
+		foreach ( array_keys( self::slots( $base, null ) ) as $key ) {
 			$asset = $base->blank_images[ $key ]['asset'] ?? null;
 
 			if ( null === $asset ) {
@@ -227,17 +268,25 @@ final class BlankImages {
 			self::refuse( DesignerException::BASE_RETIRED );
 		}
 
-		$urls = array();
+		$urls  = array();
+		$slots = self::slots( $base, $this->bases->provider( $id ) );
 
 		foreach ( $base->layer_assets() as $asset ) {
 			$urls[ $asset ] = DesignerAssetDownload::url( $asset );
+		}
+
+		// A Podbase model side's scene atlas (drawn_view()).
+		foreach ( $slots as $slot ) {
+			foreach ( $slot['view']->layers as $asset ) {
+				$urls[ $asset ] ??= DesignerAssetDownload::url( $asset );
+			}
 		}
 
 		$first = array();
 		$stale = array();
 
 		// Phase 78: one picture per look, drawn for its first colour; it is stale when any colour of the look lacks it.
-		foreach ( self::slots( $base ) as $key => $slot ) {
+		foreach ( $slots as $key => $slot ) {
 			$look             = self::look( $slot );
 			$first[ $look ] ??= array( $key, $slot );
 			$stale[ $look ]   = ( $stale[ $look ] ?? false ) || ( $base->blank_images[ $key ]['stamp'] ?? '' ) !== self::stamp( $base, $slot );
@@ -302,7 +351,7 @@ final class BlankImages {
 						throw new DesignerException( DesignerException::DESIGN_STALE );
 					}
 
-					$slots = self::slots( $base );
+					$slots = self::slots( $base, $this->bases->provider( $id ) );
 					$slot  = $slots[ $key ] ?? null;
 
 					if ( null === $slot ) {

@@ -713,7 +713,7 @@ final class BaseProductsPage {
 		$waiting = array();
 
 		foreach ( $bases as $base ) {
-			if ( BaseProduct::RETIRED !== $base->status && array() !== BlankImages::stale( $base ) ) {
+			if ( BaseProduct::RETIRED !== $base->status && array() !== BlankImages::stale( $base, null === $base->id ? null : $this->bases->provider( $base->id ) ) ) {
 				$waiting[] = BlankImagesActions::urls( (int) $base->id );
 			}
 		}
@@ -1563,10 +1563,11 @@ final class BaseProductsPage {
 		}
 
 		// Phase 78: counted in looks, the pictures the browser draws (colours that look alike share one).
-		$looks = array();
-		$stale = array_flip( BlankImages::stale( $base ) );
+		$looks    = array();
+		$provider = null === $base->id ? null : $this->bases->provider( $base->id );
+		$stale    = array_flip( BlankImages::stale( $base, $provider ) );
 
-		foreach ( BlankImages::slots( $base ) as $key => $slot ) {
+		foreach ( BlankImages::slots( $base, $provider ) as $key => $slot ) {
 			$look           = BlankImages::look( $slot );
 			$looks[ $look ] = ( $looks[ $look ] ?? true ) && ! isset( $stale[ $key ] );
 		}

@@ -92,6 +92,16 @@ final class PodbaseScenesTest extends TestCase {
 		return array_fill_keys( $sizes, array( self::entry( 1, 'FS' ) ) );
 	}
 
+	/**
+	 * A stored front scene with its atlas.
+	 *
+	 * @param int $asset The atlas.
+	 * @return array<string, mixed>
+	 */
+	public static function front( int $asset ): array {
+		return self::entry( $asset, 'FS' );
+	}
+
 	public function test_map_keeps_sound_scenes_only(): void {
 		$broken          = self::entry( 3, 'EX', 1 );
 		$broken['scene'] = array( 'width' => 1200 );

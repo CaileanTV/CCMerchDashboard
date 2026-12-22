@@ -63,7 +63,7 @@ final class BlankImagesTest extends IntegrationTestCase {
 
 		self::assertNotNull( $base );
 		// The back belongs to black only (ADR-115); the card shows the default colour, sand.
-		self::assertSame( array( 'front:black', 'back:black', 'front:sand', '_card:front:sand' ), array_keys( BlankImages::slots( $base ) ) );
+		self::assertSame( array( 'front:black', 'back:black', 'front:sand', '_card:front:sand' ), array_keys( BlankImages::slots( $base, null ) ) );
 
 		$job = $this->images->job( $id );
 		self::assertSame( $base->version, $job['version'] );
@@ -129,14 +129,14 @@ final class BlankImagesTest extends IntegrationTestCase {
 			$this->images->store( $id, $slot['key'], $base->version, self::upload( $slot['size'] ) );
 		}
 
-		self::assertSame( array(), BlankImages::stale( $this->bases->find( $id ) ?? $base ) );
+		self::assertSame( array(), BlankImages::stale( $this->bases->find( $id ) ?? $base, null ) );
 
 		// Sand gets another hex: same key, same version.
 		$this->service->save( $id, array_merge( self::fields(), array( 'colors' => "Black #111111\nSand #c0b090", 'default_color' => 'sand' ) ), array( self::existing( 'front' ), array_merge( self::existing( 'back' ), array( 'colors' => array( 'black' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short change.
 		$changed = $this->bases->find( $id );
 		self::assertNotNull( $changed );
 		self::assertSame( $base->version, $changed->version );
-		self::assertSame( array( 'front:sand', '_card:front:sand' ), BlankImages::stale( $changed ) );
+		self::assertSame( array( 'front:sand', '_card:front:sand' ), BlankImages::stale( $changed, null ) );
 	}
 
 	public function test_refused_pictures_keep_no_file_and_pictures_without_a_place_go(): void {
@@ -196,7 +196,7 @@ final class BlankImagesTest extends IntegrationTestCase {
 		$this->images->store( $id, 'front:black', $base->version, self::upload( 1000 ) );
 		$images = $this->bases->find( $id )->blank_images ?? array();
 		self::assertSame( $images['front:black']['asset'] ?? null, $images['front:black-glass']['asset'] ?? 0 );
-		self::assertNotContains( 'front:black-glass', BlankImages::stale( $this->bases->find( $id ) ?? $base ) );
+		self::assertNotContains( 'front:black-glass', BlankImages::stale( $this->bases->find( $id ) ?? $base, null ) );
 
 		// A new picture replaces both; the old one goes once.
 		$old = $images['front:black']['asset'] ?? 0;
