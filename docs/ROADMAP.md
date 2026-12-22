@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
 
-**Status:** planlagt. Ingen kode før projektejeren siger til ("bare gennem tænk nu, da vi først laver selve koden senere").
+**Status:** planlagt, og de åbne spørgsmål er besvaret 2026-12-22. Ingen kode før projektejeren siger til ("bare gennem tænk nu, da vi først laver selve koden senere").
 
 **Målet:** på produkter, hvor hver størrelse er sin egen ting (fx Tough Cases med 74 telefonmodeller), designer creatoren én gang og kan tjekke og rette designet pr. model. Hver model har sin egen figur: omrids, sikker zone og kamerahul, tegnet af os uden tekst. Figurerne kommer automatisk ved import, og nye telefoner kan hentes ind uden håndarbejde. Afløser formgrupperne fra fase 83.
 
@@ -88,7 +88,8 @@ Kun almindelig billedbehandling i PHP/GD med faste regler. Samme billede giver a
   - figurens dataformat og validering;
   - sporing fra ZIP'en (`template`);
   - måle-jobbet (`measured`) med kontroller og oprydning;
-  - "Mangler figur" for nye modeller ved re-import.
+  - "Mangler figur" for nye modeller ved re-import;
+  - én side med alle modeller i stedet for formsider; flytning af designs fra fase 83.
 - **84.2 Admin:**
   - oversigt pr. model med figur og mærkning (✓ godkendt, ● målt, ⚠ usikker, ✗ mangler);
   - "Godkend alle målte";
@@ -109,12 +110,22 @@ Kun almindelig billedbehandling i PHP/GD med faste regler. Samme billede giver a
   - integration (kun CI) af jobbet med falske Printify-svar;
   - ADR-146, docs, oversættelser, review, bump til 2.20.0 og testpakke. Tag først efter OK på stg og grøn CI.
 
-### Åbne spørgsmål til projektejeren
+### Projektejerens svar 2026-12-22
 
-1. En model uden figur (`plain` eller usikker): sælges med et simpelt omrids eller skjules for creators? Anbefalet: sælges, og markeres i admin.
-2. Gamle designs på de 5 formsider fra fase 83 (kun stg, 2.19.0 er ikke udgivet): beholdes på den gamle version af grundproduktet eller flyttes? Anbefalet: flyttes ikke, de bliver på den gamle version.
-3. Genbruges figurerne på tværs af cover-produkter (fx samme iPhone hos en anden udbyder eller et andet cover)? Anbefalet: ikke i 2.20.0; figuren hører til grundproduktet.
-4. Skal målingen køre automatisk efter hver import, eller kun med knappen? Anbefalet: automatisk for nye modeller, som billederne pr. model i fase 82.
+1. **En model uden sikker figur sælges** med et simpelt omrids (`plain`) som hjælpelinje og markeres "Mangler figur" i admin, indtil den er rettet.
+2. **Designs fra fase 83 flyttes til modelvælgeren** (se "Flytning af designs fra fase 83" nedenfor).
+3. **Figurer genbruges ikke** på tværs af grundprodukter i 2.20.0; en figur hører til ét grundprodukt.
+4. **Målingen kører automatisk** efter hver import, kun for modeller uden en godkendt eller rettet figur, plus knappen "Mål figurer igen".
+
+### Flytning af designs fra fase 83
+
+Designs med formlinks (`shape:<placering>`) på et grundprodukt med formsider findes kun på stg, men flyttes, så intet går tabt:
+- grundproduktet får én side med alle modellerne; de gamle formsider bliver på den gamle version af grundproduktet, så produkter, der allerede er sendt, er uændrede;
+- et design flyttes, når det åbnes eller indsendes igen (ingen masseflytning i en migration):
+  - masterdesignet bliver det fælles design;
+  - en form med "Eget design" giver eget design på hver model i formen;
+  - flyt/zoom fra formens tilpasning følger med som udgangspunkt;
+- en kladde, der ikke kan flyttes (fx en model er væk ved re-import), beholder sin gamle version og vises som før.
 
 ## Fase 83 – Ét design på tværs af former og Printifys skabeloner (projektejerens ønske 2026-12-22, version 2.19.0)
 
