@@ -524,7 +524,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 
 - [x] Probe med projektejerens OK: et midlertidigt produkt med 92 modeller gav et billede pr. model; vinklerne afhænger af modellen. Produktet er slettet.
 - [x] Kontakten "Billeder pr. model" med prioriterede vinkler, katalogets blanke billeder pr. model ("Se en model") og butikkens variationsbilleder pr. model.
-- [ ] Review, versions-bump 2.18.0 og testpakke; stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+- [x] Uafhængigt review: 11 fund rettet før commit 15f6c2fd (oprydning ved afbrudte runder og genstart, mediaimport i portioner, kun billeder pr. model uden valgte vinkler, afinstallation). Versions-bump 2.18.0.
+- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
 
 ### Fase 81 – Et tredje valg på grundprodukter (ADR-143, version 2.17.0, projektejerens ønske 2026-12-22)
 

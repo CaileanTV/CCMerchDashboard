@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-22
+
+Ny funktion. Ingen databaseændringer.
+
 - **Tilføjet:** billeder pr. model på Printify-grundprodukter, fx hver telefonmodel (fase 82, ADR-144). Kontakten "Billeder pr. model" er slået fra som standard. Admin sætter en prioriteret liste af vinkler, og hver model får den første vinkel, den har. Kataloget får et valg "Se en model", og hver variation i butikken får sin models billede. "Med skærmbeskyttelse" viser glas-bundtet eller modellen uden beskyttelse, aldrig emballagen.
 
 ## [2.17.0] - 2026-12-22
