@@ -520,6 +520,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Version 2.16.5 – rettelse: alle Printify-størrelser (projektejerens fund 2026-12-22)
+
+- [x] Printify-importen tager alle størrelser med fulde navne (WOYC's Tough Cases: 92 modeller inkl. iPhone 18 og "with Screen Protector"). Versions-bump 2.16.5.
+- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+
 ### Version 2.16.4 – Printify-producenter i EU og link på Produktønsker (projektejerens ønsker 2026-12-21)
 
 - [x] Admin vælger et EU-land for en Printify-producent, hvis adresse ikke er der, hvor den producerer (WOYC → Italien), `PrintifyCatalog::PLACES` (c5885ee4).

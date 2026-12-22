@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.16.5] - 2026-12-22
+
+Rettelse. Ingen databaseændring (schema-version 64).
+
+- **Rettet:** Printify-importen tog kun de første 60 størrelser med og skar navnene ved 20 tegn. WOYC's Tough Cases har 92 telefonmodeller i blank og mat, så de nyeste modeller (fx iPhone 18) og alle modeller "with Screen Protector" manglede, og to afskårne navne blev til ét. Nu kommer alle størrelser med under deres fulde navn (op til 60 tegn), og admin vælger dem ved importen som før. Et grundprodukt, der allerede er importeret, ændres ikke: importér produktet igen for at få de nye modeller.
+
 ## [2.16.4] - 2026-12-21
 
 Mindre opdatering. Ingen databaseændring (schema-version 64).
