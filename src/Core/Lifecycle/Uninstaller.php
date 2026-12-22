@@ -18,6 +18,8 @@ use MerchBoard\Modules\Creators\Signup\SignupSettings;
 use MerchBoard\Modules\Notifications\NotificationSettings;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
@@ -323,6 +325,8 @@ final class Uninstaller {
 		delete_option( BrandingDesign::OPTION );
 		delete_option( PrintifyAccount::TOKEN_OPTION );
 		delete_option( PrintifyAccount::SHOP_OPTION );
+		delete_option( PodbaseAccount::KEY_OPTION );
+		delete_transient( PodbaseApi::CACHE );
 		delete_option( PrintifyCatalog::LEFTOVERS );
 		delete_option( PrintifyCatalog::PLACES );
 		PrintifyModelPhotos::remove_all( $this->wpdb );

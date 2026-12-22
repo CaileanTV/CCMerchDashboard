@@ -187,6 +187,12 @@ final class DesignerException extends RuntimeException {
 	/** The Printify shop was refused (ADR-122). */
 	public const PRINTIFY_SHOP = 'printify_shop';
 
+	/** The Podbase key was refused (ADR-147). */
+	public const PODBASE_KEY = 'podbase_key';
+
+	/** The dpi of Podbase's "Full file area" files was refused (ADR-148). */
+	public const PODBASE_DPI = 'podbase_dpi';
+
 	public const PREVIEW_UNAVAILABLE = 'preview_unavailable';
 
 	public const PREVIEW_BUSY = 'preview_busy';

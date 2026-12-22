@@ -148,6 +148,8 @@ final class SettingsTest extends TestCase {
 				Settings::PRODIGI_REGIONS                  => array( 'EU', 'GB' ),
 				Settings::PRODIGI_REGION_MODE              => 'only',
 				Settings::PRINTIFY_ENABLED                 => false,
+				Settings::PODBASE_ENABLED                  => false,
+				Settings::PODBASE_FULL_DPI                 => 500,
 				Settings::DESIGNER_DIGITIZATION_FEE        => '0.0000',
 				Settings::DESIGNER_WEIGHT_RULES            => Settings::DEFAULT_DESIGNER_WEIGHT_RULES,
 				Settings::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => false,

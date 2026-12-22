@@ -12,9 +12,13 @@ namespace MerchBoard\Modules\ProductDesigner\Admin;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Core\Security\Capabilities;
+use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerSettings;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -42,6 +46,11 @@ final class DesignerSettingsActions {
 	public const PACK_ACTION = 'merchboard_save_thread_pack';
 
 	/**
+	 * "Test the connection" to Podbase (ADR-147): one `GET /catalog`.
+	 */
+	public const PODBASE_TEST_ACTION = 'merchboard_test_podbase';
+
+	/**
 	 * Query argument: outcome code after a redirect.
 	 */
 	public const RESULT_ARG = 'merchboard_designer_result';
@@ -56,8 +65,10 @@ final class DesignerSettingsActions {
 	 * @param ThreadPacks|null     $packs  The embroidery packs.
 	 * @param ProdigiAccount|null  $prodigi The Prodigi key (ADR-084).
 	 * @param PrintifyAccount|null $printify The Printify token (ADR-087).
+	 * @param PodbaseAccount|null  $podbase  The Podbase key (ADR-147).
+	 * @param PodbaseApi|null      $podbase_api Podbase's catalog, for "Test the connection".
 	 */
-	public function __construct( private DesignerSettings $settings, private Logger $logger, private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ThreadPacks $packs = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null ) {
+	public function __construct( private DesignerSettings $settings, private Logger $logger, private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ThreadPacks $packs = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null, private ?PodbaseAccount $podbase = null, private ?PodbaseApi $podbase_api = null ) {
 	}
 
 	/**
@@ -76,6 +87,7 @@ final class DesignerSettingsActions {
 	public function register(): void {
 		add_action( 'admin_post_' . self::SAVE_ACTION, array( $this, 'handle_save_request' ) );
 		add_action( 'admin_post_' . self::PACK_ACTION, array( $this, 'handle_pack_request' ) );
+		add_action( 'admin_post_' . self::PODBASE_TEST_ACTION, array( $this, 'handle_podbase_test_request' ) );
 	}
 
 	/**
@@ -180,6 +192,10 @@ final class DesignerSettingsActions {
 		$ptoken = is_string( $input['printify_key'] ?? null ) ? $input['printify_key'] : '';
 		$pclear = '1' === ( is_scalar( $input['printify_key_remove'] ?? null ) ? (string) $input['printify_key_remove'] : '' );
 		$pshop  = is_string( $input['printify_shop'] ?? null ) ? $input['printify_shop'] : null;
+		$bkey   = is_string( $input['podbase_key'] ?? null ) ? $input['podbase_key'] : '';
+		$bdrop  = '1' === ( is_scalar( $input['podbase_key_remove'] ?? null ) ? (string) $input['podbase_key_remove'] : '' );
+		// A form without the field (an older page) keeps the dpi.
+		$bdpi = is_string( $input[ Settings::PODBASE_FULL_DPI ] ?? null ) ? trim( $input[ Settings::PODBASE_FULL_DPI ] ) : null;
 		// Phase 71: a form without the field (an older page) keeps the rules.
 		$rules = is_string( $input['weight_rules'] ?? null ) ? $input['weight_rules'] : null;
 
@@ -194,6 +210,10 @@ final class DesignerSettingsActions {
 
 			if ( null !== $regions ) {
 				ProdigiRegions::chosen( $regions );
+			}
+
+			if ( null !== $bdpi ) {
+				DesignerSettings::check_podbase_dpi( $bdpi );
 			}
 		} catch ( DesignerException $e ) {
 			return self::url( $e->reason() );
@@ -239,7 +259,18 @@ final class DesignerSettingsActions {
 				$changed[] = 'prodigi_key';
 			}
 
+			if ( null !== $this->podbase && $this->podbase->set( $bkey ) ) {
+				$changed[] = 'podbase_key';
+			} elseif ( null !== $this->podbase && $bdrop ) {
+				$this->podbase->clear();
+				$changed[] = 'podbase_key';
+			}
+
 			$changed = array_merge( $changed, $this->settings->save( $values ) );
+
+			if ( null !== $bdpi && $this->settings->save_podbase_dpi( $bdpi ) ) {
+				$changed[] = Settings::PODBASE_FULL_DPI;
+			}
 
 			if ( null !== $rules && $this->settings->save_weight_rules( $rules ) ) {
 				$changed[] = 'weight_rules';
@@ -257,5 +288,60 @@ final class DesignerSettingsActions {
 		}
 
 		return self::url( array() === $changed ? 'no_changes' : 'saved' );
+	}
+
+	/**
+	 * Handles "Test the connection" to Podbase.
+	 */
+	public function handle_podbase_test_request(): void {
+		// The nonce is verified in test_podbase() before anything is called.
+		wp_safe_redirect( $this->test_podbase( wp_unslash( $_POST ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce verified in test_podbase(); no other field is read.
+		exit;
+	}
+
+	/**
+	 * "Test the connection" to Podbase (ADR-147): asks for the catalog
+	 * without the cache. Nothing is stored except the cached catalog.
+	 *
+	 * @param array<mixed> $input Form input.
+	 * @return string Where to go: the settings with the outcome.
+	 */
+	public function test_podbase( array $input ): string {
+		if ( ! current_user_can( Capabilities::MANAGE_DESIGNER ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage the product designer.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		$nonce = is_scalar( $input['_wpnonce'] ?? null ) ? (string) $input['_wpnonce'] : '';
+
+		if ( 1 !== wp_verify_nonce( $nonce, self::PODBASE_TEST_ACTION ) ) {
+			wp_die( esc_html__( 'The link you followed has expired. Please try again.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		if ( null === $this->podbase_api ) {
+			return self::url( 'error' );
+		}
+
+		try {
+			$products = $this->podbase_api->catalog( true );
+		} catch ( PodbaseException $e ) {
+			$this->logger->warning(
+				'The Podbase connection test failed.',
+				array(
+					'reason' => $e->reason(),
+					'call'   => $e->call,
+					'detail' => $e->detail,
+				)
+			);
+
+			return self::url( $e->reason() );
+		}
+
+		return DesignerMenu::url(
+			DesignerMenu::SETTINGS,
+			array(
+				self::RESULT_ARG => 'podbase_ok',
+				'podbase_count'  => (string) count( $products ),
+			)
+		);
 	}
 }

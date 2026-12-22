@@ -96,6 +96,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PreviewQuota;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulToken;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
@@ -197,6 +199,9 @@ final class ProductDesignerModule implements Module {
 		$container->set( PrintifyAccount::class, static fn( Container $c ): PrintifyAccount => new PrintifyAccount( $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
 		$container->set( PrintifyApi::class, static fn( Container $c ): PrintifyApi => new PrintifyApi( $c->get( PrintifyAccount::class ) ) );
 		$container->set( PrintifyCatalog::class, static fn( Container $c ): PrintifyCatalog => new PrintifyCatalog( $c->get( PrintifyApi::class ), $c->get( DesignerFiles::class ), $c->get( JobQueue::class ), 3.0, $c->get( PrintifyAccount::class ) ) );
+		// Podbase (ADR-147): the key and the catalog.
+		$container->set( PodbaseAccount::class, static fn( Container $c ): PodbaseAccount => new PodbaseAccount( $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
+		$container->set( PodbaseApi::class, static fn( Container $c ): PodbaseApi => new PodbaseApi( $c->get( PodbaseAccount::class ) ) );
 		$container->set( PrintifyThumbnails::class, static fn( Container $c ): PrintifyThumbnails => new PrintifyThumbnails( $c->get( PrintifyCatalog::class ) ) );
 		// Prodigi (ADR-084): the key, the API, the catalogue and the mockups.
 		$container->set( ProdigiAccount::class, static fn( Container $c ): ProdigiAccount => new ProdigiAccount( $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
@@ -311,7 +316,7 @@ final class ProductDesignerModule implements Module {
 				$c->get( Logger::class )
 			)
 		);
-		$container->set( DesignerSettingsSection::class, static fn( Container $c ): DesignerSettingsSection => new DesignerSettingsSection( $c->get( PrintfulToken::class ), $c->get( GelatoAccount::class ), $c->get( ProdigiAccount::class ), $c->get( PrintifyAccount::class ) ) );
+		$container->set( DesignerSettingsSection::class, static fn( Container $c ): DesignerSettingsSection => new DesignerSettingsSection( $c->get( PrintfulToken::class ), $c->get( GelatoAccount::class ), $c->get( ProdigiAccount::class ), $c->get( PrintifyAccount::class ), $c->get( PodbaseAccount::class ) ) );
 		$container->set( DesignerMenu::class, static fn( Container $c ): DesignerMenu => new DesignerMenu( $c->get( DesignsPage::class ), $c->get( BaseProductsPage::class ), $c->get( CampaignsPage::class ), $c->get( DesignerSettingsSection::class ), $c->get( DesignerFeesSection::class ) ) );
 		$container->set( DesignerFeeRepository::class, static fn( Container $c ): DesignerFeeRepository => new DesignerFeeRepository( $c->get( wpdb::class ) ) );
 		$container->set(
@@ -334,7 +339,7 @@ final class ProductDesignerModule implements Module {
 		$container->set( DesignerFeesSection::class, static fn( Container $c ): DesignerFeesSection => new DesignerFeesSection( $c->get( DesignerFees::class ), $c->get( DesignerFeeRepository::class ), $c->get( Logger::class ) ) );
 		$container->set( DesignerShop::class, static fn( Container $c ): DesignerShop => new DesignerShop( $c->get( DesignerProductRepository::class ), $c->get( DesignerDrafts::class ), $c->get( DesignerProductGuard::class ), $c->get( WooCommerceDesignerWriter::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ), $c->get( DesignerFiles::class ), $c->get( BaseProductRepository::class ) ) );
 		$container->set( ThreadPacks::class, static fn( Container $c ): ThreadPacks => new ThreadPacks( $c->get( AuditTrail::class ), $c->get( Transaction::class ), $c->get( BaseProductRepository::class ) ) );
-		$container->set( DesignerSettingsActions::class, static fn( Container $c ): DesignerSettingsActions => new DesignerSettingsActions( $c->get( DesignerSettings::class ), $c->get( Logger::class ), $c->get( PrintfulToken::class ), $c->get( GelatoAccount::class ), $c->get( ThreadPacks::class ), $c->get( ProdigiAccount::class ), $c->get( PrintifyAccount::class ) ) );
+		$container->set( DesignerSettingsActions::class, static fn( Container $c ): DesignerSettingsActions => new DesignerSettingsActions( $c->get( DesignerSettings::class ), $c->get( Logger::class ), $c->get( PrintfulToken::class ), $c->get( GelatoAccount::class ), $c->get( ThreadPacks::class ), $c->get( ProdigiAccount::class ), $c->get( PrintifyAccount::class ), $c->get( PodbaseAccount::class ), $c->get( PodbaseApi::class ) ) );
 		$container->set( DesignerPriceSource::class, static fn( Container $c ): DesignerPriceSource => new DesignerPrices( $c->get( wpdb::class ), $c->get( PricingProductStore::class ) ) );
 		$container->set( CampaignRepository::class, static fn( Container $c ): CampaignRepository => new CampaignRepository( $c->get( wpdb::class ) ) );
 		$container->set( CampaignService::class, static fn( Container $c ): CampaignService => new CampaignService( $c->get( CampaignRepository::class ), $c->get( CreatorCodeRepository::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );

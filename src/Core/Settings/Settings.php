@@ -209,6 +209,31 @@ final class Settings {
 	public const PRINTIFY_ENABLED = 'printify_enabled';
 
 	/**
+	 * Whether Podbase's catalog is used for base products (ADR-147). Off by
+	 * default; enabled only by exactly boolean true.
+	 */
+	public const PODBASE_ENABLED = 'podbase_enabled';
+
+	/**
+	 * The dpi of Podbase's "Full file area" print files (ADR-148): the file
+	 * is always 2000 × 3400 px, and its millimetres are not confirmed yet.
+	 */
+	public const PODBASE_FULL_DPI = 'podbase_full_dpi';
+
+	/**
+	 * The default dpi of a "Full file area" file (measured against a Clear
+	 * case in P0, 2026-12-22).
+	 */
+	public const DEFAULT_PODBASE_FULL_DPI = 500;
+
+	/**
+	 * The lowest and highest dpi accepted.
+	 */
+	public const PODBASE_DPI_MIN = 150;
+
+	public const PODBASE_DPI_MAX = 1200;
+
+	/**
 	 * Whether creators can use the Twitch subscriber discount (ADR-108). Off
 	 * by default; enabled only by exactly boolean true.
 	 */
@@ -359,7 +384,7 @@ final class Settings {
 	/**
 	 * Defaults.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, podbase_enabled: bool, podbase_full_dpi: int, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function defaults(): array {
 		return array(
@@ -386,6 +411,8 @@ final class Settings {
 			self::PRODIGI_REGIONS                       => self::DEFAULT_PRODIGI_REGIONS,
 			self::PRODIGI_REGION_MODE                   => 'only',
 			self::PRINTIFY_ENABLED                      => false,
+			self::PODBASE_ENABLED                       => false,
+			self::PODBASE_FULL_DPI                      => self::DEFAULT_PODBASE_FULL_DPI,
 			self::DESIGNER_DIGITIZATION_FEE             => '0.0000',
 			self::DESIGNER_WEIGHT_RULES                 => self::DEFAULT_DESIGNER_WEIGHT_RULES,
 			self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => false,
@@ -407,7 +434,7 @@ final class Settings {
 	 * default.
 	 *
 	 * @param array<mixed> $values Raw values.
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, podbase_enabled: bool, podbase_full_dpi: int, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function sanitize( array $values ): array {
 		$slug   = $values[ self::DASHBOARD_SLUG ] ?? null;
@@ -451,6 +478,8 @@ final class Settings {
 			self::PRODIGI_REGIONS                       => self::region_codes( $values[ self::PRODIGI_REGIONS ] ?? null ),
 			self::PRODIGI_REGION_MODE                   => 'prefer' === ( $values[ self::PRODIGI_REGION_MODE ] ?? null ) ? 'prefer' : 'only',
 			self::PRINTIFY_ENABLED                      => true === ( $values[ self::PRINTIFY_ENABLED ] ?? false ),
+			self::PODBASE_ENABLED                       => true === ( $values[ self::PODBASE_ENABLED ] ?? false ),
+			self::PODBASE_FULL_DPI                      => self::valid_podbase_dpi( $values[ self::PODBASE_FULL_DPI ] ?? null ) ? (int) $values[ self::PODBASE_FULL_DPI ] : self::DEFAULT_PODBASE_FULL_DPI,
 			self::DESIGNER_DIGITIZATION_FEE             => is_string( $values[ self::DESIGNER_DIGITIZATION_FEE ] ?? null ) && 1 === preg_match( '/^\d{1,7}\.\d{4}$/', $values[ self::DESIGNER_DIGITIZATION_FEE ] ) ? $values[ self::DESIGNER_DIGITIZATION_FEE ] : '0.0000',
 			self::DESIGNER_WEIGHT_RULES                 => is_string( $weight ) && self::valid_weight_rules( $weight ) ? $weight : self::DEFAULT_DESIGNER_WEIGHT_RULES,
 			self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED => true === ( $values[ self::COMMUNITY_TWITCH_SUB_DISCOUNT_ENABLED ] ?? false ),
@@ -585,7 +614,7 @@ final class Settings {
 	/**
 	 * Current settings.
 	 *
-	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
+	 * @return array{delete_data_on_uninstall: bool, dashboard_slug: string, counted_order_statuses: list<string>, logo_attachment_id: int, payout_holding_days: int, payout_gift_card_provider: string, company_cvr: string, company_name: string, company_email: string, alerts_enabled: bool, checkout_username_enabled: bool, checkout_username_label: string, checkout_username_help: string, sound_max_bytes: int, sound_max_seconds: int, designer_enabled: bool, printful_enabled: bool, gelato_enabled: bool, gelato_stitched_previews: bool, prodigi_enabled: bool, prodigi_regions: list<string>, prodigi_region_mode: string, printify_enabled: bool, podbase_enabled: bool, podbase_full_dpi: int, designer_digitization_fee: string, designer_weight_rules: string, community_twitch_sub_discount_enabled: bool, community_twitch_gifting_enabled: bool, community_giveaways_enabled: bool, community_twitch_extension_enabled: bool, community_merch_ad_enabled: bool, community_link_param: string, community_link_previous: list<string>, community_ad_link_param: string, community_ad_link_previous: list<string>}
 	 */
 	public static function all(): array {
 		$stored = get_option( self::OPTION, array() );
@@ -838,6 +867,30 @@ final class Settings {
 	 */
 	public static function printify_enabled(): bool {
 		return self::all()[ self::PRINTIFY_ENABLED ];
+	}
+
+	/**
+	 * Whether Podbase's catalog is switched on (ADR-147).
+	 */
+	public static function podbase_enabled(): bool {
+		return self::all()[ self::PODBASE_ENABLED ];
+	}
+
+	/**
+	 * The dpi of Podbase's "Full file area" print files (ADR-148).
+	 */
+	public static function podbase_full_dpi(): int {
+		return self::all()[ self::PODBASE_FULL_DPI ];
+	}
+
+	/**
+	 * Whether a value is an accepted dpi of Podbase's "Full file area" files:
+	 * a whole number within PODBASE_DPI_MIN and PODBASE_DPI_MAX.
+	 *
+	 * @param mixed $value Value.
+	 */
+	public static function valid_podbase_dpi( mixed $value ): bool {
+		return is_int( $value ) && $value >= self::PODBASE_DPI_MIN && $value <= self::PODBASE_DPI_MAX;
 	}
 
 	/**

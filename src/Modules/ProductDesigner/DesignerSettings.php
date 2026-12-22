@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The kill switches of the product designer (ADR-080), Printful (ADR-081),
- * Gelato (ADR-082), Prodigi (ADR-084) and Printify (ADR-087). All are off by default. Only users with
+ * Gelato (ADR-082), Prodigi (ADR-084), Printify (ADR-087) and Podbase (ADR-147). All are off by default. Only users with
  * `merchboard_manage_designer` change them, and every changed switch is
  * audited (`settings_updated`) in the same transaction as the option.
  */
@@ -31,7 +31,7 @@ class DesignerSettings {
 	/**
 	 * The switches, in the order shown.
 	 */
-	public const SWITCHES = array( Settings::DESIGNER_ENABLED, Settings::PRINTFUL_ENABLED, Settings::GELATO_ENABLED, Settings::GELATO_STITCHED, Settings::PRODIGI_ENABLED, Settings::PRINTIFY_ENABLED );
+	public const SWITCHES = array( Settings::DESIGNER_ENABLED, Settings::PRINTFUL_ENABLED, Settings::GELATO_ENABLED, Settings::GELATO_STITCHED, Settings::PRODIGI_ENABLED, Settings::PRINTIFY_ENABLED, Settings::PODBASE_ENABLED );
 
 	/**
 	 * After a commit that changed the weight rules (phase 71).
@@ -95,6 +95,67 @@ class DesignerSettings {
 		);
 
 		return array_keys( $changed );
+	}
+
+	/**
+	 * The dpi of Podbase's "Full file area" files, checked (ADR-148).
+	 *
+	 * @param mixed $dpi A whole number, or its digits as text.
+	 * @return int The dpi.
+	 * @throws DesignerException When it is not within Settings::PODBASE_DPI_MIN and _MAX.
+	 */
+	public static function check_podbase_dpi( mixed $dpi ): int {
+		$dpi = is_string( $dpi ) && 1 === preg_match( '/^\d{1,5}$/D', trim( $dpi ) ) ? (int) trim( $dpi ) : $dpi;
+
+		if ( ! Settings::valid_podbase_dpi( $dpi ) || ! is_int( $dpi ) ) {
+			throw new DesignerException( DesignerException::PODBASE_DPI );
+		}
+
+		return $dpi;
+	}
+
+	/**
+	 * Saves the dpi of Podbase's "Full file area" print files (ADR-148). It
+	 * counts from the next import; base products keep their sizes.
+	 *
+	 * @param mixed $dpi A whole number within Settings::PODBASE_DPI_MIN and _MAX (digits as text are read).
+	 * @return bool Whether it changed.
+	 * @throws DesignerException When the user may not or the dpi is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function save_podbase_dpi( mixed $dpi ): bool {
+		self::authorize();
+
+		$dpi = self::check_podbase_dpi( $dpi );
+
+		$settings = Settings::all();
+		$previous = $settings[ Settings::PODBASE_FULL_DPI ];
+
+		if ( $previous === $dpi ) {
+			return false;
+		}
+
+		$settings[ Settings::PODBASE_FULL_DPI ] = $dpi;
+
+		$this->transaction->run(
+			function () use ( $settings, $previous, $dpi ): void {
+				$this->audit->record(
+					AuditAction::SettingsUpdated,
+					null,
+					array(
+						'setting'        => Settings::PODBASE_FULL_DPI,
+						'previous_value' => $previous,
+						'value'          => $dpi,
+					)
+				);
+
+				if ( ! Settings::save( $settings ) ) {
+					throw new DatabaseException( 'Could not save settings.' );
+				}
+			}
+		);
+
+		return true;
 	}
 
 	/**
