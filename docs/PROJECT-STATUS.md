@@ -542,7 +542,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 85.4: figurer fra Podbases layout-filer følger med pluginet (1cad318c).
 - [x] 85.5: scener pr. model fra scenepakken og billeder pr. model i butikken (9bea2d35).
 - [x] 85.6: printfil i variantens px, Clear klippet ud, logo på Tough/Snap og variant-id/SKU på ordrelinjen (80584f4a).
-- [ ] 85.7: review, oversættelser, bump til 2.21.0 og testpakke på stg. Tag efter projektejerens OK og grøn CI.
+- [x] 85.7: review (1 fund rettet: butikken følger, når en figur godkendes, i b6fb7cf2), docs og oversættelser (e2412f11), bump til 2.21.0.
+- [ ] Testpakke på stg, CI grøn, tag `v2.21.0` efter projektejerens OK.
 
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 

@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 85 – Podbase som kilde til grundprodukter (projektejerens ønske 2026-12-22, version 2.21.0)
 
-**Status:** planen er godkendt af projektejeren 2026-12-22 med én ændring: al mockup- og figurfunktionalitet bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken", 85.4–85.5), i stedet for at admin vælger PSD'er pr. model. Beslutningerne står i ADR-147–149.
+**Status:** planen er godkendt af projektejeren 2026-12-22 med én ændring: al mockup- og figurfunktionalitet bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken", 85.4–85.5), i stedet for at admin vælger PSD'er pr. model. Beslutningerne står i ADR-147–149. Bygget 2026-12-22 (85.1–85.7) og bumpet til 2.21.0. Venter på OK fra stg og grøn CI før tag.
 
 **Målet:** Podbase (print on demand i Litauen) bliver en ny kilde til grundprodukter på linje med Printify, Gelato og Prodigi. I første omgang er det telefoncovers. De bygger på fase 84's modelsider, figurer og skabeloner (ADR-146), så vi laver ikke et nyt maskineri. "Se det færdige produkt" og produktbillederne kommer fra Podbases egne scener. Vi tegner aldrig selv mockups. Creators og kunder ser aldrig navnet Podbase: det står kun i wp-admin.
 
@@ -82,7 +82,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - Tough/Snap: printfilen er ét billede af hele siden (ADR-146 punkt 7), og hver ordrelinje får sin models ramme. Wrap: kanten trykkes med;
   - **Cut-out (Clear):** ordrelinjens printfil gøres gennemsigtig uden for modellens omrids (en ny maske i `PrintFileCrop`), i modellens præcise px fra printmålene og 300 dpi;
   - ordrelinjen viser `PBV-…` og SKU i wp-admin (aldrig for creatoren eller kunden).
-- **85.7 Tests, docs og udgivelse:**
+- **85.7 Tests, docs og udgivelse:** ✅ b6fb7cf2 + e2412f11 + bump (review: 1 fund rettet, butikkens variationer følger figurerne på Clear)
   - unit-tests (PHP) med faste svar: `GET /catalog`, 401, 429, printmål fra CSV-fixturen, import med modelside, wrap og cut-out, slåede fra modeller ved ny import, sporing af en rastermaske og cut-out-masken;
   - Jest: scriptets læsning af vektorstier, navne og stavefejl ud fra små PSD'er, som testen selv skriver med `ag-psd`, kontrolleret mod kasserne i figur-fixturen, og Clear-lagene som scene;
   - kørsel af scriptet på de rigtige filer: rapporten og et udvalg af figurer tegnet over Podbases layout-PNG'er, så projektejeren kan se dem;

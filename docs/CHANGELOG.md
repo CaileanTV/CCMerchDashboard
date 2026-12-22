@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-22
+
+Ny funktion. Ingen databaseændringer.
+
 - **Tilføjet:** Podbase som kilde til telefoncovers (fase 85, ADR-147–149):
   - Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear importeres fra Podbases katalog som modelsider med printmål og figurer fra Podbases egne layout-filer;
   - mockups kommer fra Podbases egne scener: admin uploader scenepakken pr. grundprodukt, og hver model får sine scener. Creatorens browser tegner dem, og hver model får sit eget billede i butikken;
