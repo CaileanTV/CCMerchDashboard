@@ -1383,6 +1383,8 @@ final class MeDesignerController extends RestController {
 					'description'   => (string) $draft['description'],
 					'colors'        => $json( $draft['colors'] ),
 					'sizes'         => $json( $draft['sizes'] ),
+					// Phase 81: the values of the third choice the creator ticked; null for all.
+					'extras'        => is_string( $draft['extras'] ?? null ) ? $json( $draft['extras'] ) : null,
 					'design'        => $json( $draft['design'] ),
 					'profit_kind'   => (string) $draft['profit_kind'],
 					'profit_value'  => (string) $draft['profit_value'],
@@ -1598,6 +1600,8 @@ final class MeDesignerController extends RestController {
 			// Phase 78: the sizes made of each colour key, null when every pair is made; and the most variations.
 			'pairs'            => self::pairs( $base, $stored ),
 			'max_variations'   => DesignerVariations::MAX,
+			// Phase 81 (ADR-143): the third choice, e.g. a screen protector; null for none.
+			'extra'            => self::extra_data( $base ),
 			'currency'         => $base->currency,
 			// Phase 65: the colour the catalog shows the blank product in, and the administrator's own image.
 			'default_color'    => $base->default_color,
@@ -1611,6 +1615,17 @@ final class MeDesignerController extends RestController {
 			'version'          => $base->version,
 			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures ), $base->views ),
 		);
+	}
+
+	/**
+	 * The third choice for the designer (phase 81): each value with what it
+	 * adds to the base price and the sizes it is in (null for every size).
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return array{name: string, creator_chooses: bool, values: list<array{key: string, name: string, price: string, sizes: list<string>|null}>}|null
+	 */
+	private static function extra_data( BaseProduct $base ): ?array {
+		return $base->extra?->to_array();
 	}
 
 	/**

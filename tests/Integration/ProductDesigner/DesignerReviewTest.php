@@ -33,6 +33,7 @@ use MerchBoard\Modules\Creators\CreatorRepository;
 use MerchBoard\Modules\Creators\CreatorService;
 use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
@@ -950,6 +951,55 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( array(), end( $this->writer->size_prices ) );
 		self::assertNull( $this->products->product( $product )['shop_base_prices'] ?? null );
 		self::assertSame( 1499500, ( $prices->price( $shop, $big ) ?? self::fail( 'No price.' ) )->base_units );
+	}
+
+	public function test_a_value_of_the_third_choice_adds_its_price_from_the_shop_to_the_settlement(): void {
+		$prices = new DesignerPrices( $this->wpdb, new PostMetaPricingProductStore() );
+		$extra  = new BaseExtra(
+			'Lomme',
+			array(
+				array(
+					'key'   => 'uden',
+					'name'  => 'Uden',
+					'units' => 0,
+					'sizes' => null,
+				),
+				array(
+					'key'   => 'med',
+					'name'  => 'Med',
+					'units' => 300000,
+					'sizes' => array( 'M' ),
+				),
+			)
+		);
+		( new BaseProductRepository( $this->wpdb ) )->set_extra( $this->base, $extra );
+
+		$product = $this->submitted();
+
+		$this->review->approve( $this->pending_id( $product ) );
+		$this->drain();
+
+		[ , $content ] = $this->writer->contents[0];
+
+		self::assertSame( array( 'uden', 'med' ), $content->extra?->keys() );
+		self::assertNull( $content->extras, 'A draft without ticks offers every value.' );
+		self::assertSame( array( 'S' => 1799400, 'M' => 1799400, "M\x1Fmed" => 2159400 ), $content->size_prices, '20 % of 149.95, and of 149.95 + 30 for M with the pocket.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$row  = $this->products->product( $product );
+		$shop = (int) ( $row['wc_product_id'] ?? 0 );
+		$with = self::post_with_size( 'M' );
+		update_post_meta( $with, DesignerPrices::EXTRA_META, 'med' );
+		$without = self::post_with_size( 'M' );
+		update_post_meta( $without, DesignerPrices::EXTRA_META, 'uden' );
+
+		self::assertSame( array( 1799500, 359900 ), array( ( $prices->price( $shop, $with ) ?? self::fail( 'No price.' ) )->base_units, ( $prices->price( $shop, $with ) ?? self::fail( 'No price.' ) )->profit_units ), 'The pocket is part of the base price; the profit is 20 % of it all.' );
+		self::assertSame( 1499500, ( $prices->price( $shop, $without ) ?? self::fail( 'No price.' ) )->base_units, 'The standard value has the size\'s price.' );
+		self::assertSame( 1499500, ( $prices->price( $shop ) ?? self::fail( 'No price.' ) )->base_units, 'An unknown variation gets the dearest size, never the pocket\'s surcharge.' );
+
+		// A creator who ticked only the standard has no price for the pocket.
+		$only = DesignerPrices::size_prices( $this->bases_row(), 1, '{"sides":{"front":[{"id":"a"}]}}', '["S","M"]', 'percent', '20', 2, '[]' );
+		self::assertSame( array( 'S', 'M' ), array_keys( $only ) );
+		self::assertSame( array( 'uden' ), $extra->in_size( 'M', DesignerPrices::extras( '[]' ) ) );
 	}
 
 	public function test_a_fixed_profit_is_the_same_for_every_size(): void {

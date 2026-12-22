@@ -197,7 +197,8 @@ class DesignerDrafts {
 			array() === $sizes ? $base->sizes : $sizes,
 			$kind,
 			$this->profit_units( $version['profit_value'] ),
-			$validator->validate( self::known_sides( is_array( $design ) ? $design : array(), $base ), $base, $this->bases->provider( (int) $base->id )['stitches'] ?? array(), $colors, ClipartRules::used( $version['design'] ) )
+			$validator->validate( self::known_sides( is_array( $design ) ? $design : array(), $base ), $base, $this->bases->provider( (int) $base->id )['stitches'] ?? array(), $colors, ClipartRules::used( $version['design'] ) ),
+			$version['extras'] ?? null
 		);
 
 		$fields['primary_image'] = DesignerImages::valid( $version['primary_image'] ?? null, $fields['design'], $colors ) ? $version['primary_image'] : null;
@@ -346,7 +347,8 @@ class DesignerDrafts {
 			self::subset( json_decode( (string) $draft['sizes'], true ), $base->sizes ),
 			in_array( $draft['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $draft['profit_kind'] : 'fixed',
 			$this->profit_units( $draft['profit_value'] ),
-			$validator->validate( $merged, $base, $stitches, $colors, $kept )
+			$validator->validate( $merged, $base, $stitches, $colors, $kept ),
+			$draft['extras'] ?? null
 		);
 
 		$fields['primary_image'] = DesignerImages::valid( $draft['primary_image'] ?? null, $fields['design'], $colors ) ? $draft['primary_image'] : null;
@@ -480,7 +482,9 @@ class DesignerDrafts {
 			self::subset( $input['sizes'] ?? null, $base->sizes ),
 			$kind,
 			$value,
-			$validator->validate( $input['design'] ?? null, $base, $this->bases->provider( (int) $row['base_id'] )['stitches'] ?? array(), $colors, $kept )
+			$validator->validate( $input['design'] ?? null, $base, $this->bases->provider( (int) $row['base_id'] )['stitches'] ?? array(), $colors, $kept ),
+			// Phase 81: left out keeps what the draft has.
+			array_key_exists( 'extras', $input ) ? $input['extras'] : ( $draft['extras'] ?? null )
 		);
 
 		// The image the creator chose, kept only while it names a mockup of the design (ADR-096).
@@ -541,16 +545,19 @@ class DesignerDrafts {
 	 * @param string                                                                $kind        `percent` or `fixed`.
 	 * @param int                                                                   $value       Profit value in units (a percent × 10 000 or an amount).
 	 * @param array{version: int, sides: array<string, list<array<string, mixed>>>} $design Design.
+	 * @param mixed                                                                 $extras The values of the third choice the creator ticked (phase 81); null for all.
 	 * @return array<string, mixed>
 	 * @throws DesignerException When the colours, sizes or price are invalid.
 	 */
-	private function fields( BaseProduct $base, string $title, string $description, array $colors, array $sizes, string $kind, int $value, array $design ): array {
+	private function fields( BaseProduct $base, string $title, string $description, array $colors, array $sizes, string $kind, int $value, array $design, mixed $extras = null ): array {
 		if ( array() === $colors || in_array( '', $colors, true ) || array() === $sizes ) {
 			self::refuse( DesignerException::DESIGN_OPTIONS );
 		}
 
-		// Phase 78: only the pairs the provider makes are variations, and at most DesignerVariations::MAX.
-		$variations = DesignerVariations::count( $colors, $sizes, DesignerVariations::pairs( $base, null === $base->id ? null : $this->bases->provider( $base->id ) ) );
+		$extras = self::ticked( $base, $extras );
+
+		// Phase 78: only the pairs the provider makes are variations, and at most DesignerVariations::MAX; phase 81: each value of the third choice too.
+		$variations = DesignerVariations::count( $colors, $sizes, DesignerVariations::pairs( $base, null === $base->id ? null : $this->bases->provider( $base->id ) ), $base->extra, $extras );
 
 		if ( 0 === $variations ) {
 			self::refuse( DesignerException::DESIGN_OPTIONS );
@@ -577,7 +584,28 @@ class DesignerDrafts {
 			'profit_kind'  => $kind,
 			'profit_value' => SalesAmount::format( $value ),
 			'quoted_price' => SalesAmount::format( $price->price_units() ),
+			'extras'       => $extras,
 		);
+	}
+
+	/**
+	 * The values of the third choice a design offers (phase 81, ADR-143): the
+	 * ticked ones in the choice's order with the standard always, or null
+	 * for all of them when the creator does not choose. A value the base
+	 * product no longer has is dropped.
+	 *
+	 * @param BaseProduct $base   Base product.
+	 * @param mixed       $extras The ticked keys (a list or its JSON); null for all.
+	 * @return list<string>|null
+	 */
+	private static function ticked( BaseProduct $base, mixed $extras ): ?array {
+		$decoded = is_string( $extras ) ? json_decode( $extras, true ) : $extras;
+
+		if ( null === $base->extra || ! $base->extra->creator_chooses || ! is_array( $decoded ) ) {
+			return null;
+		}
+
+		return $base->extra->offered( array_values( array_filter( $decoded, 'is_string' ) ) );
 	}
 
 	/**

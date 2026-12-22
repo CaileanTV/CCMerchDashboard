@@ -206,8 +206,8 @@ class DesignerRepricing {
 		}
 
 		try {
-			$by_size  = DesignerPrices::size_prices( $base, (int) $product['creator_id'], (string) $live['design'], (string) $live['sizes'], (string) $live['profit_kind'], (string) $live['profit_value'], $this->decimals );
-			$by_color = DesignerPrices::color_prices( $base, (int) $product['creator_id'], (string) $live['design'], (string) $live['sizes'], (string) $live['colors'], (string) $live['profit_kind'], (string) $live['profit_value'], $this->decimals );
+			$by_size  = DesignerPrices::size_prices( $base, (int) $product['creator_id'], (string) $live['design'], (string) $live['sizes'], (string) $live['profit_kind'], (string) $live['profit_value'], $this->decimals, is_string( $live['extras'] ?? null ) ? $live['extras'] : null );
+			$by_color = DesignerPrices::color_prices( $base, (int) $product['creator_id'], (string) $live['design'], (string) $live['sizes'], (string) $live['colors'], (string) $live['profit_kind'], (string) $live['profit_value'], $this->decimals, is_string( $live['extras'] ?? null ) ? $live['extras'] : null );
 		} catch ( InvalidArgumentException | OverflowException ) {
 			self::refuse( DesignerException::DESIGN_PROFIT );
 		}

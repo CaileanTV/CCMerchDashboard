@@ -376,7 +376,10 @@ class DesignerApply {
 			// Phase 71: the shipping weight on the product and every variation.
 			$base->weight_grams,
 			// Phase 78: only the colour × size pairs Prodigi makes.
-			DesignerVariations::pairs( $base, $provider )
+			DesignerVariations::pairs( $base, $provider ),
+			// Phase 81 (ADR-143): the third choice and the values the creator ticked.
+			$base->extra,
+			DesignerPrices::extras( is_string( $version['extras'] ?? null ) ? $version['extras'] : null )
 		);
 	}
 
@@ -404,7 +407,7 @@ class DesignerApply {
 	 */
 	private function size_prices( array $version, BaseProduct $base ): array {
 		try {
-			return DesignerPrices::size_prices( $base, (int) $version['creator_id'], (string) $version['design'], (string) $version['sizes'], (string) $version['profit_kind'], (string) $version['profit_value'], $this->decimals );
+			return DesignerPrices::size_prices( $base, (int) $version['creator_id'], (string) $version['design'], (string) $version['sizes'], (string) $version['profit_kind'], (string) $version['profit_value'], $this->decimals, is_string( $version['extras'] ?? null ) ? $version['extras'] : null );
 		} catch ( InvalidArgumentException | OverflowException ) {
 			self::refuse( DesignerException::DESIGN_PROFIT );
 		}
@@ -421,7 +424,7 @@ class DesignerApply {
 	 */
 	private function color_prices( array $version, BaseProduct $base ): array {
 		try {
-			return DesignerPrices::color_prices( $base, (int) $version['creator_id'], (string) $version['design'], (string) $version['sizes'], (string) $version['colors'], (string) $version['profit_kind'], (string) $version['profit_value'], $this->decimals );
+			return DesignerPrices::color_prices( $base, (int) $version['creator_id'], (string) $version['design'], (string) $version['sizes'], (string) $version['colors'], (string) $version['profit_kind'], (string) $version['profit_value'], $this->decimals, is_string( $version['extras'] ?? null ) ? $version['extras'] : null );
 		} catch ( InvalidArgumentException | OverflowException ) {
 			self::refuse( DesignerException::DESIGN_PROFIT );
 		}

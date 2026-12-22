@@ -194,7 +194,9 @@ class WooCommerceDesignerWriter {
 		}
 
 		$color_names = array_column( $content->colors, 'name', 'key' );
-		$single      = 1 === count( $color_names ) && 1 === count( $content->sizes );
+		// Phase 81 (ADR-143): the third choice's offered values, by key.
+		$extra_names = null === $content->extra ? array() : array_intersect_key( array_column( $content->extra->values, 'name', 'key' ), array_flip( $content->extra->offered( $content->extras ) ) );
+		$single      = 1 === count( $color_names ) && 1 === count( $content->sizes ) && count( $extra_names ) < 2;
 		$parent      = self::of_type( wc_get_product( $product->wc_product_id ), $single );
 
 		[ $color_name, $size_name ] = self::attribute_names( $parent, $content->color_label );
@@ -224,9 +226,12 @@ class WooCommerceDesignerWriter {
 
 		if ( $parent instanceof WC_Product_Simple ) {
 			$parent->set_attributes(
-				array(
-					self::attribute( $color_name, array_values( $color_names ), 0, false ),
-					self::attribute( $size_name, $content->sizes, 1, false ),
+				array_merge(
+					array(
+						self::attribute( $color_name, array_values( $color_names ), 0, false ),
+						self::attribute( $size_name, $content->sizes, 1, false ),
+					),
+					null === $content->extra ? array() : array( self::attribute( $content->extra->name, array_values( $extra_names ), 2, false ) )
 				)
 			);
 
@@ -242,13 +247,18 @@ class WooCommerceDesignerWriter {
 		// A variable product that has come down to one of each keeps its variation.
 		$vary_color = $single || count( $color_names ) > 1;
 		$vary_size  = $single || count( $content->sizes ) > 1;
+		$vary_extra = count( $extra_names ) > 1;
 		$color_slug = sanitize_title( $color_name );
 		$size_slug  = sanitize_title( $size_name );
+		$extra_slug = null === $content->extra ? '' : sanitize_title( $content->extra->name );
 
 		$parent->set_attributes(
-			array(
-				self::attribute( $color_name, array_values( $color_names ), 0, $vary_color ),
-				self::attribute( $size_name, $content->sizes, 1, $vary_size ),
+			array_merge(
+				array(
+					self::attribute( $color_name, array_values( $color_names ), 0, $vary_color ),
+					self::attribute( $size_name, $content->sizes, 1, $vary_size ),
+				),
+				array() === $extra_names ? array() : array( self::attribute( $content->extra->name, array_values( $extra_names ), 2, $vary_extra ) )
 			)
 		);
 		// Phase 59: the variant shown first, only of an attribute that varies; none clears it.
@@ -260,7 +270,7 @@ class WooCommerceDesignerWriter {
 		);
 		self::save( $parent );
 
-		$key      = static fn( string $color, string $size ): string => ( $vary_color ? $color : '' ) . "\0" . ( $vary_size ? $size : '' );
+		$key      = static fn( string $color, string $size, string $extra = '' ): string => ( $vary_color ? $color : '' ) . "\0" . ( $vary_size ? $size : '' ) . "\0" . ( $vary_extra ? $extra : '' );
 		$existing = array();
 		$retired  = array();
 
@@ -270,7 +280,14 @@ class WooCommerceDesignerWriter {
 			if ( $variation instanceof WC_Product_Variation && $variation->get_parent_id( 'edit' ) === $product->wc_product_id ) {
 				$attributes = $variation->get_attributes( 'edit' );
 				$size       = (string) ( $attributes[ $size_slug ] ?? '' );
-				$found      = $key( (string) ( $attributes[ $color_slug ] ?? '' ), $size );
+				// Phase 81 review: matched by the value's key, which survives a renamed value. A variation from before the choice is the
+				// standard; one of a value no longer offered (or of a removed choice) matches nothing and is hidden below.
+				$value = (string) $variation->get_meta( DesignerPrices::EXTRA_META, true );
+				$found = $key( (string) ( $attributes[ $color_slug ] ?? '' ), $size, '' === $value && null !== $content->extra ? $content->extra->first() : $value );
+
+				if ( '' !== $value && ! in_array( $value, null === $content->extra ? array() : $content->extra->offered( $content->extras ), true ) ) {
+					$found .= "\0gone\0" . $value;
+				}
 				// Down to one size, the variation that already has it is kept, so its open orders keep their size (30.15 review).
 				$keeps = ! $vary_size && 1 === count( $content->sizes ) && $size === $content->sizes[0];
 
@@ -295,74 +312,88 @@ class WooCommerceDesignerWriter {
 					continue;
 				}
 
-				$found     = $key( $name, $size );
-				$variation = $existing[ $found ] ?? new WC_Product_Variation();
-				unset( $existing[ $found ] );
+				// Phase 81: one variation per value of the third choice the size has; none without a choice.
+				foreach ( null === $content->extra ? array( '' ) : $content->extra->in_size( $size, $content->extras ) as $extra_key ) {
+					$extra_name = (string) ( $extra_names[ $extra_key ] ?? '' );
+					$found      = $key( $name, $size, $extra_key );
+					$variation  = $existing[ $found ] ?? new WC_Product_Variation();
+					unset( $existing[ $found ] );
 
-				// Phase 78: each value is compared with the stored one, so an unchanged variation is not saved again.
-				$changed    = 0 === $variation->get_id();
-				$attributes = array_merge( $vary_color ? array( $color_slug => $name ) : array(), $vary_size ? array( $size_slug => $size ) : array() );
-				$image      = (int) ( $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
+					// Phase 78: each value is compared with the stored one, so an unchanged variation is not saved again.
+					$changed    = 0 === $variation->get_id();
+					$attributes = array_merge( $vary_color ? array( $color_slug => $name ) : array(), $vary_size ? array( $size_slug => $size ) : array(), $vary_extra ? array( $extra_slug => $extra_name ) : array() );
+					$image      = (int) ( $content->size_images[ $size ][ $color_key ] ?? $content->color_images[ $color_key ] ?? 0 );
 
-				if ( $changed ) {
-					$variation->set_parent_id( $product->wc_product_id );
-				}
+					if ( $changed ) {
+						$variation->set_parent_id( $product->wc_product_id );
+					}
 
-				if ( $changed || ! self::same_attributes( $variation->get_attributes( 'edit' ), $attributes ) ) {
-					$variation->set_attributes( $attributes );
-					$changed = true;
-				}
-
-				if ( $changed || 'publish' !== $variation->get_status( 'edit' ) ) {
-					$variation->set_status( 'publish' );
-					$changed = true;
-				}
-
-				if ( $changed || (int) $variation->get_image_id( 'edit' ) !== $image ) {
-					$variation->set_image_id( $image );
-					$changed = true;
-				}
-
-				$units = $content->color_prices[ $color_key ][ $size ] ?? $content->size_prices[ $size ] ?? null;
-				$own   = null === $units ? $price : PricingMath::price_string( $units, $content->decimals );
-
-				if ( $variation->get_regular_price( 'edit' ) !== $own ) {
-					$variation->set_regular_price( $own );
-					$changed = true;
-				}
-
-				$meta = array( DesignerPrices::COLOR_META => (string) $color_key );
-
-				// An order line finds its price and its print file by this size and colour (ADR-096).
-				if ( array() !== $content->size_prices || array() !== $content->size_images || array() !== $content->color_prices ) {
-					$meta = array( DesignerPrices::SIZE_META => $size ) + $meta;
-				}
-
-				foreach ( $meta as $meta_key => $value ) {
-					if ( (string) $variation->get_meta( $meta_key, true ) !== $value ) {
-						$variation->update_meta_data( $meta_key, $value );
+					if ( $changed || ! self::same_attributes( $variation->get_attributes( 'edit' ), $attributes ) ) {
+						$variation->set_attributes( $attributes );
 						$changed = true;
 					}
+
+					if ( $changed || 'publish' !== $variation->get_status( 'edit' ) ) {
+						$variation->set_status( 'publish' );
+						$changed = true;
+					}
+
+					if ( $changed || (int) $variation->get_image_id( 'edit' ) !== $image ) {
+						$variation->set_image_id( $image );
+						$changed = true;
+					}
+
+					// Phase 81: a value's price is kept under its own key beside the size's.
+					$priced = null === $content->extra ? $size : $content->extra->price_key( $size, $extra_key );
+					$units  = $content->color_prices[ $color_key ][ $priced ] ?? $content->size_prices[ $priced ] ?? $content->color_prices[ $color_key ][ $size ] ?? $content->size_prices[ $size ] ?? null;
+					$own    = null === $units ? $price : PricingMath::price_string( $units, $content->decimals );
+
+					if ( $variation->get_regular_price( 'edit' ) !== $own ) {
+						$variation->set_regular_price( $own );
+						$changed = true;
+					}
+
+					$meta = array( DesignerPrices::COLOR_META => (string) $color_key );
+
+					// An order line finds its price and its print file by this size and colour (ADR-096), and by the value of the third choice (phase 81).
+					if ( array() !== $content->size_prices || array() !== $content->size_images || array() !== $content->color_prices || null !== $content->extra ) {
+						$meta = array( DesignerPrices::SIZE_META => $size ) + $meta;
+					}
+
+					if ( null !== $content->extra ) {
+						$meta[ DesignerPrices::EXTRA_META ] = $extra_key;
+					} elseif ( '' !== (string) $variation->get_meta( DesignerPrices::EXTRA_META, true ) ) {
+						// The choice was removed: the variation kept is the plain one.
+						$variation->delete_meta_data( DesignerPrices::EXTRA_META );
+						$changed = true;
+					}
+
+					foreach ( $meta as $meta_key => $value ) {
+						if ( (string) $variation->get_meta( $meta_key, true ) !== $value ) {
+							$variation->update_meta_data( $meta_key, $value );
+							$changed = true;
+						}
+					}
+
+					if ( null !== $weight && $variation->get_weight( 'edit' ) !== $weight ) {
+						$variation->set_weight( $weight );
+						$changed = true;
+					}
+
+					// Phase 78: an unchanged variation is not saved again, and a call saves at most $budget.
+					if ( ! $changed ) {
+						continue;
+					}
+
+					if ( $saved >= $budget ) {
+						WC_Product_Variable::sync( $product->wc_product_id );
+
+						return false;
+					}
+
+					self::save( $variation );
+					++$saved;
 				}
-
-				if ( null !== $weight && $variation->get_weight( 'edit' ) !== $weight ) {
-					$variation->set_weight( $weight );
-					$changed = true;
-				}
-
-				// Phase 78: an unchanged variation is not saved again, and a call saves at most $budget.
-				if ( ! $changed ) {
-					continue;
-				}
-
-				if ( $saved >= $budget ) {
-					WC_Product_Variable::sync( $product->wc_product_id );
-
-					return false;
-				}
-
-				self::save( $variation );
-				++$saved;
 			}
 		}
 
@@ -404,7 +435,7 @@ class WooCommerceDesignerWriter {
 
 			$color = (string) $variation->get_meta( DesignerPrices::COLOR_META, true );
 			$size  = (string) $variation->get_meta( DesignerPrices::SIZE_META, true );
-			$units = $color_prices[ $color ][ $size ] ?? null;
+			$units = $color_prices[ $color ][ DesignerPrices::price_key( $size, (string) $variation->get_meta( DesignerPrices::EXTRA_META, true ) ) ] ?? $color_prices[ $color ][ $size ] ?? null;
 			$price = null === $units ? null : PricingMath::price_string( $units, $decimals );
 
 			// Phase 78: an unchanged price is not saved again.
@@ -448,8 +479,10 @@ class WooCommerceDesignerWriter {
 				continue;
 			}
 
-			$size  = (string) ( $variation->get_attributes( 'edit' )[ $size_slug ] ?? '' );
-			$units = $size_prices[ $size ] ?? ( 1 === count( $size_prices ) ? reset( $size_prices ) : null );
+			$size = (string) ( $variation->get_attributes( 'edit' )[ $size_slug ] ?? '' );
+			// Phase 81: a variation with a value of the third choice is written with its size.
+			$size  = '' === $size ? (string) $variation->get_meta( DesignerPrices::SIZE_META, true ) : $size;
+			$units = $size_prices[ DesignerPrices::price_key( $size, (string) $variation->get_meta( DesignerPrices::EXTRA_META, true ) ) ] ?? $size_prices[ $size ] ?? ( 1 === count( $size_prices ) ? reset( $size_prices ) : null );
 
 			if ( null === $units ) {
 				continue;

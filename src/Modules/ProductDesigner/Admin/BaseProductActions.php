@@ -130,7 +130,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -262,6 +262,8 @@ final class BaseProductActions {
 						'extra_side_price' => $text( 'extra_side_price' ),
 						'group'            => absint( $text( 'group' ) ),
 						'units'            => $text( 'units' ),
+						// Phase 81: keep the suggested third choice.
+						'extra_suggestion' => $text( 'extra_suggestion' ),
 					);
 
 					// Step 79.3: a form with the production location sends it; none ticked is refused (ADR-139).
@@ -271,6 +273,19 @@ final class BaseProductActions {
 					}
 
 					return BaseProductsPage::edit_url( $this->catalog->create( sanitize_key( $text( 'source' ) ), trim( $text( 'ref' ) ), $picked ), 'importing' );
+				case 'extra_choice':
+					// Phase 81 (ADR-143): the third choice, e.g. a screen protector.
+					$this->bases->set_extra(
+						$id,
+						array(
+							'remove'          => $text( 'extra_remove' ),
+							'name'            => $text( 'extra_name' ),
+							'creator_chooses' => $text( 'extra_creator_chooses' ),
+							'values'          => is_array( $input['extra_values'] ?? null ) ? $input['extra_values'] : array(),
+						)
+					);
+
+					return BaseProductsPage::edit_url( $id, 'extra_saved' );
 				case 'creator_access':
 					// Phase 80 (ADR-142): all creators, none, or the ticked ones.
 					$this->bases->set_access( $id, sanitize_key( $text( 'creator_access' ) ), array_map( 'absint', array_filter( is_array( $input['access_creators'] ?? null ) ? $input['access_creators'] : array(), 'is_numeric' ) ) );

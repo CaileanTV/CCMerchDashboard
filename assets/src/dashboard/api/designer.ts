@@ -181,6 +181,11 @@ export interface DesignerBase {
 	/** The most variants one product can have (phase 78). */
 	readonly maxVariations?: number;
 	/**
+	 * A third choice beside colour and size (phase 81, ADR-143), e.g. a
+	 * screen protector; null or absent without one.
+	 */
+	readonly extra?: DesignerExtra | null;
+	/**
 	 * False when the creator may not start new designs on it, only finish
 	 * their own (phase 80); absent means open.
 	 */
@@ -220,6 +225,25 @@ export interface DesignerBase {
 	readonly colors: readonly DesignerColor[];
 	readonly sizes: readonly string[];
 	readonly views: readonly DesignerView[];
+}
+
+/** A value of a base product's third choice (phase 81). */
+export interface DesignerExtraValue {
+	readonly key: string;
+	readonly name: string;
+	/** What it adds to the base price, a decimal string. */
+	readonly price: string;
+	/** The sizes it is in; null for every size. */
+	readonly sizes: readonly string[] | null;
+}
+
+/** A base product's third choice (phase 81, ADR-143). */
+export interface DesignerExtra {
+	readonly name: string;
+	/** Whether the creator ticks the values a product offers; else every value. */
+	readonly creatorChooses: boolean;
+	/** The first is the standard, in every size. */
+	readonly values: readonly DesignerExtraValue[];
 }
 
 export interface DesignerAsset {
@@ -294,6 +318,8 @@ export interface DesignerDraft {
 	readonly description: string;
 	readonly colors: readonly string[];
 	readonly sizes: readonly string[];
+	/** The ticked values of the third choice (phase 81); null for all. */
+	readonly extras?: readonly string[] | null;
 	readonly design: DesignDocument;
 	readonly profitKind: ProfitKind;
 	readonly profitValue: string;
@@ -787,29 +813,109 @@ function parsePairs(
 }
 
 /**
- * How many variants the chosen colours and sizes make (phase 78).
+ * The keys of the third choice's values a product offers (phase 81): every
+ * value unless the creator chooses, else the ticked ones and always the
+ * first. Empty without a third choice.
+ *
+ * @param extra  The base product's third choice.
+ * @param chosen The ticked keys; null for all.
+ */
+export function offeredExtras(
+	extra: DesignerExtra | null | undefined,
+	chosen: readonly string[] | null | undefined
+): readonly string[] {
+	if ( extra === null || extra === undefined ) {
+		return [];
+	}
+
+	return extra.values
+		.filter(
+			( value, index ) =>
+				index === 0 ||
+				! extra.creatorChooses ||
+				chosen === null ||
+				chosen === undefined ||
+				chosen.includes( value.key )
+		)
+		.map( ( value ) => value.key );
+}
+
+/**
+ * How many variants the chosen colours and sizes make (phase 78), each
+ * size once per value of the third choice it has (phase 81).
  *
  * @param colors The chosen colour keys.
  * @param sizes  The chosen sizes.
  * @param pairs  The sizes made of each colour key; null for every pair.
+ * @param extra  The base product's third choice.
+ * @param chosen Its ticked values; null for all.
  */
 export function variantCount(
 	colors: readonly string[],
 	sizes: readonly string[],
-	pairs: Readonly< Record< string, readonly string[] > > | null | undefined
+	pairs: Readonly< Record< string, readonly string[] > > | null | undefined,
+	extra?: DesignerExtra | null,
+	chosen?: readonly string[] | null
 ): number {
-	if ( pairs === null || pairs === undefined ) {
-		return colors.length * sizes.length;
-	}
+	const offered = offeredExtras( extra, chosen );
+	const per = ( size: string ): number =>
+		extra === null || extra === undefined
+			? 1
+			: extra.values.filter(
+					( value ) =>
+						offered.includes( value.key ) &&
+						( value.sizes === null || value.sizes.includes( size ) )
+				).length;
+	const made = ( color: string ): readonly string[] =>
+		pairs === null || pairs === undefined
+			? sizes
+			: ( pairs[ color ] ?? [] ).filter( ( size ) =>
+					sizes.includes( size )
+				);
 
 	return colors.reduce(
 		( count, color ) =>
 			count +
-			( pairs[ color ] ?? [] ).filter( ( size ) =>
-				sizes.includes( size )
-			).length,
+			made( color ).reduce( ( sum, size ) => sum + per( size ), 0 ),
 		0
 	);
+}
+
+/**
+ * A base product's third choice (phase 81), or null.
+ *
+ * @param value Value.
+ */
+function parseExtra( value: unknown ): DesignerExtra | null {
+	if ( ! isRecord( value ) || ! isString( value.name ) ) {
+		return null;
+	}
+
+	const values = list( value.values, ( entry ) =>
+		isRecord( entry ) &&
+		isString( entry.key ) &&
+		isString( entry.name ) &&
+		isString( entry.price ) &&
+		DECIMAL.test( entry.price )
+			? {
+					key: entry.key,
+					name: entry.name,
+					price: entry.price,
+					sizes:
+						entry.sizes === null
+							? null
+							: ( strings( entry.sizes ) ?? [] ),
+				}
+			: null
+	);
+
+	return values === null || values.length < 2
+		? null
+		: {
+				name: value.name,
+				creatorChooses: value.creator_chooses !== false,
+				values,
+			};
 }
 
 /**
@@ -868,6 +974,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 				maxVariations: isInt( value.max_variations, 1 )
 					? value.max_variations
 					: MAX_VARIATIONS,
+				extra: parseExtra( value.extra ),
 				open: value.open !== false,
 				currency: value.currency,
 				version: isInt( value.version, 1 ) ? value.version : 1,
@@ -1083,6 +1190,10 @@ export function parseProduct( body: unknown ): DesignerProduct | null {
 			description: draft.description,
 			colors,
 			sizes,
+			extras:
+				draft.extras === null || draft.extras === undefined
+					? null
+					: strings( draft.extras ),
 			design,
 			profitKind: draft.profit_kind,
 			profitValue: draft.profit_value,
@@ -1553,6 +1664,8 @@ export interface DraftChanges {
 	readonly description: string;
 	readonly colors: readonly string[];
 	readonly sizes: readonly string[];
+	/** The ticked values of the third choice (phase 81); null for all, absent to keep them. */
+	readonly extras?: readonly string[] | null;
 	readonly profitKind: ProfitKind;
 	readonly profitValue: string;
 	readonly design: DesignDocument;
@@ -1588,6 +1701,9 @@ export function saveDesignerDraft(
 				design: changes.design,
 				primary_image: changes.primaryImage ?? null,
 				same_name: changes.sameName === true,
+				...( changes.extras === undefined
+					? {}
+					: { extras: changes.extras } ),
 				...( changes.titleBase === undefined
 					? {}
 					: { title_base: changes.titleBase } ),

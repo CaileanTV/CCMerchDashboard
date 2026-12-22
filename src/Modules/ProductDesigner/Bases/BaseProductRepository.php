@@ -104,7 +104,7 @@ class BaseProductRepository {
 	 */
 	private const MASK_FILE = '/^[a-f0-9]{32}\.png$/D';
 
-	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images, provider_photos, weight_grams';
+	private const COLUMNS = 'id, status, source, name, description, base_price, currency, category_id, colors, sizes, views, version, extra_side_price, creator_note, size_prices, small_side_price, background_color, tag_ids, default_color, default_size, catalog_image, blank_images, provider_photos, weight_grams, extra_choice';
 
 	/**
 	 * The integer columns; every other column is a string or NULL.
@@ -287,6 +287,31 @@ class BaseProductRepository {
 	}
 
 	/**
+	 * Sets the third choice of a base product (phase 81, ADR-143). Only this
+	 * method writes the column, so a base product rebuilt from its values
+	 * elsewhere never drops the choice.
+	 *
+	 * @param int            $id    Id.
+	 * @param BaseExtra|null $extra The choice; null for none.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_extra( int $id, ?BaseExtra $extra ): void {
+		$wpdb = $this->wpdb;
+		// wpdb writes a null value as NULL.
+		$done = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table.
+			$this->table(),
+			array( 'extra_choice' => null === $extra ? null : (string) wp_json_encode( $extra->to_array() ) ),
+			array( 'id' => $id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		if ( false === $done || '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not change the extra choice of the base product.' );
+		}
+	}
+
+	/**
 	 * Gives a base product a weight only while it has none, so a weight the
 	 * administrator saved meanwhile is kept (review 2.13.0).
 	 *
@@ -428,6 +453,33 @@ class BaseProductRepository {
 	 */
 	private static function access_mode( mixed $mode ): string {
 		return in_array( $mode, array( self::ACCESS_NONE, self::ACCESS_CHOSEN ), true ) ? (string) $mode : self::ACCESS_ALL;
+	}
+
+	/**
+	 * The colours, sizes and ticked values of the third choice of each
+	 * version in the shop on a base product (phase 81 review: a new choice
+	 * may not take a product past the most variants).
+	 *
+	 * @param int $id Base product.
+	 * @return list<array{colors: string, sizes: string, extras: string|null}>
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function shop_choices( int $id ): array {
+		$wpdb = $this->wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT v.colors, v.sizes, v.extras FROM %i p INNER JOIN %i v ON v.id = p.live_version_id WHERE p.base_id = %d AND p.status NOT IN ( %s, %s )', Tables::name( $wpdb, Tables::DESIGNER_PRODUCTS ), Tables::name( $wpdb, Tables::DESIGNER_VERSIONS ), $id, 'deleted', 'purged' ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own tables.
+
+		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
+			throw new DatabaseException( 'Could not read the designs of the base product.' );
+		}
+
+		return array_map(
+			static fn( array $row ): array => array(
+				'colors' => (string) ( $row['colors'] ?? '[]' ),
+				'sizes'  => (string) ( $row['sizes'] ?? '[]' ),
+				'extras' => is_string( $row['extras'] ?? null ) ? $row['extras'] : null,
+			),
+			$rows
+		);
 	}
 
 	/**
@@ -1559,7 +1611,9 @@ class BaseProductRepository {
 				is_numeric( $row['catalog_image'] ?? null ) ? (int) $row['catalog_image'] : 0,
 				self::blank_map( $row['blank_images'] ?? null ),
 				self::photos_map( $row['provider_photos'] ?? null ),
-				is_numeric( $row['weight_grams'] ?? null ) && (int) $row['weight_grams'] > 0 ? (int) $row['weight_grams'] : null
+				is_numeric( $row['weight_grams'] ?? null ) && (int) $row['weight_grams'] > 0 ? (int) $row['weight_grams'] : null,
+				// Phase 81: a stored choice that no longer fits the sizes keeps what still does.
+				BaseExtra::from_array( is_string( $row['extra_choice'] ?? null ) ? json_decode( $row['extra_choice'], true ) : null )?->within( array_values( array_map( static fn( mixed $size ): string => is_string( $size ) ? $size : '', $sizes ) ) )
 			);
 		} catch ( InvalidArgumentException ) {
 			throw new DatabaseException( 'Invalid base product row.' );

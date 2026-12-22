@@ -2413,6 +2413,20 @@ Reglen gælder pr. SKU, aldrig pr. produkt. Beslutningerne står i ADR-138 til A
 
 ---
 
+## Fase 80 – Creatorernes adgang til grundprodukter ✅ (projektejerens ønske 2026-12-13; ADR-142; 2.16.1 blev aldrig tagget og er udgivet i 2.16.2, tagget på bf107463)
+
+**Målet:** et aktivt grundprodukt kan være åbent for alle creatorer, skjult for alle eller kun åbent for udvalgte creatorer. Beslutningen står i ADR-142.
+
+**Projektejerens valg:** når en creator mister adgang, spærres kun nye designs. Kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som i dag, og produkterne bliver i butikken.
+
+**Trin:**
+- **80.1 Data:** migration 64. Kolonnen `creator_access` (`all`, `none`, `chosen`; standard `all`) på grundprodukterne og tabellen `merchboard_designer_base_creators` (grundprodukt, creator). Ryddes med creatoren og ved afinstallation. ✅ (d59ea2ca)
+- **80.2 Admin:** på grundproduktet vælges "Alle creatorer", "Ingen (skjult)" eller "Udvalgte creatorer" med en liste over creatorer. Listen over grundprodukter viser adgangen. ✅ (d59ea2ca)
+- **80.3 Creatorer:** grundprodukter uden adgang vises ikke i kataloget. Nyt design, "Dupliker" og "Flyt design" til dem afvises. Et grundprodukt, creatoren allerede har designs på, bliver i listen, så kladderne kan redigeres. ✅ (d59ea2ca)
+- **80.4 Tests, docs og udgivelse:** integrationstests i CI, Jest, ADR-142, DATABASE, feature-dokument, CHANGELOG, oversættelser, bump til 2.16.1 og testpakke. Tag først efter OK på stg og grøn CI. ✅ (d59ea2ca, e63dfed3; testet på stg og udgivet i 2.16.2)
+
+---
+
 ## Community Features (MitCCMerch): punkt 1–3, bygget
 
 Flyttet fra "Senere" i ROADMAP.md 2026-12-08. Projektejerens model og valg for de tre første Community Features; de er bygget i fase 43–47 (se ovenfor). Punkt 4 og 5 står stadig i ROADMAP.md.

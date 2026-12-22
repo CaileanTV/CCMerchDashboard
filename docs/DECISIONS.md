@@ -8400,3 +8400,46 @@ Et aktivt grundprodukt kan i dag bruges af alle creators. Projektejeren vil kunn
 
 ## Related
 ADR-007, ADR-080, ADR-096, ADR-133.
+
+# ADR-143: Et tredje valg på grundprodukter
+
+## Date
+2026-12-22
+
+## Status
+Accepteret af projektejeren 2026-12-22 (fase 81, version 2.17.0).
+
+## Context
+WOYC's Tough Cases hos Printify har 92 telefonmodeller i blank og mat. 18 af modellerne findes også "with Screen Protector". Fra 2.16.5 kommer de med som egne størrelser, fx "iPhone 18 Pro with Screen Protector", og står derfor i samme lange liste som de andre modeller.
+
+Projektejeren vil i stedet have et ægte tredje valg på produktsiden, "Skærmbeskyttelse: Uden/Med", hvor "Med" har sin egen pris og kun findes på de modeller, der har den.
+
+## Decision
+1. **Ét ekstra valg pr. grundprodukt** ud over farve og størrelse. Det har et navn og 2–10 værdier. Hver værdi har et navn, et tillæg til grundprisen (≥ 0) og de størrelser, den findes i.
+2. **Den første værdi er standarden.** Den findes i alle størrelser, er altid med og har normalt tillæg 0 (fx "Uden").
+3. **Tillægget er en del af grundprisen** for varianten (projektejerens valg). Creatorens profit beregnes som altid af hele grundprisen, så en procent-profit også gælder tillægget.
+4. **Creatoren vælger værdierne som standard** (projektejerens valg: "Lige nu er de fleste produkter på at creator vælger"). Creatoren krydser værdierne af ligesom farver og størrelser, og standarden er altid med. Admin kan pr. grundprodukt vælge "Altid alle værdier" i stedet.
+5. **Admin definerer valget** på grundproduktet.
+6. **Printify-importen foreslår valget** ud fra par af størrelser "X" og "X with Y". "Screen Protector" bliver til "Skærmbeskyttelse" med "Uden" og "Med". Admin kan slå forslaget fra ved importen, og så bliver "with"-størrelserne egne størrelser som i 2.16.5.
+7. **Afgrænsning:**
+   - Mockups og billeder ændres ikke. Variationerne bruger farvens og størrelsens billeder.
+   - Ingen leverandørordrer: ordrer håndteres af admin ud fra ordrelinjens egenskaber.
+   - Eksisterende grundprodukter røres ikke.
+
+## Consequences
+- **Butikken:** produktet får en tredje egenskab med valgets navn. Der laves kun variationer for de kombinationer, der findes, så WooCommerce gråner fx "Med" ud på en model uden.
+- **Variantgrænsen** (fase 78) tæller hver værdi med.
+- **Ændringer:** en ændring af valget giver ingen ny version af grundproduktet. Butikkens produkter får de nye variationer og priser i baggrunden, som ved nye grundpriser.
+
+## Implementering (fase 81)
+- **Data (migration 65, `AddDesignerBaseExtra`):**
+  - `merchboard_designer_bases.extra_choice` (longtext JSON, NULL = intet valg);
+  - `merchboard_designer_versions.extras` (text JSON med de afkrydsede værdier, NULL = alle).
+- **Model:** `Bases\BaseExtra`. Den gemmes kun af `BaseProductRepository::set_extra()` og læses med grundproduktet (`BaseProduct::$extra`), begrænset til de størrelser, grundproduktet har.
+- **Priser:**
+  - En værdis pris ligger i de eksisterende priser pr. størrelse under nøglen `størrelse + "\x1F" + værdi` (`BaseExtra::price_key()`), så butikkens pris, giveaway-niveauerne og afregningen læser den, hvor de læser en størrelses pris (`shop_base_prices`).
+  - Standardværdien bruger størrelsens egen nøgle.
+  - Variationen har metadata `_merchboard_designer_extra` med værdien. `_merchboard_designer_size` er stadig den rigtige størrelse, som printfilerne bruger.
+- **Service:** `BaseProductService::set_extra()` kræver `manage_options` og skriver i én transaktion med auditten `designer_base_changed` (`extra_choice`). Bagefter udløses `merchboard_designer_base_variants_changed` og `merchboard_designer_base_price_changed`. Et ufuldstændigt valg afvises med `base_extra_choice`.
+- **Import:** `PrintifyCatalog::extra_pairs()` finder parrene, og `CatalogImport` flytter "with"-varianterne til nøglen `X + "\x1F" + with` i leverandørens variantkort, når forslaget er slået til.
+- **Creator:** `GET /me/designer` sender `extra` pr. grundprodukt. Kladden har `extras`, og `PATCH /me/designer/products/{id}` tager `extras`.

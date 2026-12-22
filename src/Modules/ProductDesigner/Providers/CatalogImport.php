@@ -18,6 +18,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
@@ -88,6 +89,11 @@ class CatalogImport {
 	public const FAILED = 'failed';
 
 	private const LOCK = 'merchboard_designer_import_';
+
+	/**
+	 * The key of the value "With" of a suggested third choice (phase 81).
+	 */
+	private const WITH = 'with';
 
 	public const MAX_POLLS = 40;
 
@@ -251,6 +257,13 @@ class CatalogImport {
 		if ( 'in' !== ( $picked['units'] ?? '' ) && in_array( $source, array( PrintfulCatalog::SOURCE, PrintifyCatalog::SOURCE ), true ) ) {
 			$choice = SizeUnits::choice( $choice );
 		}
+		// Phase 81 (ADR-143): sizes "X with Y" become the third choice "Y" when the administrator keeps the suggestion.
+		$suggested = PrintifyCatalog::SOURCE === $source && '1' === ( $picked['extra_suggestion'] ?? '' ) ? PrintifyCatalog::extra_pairs( $choice['sizes'] ) : null;
+
+		if ( null !== $suggested ) {
+			$choice = self::without_pairs( $choice, $suggested['pairs'] );
+		}
+
 		$flat = true === ( $choice['flat'] ?? false );
 		// White sheets for the company's own photos: no pattern, and designs print as on any side.
 		$sheets = true === ( $choice['printed'] ?? false );
@@ -351,6 +364,13 @@ class CatalogImport {
 				if ( is_string( $choice['uids'][ $name ][ $size ] ?? null ) && '' !== $choice['uids'][ $name ][ $size ] ) {
 					$uids[ $key ][ $size ] = $choice['uids'][ $name ][ $size ];
 				}
+
+				// Phase 81: the variant of a value of the third choice, under its price key.
+				$with = DesignerPrices::price_key( $size, self::WITH );
+
+				if ( null !== $suggested && isset( $choice['variants'][ $name ][ $with ] ) ) {
+					$map[ $key ][ $with ] = $choice['variants'][ $name ][ $with ];
+				}
 			}
 		}
 
@@ -401,6 +421,11 @@ class CatalogImport {
 		}
 
 		$this->bases->set_provider( $id, $source, $ref, self::json( $template ) );
+
+		if ( null !== $suggested ) {
+			$this->suggest_extra( $id, $suggested, $sizes, is_array( $choice['variants'] ?? null ) ? $choice['variants'] : array(), array_keys( $render ) );
+		}
+
 		$this->start(
 			$id,
 			array(
@@ -419,6 +444,89 @@ class CatalogImport {
 		);
 
 		return $id;
+	}
+
+	/**
+	 * The import's choice without the sizes "X with Y" (phase 81, ADR-143):
+	 * their variants move to X under the price key of the value "With".
+	 *
+	 * @param array<string, mixed>  $choice The provider's choice.
+	 * @param array<string, string> $pairs  Each "X with Y" by its size X.
+	 * @return array<string, mixed>
+	 */
+	private static function without_pairs( array $choice, array $pairs ): array {
+		$choice['sizes'] = array_values( array_diff( $choice['sizes'], array_keys( $pairs ) ) );
+
+		foreach ( is_array( $choice['variants'] ?? null ) ? $choice['variants'] : array() as $color => $by_size ) {
+			foreach ( $pairs as $with => $plain ) {
+				if ( is_array( $by_size ) && isset( $by_size[ $with ] ) ) {
+					$choice['variants'][ $color ][ DesignerPrices::price_key( $plain, self::WITH ) ] = $by_size[ $with ];
+					unset( $choice['variants'][ $color ][ $with ] );
+				}
+			}
+		}
+
+		foreach ( $choice['sides'] as $index => $side ) {
+			if ( is_array( $side['sizes'] ?? null ) ) {
+				$choice['sides'][ $index ]['sizes'] = array_values( array_diff( $side['sizes'], array_keys( $pairs ) ) );
+			}
+		}
+
+		return $choice;
+	}
+
+	/**
+	 * Stores the suggested third choice on a new base product (phase 81):
+	 * "Without" in every size, "With" in the ticked sizes that have it in
+	 * every ticked colour (review: never a variation the provider does not
+	 * make), no extra price yet, and the creator chooses.
+	 *
+	 * @param int                                               $id        Base product.
+	 * @param array{name: string, pairs: array<string, string>} $suggested The suggestion.
+	 * @param string[]                                          $sizes     The ticked sizes.
+	 * @param array<mixed>                                      $variants  The provider's variants by colour name and price key.
+	 * @param array<int|string>                                 $colors    The ticked colours' names.
+	 * @throws DesignerException When it is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function suggest_extra( int $id, array $suggested, array $sizes, array $variants, array $colors ): void {
+		$with = array_values(
+			array_filter(
+				array_intersect( $sizes, array_values( $suggested['pairs'] ) ),
+				static function ( string $size ) use ( $variants, $colors ): bool {
+					foreach ( $colors as $color ) {
+						if ( ! isset( $variants[ $color ][ DesignerPrices::price_key( $size, self::WITH ) ] ) ) {
+							return false;
+						}
+					}
+
+					return array() !== $colors;
+				}
+			)
+		);
+
+		if ( array() === $with ) {
+			return;
+		}
+
+		$this->service->set_extra(
+			$id,
+			array(
+				'name'            => $suggested['name'],
+				'creator_chooses' => '1',
+				'values'          => array(
+					array(
+						'key'  => 'without',
+						'name' => __( 'Without', 'merchboard' ),
+					),
+					array(
+						'key'   => self::WITH,
+						'name'  => __( 'With', 'merchboard' ),
+						'sizes' => $with,
+					),
+				),
+			)
+		);
 	}
 
 	/**

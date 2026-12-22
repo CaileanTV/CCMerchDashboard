@@ -12,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner;
 use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Tables;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
@@ -60,6 +61,12 @@ final class DesignerPrices implements DesignerPriceSource {
 	 * price and print files (ADR-096). Written with the variation.
 	 */
 	public const COLOR_META = '_merchboard_designer_color';
+
+	/**
+	 * The value of the base product's third choice a variation has (phase 81,
+	 * ADR-143): its price is kept under price_key() beside the size's.
+	 */
+	public const EXTRA_META = '_merchboard_designer_extra';
 
 	/**
 	 * Basis of a percent value in units: 100 % × 10 000.
@@ -137,32 +144,59 @@ final class DesignerPrices implements DesignerPriceSource {
 			return null;
 		}
 
-		$size = $variation_id > 0 ? get_post_meta( $variation_id, self::SIZE_META, true ) : '';
+		$size  = $variation_id > 0 ? get_post_meta( $variation_id, self::SIZE_META, true ) : '';
+		$value = $variation_id > 0 ? get_post_meta( $variation_id, self::EXTRA_META, true ) : '';
+		// Phase 81: a value of the third choice has its own price beside the size's; the standard value has the size's.
+		$own = is_string( $size ) && is_string( $value ) ? self::price_key( $size, $value ) : null;
 
 		// By colour and size when colours have designs of their own (ADR-096).
 		if ( is_array( reset( $bases ) ) ) {
 			$color = $variation_id > 0 ? get_post_meta( $variation_id, self::COLOR_META, true ) : '';
 
+			if ( is_string( $color ) && null !== $own && is_array( $bases[ $color ] ?? null ) && isset( $bases[ $color ][ $own ] ) ) {
+				return (string) $bases[ $color ][ $own ];
+			}
+
 			if ( is_string( $color ) && is_string( $size ) && is_array( $bases[ $color ] ?? null ) && isset( $bases[ $color ][ $size ] ) ) {
 				return (string) $bases[ $color ][ $size ];
 			}
 
-			$bases = array_merge( ...array_values( array_map( static fn( mixed $sizes ): array => is_array( $sizes ) ? array_values( $sizes ) : array(), $bases ) ) );
+			$bases = array_merge( ...array_values( array_map( static fn( mixed $sizes ): array => is_array( $sizes ) ? array_values( self::plain_sizes( $sizes ) ) : array(), $bases ) ) );
 
 			if ( array() === $bases ) {
 				return null;
 			}
 		}
 
+		if ( null !== $own && isset( $bases[ $own ] ) ) {
+			return (string) $bases[ $own ];
+		}
+
 		if ( is_string( $size ) && isset( $bases[ $size ] ) ) {
 			return (string) $bases[ $size ];
 		}
 
-		$prices = array_map( 'strval', $bases );
+		// Phase 81 review: an unknown variation is priced at the dearest size, never at a size with an extra value's surcharge.
+		$prices = array_map( 'strval', self::plain_sizes( $bases ) );
+
+		if ( array() === $prices ) {
+			return null;
+		}
 
 		usort( $prices, static fn( string $a, string $b ): int => SalesAmount::parse( $b ) <=> SalesAmount::parse( $a ) );
 
 		return $prices[0];
+	}
+
+	/**
+	 * The prices of the sizes themselves, without those of a value of the
+	 * third choice (phase 81).
+	 *
+	 * @param array<mixed> $prices Prices by price key.
+	 * @return array<mixed>
+	 */
+	private static function plain_sizes( array $prices ): array {
+		return array_filter( $prices, static fn( int|string $key ): bool => ! str_contains( (string) $key, BaseExtra::SEPARATOR ), ARRAY_FILTER_USE_KEY );
 	}
 
 	/**
@@ -228,10 +262,11 @@ final class DesignerPrices implements DesignerPriceSource {
 	 * @param string      $profit_kind  `percent` or `fixed`.
 	 * @param string      $profit_value The percent or the amount (decimal).
 	 * @param int         $decimals     Store precision.
-	 * @return array<string, array<string, DesignerPrice>> Prices by colour and size.
+	 * @param string|null $extras       The ticked values of the third choice as JSON; null for all (phase 81).
+	 * @return array<string, array<string, DesignerPrice>> Prices by colour and size, and by price_key() of a size and a value of the third choice.
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
-	public static function color_prices( BaseProduct $base, int $creator_id, string $design, string $sizes, string $colors, string $profit_kind, string $profit_value, int $decimals ): array {
+	public static function color_prices( BaseProduct $base, int $creator_id, string $design, string $sizes, string $colors, string $profit_kind, string $profit_value, int $decimals, ?string $extras = null ): array {
 		$decoded = json_decode( $design, true );
 		$chosen  = json_decode( $sizes, true );
 		$keys    = json_decode( $colors, true );
@@ -247,6 +282,10 @@ final class DesignerPrices implements DesignerPriceSource {
 			foreach ( $chosen as $size ) {
 				$secured                   = self::secured_base( $base, $decoded, array() === $base->size_prices ? $chosen : array( $size ), $color );
 				$prices[ $color ][ $size ] = self::compute( $creator_id, SalesAmount::format( $secured ), $profit_kind, $profit_value, $base->currency, $decimals );
+
+				foreach ( self::extra_units( $base, $size, $extras ) as $key => $units ) {
+					$prices[ $color ][ $key ] = self::compute( $creator_id, SalesAmount::format( $secured + $units ), $profit_kind, $profit_value, $base->currency, $decimals );
+				}
 			}
 		}
 
@@ -273,22 +312,83 @@ final class DesignerPrices implements DesignerPriceSource {
 	 * @param string      $profit_kind  `percent` or `fixed`.
 	 * @param string      $profit_value The percent or the amount (decimal).
 	 * @param int         $decimals     Store precision.
-	 * @return array<string, DesignerPrice>
+	 * @param string|null $extras       The ticked values of the third choice as JSON; null for all (phase 81).
+	 * @return array<string, DesignerPrice> By size, and by price_key() of a size and a value of the third choice.
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
-	public static function size_prices( BaseProduct $base, int $creator_id, string $design, string $sizes, string $profit_kind, string $profit_value, int $decimals ): array {
+	public static function size_prices( BaseProduct $base, int $creator_id, string $design, string $sizes, string $profit_kind, string $profit_value, int $decimals, ?string $extras = null ): array {
 		$chosen = json_decode( $sizes, true );
 		$prices = array();
 
-		if ( array() === $base->size_prices || ! is_array( $chosen ) ) {
+		// Phase 81: a third choice prices every size, since its values add to the size's price.
+		if ( ( array() === $base->size_prices && null === $base->extra ) || ! is_array( $chosen ) ) {
 			return $prices;
 		}
 
-		foreach ( array_filter( $chosen, 'is_string' ) as $size ) {
-			$prices[ $size ] = self::compute( $creator_id, SalesAmount::format( self::secured_base( $base, $design, array( $size ) ) ), $profit_kind, $profit_value, $base->currency, $decimals );
+		$chosen = array_values( array_filter( $chosen, 'is_string' ) );
+
+		foreach ( $chosen as $size ) {
+			// Without prices per size every size keeps the headline price, as with colour designs.
+			$secured         = self::secured_base( $base, $design, array() === $base->size_prices ? $chosen : array( $size ) );
+			$prices[ $size ] = self::compute( $creator_id, SalesAmount::format( $secured ), $profit_kind, $profit_value, $base->currency, $decimals );
+
+			foreach ( self::extra_units( $base, $size, $extras ) as $key => $units ) {
+				$prices[ $key ] = self::compute( $creator_id, SalesAmount::format( $secured + $units ), $profit_kind, $profit_value, $base->currency, $decimals );
+			}
 		}
 
 		return $prices;
+	}
+
+	/**
+	 * The key a size and a value of the third choice are priced by: the size
+	 * for none. The standard value has no price of its own, so a lookup by
+	 * this key falls back to the size's (phase 81, ADR-143).
+	 *
+	 * @param string $size  Size.
+	 * @param string $value Value key; '' for none.
+	 */
+	public static function price_key( string $size, string $value ): string {
+		return '' === $value ? $size : $size . BaseExtra::SEPARATOR . $value;
+	}
+
+	/**
+	 * What each offered value of the third choice other than the standard
+	 * adds to a size's base price, by its price key (phase 81).
+	 *
+	 * @param BaseProduct $base   Base product.
+	 * @param string      $size   Size.
+	 * @param string|null $extras The ticked values as JSON; null for all.
+	 * @return array<string, int>
+	 */
+	public static function extra_units( BaseProduct $base, string $size, ?string $extras ): array {
+		$extra = $base->extra;
+
+		if ( null === $extra ) {
+			return array();
+		}
+
+		$units = array();
+
+		foreach ( $extra->in_size( $size, self::extras( $extras ) ) as $key ) {
+			if ( $key !== $extra->first() ) {
+				$units[ $extra->price_key( $size, $key ) ] = $extra->value( $key )['units'] ?? 0;
+			}
+		}
+
+		return $units;
+	}
+
+	/**
+	 * The ticked values of the third choice, or null for all (phase 81).
+	 *
+	 * @param string|null $json Stored JSON.
+	 * @return list<string>|null
+	 */
+	public static function extras( ?string $json ): ?array {
+		$decoded = null === $json ? null : json_decode( $json, true );
+
+		return is_array( $decoded ) ? array_values( array_filter( $decoded, 'is_string' ) ) : null;
 	}
 
 	/**

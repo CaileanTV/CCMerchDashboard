@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
 use Brain\Monkey\Functions;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Shop\DesignerContent;
@@ -380,6 +381,102 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertSame(
 			array( array( 'Black', 'M' ), array( 'Sand', 'S' ), array( 'Sand', 'M' ) ),
 			array_map( static fn( array $row ): array => array( $row['attributes']['colour'] ?? null, $row['attributes']['size'] ?? null ), self::variations() )
+		);
+	}
+
+	public function test_the_third_choice_makes_only_the_variations_that_exist_with_their_own_price(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::with_pocket( self::pocket() ) );
+
+		$variations = self::variations();
+		$meta       = static fn( int $id, string $key ): mixed => array_values( array_filter( WcProductStorage::$meta[ $id ] ?? array(), static fn( array $row ): bool => $key === $row['key'] ) )[0]['value'] ?? null;
+
+		self::assertSame(
+			array( array( 'Black', 'S', 'Uden', '249.00' ), array( 'Black', 'M', 'Uden', '249.00' ), array( 'Black', 'M', 'Med', '279.00' ), array( 'Sand', 'S', 'Uden', '249.00' ), array( 'Sand', 'M', 'Uden', '249.00' ), array( 'Sand', 'M', 'Med', '279.00' ) ),
+			array_map( static fn( array $row ): array => array( $row['attributes']['colour'] ?? null, $row['attributes']['size'] ?? null, $row['attributes']['lomme'] ?? null, $row['regular_price'] ?? null ), $variations ),
+			'S has no pocket.'
+		);
+		self::assertSame( array( 'uden', 'uden', 'med', 'uden', 'uden', 'med' ), array_map( static fn( int $id ): mixed => $meta( $id, DesignerPrices::EXTRA_META ), array_keys( array_filter( WcProductStorage::$products, static fn( array $row ): bool => 'variation' === $row['type'] ) ) ) );
+	}
+
+	public function test_a_new_or_renamed_choice_keeps_the_variations_in_the_shop(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee', '', 'publish' );
+		WcProductStorage::add( 11, array(), 'variation', 10, '', '', 'publish' );
+		WcProductStorage::set( 11, array( 'attributes' => array( 'colour' => 'Black', 'size' => 'M' ), 'regular_price' => '249.00' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->attribute_stubs();
+
+		// A variation from before the choice is its standard value.
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::with_pocket( self::pocket(), array( 'black' ) ) );
+		self::assertSame( array( 'publish', 'Uden' ), array( WcProductStorage::$products[11]['status'], WcProductStorage::$products[11]['attributes']['lomme'] ?? null ) );
+		$with = array_key_last( array_filter( WcProductStorage::$products, static fn( array $row ): bool => 'variation' === $row['type'] ) );
+		self::assertIsInt( $with );
+
+		// A renamed value keeps its variation.
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::with_pocket( self::pocket( 'Med lynlås' ), array( 'black' ) ) );
+		self::assertSame( array( 'publish', 'Med lynlås' ), array( WcProductStorage::$products[ $with ]['status'], WcProductStorage::$products[ $with ]['attributes']['lomme'] ?? null ) );
+
+		// A value the creator no longer ticks is hidden, never given to another value.
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::with_pocket( self::pocket(), array( 'black' ), array() ) );
+		self::assertSame( array( 'publish', 'private' ), array( WcProductStorage::$products[11]['status'], WcProductStorage::$products[ $with ]['status'] ) );
+	}
+
+	/**
+	 * "Lomme" with "Uden" everywhere and "Med" (+30) in M.
+	 *
+	 * @param string $with The name of "Med".
+	 */
+	private static function pocket( string $with = 'Med' ): BaseExtra {
+		return new BaseExtra(
+			'Lomme',
+			array(
+				array(
+					'key'   => 'uden',
+					'name'  => 'Uden',
+					'units' => 0,
+					'sizes' => null,
+				),
+				array(
+					'key'   => 'med',
+					'name'  => $with,
+					'units' => 300000,
+					'sizes' => array( 'M' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * The plain content with the third choice and its prices.
+	 *
+	 * @phpstan-param list<string> $colors
+	 *
+	 * @param BaseExtra          $extra  The choice.
+	 * @param array<int, string> $colors Colour keys.
+	 * @param list<string>|null  $extras The ticked values; null for all.
+	 */
+	private static function with_pocket( BaseExtra $extra, array $colors = array( 'black', 'sand' ), ?array $extras = null ): DesignerContent {
+		$plain = self::content( true, $colors );
+
+		return new DesignerContent(
+			$plain->name,
+			$plain->description,
+			$plain->category_ids,
+			$plain->colors,
+			$plain->sizes,
+			$plain->images,
+			$plain->color_images,
+			$plain->price_units,
+			$plain->decimals,
+			true,
+			array(
+				'S'        => 2490000,
+				'M'        => 2490000,
+				"M\x1Fmed" => 2790000,
+			),
+			extra: $extra,
+			extras: $extras
 		);
 	}
 

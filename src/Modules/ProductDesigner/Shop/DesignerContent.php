@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Modules\ProductDesigner\Shop;
 
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -47,6 +49,8 @@ final readonly class DesignerContent {
 	 * @param string                                  $default_size  The size it shows first; '' for none.
 	 * @param int|null                                $weight_grams  The base product's shipping weight in grams (phase 71); null leaves the weight alone.
 	 * @param array<string, list<string>>|null        $pairs         The sizes the provider makes of each colour key (phase 78); null: every colour in every size.
+	 * @param BaseExtra|null                          $extra         The base product's third choice (phase 81, ADR-143); null for none.
+	 * @param list<string>|null                       $extras        The values the creator ticked; null for all.
 	 */
 	public function __construct(
 		public string $name,
@@ -67,7 +71,9 @@ final readonly class DesignerContent {
 		public string $default_color = '',
 		public string $default_size = '',
 		public ?int $weight_grams = null,
-		public ?array $pairs = null
+		public ?array $pairs = null,
+		public ?BaseExtra $extra = null,
+		public ?array $extras = null
 	) {
 	}
 }

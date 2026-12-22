@@ -10,24 +10,27 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 | Status | Faser |
 | --- | --- |
-| Færdige | 1–79 (senest 2.16.0 med fase 78 og 79; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 80 (creatorernes adgang til grundprodukter, 2.16.1; bygget, venter på OK fra stg) |
-| Kommende | Ingen. Nye faser får næste ledige nummer (81) og skrives her under overblikket |
+| Færdige | 1–80 (senest 2.16.2 med fase 80; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
+| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg) |
+| Kommende | Ingen. Nye faser får næste ledige nummer (82) og skrives her under overblikket |
 
 ---
 
-## Fase 80 – Creatorernes adgang til grundprodukter (projektejerens ønske 2026-12-13, version 2.16.1)
+## Fase 81 – Et tredje valg på grundprodukter, fx skærmbeskyttelse (projektejerens ønske 2026-12-22, version 2.17.0)
 
-**Målet:** et aktivt grundprodukt kan være åbent for alle creatorer, skjult for alle eller kun åbent for udvalgte creatorer. Beslutningen står i ADR-142.
+**Målet:** et grundprodukt kan have ét valg mere end farve og størrelse, fx "Skærmbeskyttelse: Uden/Med" på WOYC's Tough Cases. Hver værdi har sit eget tillæg og kan nøjes med nogle størrelser. Beslutningen står i ADR-143.
 
-**Projektejerens valg:** når en creator mister adgang, spærres kun nye designs. Kladder, indsendelse og "Ændr design" på det, creatoren allerede har lavet, virker som i dag, og produkterne bliver i butikken.
+**Projektejerens valg:**
+- admin definerer valget, og Printify-importen foreslår det;
+- tillægget er en del af grundprisen;
+- en kontakt pr. grundprodukt, hvor "Creator vælger" er standard.
 
 **Trin:**
-- **80.1 Data:** migration 64. Kolonnen `creator_access` (`all`, `none`, `chosen`; standard `all`) på grundprodukterne og tabellen `merchboard_designer_base_creators` (grundprodukt, creator). Ryddes med creatoren og ved afinstallation. ✅ (d59ea2ca)
-- **80.2 Admin:** på grundproduktet vælges "Alle creatorer", "Ingen (skjult)" eller "Udvalgte creatorer" med en liste over creatorer. Listen over grundprodukter viser adgangen. ✅ (d59ea2ca)
-- **80.3 Creatorer:** grundprodukter uden adgang vises ikke i kataloget. Nyt design, "Dupliker" og "Flyt design" til dem afvises. Et grundprodukt, creatoren allerede har designs på, bliver i listen, så kladderne kan redigeres. ✅ (d59ea2ca)
-- **80.4 Tests, docs og udgivelse:** integrationstests i CI, Jest, ADR-142, DATABASE, feature-dokument, CHANGELOG, oversættelser, bump til 2.16.1 og testpakke. Tag først efter OK på stg og grøn CI. Bygget og bumpet ✅ (d59ea2ca, e63dfed3); stg-test og tag mangler.
-
+- **81.1 Data:** migration 65 (`extra_choice` på grundprodukterne, `extras` på versionerne) og `BaseExtra`. ✅
+- **81.2 Admin og import:** sektionen "Ekstra valg" på grundproduktet og forslaget ved Printify-importen. ✅
+- **81.3 Butik og priser:** tredje egenskab, kun gyldige kombinationer, tillæg i priserne pr. størrelse, genprisning og afregning. ✅
+- **81.4 Creatorens designer:** afkrydsning af værdierne med tillæg og varianttælleren. ✅
+- **81.5 Tests, docs og udgivelse:** tests, ADR-143, DATABASE, feature-dokument, API, CHANGELOG, oversættelser, review, bump til 2.17.0 og testpakke. Tag først efter OK på stg og grøn CI.
 ---
 
 ## Åbne punkter fra færdige faser

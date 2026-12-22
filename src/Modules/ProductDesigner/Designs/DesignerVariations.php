@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Modules\ProductDesigner\Designs;
 
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -76,16 +77,16 @@ final class DesignerVariations {
 	 * @param string[]                         $colors Colour keys.
 	 * @param string[]                         $sizes  Sizes.
 	 * @param array<string, list<string>>|null $pairs  The pairs made (pairs()).
+	 * @param BaseExtra|null                   $extra  The third choice (phase 81): each value a size has is a variation of its own.
+	 * @param list<string>|null                $extras The values the creator ticked; null for all.
 	 */
-	public static function count( array $colors, array $sizes, ?array $pairs ): int {
-		if ( null === $pairs ) {
-			return count( $colors ) * count( $sizes );
-		}
-
+	public static function count( array $colors, array $sizes, ?array $pairs, ?BaseExtra $extra = null, ?array $extras = null ): int {
 		$count = 0;
 
 		foreach ( $colors as $color ) {
-			$count += count( array_intersect( $pairs[ $color ] ?? array(), $sizes ) );
+			foreach ( null === $pairs ? $sizes : array_intersect( $pairs[ $color ] ?? array(), $sizes ) as $size ) {
+				$count += null === $extra ? 1 : count( $extra->in_size( (string) $size, $extras ) );
+			}
 		}
 
 		return $count;

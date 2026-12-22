@@ -107,6 +107,7 @@ final readonly class BaseProduct {
 	 * @param array[]            $blank_images     The pre-made pictures of the blank product by `<side>:<colour>` or BlankImages::CARD key (phase 65). Stored only by BaseProductRepository::set_blank_images().
 	 * @param array<mixed>       $provider_photos  The provider's photos of the blank product and their job (phase 65, CatalogPhotos). Stored only by BaseProductRepository::set_provider_photos().
 	 * @param int|null           $weight_grams     The shipping weight of one product in grams, written to its designer products in the shop; null for none (phase 71). Stored only by BaseProductRepository::set_weight().
+	 * @param BaseExtra|null     $extra            The third choice, e.g. a screen protector; null for none (phase 81, ADR-143). Stored only by BaseProductRepository::set_extra().
 	 * @throws InvalidArgumentException When a value is invalid.
 	 */
 	public function __construct(
@@ -133,7 +134,8 @@ final readonly class BaseProduct {
 		public int $catalog_image = 0,
 		public array $blank_images = array(),
 		public array $provider_photos = array(),
-		public ?int $weight_grams = null
+		public ?int $weight_grams = null,
+		public ?BaseExtra $extra = null
 	) {
 		if ( ( null !== $id && $id < 1 ) || ! in_array( $status, array( self::DRAFT, self::ACTIVE, self::RETIRED ), true ) || ! in_array( $source, self::SOURCES, true ) || $version < 1 || $extra_side_units < 0 || $small_side_units < 0 || $catalog_image < 0 || ( null !== $weight_grams && ( $weight_grams < 1 || $weight_grams > self::MAX_WEIGHT_GRAMS ) ) ) {
 			throw new InvalidArgumentException( 'Invalid base product.' );
@@ -305,6 +307,8 @@ final readonly class BaseProduct {
 			'large' => $this->extra_side_units,
 			'small' => $this->small_side_units,
 			'sides' => array_map( static fn( BaseView $view ): bool => $view->small, $this->views ),
+			// Phase 81: a value's price and the sizes it is in.
+			'extra' => null === $this->extra ? null : array_map( static fn( array $value ): array => array( $value['key'], $value['units'], $value['sizes'] ), $this->extra->values ),
 		);
 	}
 

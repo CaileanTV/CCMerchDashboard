@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MerchBoard\Modules\ProductDesigner\Providers;
 
 use InvalidArgumentException;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
@@ -1235,6 +1236,48 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		}
 
 		return array( array_values( $colors ), $sizes, $variants );
+	}
+
+	/**
+	 * The third choice the import suggests (phase 81, ADR-143): sizes named
+	 * "X with Y" beside a size "X", e.g. WOYC's "iPhone 15 with Screen
+	 * Protector" beside "iPhone 15". With several kinds of Y, the one with
+	 * the most pairs; null when there are none.
+	 *
+	 * @param string[] $sizes The product's sizes.
+	 * @return array{name: string, pairs: array<string, string>}|null The choice's name and each "X with Y" by its size X.
+	 */
+	public static function extra_pairs( array $sizes ): ?array {
+		$found = array();
+		$names = array();
+
+		foreach ( $sizes as $size ) {
+			$parts = explode( ' with ', $size );
+
+			// A model name may itself hold " with ": the shortest size that exists wins.
+			for ( $cut = 1, $last = count( $parts ); $cut < $last; $cut++ ) {
+				$plain  = implode( ' with ', array_slice( $parts, 0, $cut ) );
+				$suffix = trim( implode( ' with ', array_slice( $parts, $cut ) ) );
+
+				if ( '' !== $suffix && in_array( $plain, $sizes, true ) ) {
+					$found[ mb_strtolower( $suffix ) ][ $size ] = $plain;
+					$names[ mb_strtolower( $suffix ) ]        ??= $suffix;
+					break;
+				}
+			}
+		}
+
+		if ( array() === $found ) {
+			return null;
+		}
+
+		uasort( $found, static fn( array $one, array $other ): int => count( $other ) <=> count( $one ) );
+		$suffix = (string) array_key_first( $found );
+
+		return array(
+			'name'  => 'screen protector' === $suffix ? __( 'Screen protector', 'merchboard' ) : mb_substr( ucfirst( $names[ $suffix ] ), 0, BaseExtra::MAX_NAME ),
+			'pairs' => $found[ $suffix ],
+		);
 	}
 
 	/**

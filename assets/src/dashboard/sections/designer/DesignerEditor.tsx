@@ -34,6 +34,7 @@ import {
 	setShopPublished,
 	startChange,
 	uploadDesignerImage,
+	offeredExtras,
 	variantCount,
 	withdrawDesign,
 	MAX_VARIATIONS,
@@ -211,9 +212,7 @@ export function sideOption(
 		own.slice( 0, SIDE_OPTION_SIZES ).join( ', ' ) +
 		( own.length > SIDE_OPTION_SIZES ? ', …' : '' );
 
-	return `${ side.name } (${
-		side.format ? `${ shapeOf( side ) } · ` : ''
-	}${ listed })`;
+	return `${ side.name } (${ side.format ? `${ shapeOf( side ) } · ` : '' }${ listed })`;
 }
 
 export interface DesignerEditorProps {
@@ -389,6 +388,10 @@ function Editor( props: EditorProps ) {
 		props.design.stitch ?? base.stitches[ 0 ] ?? ''
 	);
 	const [ sizes, setSizes ] = useState< readonly string[] >( draft.sizes );
+	// Phase 81: the ticked values of the base product's third choice; null for all.
+	const [ extraValues, setExtraValues ] = useState<
+		readonly string[] | null
+	>( draft.extras ?? null );
 	// The product's image (ADR-096): `<side>:<colour>`, or null for the first colour's first side.
 	const [ primaryImage, setPrimaryImage ] = useState< string | null >(
 		draft.primaryImage
@@ -732,6 +735,8 @@ function Editor( props: EditorProps ) {
 		title !== draft.postfix ||
 		colors.join() !== draft.colors.join() ||
 		sizes.join() !== draft.sizes.join() ||
+		JSON.stringify( extraValues ) !==
+			JSON.stringify( draft.extras ?? null ) ||
 		profitKind !== draft.profitKind ||
 		Number( profitValue.replace( ',', '.' ) ) !==
 			Number( draft.profitValue );
@@ -1474,6 +1479,7 @@ function Editor( props: EditorProps ) {
 			description: draft.description,
 			colors,
 			sizes,
+			extras: extraValues,
 			profitKind,
 			profitValue,
 			// A drawn image, or a provider's or environment photo in a chosen colour (step 57.22; a live product's copied to its draft too).
@@ -2140,6 +2146,8 @@ function Editor( props: EditorProps ) {
 										}
 									} }
 									onSizes={ setSizes }
+									extras={ extraValues }
+									onExtras={ setExtraValues }
 									stitch={ stitch }
 									onStitch={ setStitch }
 									design={ whole }
@@ -3588,6 +3596,9 @@ interface ProductPanelProps {
 
 	readonly onColors: ( value: readonly string[] ) => void;
 	readonly onSizes: ( value: readonly string[] ) => void;
+	/** The ticked values of the third choice (phase 81); null for all. */
+	readonly extras?: readonly string[] | null;
+	readonly onExtras?: ( value: readonly string[] | null ) => void;
 	/** The chosen stitch colour. */
 	readonly stitch: string;
 	readonly onStitch: ( value: string ) => void;
@@ -3666,9 +3677,20 @@ export function ProductPanel( props: ProductPanelProps ) {
 	// Phase 78: a product has at most this many variants (DesignerVariations::MAX).
 	const pairs = base.pairs ?? null;
 	const max = base.maxVariations ?? MAX_VARIATIONS;
-	const variants = variantCount( props.colors, props.sizes, pairs );
-	const fits = ( colors: readonly string[], sizes: readonly string[] ) =>
-		variantCount( colors, sizes, pairs ) <= max;
+	const extra = base.extra ?? null;
+	const offered = offeredExtras( extra, props.extras );
+	const variants = variantCount(
+		props.colors,
+		props.sizes,
+		pairs,
+		extra,
+		props.extras
+	);
+	const fits = (
+		colors: readonly string[],
+		sizes: readonly string[],
+		ticked: readonly string[] | null | undefined = props.extras
+	) => variantCount( colors, sizes, pairs, extra, ticked ) <= max;
 	const shownColors = base.colors.filter( ( color ) =>
 		matches( color.name, colorSearch )
 	);
@@ -4059,6 +4081,80 @@ export function ProductPanel( props: ProductPanelProps ) {
 					</>
 				) : null }
 			</fieldset>
+			{ extra === null ? null : (
+				<fieldset className="merchboard-product-designer__options">
+					<legend className="merchboard-field__label">
+						{ extra.name }
+					</legend>
+					{ extra.values.map( ( value, index ) => {
+						const on = offered.includes( value.key );
+						const next = extra.values
+							.map( ( one ) => one.key )
+							.filter( ( key ) =>
+								key === value.key
+									? ! on
+									: offered.includes( key )
+							);
+						const added =
+							Number( value.price ) > 0
+								? sprintf(
+										/* translators: 1: value, e.g. "With", 2: what it adds to the base price. */ __(
+											'%1$s (+%2$s)',
+											'merchboard'
+										),
+										value.name,
+										moneyText(
+											value.price,
+											base.currency,
+											props.locale
+										)
+									)
+								: value.name;
+
+						return (
+							<Labelled
+								key={ value.key }
+								className="merchboard-product-designer__option"
+								label={ <>{ added }</> }
+							>
+								{ ( id ) => (
+									<input
+										id={ id }
+										type="checkbox"
+										checked={ on }
+										// The first value is the standard; without the creator's choice every value is offered.
+										disabled={
+											index === 0 ||
+											! extra.creatorChooses ||
+											props.onExtras === undefined ||
+											( ! on &&
+												! fits(
+													props.colors,
+													props.sizes,
+													next
+												) )
+										}
+										onChange={ () =>
+											props.onExtras?.( next )
+										}
+									/>
+								) }
+							</Labelled>
+						);
+					} ) }
+					<p className="merchboard-product-designer__hint">
+						{ extra.creatorChooses
+							? __(
+									'Tick what customers can choose. The price of a value is added to the base price, and your profit is worked out as usual. A value only exists in the sizes that have it.',
+									'merchboard'
+								)
+							: __(
+									'Customers can choose every value. The price of a value is added to the base price, and your profit is worked out as usual. A value only exists in the sizes that have it.',
+									'merchboard'
+								) }
+					</p>
+				</fieldset>
+			) }
 			<p
 				className={
 					variants > max

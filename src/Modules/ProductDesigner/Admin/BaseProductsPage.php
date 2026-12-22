@@ -14,6 +14,7 @@ use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\Creators\CreatorRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
@@ -325,6 +326,9 @@ final class BaseProductsPage {
 			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_SKUS         => array( __( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ), 'error' ),
 			'access_saved'                          => array( __( 'The access for creators was saved.', 'merchboard' ), 'success' ),
+			'extra_saved'                           => array( __( 'The extra choice was saved. Products in the shop get their variations and prices in the background.', 'merchboard' ), 'success' ),
+			DesignerException::BASE_EXTRA_TOO_MANY  => array( __( 'The extra choice was not saved: a product in the shop would get more variants than one product can have. Limit the sizes of the values.', 'merchboard' ), 'error' ),
+			DesignerException::BASE_EXTRA_CHOICE    => array( __( 'Check the extra choice: it needs a name and 2–10 values with different names, prices of at least 0, and at least one size for each value after the first.', 'merchboard' ), 'error' ),
 			'printify_place_saved'                  => array( __( 'The producer\'s country was saved. The EU filter uses it at once.', 'merchboard' ), 'success' ),
 			'printify_place_invalid'                => array( __( 'Choose a producer and a country in the EU.', 'merchboard' ), 'error' ),
 			'regions_saved'                         => array( __( 'The production locations were saved. Products in the shop show or hide their variants in the background.', 'merchboard' ), 'success' ),
@@ -708,9 +712,75 @@ final class BaseProductsPage {
 			$this->render_prodigi_regions( $base );
 			$this->render_catalog_image( $base );
 			$this->render_product_names( $base, $designs );
+			self::render_extra_choice( $base, $this->decimals );
 			$this->render_creator_access( $base );
 			$this->render_status( $base, $designs );
 		}
+	}
+
+	/**
+	 * The third choice (phase 81, ADR-143), e.g. "Skærmbeskyttelse" with
+	 * "Uden" and "Med": a name, values with what each adds to the base price,
+	 * the sizes each value after the first is in, and whether the creator
+	 * ticks the values. A further empty row adds a value.
+	 *
+	 * @param BaseProduct $base     Base product.
+	 * @param int         $decimals Store price decimals.
+	 */
+	private static function render_extra_choice( BaseProduct $base, int $decimals ): void {
+		if ( BaseProduct::RETIRED === $base->status ) {
+			return;
+		}
+
+		$extra  = $base->extra;
+		$values = null === $extra ? array() : $extra->values;
+		$rows   = max( BaseExtra::MIN_VALUES, min( BaseExtra::MAX_VALUES, count( $values ) + 1 ) );
+
+		echo '<hr><h3 id="merchboard-extra-choice">' . esc_html__( 'Extra choice', 'merchboard' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'A third choice beside colour and size on the product page, e.g. "Screen protector" with "Without" and "With". Each value adds its price to the base price of the variant, and the creator\'s profit is worked out as usual. The first value is the standard and exists in every size; the others can be limited to some sizes.', 'merchboard' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="extra_choice"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><label>' . esc_html__( 'Name of the choice', 'merchboard' ) . ' <input type="text" name="extra_name" class="regular-text" maxlength="' . esc_attr( (string) BaseExtra::MAX_NAME ) . '" value="' . esc_attr( $extra->name ?? '' ) . '" placeholder="' . esc_attr__( 'Screen protector', 'merchboard' ) . '"></label></p>';
+		echo '<fieldset><legend class="screen-reader-text">' . esc_html__( 'Who chooses the values', 'merchboard' ) . '</legend>';
+		echo '<p><label><input type="radio" name="extra_creator_chooses" value="1"' . checked( $extra->creator_chooses ?? true, true, false ) . '> ' . esc_html__( 'The creator chooses which values a product offers', 'merchboard' ) . '</label><br>';
+		echo '<label><input type="radio" name="extra_creator_chooses" value="0"' . checked( $extra->creator_chooses ?? true, false, false ) . '> ' . esc_html__( 'Every product offers all values', 'merchboard' ) . '</label></p></fieldset>';
+		echo '<table class="widefat striped" style="max-width:60rem"><thead><tr><th>' . esc_html__( 'Value', 'merchboard' ) . '</th><th>' . esc_html( sprintf( /* translators: %s: currency code. */ __( 'Adds to the base price (%s)', 'merchboard' ), $base->currency ) ) . '</th><th>' . esc_html__( 'Sizes', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+		for ( $index = 0; $index < $rows; $index++ ) {
+			$value = $values[ $index ] ?? null;
+			$name  = 'extra_values[' . $index . ']';
+			$sizes = null === $value ? null : $value['sizes'];
+
+			echo '<tr><td><input type="hidden" name="' . esc_attr( $name . '[key]' ) . '" value="' . esc_attr( $value['key'] ?? '' ) . '"><input type="text" name="' . esc_attr( $name . '[name]' ) . '" maxlength="' . esc_attr( (string) BaseExtra::MAX_NAME ) . '" value="' . esc_attr( $value['name'] ?? '' ) . '" placeholder="' . esc_attr( 0 === $index ? __( 'Without', 'merchboard' ) : __( 'With', 'merchboard' ) ) . '" aria-label="' . esc_attr__( 'Value', 'merchboard' ) . '"></td>';
+			// The standard value costs the base price itself (review): only the others add to it.
+			echo 0 === $index ? '<td>0</td><td>' : '<td><input type="text" inputmode="decimal" name="' . esc_attr( $name . '[price]' ) . '" size="8" value="' . esc_attr( null === $value || 0 === $value['units'] ? '' : PricingMath::price_string( $value['units'], $decimals ) ) . '" placeholder="0" aria-label="' . esc_attr__( 'Adds to the base price', 'merchboard' ) . '"></td><td>';
+
+			if ( 0 === $index ) {
+				echo esc_html__( 'Every size (the standard)', 'merchboard' );
+			} else {
+				echo '<label><input type="checkbox" name="' . esc_attr( $name . '[all]' ) . '" value="1"' . checked( null !== $value && null === $sizes, true, false ) . '> ' . esc_html__( 'Every size', 'merchboard' ) . '</label>';
+				echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of ticked sizes. */ __( 'Only these sizes (%d ticked)', 'merchboard' ), count( $sizes ?? array() ) ) ) . '</summary><div style="max-height:14rem;overflow:auto;columns:2">';
+
+				foreach ( $base->sizes as $size ) {
+					echo '<label style="display:block"><input type="checkbox" name="' . esc_attr( $name . '[sizes][]' ) . '" value="' . esc_attr( $size ) . '"' . checked( in_array( $size, $sizes ?? array(), true ), true, false ) . '> ' . esc_html( $size ) . '</label>';
+				}
+
+				echo '</div></details>';
+			}
+
+			echo '</td></tr>';
+		}
+
+		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( 'A value without a name is left out. Ticked sizes win over "Every size". Save to get a further empty row. The products in the shop get the new variations and prices in the background.', 'merchboard' ) . '</p>';
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Save extra choice', 'merchboard' ) . '</button>';
+
+		if ( null !== $extra ) {
+			echo ' <button type="submit" class="button-link button-link-delete" name="extra_remove" value="1">' . esc_html__( 'Remove the extra choice', 'merchboard' ) . '</button>';
+		}
+
+		echo '</p></form>';
 	}
 
 	/**
@@ -2267,7 +2337,19 @@ final class BaseProductsPage {
 			echo '<label style="display:inline-block;margin:0 1em .4em 0"><input type="checkbox" name="sizes[]" value="' . esc_attr( $size ) . '" checked> ' . esc_html( $size ) . '</label>';
 		}
 
-		echo '</td></tr><tr><th scope="row">' . esc_html__( 'Sides', 'merchboard' ) . '</th><td>';
+		echo '</td></tr>';
+
+		// Phase 81 (ADR-143): sizes "X with Y" beside "X" are suggested as a third choice.
+		$suggested = PrintifyCatalog::SOURCE === $source ? PrintifyCatalog::extra_pairs( $choice['sizes'] ) : null;
+
+		if ( null !== $suggested ) {
+			echo '<tr><th scope="row">' . esc_html__( 'Extra choice', 'merchboard' ) . '</th><td><label><input type="checkbox" name="extra_suggestion" value="1" checked> ';
+			/* translators: 1: name of the choice, e.g. Screen protector, 2: number of sizes that have it. */
+			echo esc_html( sprintf( _n( 'Make "%1$s" (Without/With) a choice of its own on the product page instead of sizes: %2$d size has it.', 'Make "%1$s" (Without/With) a choice of its own on the product page instead of sizes: %2$d sizes have it.', count( $suggested['pairs'] ), 'merchboard' ), $suggested['name'], count( $suggested['pairs'] ) ) ) . '</label>';
+			echo '<p class="description">' . esc_html__( 'The sizes named "… with …" are then left out of the list above. Set the price of "With" on the base product afterwards. Without the tick they stay sizes of their own.', 'merchboard' ) . '</p></td></tr>';
+		}
+
+		echo '<tr><th scope="row">' . esc_html__( 'Sides', 'merchboard' ) . '</th><td>';
 
 		$by_placement = array();
 

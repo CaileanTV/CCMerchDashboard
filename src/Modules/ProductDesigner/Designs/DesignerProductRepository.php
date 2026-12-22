@@ -87,12 +87,12 @@ class DesignerProductRepository {
 	 */
 	public const PRODUCT_LOCK = 'merchboard_designer_product_';
 
-	private const VERSION_COLUMNS = 'id, design_product_id, creator_id, number, status, base_version, title, description, colors, sizes, sides, design, profit_kind, profit_value, quoted_price, fee_quote, primary_image, files, mockup_state, apply_state, apply_step, apply_error, note, updated_at, submitted_at, decided_at, decided_by';
+	private const VERSION_COLUMNS = 'id, design_product_id, creator_id, number, status, base_version, title, description, colors, sizes, sides, design, profit_kind, profit_value, quoted_price, fee_quote, primary_image, extras, files, mockup_state, apply_state, apply_step, apply_error, note, updated_at, submitted_at, decided_at, decided_by';
 
 	/**
 	 * VERSION_COLUMNS of the alias v (joined with the product).
 	 */
-	private const VERSION_COLUMNS_V = 'v.id, v.design_product_id, v.creator_id, v.number, v.status, v.base_version, v.title, v.description, v.colors, v.sizes, v.sides, v.design, v.profit_kind, v.profit_value, v.quoted_price, v.fee_quote, v.primary_image, v.files, v.mockup_state, v.apply_state, v.apply_step, v.apply_error, v.note, v.updated_at, v.submitted_at, v.decided_at, v.decided_by';
+	private const VERSION_COLUMNS_V = 'v.id, v.design_product_id, v.creator_id, v.number, v.status, v.base_version, v.title, v.description, v.colors, v.sizes, v.sides, v.design, v.profit_kind, v.profit_value, v.quoted_price, v.fee_quote, v.primary_image, v.extras, v.files, v.mockup_state, v.apply_state, v.apply_step, v.apply_error, v.note, v.updated_at, v.submitted_at, v.decided_at, v.decided_by';
 
 	/**
 	 * Constructor.
@@ -358,7 +358,7 @@ class DesignerProductRepository {
 
 		$copied = array();
 
-		foreach ( array( 'design_product_id', 'creator_id', 'base_version', 'title', 'description', 'colors', 'sizes', 'sides', 'design', 'profit_kind', 'profit_value', 'quoted_price', 'primary_image', 'files' ) as $column ) {
+		foreach ( array( 'design_product_id', 'creator_id', 'base_version', 'title', 'description', 'colors', 'sizes', 'sides', 'design', 'profit_kind', 'profit_value', 'quoted_price', 'primary_image', 'extras', 'files' ) as $column ) {
 			$copied[ $column ] = $version[ $column ] ?? null;
 		}
 
@@ -1438,7 +1438,7 @@ class DesignerProductRepository {
 		$wpdb = $this->wpdb;
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT v.id, v.design_product_id, v.creator_id, v.number, v.title, v.description, v.colors, v.sizes, v.files, v.design, v.mockup_state, v.profit_kind, v.profit_value, v.quoted_price, v.submitted_at, p.base_id, p.live_version_id
+				'SELECT v.id, v.design_product_id, v.creator_id, v.number, v.title, v.description, v.colors, v.sizes, v.extras, v.files, v.design, v.mockup_state, v.profit_kind, v.profit_value, v.quoted_price, v.submitted_at, p.base_id, p.live_version_id
 				FROM %i v
 				JOIN %i p ON p.id = v.design_product_id
 				WHERE v.status = %s
@@ -1641,6 +1641,8 @@ class DesignerProductRepository {
 				'quoted_price'  => $draft['quoted_price'] ?? null,
 				// The mockup the creator chose as the product's image (ADR-096).
 				'primary_image' => $draft['primary_image'] ?? null,
+				// Phase 81: the values of the third choice the creator ticked; NULL for all.
+				'extras'        => is_array( $draft['extras'] ?? null ) ? (string) wp_json_encode( array_values( $draft['extras'] ) ) : null,
 			)
 		);
 	}

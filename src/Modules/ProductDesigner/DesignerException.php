@@ -66,6 +66,19 @@ final class DesignerException extends RuntimeException {
 	public const BASE_WEIGHT = 'base_weight';
 
 	/**
+	 * The third choice of a base product is incomplete (phase 81, ADR-143):
+	 * a name, 2–10 values with different names, prices of at least 0 at the
+	 * store precision, and sizes the base product has.
+	 */
+	public const BASE_EXTRA_CHOICE = 'base_extra_choice';
+
+	/**
+	 * The third choice would give a product in the shop more variants than
+	 * one product can have (phase 81 review, DesignerVariations::MAX).
+	 */
+	public const BASE_EXTRA_TOO_MANY = 'base_extra_too_many';
+
+	/**
 	 * A line of the weight rules is not `word|word = kg` (phase 71).
 	 */
 	public const WEIGHT_RULES = 'weight_rules';

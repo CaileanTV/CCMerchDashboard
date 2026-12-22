@@ -346,6 +346,19 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Implementeret (trin 30.5):** markøren `_merchboard_designer_token`, `DesignerProductGuard`, `WooCommerceDesignerWriter` og arkitekturtesten `LegacyGuardArchitectureTest`.
 - **Kontrol:** runtime-testen i 30.15 sammenligner alle legacy-produkter før og efter (pris, billeder, varianter, meta).
 
+## Et tredje valg, fx skærmbeskyttelse (fase 81, ADR-143, 2026-12-22)
+- **Hvad:** et grundprodukt kan have ét valg mere end farve og størrelse, fx "Skærmbeskyttelse" med "Uden" og "Med". Hver værdi har et tillæg til grundprisen og kan nøjes med nogle af størrelserne. Den første værdi er standarden, findes i alle størrelser og er altid med.
+- **Admin:**
+  - på grundproduktets side under "Ekstra valg": navn, værdier med tillæg og hvilke størrelser hver værdi efter den første findes i ("Alle størrelser" eller afkrydsning);
+  - kontakten "Creatoren vælger, hvilke værdier et produkt har" (standard) eller "Alle produkter har alle værdier";
+  - "Fjern det ekstra valg" fjerner det igen.
+
+  En ændring giver ingen ny version. Produkterne i butikken får nye variationer og priser i baggrunden.
+- **Printify-import:** har produktet størrelser som "iPhone 15" og "iPhone 15 with Screen Protector", foreslår importen valget "Skærmbeskyttelse: Uden/Med" (afkrydset). "with"-størrelserne forsvinder da fra størrelseslisten, og "Med" findes i de modeller, der havde dem. Tillægget er 0, til admin sætter det på grundproduktet. Uden afkrydsning bliver de egne størrelser som i 2.16.5.
+- **Creatoren:** under "Størrelser" står valget med værdierne og deres tillæg, fx "Med (+49,00 kr.)". Når creatoren vælger, krydses værdierne af, og standarden er altid med. Ellers er alle værdier faste. Varianttælleren tæller hver værdi med.
+- **Pris:** tillægget lægges til variantens grundpris, før profitten beregnes, så en procent-profit også gælder tillægget. Butikkens pris, giveaway-niveauerne og afregningen bruger samme pris.
+- **Butikken:** produktet får en tredje egenskab med valgets navn, og kun de kombinationer, der findes, bliver til variationer. Mockups og billeder er de samme som uden valget, og ordrerne håndteres af admin ud fra ordrelinjens egenskaber.
+
 ## Adgang for creators (fase 80, ADR-142, 2026-12-13)
 - **Admin:** på grundproduktets side vælges under "Adgang for creators" mellem "Alle creators" (standard), "Ingen creators (skjult)" og "Udvalgte creators". De udvalgte vælges i en liste over creators, der kan søges i. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte. Ændringen virker med det samme.
 - **De udvalgte gemmes,** også når "Alle creators" eller "Ingen creators" vælges. Et skift tilbage giver samme liste.

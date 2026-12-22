@@ -16,6 +16,8 @@ use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
+use MerchBoard\Modules\ProductDesigner\DesignerPrices;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
@@ -663,6 +665,151 @@ class BaseProductService {
 				);
 			}
 		);
+	}
+
+	/**
+	 * Sets or removes the third choice of a base product (phase 81, ADR-143),
+	 * e.g. "Skærmbeskyttelse" with "Uden" and "Med". `values` are rows of
+	 * `key` (kept from the form; a new row gets one from its name), `name`,
+	 * `price` (what it adds to the base price; empty is 0) and `sizes` (the
+	 * ticked sizes; `all` = '1' for every size). Empty rows are skipped. The
+	 * first value is the standard and is in every size. The products in the
+	 * shop get the new variations and prices in the background.
+	 *
+	 * @param int                  $id    Base product.
+	 * @param array<string, mixed> $input `remove`, `name`, `creator_chooses` ('1' or '0') and `values`.
+	 * @throws DesignerException When the user may not, the base product is unknown or retired, or the choice is incomplete.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_extra( int $id, array $input ): void {
+		self::authorize();
+
+		$base = $this->existing( $id );
+
+		if ( BaseProduct::RETIRED === $base->status ) {
+			self::reject( DesignerException::BASE_RETIRED );
+		}
+
+		$extra = '1' === ( $input['remove'] ?? '' ) ? null : $this->extra_of( $input, $base->sizes );
+
+		if ( wp_json_encode( $extra?->to_array() ) === wp_json_encode( $base->extra?->to_array() ) ) {
+			return;
+		}
+
+		// Review: the products in the shop keep within the most variants of one product (phase 78).
+		if ( null !== $extra ) {
+			$pairs = DesignerVariations::pairs( $base, $this->bases->provider( $id ) );
+
+			foreach ( $this->bases->shop_choices( $id ) as $shop ) {
+				$colors = json_decode( $shop['colors'], true );
+				$sizes  = json_decode( $shop['sizes'], true );
+
+				if ( is_array( $colors ) && is_array( $sizes ) && DesignerVariations::count( array_values( array_map( 'strval', $colors ) ), array_values( array_map( 'strval', $sizes ) ), $pairs, $extra, DesignerPrices::extras( $shop['extras'] ) ) > DesignerVariations::MAX ) {
+					self::reject( DesignerException::BASE_EXTRA_TOO_MANY );
+				}
+			}
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $extra, $base ): void {
+				$this->bases->set_extra( $id, $extra );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'extra_choice' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		// After the commit: the products in the shop write their variations and prices again.
+		do_action( 'merchboard_designer_base_variants_changed', $id );
+		do_action( 'merchboard_designer_base_price_changed', $id );
+	}
+
+	/**
+	 * The third choice from the form (set_extra()).
+	 *
+	 * @param array<string, mixed> $input Form fields.
+	 * @param string[]             $sizes The base product's sizes.
+	 * @throws DesignerException When it is incomplete.
+	 */
+	private function extra_of( array $input, array $sizes ): BaseExtra {
+		$values = array();
+		$keys   = array();
+
+		foreach ( is_array( $input['values'] ?? null ) ? $input['values'] : array() as $row ) {
+			$name = is_array( $row ) && is_string( $row['name'] ?? null ) ? trim( sanitize_text_field( $row['name'] ) ) : '';
+
+			if ( '' === $name ) {
+				continue;
+			}
+
+			$key = is_string( $row['key'] ?? null ) ? sanitize_key( $row['key'] ) : '';
+			$key = '' === $key || 1 !== preg_match( '/^[a-z0-9][a-z0-9-]{0,31}$/', $key ) ? substr( sanitize_title( $name ), 0, 32 ) : $key;
+			$key = '' === trim( $key, '-' ) ? 'v' . ( count( $values ) + 1 ) : trim( $key, '-' );
+
+			// Two rows may not share a key: the second gets a number.
+			$own    = $key;
+			$number = 1;
+
+			while ( in_array( $own, $keys, true ) ) {
+				++$number;
+				$own = substr( $key, 0, 28 ) . '-' . $number;
+			}
+
+			$ticked = is_array( $row['sizes'] ?? null ) ? array_values( array_intersect( $sizes, array_map( 'strval', array_filter( $row['sizes'], 'is_scalar' ) ) ) ) : array();
+			// The standard is in every size; ticked sizes win over "Every size" (review: a size limit is never dropped without a word).
+			$all      = array() === $values || ( array() === $ticked && '1' === ( $row['all'] ?? '' ) );
+			$keys[]   = $own;
+			$values[] = array(
+				'key'   => $own,
+				'name'  => mb_substr( $name, 0, BaseExtra::MAX_NAME ),
+				'units' => array() === $values ? 0 : $this->extra_value_price( is_scalar( $row['price'] ?? null ) ? (string) $row['price'] : '' ),
+				'sizes' => $all ? null : $ticked,
+			);
+		}
+
+		$name    = mb_substr( trim( sanitize_text_field( is_string( $input['name'] ?? null ) ? $input['name'] : '' ) ), 0, BaseExtra::MAX_NAME );
+		$chooses = $input['creator_chooses'] ?? '1';
+
+		try {
+			return new BaseExtra( $name, $values, '0' !== $chooses );
+		} catch ( InvalidArgumentException ) {
+			self::reject( DesignerException::BASE_EXTRA_CHOICE );
+		}
+	}
+
+	/**
+	 * What a value of the third choice adds to the base price, in units at
+	 * the store precision; empty is 0.
+	 *
+	 * @param string $text Decimal as entered.
+	 * @throws DesignerException When it is not a price of at least 0 at the store precision.
+	 */
+	private function extra_value_price( string $text ): int {
+		$text = str_replace( ',', '.', trim( $text ) );
+
+		if ( '' === $text ) {
+			return 0;
+		}
+
+		try {
+			$units = SalesAmount::parse( $text );
+		} catch ( InvalidArgumentException | OverflowException ) {
+			self::reject( DesignerException::BASE_EXTRA_CHOICE );
+		}
+
+		if ( $units < 0 || ! PricingMath::fits_precision( $units, $this->decimals ) ) {
+			self::reject( DesignerException::BASE_EXTRA_CHOICE );
+		}
+
+		return $units;
 	}
 
 	/**

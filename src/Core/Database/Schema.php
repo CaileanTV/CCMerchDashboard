@@ -14,6 +14,7 @@ use MerchBoard\Core\Database\Migrations\AddAlertOrderLogIndexes;
 use MerchBoard\Core\Database\Migrations\AddChatbotPlatforms;
 use MerchBoard\Core\Database\Migrations\AddCreatorShareModel;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseAccess;
+use MerchBoard\Core\Database\Migrations\AddDesignerBaseExtra;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseImport;
 use MerchBoard\Core\Database\Migrations\AddDesignerBaseNote;
 use MerchBoard\Core\Database\Migrations\AddDesignerExtraSidePrice;
@@ -155,6 +156,7 @@ final class Schema {
 			62 => new AddDesignerFeeContentShape(),
 			63 => new CreateProductWishesTable(),
 			64 => new AddDesignerBaseAccess(),
+			65 => new AddDesignerBaseExtra(),
 		);
 	}
 }

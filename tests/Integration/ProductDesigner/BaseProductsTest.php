@@ -437,6 +437,63 @@ final class BaseProductsTest extends IntegrationTestCase {
 		remove_action( BaseProductService::WEIGHT_CHANGED, $count );
 	}
 
+	public function test_the_third_choice_is_stored_audited_and_sent_to_the_shop(): void {
+		$id      = $this->service->save( null, self::fields(), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
+		$changed = array();
+		$count   = static function ( mixed $base ) use ( &$changed ): void {
+			$changed[] = $base;
+		};
+		add_action( 'merchboard_designer_base_price_changed', $count );
+		add_action( 'merchboard_designer_base_variants_changed', $count );
+
+		$this->service->set_extra(
+			$id,
+			array(
+				'name'            => 'Lomme',
+				'creator_chooses' => '1',
+				'values'          => array(
+					array( 'name' => 'Uden' ),
+					array(
+						'name'  => 'Med',
+						'price' => '25,50',
+						'sizes' => array( 'M', 'L', 'XXL' ),
+					),
+					array( 'name' => '' ),
+				),
+			)
+		);
+
+		$extra = $this->bases->find( $id )?->extra;
+		self::assertNotNull( $extra );
+		self::assertSame( array( 'Lomme', array( 'uden', 'med' ), 255000, array( 'M', 'L' ) ), array( $extra->name, $extra->keys(), $extra->values[1]['units'], $extra->values[1]['sizes'] ), 'Keys come from the names; an empty row and an unknown size are left out.' );
+		self::assertSame( 1, $this->bases->find( $id )?->version, 'No new version.' );
+		self::assertSame( array( $id, $id ), $changed, 'The shop gets the new variations and prices.' );
+		self::assertSame( 1, (int) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s AND context LIKE %s', $this->table( Tables::AUDIT_LOG ), 'designer_base_changed', '%extra_choice%' ) ) );
+
+		// The same again changes nothing; the keys stay when a value is renamed.
+		$this->service->set_extra( $id, array( 'name' => 'Lomme', 'creator_chooses' => '1', 'values' => array( array( 'key' => 'uden', 'name' => 'Uden' ), array( 'key' => 'med', 'name' => 'Med', 'price' => '25.5', 'sizes' => array( 'M', 'L' ) ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short rows.
+		self::assertCount( 2, $changed );
+		$this->service->set_extra( $id, array( 'name' => 'Lomme', 'creator_chooses' => '0', 'values' => array( array( 'key' => 'uden', 'name' => 'Ingen' ), array( 'key' => 'med', 'name' => 'Med', 'all' => '1' ) ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short rows.
+		$extra = $this->bases->find( $id )?->extra;
+		self::assertSame( array( array( 'uden', 'med' ), 'Ingen', null, false ), array( $extra?->keys(), $extra?->values[0]['name'], $extra?->values[1]['sizes'], $extra?->creator_chooses ) );
+
+		// Incomplete: one value only, or a price below 0.
+		foreach ( array( array( array( 'name' => 'Uden' ) ), array( array( 'name' => 'Uden' ), array( 'name' => 'Med', 'price' => '-1' ) ) ) as $values ) { // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short rows.
+			try {
+				$this->service->set_extra( $id, array( 'name' => 'Lomme', 'values' => $values ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- Short call.
+				self::fail( 'An incomplete choice is refused.' );
+			} catch ( DesignerException $e ) {
+				self::assertSame( DesignerException::BASE_EXTRA_CHOICE, $e->reason() );
+			}
+		}
+
+		$this->service->set_extra( $id, array( 'remove' => '1' ) );
+		self::assertNull( $this->bases->find( $id )?->extra );
+
+		remove_action( 'merchboard_designer_base_price_changed', $count );
+		remove_action( 'merchboard_designer_base_variants_changed', $count );
+	}
+
 	public function test_base_products_without_a_weight_get_one_from_the_rules_in_batches(): void {
 		$tee    = $this->service->save( null, self::fields(), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
 		$pin    = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Enamel pin' ) ), array( self::side( 'Front', array( 'background' => 1000 ) ) ) );
