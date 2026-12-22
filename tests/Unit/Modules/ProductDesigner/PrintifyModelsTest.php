@@ -12,6 +12,7 @@ namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 use Brain\Monkey\Functions;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
@@ -43,8 +44,12 @@ final class PrintifyModelsTest extends TestCase {
 	/**
 	 * A phone case like WOYC's Tough Cases: glossy and matte, three models,
 	 * and a screen protector for two of them.
+	 *
+	 * @phpstan-param list<BaseView> $views
+	 *
+	 * @param BaseView[] $views Sides.
 	 */
-	private static function cases(): BaseProduct {
+	private static function cases( array $views = array() ): BaseProduct {
 		return new BaseProduct(
 			7,
 			BaseProduct::DRAFT,
@@ -67,7 +72,7 @@ final class PrintifyModelsTest extends TestCase {
 				),
 			),
 			array( 'iPhone 8', 'iPhone 16', 'iPhone 18 Pro' ),
-			array(),
+			$views,
 			extra: new BaseExtra(
 				'Skærmbeskyttelse',
 				array(
@@ -200,6 +205,40 @@ final class PrintifyModelsTest extends TestCase {
 		self::assertSame( self::src( 61701, 'front-bundle' ), $picked[ 'glossy' . $sep . 'iPhone 16' . $sep . 'with' ] );
 		self::assertSame( self::src( 61801, 'close-up' ), $picked[ 'glossy' . $sep . 'iPhone 18 Pro' ], 'None of the order: Printify\'s default.' );
 		self::assertArrayNotHasKey( 'glossy' . $sep . 'iPhone 18 Pro' . $sep . 'with', $picked, 'A protector with only its packaging shows the model without it, never the box.' );
+	}
+
+	public function test_each_model_gets_only_the_side_of_its_own_shape(): void {
+		$area  = array(
+			'x'      => 0,
+			'y'      => 0,
+			'width'  => 10,
+			'height' => 10,
+		);
+		$base  = self::cases(
+			array(
+				new BaseView( 'front-a', 'Front iPhone 8', 1000, 1000, array( 'background' => 1 ), $area, 300, 100, 300, sizes: array( 'iPhone 8' ) ),
+				new BaseView( 'front-b', 'Front iPhone 16, iPhone 18 Pro', 1000, 1000, array( 'background' => 1 ), $area, 300, 100, 300, sizes: array( 'iPhone 16', 'iPhone 18 Pro' ) ),
+				new BaseView( 'inside', 'Inside', 1000, 1000, array( 'background' => 1 ), $area, 300, 100, 300 ),
+			)
+		);
+		$sides = array( 'front-a', 'front-b', 'inside' );
+
+		// Review 2.18.0: five shapes of print area on Tough Cases were all sent as "front" to one variant.
+		self::assertSame( array( 'front-a', 'inside' ), PrintifyModels::for_size( $sides, $base, 'iPhone 8' ) );
+		self::assertSame( array( 'front-b', 'inside' ), PrintifyModels::for_size( $sides, $base, 'iPhone 18 Pro' ) );
+		self::assertSame( array( 'inside' ), PrintifyModels::for_size( $sides, $base, 'Pixel 9' ) );
+		self::assertSame(
+			array(
+				'61521' => 'iPhone 8',
+				'61601' => 'iPhone 16',
+				'61701' => 'iPhone 16',
+				'61801' => 'iPhone 18 Pro',
+				'61901' => 'iPhone 18 Pro',
+				'61522' => 'iPhone 8',
+			),
+			PrintifyModels::variant_sizes( self::provider()['variants'] ),
+			'A value of the third choice is no size of its own.'
+		);
 	}
 
 	public function test_a_model_has_a_slot_and_an_id_of_its_own(): void {

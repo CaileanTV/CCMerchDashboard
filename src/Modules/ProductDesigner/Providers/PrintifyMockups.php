@@ -204,7 +204,8 @@ class PrintifyMockups {
 		$color   = null !== $color && in_array( $color, $colors, true ) ? $color : ( $colors[0] ?? '' );
 		$variant = (string) ( array_search( $color, self::variants( $version, $provider['variants'] ), true ) ?: '' ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- false becomes ''.
 		$part    = ColorDesigns::part_of( self::design_of( $version ), $color );
-		$sides   = self::printed( $version, $provider['placements'], $base, $part );
+		// Only the sides of the variant's size: a phone model has the side of its shape (2.18.0).
+		$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, PrintifyModels::variant_sizes( $provider['variants'] )[ $variant ] ?? '' );
 
 		if ( '' === $variant || array() === $sides ) {
 			self::fail( PrintifyException::INVALID );
@@ -618,23 +619,35 @@ class PrintifyMockups {
 			self::fail( PrintifyException::NOT_CONFIGURED );
 		}
 
-		// Each colour's design has its own print files (ADR-096), so its own print area.
+		$sizes    = PrintifyModels::variant_sizes( $provider['variants'] );
+		$uploaded = array();
+		$placed   = array();
+
+		// Each colour's design has its own print files (ADR-096), so its own print area; each shape of print area too (2.18.0).
 		foreach ( $variants as $variant => $color ) {
 			$part  = ColorDesigns::part_of( $design, $color );
-			$sides = self::printed( $version, $provider['placements'], $base, $part );
+			$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, $sizes[ (string) $variant ] ?? '' );
 
 			if ( array() === $sides ) {
 				continue;
 			}
 
-			if ( ! isset( $areas[ $part ] ) ) {
+			$group = $part . "\n" . implode( ',', $sides );
+
+			if ( ! isset( $areas[ $group ] ) ) {
 				$places = array();
 
 				foreach ( $sides as $side ) {
-					$upload    = $this->api->upload_url( 'print-' . $id . '-' . substr( (string) preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $side ) ), 0, 40 ) . '.png', SignedPrintFiles::url( $id, $side, null, $part ) );
-					$uploads[] = $upload;
-					// Stored at once: every upload is archived, even if the product is never made.
-					$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( array_merge( $keep, array( 'uploads' => $uploads ) ) ) ) );
+					$upload = $uploaded[ $part . "\n" . $side ] ?? null;
+
+					if ( null === $upload ) {
+						$upload                           = $this->api->upload_url( 'print-' . $id . '-' . substr( (string) preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $side ) ), 0, 40 ) . '.png', SignedPrintFiles::url( $id, $side, null, $part ) );
+						$uploaded[ $part . "\n" . $side ] = $upload;
+						$uploads[]                        = $upload;
+						// Stored at once: every upload is archived, even if the product is never made.
+						$this->tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( array_merge( $keep, array( 'uploads' => $uploads ) ) ) ) );
+					}
+
 					$places[] = array(
 						'position' => $provider['placements'][ $side ],
 						'images'   => array(
@@ -649,17 +662,18 @@ class PrintifyMockups {
 					);
 				}
 
-				$areas[ $part ] = array(
+				$areas[ $group ] = array(
 					'variant_ids'  => array(),
 					'placeholders' => $places,
 				);
 
 			}
 
-			$areas[ $part ]['variant_ids'][] = (int) $variant;
+			$areas[ $group ]['variant_ids'][] = (int) $variant;
+			$placed[ (string) $variant ]      = true;
 		}
 
-		$variants = array_filter( $variants, static fn( string $color ): bool => isset( $areas[ ColorDesigns::part_of( $design, $color ) ] ) );
+		$variants = array_filter( $variants, static fn( int|string $variant ): bool => isset( $placed[ (string) $variant ] ), ARRAY_FILTER_USE_KEY );
 
 		if ( array() === $variants ) {
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'error' => 'no_variant' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound

@@ -8488,3 +8488,4 @@ En probe 2026-12-22 (testprodukt oprettet og slettet med projektejerens OK) vist
   - Fejler et parti af modellerne, er designets mockups stadig klar.
   - Katalogjobbet sletter de billeder, en afbrudt runde nåede at lave, tjekker sit token, før det afslutter, og sletter det midlertidige produkt, når grundproduktet slettes. Nye farver eller størrelser starter det igen.
   - Afinstallation fjerner jobbet og optionerne `merchboard_printify_models_<id>`.
+- **Sider pr. form (projektejerens fund 2026-12-22):** et Printify-produkt med flere former af printfelt har en side pr. form med sine størrelser (2.16.2). Preview, farvernes billeder og billederne pr. model sender nu kun siderne til variantens størrelse (`PrintifyModels::for_size()`) og laver et print area pr. design og form. Før fik én variant alle formernes "front", og Printify afviste produktet.

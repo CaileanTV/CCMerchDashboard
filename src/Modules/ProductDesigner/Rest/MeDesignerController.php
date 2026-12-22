@@ -949,6 +949,19 @@ final class MeDesignerController extends RestController {
 				} catch ( DesignerException $e ) {
 					return self::refused( $e );
 				} catch ( PrintfulException | ProdigiException | GelatoException | PrintifyException $e ) {
+					if ( ! self::rate_limited( $e ) ) {
+						// The provider's answer for the administrator; the creator reads only that it failed.
+						$this->logger->warning(
+							'A preview of a draft could not be started.',
+							array(
+								'draft_id'  => (int) $request->get_param( 'id' ),
+								'exception' => $e::class,
+								'reason'    => $e->getMessage(),
+								'detail'    => $e instanceof PrintifyException ? mb_substr( $e->detail, 0, 300 ) : '',
+							)
+						);
+					}
+
 					return self::refused( new DesignerException( self::rate_limited( $e ) ? DesignerException::PREVIEW_BUSY : DesignerException::PREVIEW_FAILED ) );
 				}
 

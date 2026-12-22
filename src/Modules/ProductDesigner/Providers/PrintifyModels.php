@@ -249,4 +249,43 @@ final class PrintifyModels {
 	public static function slot( string $color, string $key ): string {
 		return self::SLOT . ':' . $color . ':' . substr( md5( $key ), 0, 12 );
 	}
+
+	/**
+	 * The size of each of Printify's variants (without a value of the third choice).
+	 *
+	 * @param mixed $known Variant by colour and size (or size and value).
+	 * @return array<string, string>
+	 */
+	public static function variant_sizes( mixed $known ): array {
+		$sizes = array();
+
+		foreach ( is_array( $known ) ? $known : array() as $by_size ) {
+			foreach ( is_array( $by_size ) ? $by_size : array() as $key => $variant ) {
+				$sizes[ (string) $variant ] ??= explode( BaseExtra::SEPARATOR, (string) $key, 2 )[0];
+			}
+		}
+
+		return $sizes;
+	}
+
+	/**
+	 * The sides that belong to a size: a side with sizes of its own (another
+	 * shape of print area, e.g. a phone model) only for those.
+	 *
+	 * @phpstan-param list<string> $sides
+	 *
+	 * @param string[]    $sides Sides.
+	 * @param BaseProduct $base  Base product.
+	 * @param string      $size  Size.
+	 * @return list<string>
+	 */
+	public static function for_size( array $sides, BaseProduct $base, string $size ): array {
+		$own = array();
+
+		foreach ( $base->views as $view ) {
+			$own[ $view->key ] = $view->sizes;
+		}
+
+		return array_values( array_filter( $sides, static fn( string $side ): bool => array() === ( $own[ $side ] ?? array() ) || in_array( $size, $own[ $side ], true ) ) );
+	}
 }
