@@ -25,6 +25,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
@@ -1556,6 +1557,51 @@ class BaseProductService {
 	}
 
 	/**
+	 * Stores a Podbase base product's scenes per model (step 85.5, ADR-149,
+	 * PodbaseScenes). A model without a scene is not sold, so the products
+	 * in the shop show and hide their variants after the commit; atlases no
+	 * scene uses any more are deleted.
+	 *
+	 * @param int   $id     Base product.
+	 * @param mixed $scenes Scenes by size (PodbaseScenes::map()).
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_model_scenes( int $id, mixed $scenes ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$scenes   = PodbaseScenes::map( $scenes );
+
+		if ( null === $provider || PodbaseCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$before = PodbaseScenes::assets( $provider['model_scenes'] );
+
+		$this->transaction->run(
+			function () use ( $id, $scenes, $base ): void {
+				$this->bases->set_model_scenes( $id, $scenes );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'model_scenes' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		$this->forget_layers( array_values( array_diff( $before, PodbaseScenes::assets( $scenes ) ) ) );
+		do_action( 'merchboard_designer_base_variants_changed', $id );
+	}
+
+	/**
 	 * Gives sides other formats: each size's print size and bleed (ADR-115,
 	 * "Hent bleed fra Gelato"). Nothing a design was made on changes, so the
 	 * base product keeps its version.
@@ -1921,7 +1967,7 @@ class BaseProductService {
 		$base = $this->existing( $id );
 		// ADR-119: the thumbnails of a Gelato template's images go with it; ADR-122: Printify's thumbnails and drawings too.
 		$provider = $this->bases->provider( $id );
-		$thumbs   = array_merge( array_values( $provider['gelato_thumbs'] ?? array() ), array_values( $provider['printify_thumbs'] ?? array() ), array_values( $provider['printify_drawings'] ?? array() ), array_values( $provider['printify_templates'] ?? array() ) );
+		$thumbs   = array_merge( array_values( $provider['gelato_thumbs'] ?? array() ), array_values( $provider['printify_thumbs'] ?? array() ), array_values( $provider['printify_drawings'] ?? array() ), array_values( $provider['printify_templates'] ?? array() ), PodbaseScenes::assets( $provider['model_scenes'] ?? array() ) );
 
 		$this->transaction->run(
 			function () use ( $id, $base ): void {

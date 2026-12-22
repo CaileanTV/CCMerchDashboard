@@ -12,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner\Bases;
 use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Tables;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
@@ -701,7 +702,7 @@ class BaseProductRepository {
 	 * base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, podbase: array{type: string, sheet: string, skus: array<string, string>}|null, podbase_gone: list<string>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, podbase: array{type: string, sheet: string, skus: array<string, string>}|null, podbase_gone: list<string>, model_scenes: array<string, list<array{asset: int, scene: array<string, mixed>, name: string, rank: int, fallback: bool}>>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -774,6 +775,8 @@ class BaseProductRepository {
 			'podbase'                  => self::podbase( $current ? ( $decoded['podbase'] ?? null ) : null ),
 			// The variants Podbase no longer had at the last check: switched off, never deleted.
 			'podbase_gone'             => self::sku_list( $current && is_array( $decoded['podbase_gone'] ?? null ) ? $decoded['podbase_gone'] : array() ),
+			// Step 85.5 (ADR-149): each model's scenes from the scene pack, the front first.
+			'model_scenes'             => PodbaseScenes::map( $current ? ( $decoded['model_scenes'] ?? null ) : null ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
 			'prodigi_scenes'           => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
@@ -1448,6 +1451,17 @@ class BaseProductRepository {
 	 */
 	public function set_podbase_gone( int $id, array $gone ): void {
 		$this->set_template_fields( $id, array( 'podbase_gone' => $gone ) );
+	}
+
+	/**
+	 * Stores a Podbase base product's scenes per model (step 85.5).
+	 *
+	 * @param int                                                                                                          $id     Id.
+	 * @param array<string, list<array{asset: int, scene: array<string, mixed>, name: string, rank: int, fallback: bool}>> $scenes PodbaseScenes::map().
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_model_scenes( int $id, array $scenes ): void {
+		$this->set_template_fields( $id, array( 'model_scenes' => (object) $scenes ) );
 	}
 
 	/**

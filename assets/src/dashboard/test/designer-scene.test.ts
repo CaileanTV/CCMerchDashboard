@@ -430,4 +430,112 @@ describe( 'the import of a mockup PSD', () => {
 			height: 1500,
 		} );
 	} );
+
+	it( 'reads a 16-bit document as 8 bits (step 85.5)', () => {
+		const wide = new Uint16Array( 10 * 10 * 4 ).map( ( _, at ) =>
+			at % 4 === 3 ? 65535 : 200 * 256
+		);
+		const { scene, atlas } = sceneFromPsd( {
+			...psd( [
+				layer( 'Base', {
+					imageData: {
+						width: 10,
+						height: 10,
+						data: wide,
+					} as unknown as ImageData,
+				} ),
+				smartObject( 'Design' ),
+			] ),
+			bitsPerChannel: 16,
+		} );
+
+		expect(
+			pixel(
+				renderScene( scene, atlas, plain( 1, 1, [ 0, 0, 0, 0 ] ) ),
+				0,
+				0
+			)
+		).toEqual( [ 200, 200, 200 ] );
+	} );
+
+	it( 'applies a layer’s mask (step 85.5)', () => {
+		// White on the left half: only that half of the layer is drawn.
+		const mask = plain( 10, 10, [ 0, 0, 0, 255 ] );
+
+		for ( let y = 0; y < 10; y++ ) {
+			for ( let x = 0; x < 5; x++ ) {
+				mask.data.set( [ 255, 255, 255, 255 ], ( y * 10 + x ) * 4 );
+			}
+		}
+
+		const { scene, atlas } = sceneFromPsd(
+			psd( [
+				layer( 'Phone', {
+					mask: {
+						left: 0,
+						top: 0,
+						right: 10,
+						bottom: 10,
+						defaultColor: 0,
+						imageData: { ...mask, colorSpace: 'srgb' } as ImageData,
+					},
+				} ),
+				smartObject( 'Design' ),
+			] )
+		);
+		const drawn = renderScene(
+			scene,
+			atlas,
+			plain( 1, 1, [ 0, 0, 0, 0 ] ),
+			true
+		);
+
+		expect( drawn.data[ ( 5 * 10 + 2 ) * 4 + 3 ] ).toBe( 255 );
+		expect( drawn.data[ ( 5 * 10 + 8 ) * 4 + 3 ] ).toBe( 0 );
+	} );
+
+	it( 'only clips to the provider’s coloured print area (ADR-149)', () => {
+		const layers = (): Layer[] => [
+			layer( 'Color Fill 1', {
+				imageData: undefined,
+				vectorFill: {
+					type: 'color',
+					color: { r: 255, g: 0, b: 0 },
+				},
+			} as unknown as Partial< Layer > ),
+			{ ...smartObject( 'Design' ), clipping: true },
+		];
+		const centre = ( fillsAsMasks: boolean ): number[] => {
+			const { scene, atlas } = sceneFromPsd( psd( layers() ), {
+				fillsAsMasks,
+			} );
+
+			return pixel(
+				renderScene( scene, atlas, plain( 1, 1, [ 0, 0, 0, 0 ] ) ),
+				5,
+				5
+			);
+		};
+
+		// Drawn, a transparent print would show the red fill.
+		expect( centre( false ) ).toEqual( [ 255, 0, 0 ] );
+		expect( centre( true ) ).toEqual( [ 255, 255, 255 ] );
+	} );
+
+	it( 'keeps a scene at the side asked for (step 85.5)', () => {
+		const big = {
+			...psd( [ smartObject( 'Design' ) ] ),
+			width: 4000,
+			height: 3000,
+		};
+
+		expect( sceneFromPsd( big, { maxSide: 1200 } ).scene ).toMatchObject( {
+			width: 1200,
+			height: 900,
+		} );
+		// Never past the most a shop image needs.
+		expect( sceneFromPsd( big, { maxSide: 5000 } ).scene.width ).toBe(
+			2000
+		);
+	} );
 } );

@@ -15,6 +15,8 @@ import {
 } from '../../api/designer';
 import type {
 	DesignerBase,
+	DesignerModel,
+	DesignerModelScene,
 	DesignerPreview,
 	DesignerProduct,
 	DesignerView,
@@ -41,6 +43,7 @@ import {
 import type { AssetLookup, ClipartPictures } from './clipart-objects';
 import { ruledObjects } from './clipart-objects';
 import { withDpi } from './dpi';
+import { adjustOf, frameOf } from './model-frames';
 import { colorLayersOf, layersOf } from './side-layers';
 import { clipartThreads, threadCanvas, threadSide } from './threads';
 
@@ -79,11 +82,13 @@ export type UploadResult =
  * @param design The design.
  * @param colors The chosen colours.
  * @param views  The sides of the base product.
+ * @param sizes  The chosen sizes: a model with a scene sends its own image (step 85.5).
  */
 export function submissionSize(
 	design: DesignDocument,
 	colors: readonly string[],
-	views: readonly DesignerView[]
+	views: readonly DesignerView[],
+	sizes: readonly string[] = []
 ): number {
 	// Every design the colours use sends its own files (ADR-096); a side of some colours only has their images (ADR-115).
 	return effectiveParts( design, colors ).reduce( ( sum, part ) => {
@@ -97,11 +102,20 @@ export function submissionSize(
 				( view ) => sides.includes( view.key ) && hasStitches( view )
 			)
 			.reduce( ( total, view ) => total + images( view.key ), 0 );
+		const models = views
+			.filter( ( view ) => sides.includes( view.key ) )
+			.reduce(
+				( total, view ) =>
+					total +
+					images( view.key ) * sceneModels( view, sizes ).length,
+				0
+			);
 
 		return (
 			sum +
 			sides.reduce( ( total, key ) => total + 1 + images( key ), 0 ) +
-			closeUps
+			closeUps +
+			models
 		);
 	}, 0 );
 }
@@ -113,6 +127,74 @@ export function submissionSize(
  */
 export function hasStitches( view: DesignerView ): boolean {
 	return view.embroidery?.stitched === true && view.scene === null;
+}
+
+/**
+ * The chosen models of a model side that have a scene (step 85.5, ADR-149),
+ * in the base product's order: each gets its own image, and the first one's
+ * is the side's mockup.
+ *
+ * @param view  The side.
+ * @param sizes The chosen sizes.
+ */
+export function sceneModels(
+	view: DesignerView,
+	sizes: readonly string[]
+): DesignerModel[] {
+	return ( view.models ?? [] ).filter(
+		( model ) =>
+			sizes.includes( model.size ) && ( model.scenes?.length ?? 0 ) > 0
+	);
+}
+
+/**
+ * A model's scene drawn from the model's part of the side's print, as the
+ * server crops its print file (ModelFrames); null when it cannot be drawn.
+ *
+ * @param input The draft with one design as its document.
+ * @param view  The model side.
+ * @param print The side's print file.
+ * @param model The model.
+ * @param scene One of its scenes.
+ */
+async function modelScene(
+	input: SubmissionInput,
+	view: DesignerView,
+	print: HTMLCanvasElement,
+	model: DesignerModel,
+	scene: DesignerModelScene
+): Promise< Blob | null > {
+	const frame = frameOf(
+		model,
+		adjustOf( input.design, view.key, model.size )
+	);
+	const width = Math.max( 1, Math.round( frame.width * print.width ) );
+	const height = Math.max( 1, Math.round( frame.height * print.height ) );
+	const crop = document.createElement( 'canvas' );
+	const context = crop.getContext( '2d' );
+
+	crop.width = width;
+	crop.height = height;
+
+	if ( context === null ) {
+		return null;
+	}
+
+	context.drawImage(
+		print,
+		Math.round( frame.x * print.width ),
+		Math.round( frame.y * print.height ),
+		width,
+		height,
+		0,
+		0,
+		width,
+		height
+	);
+
+	const atlas = await input.image( scene.asset );
+
+	return atlas === null ? null : composeScene( scene, atlas, crop, true );
 }
 
 /**
@@ -319,7 +401,8 @@ async function stitchedImages(
  * @param whole The design as it stands; the first colour's design is shown.
  */
 export async function sceneImages(
-	whole: SubmissionInput
+	whole: SubmissionInput,
+	model?: string
 ): Promise< DesignerPreview[ 'images' ] | null > {
 	// The first colour's design (ADR-096).
 	const input = {
@@ -336,6 +419,30 @@ export async function sceneImages(
 
 	for ( const view of input.base.views ) {
 		const first = input.colors[ 0 ];
+		const models = sceneModels( view, input.sizes );
+
+		// Step 85.5: every scene of the chosen model (the first without).
+		if ( sides.includes( view.key ) && models.length > 0 ) {
+			const chosen =
+				models.find( ( item ) => item.size === model ) ?? models[ 0 ];
+			const print = await printOf( input, view );
+
+			for ( const scene of chosen?.scenes ?? [] ) {
+				const drawn =
+					print === null || chosen === undefined
+						? null
+						: await modelScene( input, view, print, chosen, scene );
+				const url = drawn === null ? null : await dataUrl( drawn );
+
+				if ( url === null ) {
+					return null;
+				}
+
+				shown.push( { side: view.key, color: first ?? '', url } );
+			}
+
+			continue;
+		}
 
 		if ( sides.includes( view.key ) && hasStitches( view ) ) {
 			const print = await printOf( input, view );
@@ -473,7 +580,8 @@ export async function uploadFiles(
 	const total = submissionSize(
 		input.design,
 		input.colors,
-		input.base.views
+		input.base.views,
+		input.sizes
 	);
 	let done = 0;
 
@@ -559,15 +667,48 @@ async function uploadPart(
 		tick();
 
 		// A PSD scene draws the product as it is: the same mockup for each colour.
+		// Step 85.5: on a model side with scenes, the first chosen model's front scene.
+		const models = sceneModels( view, input.sizes );
+		const main = models[ 0 ];
+		const mainScene = main?.scenes?.[ 0 ];
 		const sceneUrl =
 			view.scene === null ? null : await input.image( view.scene.asset );
-		const sceneMockup =
-			view.scene === null || sceneUrl === null
-				? null
-				: await composeScene( view.scene, sceneUrl, print, true );
+		let sceneMockup: Blob | null = null;
 
-		if ( view.scene !== null && sceneMockup === null ) {
+		if ( main !== undefined && mainScene !== undefined ) {
+			sceneMockup = await modelScene(
+				input,
+				view,
+				print,
+				main,
+				mainScene
+			);
+		} else if ( view.scene !== null && sceneUrl !== null ) {
+			sceneMockup = await composeScene(
+				view.scene,
+				sceneUrl,
+				print,
+				true
+			);
+		}
+
+		if (
+			( view.scene !== null || mainScene !== undefined ) &&
+			sceneMockup === null
+		) {
 			return { ok: false, reason: 'render' };
+		}
+
+		const modelSent = await uploadModels(
+			input,
+			view,
+			print,
+			models,
+			tick
+		);
+
+		if ( ! modelSent.ok ) {
+			return modelSent;
 		}
 
 		// Phase 78: colours that look the same here (a frame's glazes) are drawn and sent once.
@@ -684,6 +825,58 @@ async function uploadPart(
 }
 
 /**
+ * Sends each chosen model's own image (step 85.5, ADR-149): its front scene
+ * drawn from its part of the print, the image of its variations in the shop.
+ * The same image for each colour of the side.
+ *
+ * @param input  The draft with one design as its document and that design's colours.
+ * @param view   The model side.
+ * @param print  The side's print file.
+ * @param models The chosen models with a scene.
+ * @param tick   Called after each file.
+ */
+async function uploadModels(
+	input: SubmissionInput,
+	view: DesignerView,
+	print: HTMLCanvasElement,
+	models: readonly DesignerModel[],
+	tick: () => void
+): Promise< UploadResult > {
+	for ( const model of models ) {
+		const scene = model.scenes?.[ 0 ];
+		const index = input.base.sizes.indexOf( model.size );
+		const image =
+			scene === undefined || index < 0
+				? null
+				: await modelScene( input, view, print, model, scene );
+
+		if ( image === null ) {
+			return { ok: false, reason: 'render' };
+		}
+
+		// A side of some colours only has images of those (ADR-115).
+		for ( const colorKey of input.colors.filter(
+			( own ) => view.colors.length === 0 || view.colors.includes( own )
+		) ) {
+			const sent = await uploadSubmissionFile(
+				input.product,
+				`model:${ index }:${ colorKey }`,
+				image,
+				`model.${ image.type === 'image/png' ? 'png' : 'jpg' }`
+			);
+
+			if ( ! sent.ok ) {
+				return { ok: false, reason: sent.error.reason ?? 'upload' };
+			}
+
+			tick();
+		}
+	}
+
+	return { ok: true };
+}
+
+/**
  * A mockup of one colour on one side as a `data:` URL, drawn here as the
  * submission would draw it, without sending anything: the preview of the
  * product image (ADR-096). Null when it cannot be drawn.
@@ -716,6 +909,16 @@ export async function mockupPreview(
 
 	if ( print === null ) {
 		return null;
+	}
+
+	// Step 85.5: a model side's mockup is the first chosen model's front scene.
+	const main = sceneModels( view, input.sizes )[ 0 ];
+	const mainScene = main?.scenes?.[ 0 ];
+
+	if ( main !== undefined && mainScene !== undefined ) {
+		const drawn = await modelScene( part, view, print, main, mainScene );
+
+		return drawn === null ? null : dataUrl( drawn );
 	}
 
 	if ( view.scene !== null ) {

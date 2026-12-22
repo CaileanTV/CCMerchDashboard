@@ -22,9 +22,12 @@ export interface FinishedProductProps {
 	readonly views: readonly DesignerView[];
 	/** Saves the draft and sends its files; a reason when it fails. */
 	readonly prepare: () => Promise< string | null >;
-	/** Draws the photos here instead; null when they cannot be drawn. */
+	/** Draws the photos here instead, of a model (step 85.5); null when they cannot be drawn. */
 	readonly draw:
-		( () => Promise< DesignerPreview[ 'images' ] | null > ) | undefined;
+		| ( (
+				model?: string
+		  ) => Promise< DesignerPreview[ 'images' ] | null > )
+		| undefined;
 	/** Whether an embroidered side is drawn by the browser (ADR-085, ADR-127). */
 	readonly stitched?: boolean;
 	/** Phase 83: the sizes to choose the photographed one from, e.g. phone models; none for no choice. */
@@ -89,7 +92,7 @@ export function FinishedProduct( props: FinishedProductProps ) {
 		};
 		const run = async () => {
 			if ( draw !== undefined ) {
-				const drawn = await draw();
+				const drawn = await draw( model );
 
 				if ( drawn === null || drawn.length === 0 ) {
 					fail( drawn === null ? undefined : 'design_empty' );

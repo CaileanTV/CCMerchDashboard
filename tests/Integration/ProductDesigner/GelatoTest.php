@@ -435,6 +435,7 @@ final class GelatoTest extends IntegrationTestCase {
 				'model_wrap'               => null,
 				'podbase'                  => null,
 				'podbase_gone'             => array(),
+				'model_scenes'             => array(),
 				'prodigi_scenes'           => null,
 				'prodigi_masks'            => array(),
 				'prodigi_available'        => null,

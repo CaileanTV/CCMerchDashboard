@@ -388,6 +388,16 @@ final readonly class BaseView {
 	}
 
 	/**
+	 * Whether a scene is sound (step 85.5: also a model's scene of the scene
+	 * pack, PodbaseScenes).
+	 *
+	 * @param array<mixed> $scene Scene.
+	 */
+	public static function scene_ok( array $scene ): bool {
+		return self::valid_scene( $scene );
+	}
+
+	/**
 	 * Whether a scene is sound. The creator's browser draws from it, so only
 	 * its shape matters: the image is checked as any upload.
 	 *

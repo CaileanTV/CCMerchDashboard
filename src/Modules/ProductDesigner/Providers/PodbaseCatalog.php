@@ -219,16 +219,28 @@ final class PodbaseCatalog implements CatalogRenderer {
 	}
 
 	/**
-	 * The variants of a base product that are switched off: those Podbase no
-	 * longer has (by the last check), keyed by variant id.
+	 * The variants of a base product that are switched off, keyed by variant
+	 * id: those Podbase no longer has (by the last check), and those whose
+	 * model has no scene (step 85.5, ADR-149: a model without a scene is not
+	 * sold).
 	 *
 	 * @param array<string, mixed>|null $provider Provider data.
 	 * @return array<string, true>
 	 */
 	public static function off( ?array $provider ): array {
-		$gone = is_array( $provider['podbase_gone'] ?? null ) ? $provider['podbase_gone'] : array();
+		$gone   = is_array( $provider['podbase_gone'] ?? null ) ? $provider['podbase_gone'] : array();
+		$off    = array_fill_keys( array_values( array_filter( $gone, static fn( mixed $id ): bool => is_string( $id ) && 1 === preg_match( PodbaseApi::VARIANT, $id ) ) ), true );
+		$scenes = PodbaseScenes::map( $provider['model_scenes'] ?? null );
 
-		return array_fill_keys( array_values( array_filter( $gone, static fn( mixed $id ): bool => is_string( $id ) && 1 === preg_match( PodbaseApi::VARIANT, $id ) ) ), true );
+		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $by_size ) {
+			foreach ( is_array( $by_size ) ? $by_size : array() as $size => $id ) {
+				if ( is_string( $id ) && ! isset( $scenes[ (string) $size ] ) ) {
+					$off[ $id ] = true;
+				}
+			}
+		}
+
+		return $off;
 	}
 
 	/**

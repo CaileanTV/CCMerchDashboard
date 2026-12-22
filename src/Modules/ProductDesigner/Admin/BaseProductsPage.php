@@ -46,6 +46,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
@@ -551,6 +552,9 @@ final class BaseProductsPage {
 			PodbaseException::INVALID               => array( __( 'The Podbase product has no phone models with a print size, or cannot be imported yet. Check the print sizes under Settings → Product designer.', 'merchboard' ), 'error' ),
 			PodbaseException::FAILED                => array( __( 'Podbase could not be reached. Please try again later.', 'merchboard' ), 'error' ),
 			'podbase_checked'                       => array( __( 'Podbase still has every model of the base product.', 'merchboard' ), 'success' ),
+			'scenes_read'                           => array( __( 'The scenes were read. Models without a scene are not sold; they are listed below.', 'merchboard' ), 'success' ),
+			'scenes_none'                           => array( __( 'The ZIP has no scene for the models of this base product. Is it the pack of another product?', 'merchboard' ), 'warning' ),
+			'scenes_removed'                        => array( __( 'The scenes were removed. No model is sold until it has a scene again.', 'merchboard' ), 'success' ),
 			'podbase_gone'                          => array( __( 'Podbase no longer has some models. They are switched off, and the products in the shop hide them in the background; they come back when Podbase has them again.', 'merchboard' ), 'warning' ),
 			ProdigiException::NOT_CONFIGURED        => array( __( 'Prodigi is switched off or has no API key.', 'merchboard' ), 'error' ),
 			ProdigiException::UNAUTHORIZED          => array( __( 'Prodigi refused the API key. Enter a new one under Settings → Product designer.', 'merchboard' ), 'error' ),
@@ -2762,22 +2766,29 @@ final class BaseProductsPage {
 		$skus    = is_array( $podbase['skus'] ?? null ) ? $podbase['skus'] : array();
 		$gone    = PodbaseCatalog::off( $provider );
 		$ids     = is_array( $provider['variants'] ?? null ) ? (array) reset( $provider['variants'] ) : array();
+		$scenes  = PodbaseScenes::map( $provider['model_scenes'] ?? null );
+		$missing = PodbaseScenes::missing( $base, $provider );
+		$retired = array_fill_keys( is_array( $provider['podbase_gone'] ?? null ) ? $provider['podbase_gone'] : array(), true );
 
 		echo '<h2>' . esc_html__( 'Models at Podbase', 'merchboard' ) . '</h2>';
 		echo '<p>' . esc_html( PodbaseSpecs::CUTOUT === ( $podbase['type'] ?? '' ) ? __( 'Cut-out: printed at 300 dpi in the shape of the case, not around its edges.', 'merchboard' ) : __( 'Full file area: printed at the dpi under Settings → Product designer, around the edges of the case.', 'merchboard' ) ) . '</p>';
 		echo '<details><summary>' . esc_html(
 			sprintf(
-				/* translators: 1: models, 2: models Podbase no longer has. */
-				__( '%1$d models, %2$d no longer at Podbase', 'merchboard' ),
+				/* translators: 1: models, 2: models Podbase no longer has, 3: models without a scene. */
+				__( '%1$d models, %2$d no longer at Podbase, %3$d without a scene', 'merchboard' ),
 				count( $base->sizes ),
-				count( $gone )
+				count( $retired ),
+				count( $missing )
 			)
-		) . '</summary><table class="widefat striped" style="max-width:900px"><thead><tr><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Variant', 'merchboard' ) . '</th><th>SKU</th><th></th></tr></thead><tbody>';
+		) . '</summary><table class="widefat striped" style="max-width:900px"><thead><tr><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Variant', 'merchboard' ) . '</th><th>SKU</th><th>' . esc_html__( 'Scenes', 'merchboard' ) . '</th><th></th></tr></thead><tbody>';
 
 		foreach ( $base->sizes as $size ) {
 			$id = is_string( $ids[ $size ] ?? null ) ? $ids[ $size ] : '';
 
-			echo '<tr><td>' . esc_html( $size ) . '</td><td><code>' . esc_html( $id ) . '</code></td><td><code>' . esc_html( is_string( $skus[ $size ] ?? null ) ? $skus[ $size ] : '' ) . '</code></td><td>' . ( isset( $gone[ $id ] ) ? esc_html__( 'No longer at Podbase: switched off', 'merchboard' ) : '' ) . '</td></tr>';
+			$names = array_map( static fn( array $scene ): string => $scene['name'] . ( $scene['fallback'] ? '*' : '' ), $scenes[ $size ] ?? array() );
+			$state = isset( $retired[ $id ] ) ? __( 'No longer at Podbase: switched off', 'merchboard' ) : ( isset( $gone[ $id ] ) ? __( 'No scene: not sold', 'merchboard' ) : '' );
+
+			echo '<tr><td>' . esc_html( $size ) . '</td><td><code>' . esc_html( $id ) . '</code></td><td><code>' . esc_html( is_string( $skus[ $size ] ?? null ) ? $skus[ $size ] : '' ) . '</code></td><td>' . esc_html( implode( ', ', $names ) ) . '</td><td>' . esc_html( $state ) . '</td></tr>';
 		}
 
 		echo '</tbody></table></details>';
@@ -2785,6 +2796,51 @@ final class BaseProductsPage {
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Check against Podbase', 'merchboard' ) . '</button></p>';
 		echo '<p class="description">' . esc_html__( 'Models Podbase no longer has are switched off: creators can no longer choose them, and the products in the shop hide them (never deleted). They come back when Podbase has them again.', 'merchboard' ) . '</p></form>';
+
+		self::render_podbase_scenes( $base, $scenes, $missing );
+	}
+
+	/**
+	 * The scenes per model (step 85.5, ADR-149): the scene pack's ZIPs are
+	 * uploaded here, and the models without a scene are listed (not sold).
+	 *
+	 * @param BaseProduct                                              $base    Base product.
+	 * @param array<string, list<array{name: string, fallback: bool}>> $scenes  PodbaseScenes::map().
+	 * @param array<string>                                            $missing Models without a scene.
+	 * @phpstan-param list<string> $missing
+	 */
+	private static function render_podbase_scenes( BaseProduct $base, array $scenes, array $missing ): void {
+		$limit = min( DesignerFiles::max_bytes(), PodbaseScenes::MAX_ZIP );
+
+		echo '<h3>' . esc_html__( 'Mockup scenes', 'merchboard' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'Podbase has no mockup service: its own mockup files are made into scenes ahead (bin/podbase-scenes.mjs) and packed in ZIP files per product. Upload the ZIPs of this product; each scene goes to the models it was made for, and a scene with the same name is replaced. A scene marked * is borrowed from the Tough case for a model without one of its own.', 'merchboard' ) . '</p>';
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '"><input type="hidden" name="do" value="podbase_scenes">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><label>' . esc_html(
+			sprintf(
+				/* translators: 1: largest file, 2: largest request. */
+				__( 'ZIP files of the scene pack (each at most %1$s, together at most %2$s)', 'merchboard' ),
+				size_format( $limit ),
+				size_format( BaseProductActions::post_limit() )
+			)
+		) . ' <input type="file" name="scenes_zip[]" accept=".zip,application/zip" multiple required></label></p>';
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Read the scenes', 'merchboard' ) . '</button></p></form>';
+
+		if ( array() !== $missing ) {
+			echo '<p><strong>' . esc_html(
+				sprintf(
+					/* translators: %d: models. */
+					_n( '%d model has no scene and is not sold:', '%d models have no scene and are not sold:', count( $missing ), 'merchboard' ),
+					count( $missing )
+				)
+			) . '</strong> ' . esc_html( implode( ', ', $missing ) ) . '</p>';
+		}
+
+		if ( array() !== $scenes ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '"><input type="hidden" name="do" value="podbase_scenes"><input type="hidden" name="scenes_remove" value="1">';
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<p><button type="submit" class="button button-link-delete" onclick="return confirm(this.dataset.confirm)" data-confirm="' . esc_attr__( 'Remove all scenes of this base product? No model is sold until it has a scene again.', 'merchboard' ) . '">' . esc_html__( 'Remove the scenes', 'merchboard' ) . '</button></p></form>';
+		}
 	}
 
 	/**

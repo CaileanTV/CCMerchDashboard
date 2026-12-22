@@ -18,6 +18,8 @@ use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
@@ -114,7 +116,7 @@ class DesignerSubmissions {
 	 *
 	 * @param Creator              $creator The creator.
 	 * @param int                  $product Designer product.
-	 * @param string               $slot    `print:<side>` or `mockup:<side>:<colour>`.
+	 * @param string               $slot    `print:<side>`, `mockup:<side>:<colour>` or `model:<n>:<colour>` (step 85.5).
 	 * @param array<string, mixed> $upload  The upload (`$_FILES` entry); not used with $same.
 	 * @param string               $same    Phase 78: the mockup slot of a colour that looks the same on the side, whose file is copied instead of an upload; '' for an upload.
 	 * @throws DesignerException When the product, slot or file is refused.
@@ -126,7 +128,17 @@ class DesignerSubmissions {
 		$draft = $this->products->draft( $product ) ?? self::refuse( DesignerException::DESIGN_NOT_DRAFT );
 		$base  = $this->current_base( (int) $row['base_id'], $draft );
 		$close = SubmissionFiles::is_close( $parts[1] );
-		$view  = $this->used_view( $base, $draft, array( $parts[0], SubmissionFiles::side_of( $parts[1] ), $parts[2] ) );
+		$model = SubmissionFiles::MODEL === $parts[0] ? $this->model_of( $base, $draft, $parts ) : null;
+		$view  = $model['view'] ?? $this->used_view( $base, $draft, array( $parts[0], SubmissionFiles::side_of( $parts[1] ), $parts[2] ) );
+
+		if ( null !== $model ) {
+			// Stored under the model's size, by colour (as Printify's photos, phase 82).
+			$parts = array( SubmissionFiles::MODEL, $model['size'], $parts[2] );
+
+			if ( '' !== $same ) {
+				self::refuse( DesignerException::SUBMISSION_FILE );
+			}
+		}
 
 		if ( $close && ! $base->stitched( $view ) ) {
 			self::refuse( DesignerException::SUBMISSION_FILE );
@@ -134,10 +146,17 @@ class DesignerSubmissions {
 
 		$size  = SubmissionFiles::PRINT === $parts[0] ? $view->print_pixels() : $view->mockup_size();
 		$size  = $close ? array( SubmissionFiles::CLOSE_SIZE, SubmissionFiles::CLOSE_SIZE ) : $size;
+		$sizes = null === $model ? array( $size ) : array( $model['image'] );
+
+		// Step 85.5: a model side's main mockup is drawn from a chosen model's scene.
+		if ( SubmissionFiles::MOCKUP === $parts[0] && ! $close ) {
+			$sizes = array_merge( $sizes, $this->scene_sizes( $base, $view ) );
+		}
+
 		$file  = '' === $same ? $this->files->store( $upload, SubmissionFiles::PRINT === $parts[0] && ! $view->flat, SubmissionFiles::PRINT === $parts[0] ) : $this->copy_alike( $base, $draft, $parts, $same );
 		$stamp = SubmissionFiles::stamp( $draft );
 
-		if ( $size[0] !== $file['width'] || $size[1] !== $file['height'] ) {
+		if ( ! in_array( array( $file['width'], $file['height'] ), $sizes, true ) ) {
 			$this->files->delete( $file['file'] );
 			self::refuse( DesignerException::SUBMISSION_FILE );
 		}
@@ -178,6 +197,9 @@ class DesignerSubmissions {
 					} elseif ( SubmissionFiles::PRINT === $parts[0] ) {
 						$replaced[]                  = $files['print'][ $parts[1] ]['file'] ?? null;
 						$files['print'][ $parts[1] ] = $file;
+					} elseif ( SubmissionFiles::MODEL === $parts[0] ) {
+						$replaced[] = $files['models'][ (string) $parts[2] ][ $parts[1] ]['file'] ?? null;
+						$files['models'][ (string) $parts[2] ][ $parts[1] ] = $file;
 					} else {
 						$replaced[] = $files['mockups'][ $parts[1] ][ (string) $parts[2] ]['file'] ?? null;
 						$files['mockups'][ $parts[1] ][ (string) $parts[2] ] = $file;
@@ -459,6 +481,69 @@ class DesignerSubmissions {
 		}
 
 		self::refuse( DesignerException::SUBMISSION_FILE );
+	}
+
+	/**
+	 * The model a `model:<n>:<colour>` slot names (step 85.5): a chosen size
+	 * of a chosen colour with a scene, on a used model side of the colour's
+	 * design; with the size its front scene is drawn at.
+	 *
+	 * @param BaseProduct                                 $base  Base product.
+	 * @param array<string, mixed>                        $draft Draft version.
+	 * @param array{0: string, 1: string, 2: string|null} $parts The slot's parts.
+	 * @return array{view: BaseView, size: string, image: array{0: int, 1: int}}
+	 * @throws DesignerException When the slot names no such model.
+	 */
+	private function model_of( BaseProduct $base, array $draft, array $parts ): array {
+		$size     = $base->sizes[ (int) $parts[1] ] ?? null;
+		$provider = null === $base->id ? null : $this->bases->provider( $base->id );
+		$scene    = null === $size ? null : ( PodbaseScenes::map( $provider['model_scenes'] ?? null )[ $size ][0]['scene'] ?? null );
+		$design   = json_decode( (string) $draft['design'], true );
+		$colors   = json_decode( (string) $draft['colors'], true );
+		$sizes    = json_decode( (string) $draft['sizes'], true );
+		$color    = (string) $parts[2];
+
+		if ( null === $scene || ! is_array( $design ) || ! is_array( $colors ) || ! in_array( $color, $colors, true ) || ! is_array( $sizes ) || ! in_array( $size, $sizes, true ) ) {
+			self::refuse( DesignerException::SUBMISSION_FILE );
+		}
+
+		$used = SubmissionFiles::used_sides_of( $design, $color, $base );
+
+		foreach ( ModelFrames::sides( $base, (string) ( $provider['source'] ?? '' ) ) as $key => $view ) {
+			if ( in_array( (string) $key, $used, true ) ) {
+				return array(
+					'view'  => $view,
+					'size'  => $size,
+					'image' => array( (int) $scene['width'], (int) $scene['height'] ),
+				);
+			}
+		}
+
+		self::refuse( DesignerException::SUBMISSION_FILE );
+	}
+
+	/**
+	 * The sizes a model side's main mockup may have when it is drawn from a
+	 * model's front scene (step 85.5); none for any other side.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @param BaseView    $view The side.
+	 * @return list<array{0: int, 1: int}>
+	 */
+	private function scene_sizes( BaseProduct $base, BaseView $view ): array {
+		$provider = null === $base->id ? null : $this->bases->provider( $base->id );
+
+		if ( ! isset( ModelFrames::sides( $base, (string) ( $provider['source'] ?? '' ) )[ $view->key ] ) ) {
+			return array();
+		}
+
+		$sizes = array();
+
+		foreach ( PodbaseScenes::map( $provider['model_scenes'] ?? null ) as $scenes ) {
+			$sizes[] = array( (int) $scenes[0]['scene']['width'], (int) $scenes[0]['scene']['height'] );
+		}
+
+		return array_values( array_unique( $sizes, SORT_REGULAR ) );
 	}
 
 	/**

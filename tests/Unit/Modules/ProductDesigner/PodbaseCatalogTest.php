@@ -262,9 +262,16 @@ final class PodbaseCatalogTest extends TestCase {
 			array()
 		);
 
+		// Step 85.5: only a model with a scene is sold.
+		$provider['model_scenes'] = PodbaseScenesTest::scenes_for( array( 'iPhone 17', 'iPhone 17 Pro' ) );
+
 		self::assertSame( array( 'standard' => array( 'iPhone 17' ) ), DesignerVariations::pairs( $base, $provider + array( 'podbase_gone' => $compared['gone'] ) ) );
 		// Nothing gone: every pair is made, as for any other provider.
 		self::assertNull( DesignerVariations::pairs( $base, $provider + array( 'podbase_gone' => array() ) ) );
+		// A model without a scene is not sold.
+		$provider['model_scenes'] = PodbaseScenesTest::scenes_for( array( 'iPhone 17' ) );
+
+		self::assertSame( array( 'standard' => array( 'iPhone 17' ) ), DesignerVariations::pairs( $base, $provider + array( 'podbase_gone' => array() ) ) );
 		// Only Podbase's variant ids count.
 		self::assertSame( array( 'PBV-4EY-2QM-227G' => true ), PodbaseCatalog::off( array( 'podbase_gone' => array( 'x', 3, 'PBV-4EY-2QM-227G' ) ) ) );
 	}
