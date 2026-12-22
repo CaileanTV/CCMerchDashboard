@@ -20,6 +20,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
@@ -36,6 +37,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
@@ -266,6 +268,47 @@ final class BaseProductsPage {
 	}
 
 	/**
+	 * Printify's templates (phase 83, ADR-145): a link to the ZIP of the
+	 * product's page or the ZIP itself; what matched; removing them.
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 */
+	private static function render_printify_templates( BaseProduct $base, array $provider ): void {
+		$summary = PrintifyTemplates::summary( $provider, $base );
+
+		echo '<hr><h3 id="merchboard-printify-templates">' . esc_html__( 'Templates of the models', 'merchboard' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'Optional. Printify offers a ZIP of templates on many products\' pages (e.g. a PNG per phone model with the camera hole, the print area and the safe area). With them, creators see the chosen model\'s template over the design; without them, the designer shows what it always did. A file belongs to a model when its name and its pixels match. The templates are never printed.', 'merchboard' ) . '</p>';
+
+		if ( null !== $summary ) {
+			/* translators: 1: models with a template, 2: models. */
+			echo '<p><strong>' . esc_html( sprintf( __( 'Templates: %1$d of %2$d models.', 'merchboard' ), $summary['found'], $summary['sizes'] ) ) . '</strong></p>';
+
+			if ( array() !== $summary['missing'] ) {
+				echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of models. */ __( 'Models without a template (%d)', 'merchboard' ), count( $summary['missing'] ) ) ) . '</summary><p>' . esc_html( implode( ', ', $summary['missing'] ) ) . '</p></details>';
+			}
+
+			if ( array() !== $summary['files'] ) {
+				echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of files. */ __( 'Files that matched no model by name and pixels (%d)', 'merchboard' ), count( $summary['files'] ) ) ) . '</summary><p>' . esc_html( implode( ', ', $summary['files'] ) ) . '</p></details>';
+			}
+		}
+
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="printify_templates"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><label>' . esc_html__( 'Link to the ZIP', 'merchboard' ) . ' <input type="url" name="templates_url" class="regular-text" placeholder="https://images.printify.com/api/catalog/…"></label></p>';
+		/* translators: %s: largest file size, e.g. "25 MB". */
+		echo '<p><label>' . esc_html( sprintf( __( 'Or the ZIP itself (at most %s)', 'merchboard' ), size_format( DesignerFiles::max_bytes() ) ) ) . ' <input type="file" name="templates_zip" accept=".zip,application/zip"></label></p>';
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Read templates', 'merchboard' ) . '</button>';
+
+		if ( null !== $summary ) {
+			echo ' <button type="submit" class="button" name="templates_remove" value="1">' . esc_html__( 'Remove templates', 'merchboard' ) . '</button>';
+		}
+
+		echo '</p></form>';
+	}
+
+	/**
 	 * What a planned price increase raises, in words.
 	 *
 	 * @param array{at: int, base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, extras: array<string, int>, scheduled_at: int} $planned  The plan.
@@ -323,6 +366,10 @@ final class BaseProductsPage {
 
 		return match ( $code ) {
 			'saved'                                 => array( __( 'The base product was saved. A new base price reaches the designer products in the shop in the background.', 'merchboard' ), 'success' ),
+			'templates_read'                        => array( __( 'The templates were read. See below which models got one.', 'merchboard' ), 'success' ),
+			'templates_removed'                     => array( __( 'The templates were removed.', 'merchboard' ), 'success' ),
+			'templates_unreadable'                  => array( __( 'The templates could not be read. Give the link of the ZIP from Printify\'s product page or the ZIP itself.', 'merchboard' ), 'error' ),
+			'templates_unmatched'                   => array( __( 'No file of the ZIP matched a model by name and pixels. Nothing was changed.', 'merchboard' ), 'error' ),
 			'price_scheduled'                       => array( __( 'The base product was saved. Prices that go up apply in 14 days, and the creators who design on it were told; everything else applies now.', 'merchboard' ), 'warning' ),
 			'price_cancelled'                       => array( __( 'The planned price increase was cancelled.', 'merchboard' ), 'success' ),
 			'price_applied'                         => array( __( 'The new prices are set; products in the shop follow.', 'merchboard' ), 'success' ),
@@ -640,6 +687,11 @@ final class BaseProductsPage {
 			$share = $this->bases->provider( (int) $base->id )['share_formats'] ?? true;
 
 			echo '<tr><th scope="row">' . esc_html__( 'Shared design across formats', 'merchboard' ) . '</th><td><input type="hidden" name="formats_shown" value="1"><label><input type="checkbox" name="share_formats" value="1"' . checked( $share, true, false ) . '> ' . esc_html__( 'Creators can use one design for all formats', 'merchboard' ) . '</label><p class="description">' . esc_html__( 'The design is fitted to each format automatically, per orientation, and a creator can still give a format its own design. Without the tick, each format is designed on its own.', 'merchboard' ) . '</p></td></tr>';
+		} elseif ( null !== $base && null !== $base->id && array() !== ShapeGroups::of( $base, $this->bases->provider( (int) $base->id ) ) ) {
+			// Phase 83 (ADR-145): sides of one placement in other shapes, e.g. a phone case's models.
+			$share = $this->bases->provider( (int) $base->id )['share_formats'] ?? true;
+
+			echo '<tr><th scope="row">' . esc_html__( 'Shared design across shapes', 'merchboard' ) . '</th><td><input type="hidden" name="formats_shown" value="1"><label><input type="checkbox" name="share_formats" value="1"' . checked( $share, true, false ) . '> ' . esc_html__( 'Creators design once for every shape of print area', 'merchboard' ) . '</label><p class="description">' . esc_html__( 'The sizes have print areas of other shapes (e.g. phone models). The design fills each shape automatically, centred, and a creator can still give a shape its own design. Without the tick, each shape is designed on its own.', 'merchboard' ) . '</p></td></tr>';
 		}
 
 		// ADR-119: which of a Gelato template's images make the mockups.
@@ -771,6 +823,12 @@ final class BaseProductsPage {
 			$this->render_catalog_image( $base );
 			$this->render_product_names( $base, $designs );
 			self::render_extra_choice( $base, $this->decimals );
+
+			// Phase 83 (ADR-145): Printify's templates of each model, drawn over the print area in the designer.
+			if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] ) {
+				self::render_printify_templates( $base, $gelato );
+			}
+
 			$this->render_creator_access( $base );
 			$this->render_status( $base, $designs );
 		}

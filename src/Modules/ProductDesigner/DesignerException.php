@@ -269,6 +269,12 @@ final class DesignerException extends RuntimeException {
 	/** A product wish is "Made" only as a base product. */
 	public const WISH_BASE = 'wish_base';
 
+	/** Printify's templates could not be read: no ZIP, too many files, or an image GD cannot read (phase 83). */
+	public const TEMPLATES_UNREADABLE = 'templates_unreadable';
+
+	/** No file of Printify's templates matched a size by name and pixels (phase 83). */
+	public const TEMPLATES_UNMATCHED = 'templates_unmatched';
+
 	/**
 	 * Constructor.
 	 *

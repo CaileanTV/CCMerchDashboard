@@ -22,9 +22,11 @@ const IMAGE = 'data:image/png;base64,AA';
  * Renders the dialog and lets everything settle.
  *
  * @param prepare Sends the files.
+ * @param models  The phone models to choose among (phase 83).
  */
 async function show(
-	prepare: () => Promise< string | null >
+	prepare: () => Promise< string | null >,
+	models?: readonly string[]
 ): Promise< void > {
 	const container = document.createElement( 'div' );
 
@@ -37,6 +39,8 @@ async function show(
 				views={ VIEWS }
 				prepare={ prepare }
 				draw={ undefined }
+				models={ models }
+				model={ models?.[ 1 ] }
 				onClose={ jest.fn() }
 			/>
 		);
@@ -94,6 +98,36 @@ describe( 'the finished product', () => {
 		expect(
 			document.querySelector( '.merchboard-product-designer__spinner' )
 		).toBeNull();
+	} );
+
+	it( 'starts with the phone model asked for', async () => {
+		jest.useFakeTimers();
+
+		const requests = mockApi( {
+			'POST /merchboard/v1/me/designer/products/7/preview': () =>
+				response( 200, { status: 'pending' } ),
+			'GET /merchboard/v1/me/designer/products/7/preview': () =>
+				response( 200, { status: 'pending', images: [] } ),
+		} );
+
+		await show(
+			() => Promise.resolve( null ),
+			[ 'iPhone 8', 'iPhone 16' ]
+		);
+		await act( async () => {
+			await jest.advanceTimersByTimeAsync( 10 );
+		} );
+
+		const select = document.querySelector< HTMLSelectElement >(
+			'#merchboard-finished-model'
+		);
+		const started = () =>
+			requests
+				.filter( ( request ) => request.method === 'POST' )
+				.map( ( request ) => request.data );
+
+		expect( select?.value ).toBe( 'iPhone 16' );
+		expect( started() ).toEqual( [ { size: 'iPhone 16' } ] );
 	} );
 
 	it( 'shows that it is working while the photos are made', async () => {

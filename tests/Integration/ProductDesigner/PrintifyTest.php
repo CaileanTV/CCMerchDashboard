@@ -38,6 +38,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\ProviderTaskRepository;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 use MerchBoard\Tests\Integration\Alerts\AlertImagesTest;
@@ -58,6 +59,7 @@ use WP_Error;
 #[CoversClass( PrintifyCatalog::class )]
 #[CoversClass( PrintifyMockups::class )]
 #[CoversClass( PrintifyThumbnails::class )]
+#[CoversClass( PrintifyTemplates::class )]
 final class PrintifyTest extends IntegrationTestCase {
 
 	private const API = 'https://api.printify.com/v1';
@@ -866,6 +868,83 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertContains( 'front', $this->bases->provider( $base )['printify_cameras'] ?? array() );
 	}
 
+	public function test_the_templates_of_a_zip_go_to_the_models_of_their_name_and_pixels(): void {
+		$id       = $this->import();
+		$provider = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
+		$rows     = array();
+
+		// Phase 83: the sizes' print areas at Printify; S and M of one shape, L of another.
+		foreach ( (array) $provider['variants'] as $by_size ) {
+			foreach ( (array) $by_size as $size => $variant ) {
+				$rows[] = array(
+					'id'           => (int) $variant,
+					'options'      => array( 'size' => $size ),
+					'placeholders' => array(
+						array(
+							'position' => 'front',
+							'width'    => 'L' === $size ? 100 : 120,
+							'height'   => 'L' === $size ? 100 : 200,
+						),
+					),
+				);
+			}
+		}
+
+		$this->answers[ self::API . '/catalog/blueprints/77/print_providers/26/variants.json' ] = self::answer( array( 'variants' => $rows ) );
+
+		$zip  = new \ZipArchive();
+		$path = (string) wp_tempnam( 'merchboard-test-templates' );
+		$zip->open( $path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE );
+		$zip->addFromString( 'Hoodies S.png', Photo::png( 120, 200, array( 255, 255, 255 ), array( array( 10, 10, 20, 20, array( 0, 0, 0 ) ) ) ) );
+		$zip->addFromString( 'Hoodies M.png', Photo::png( 120, 200, array( 255, 255, 255 ) ) );
+		$zip->addFromString( 'Hoodies L.png', Photo::png( 120, 200, array( 255, 255, 255 ) ) );
+		$zip->addFromString( '__MACOSX/._Hoodies S.png', 'mac' );
+		$zip->addFromString( 'Template info.png', Photo::png( 50, 50, array( 255, 255, 255 ) ) );
+		$zip->close();
+
+		$url = 'https://images.printify.com/api/catalog/0123456789abcdef01234567';
+
+		$this->answers[ $url ] = array(
+			'response' => array( 'code' => 200 ),
+			'headers'  => array(),
+			'body'     => (string) file_get_contents( $path ), // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A test file.
+		);
+		wp_delete_file( $path );
+
+		$assets    = new DesignerAssetRepository( $this->wpdb );
+		$templates = new PrintifyTemplates( $this->bases, $this->base_service(), $assets, $this->files, $this->api );
+
+		self::assertSame( 2, $templates->from_url( $id, $url ) );
+
+		$stored = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
+		$base   = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+
+		self::assertSame( array( 'S', 'M' ), array_keys( $stored['printify_templates'] ) );
+		self::assertNotSame( $stored['printify_templates']['S'], $stored['printify_templates']['M'], 'Each file is an asset of its own.' );
+		self::assertSame( array( 'Hoodies L' ), $stored['printify_template_misses']['files'], 'L has other pixels; the Mac\'s copy and the legend are no templates.' );
+		self::assertSame( array( 'L' ), PrintifyTemplates::summary( $stored, $base )['missing'] ?? null );
+		self::assertSame( DesignerAssetRepository::LAYER, $assets->find( $stored['printify_templates']['S'] )['kind'] ?? null );
+		self::assertSame( 200, $assets->find( $stored['printify_templates']['S'] )['height'] ?? null, 'Small enough as it is.' );
+
+		// Another address is refused before any call.
+		$this->calls = array();
+
+		try {
+			$templates->from_url( $id, 'https://example.com/templates.zip' );
+			self::fail( 'Another address was taken.' );
+		} catch ( PrintifyException $e ) {
+			self::assertSame( PrintifyException::INVALID, $e->reason() );
+			self::assertSame( array(), $this->calls );
+		}
+
+		// Removed, the assets go too.
+		$first = $stored['printify_templates']['S'];
+		$templates->remove( $id );
+
+		self::assertSame( array(), $this->bases->provider( $id )['printify_templates'] ?? null );
+		self::assertNull( $assets->find( $first ) );
+	}
+
 	public function test_with_no_view_chosen_only_each_model_gets_its_photo(): void {
 		$version = $this->printify_submitted( 'Model only tee' );
 		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
@@ -1084,6 +1163,20 @@ final class PrintifyTest extends IntegrationTestCase {
 			$body   = (array) json_decode( (string) ( $create[2]['body'] ?? '' ), true );
 
 			self::assertSame( array( $variant ), $body['print_areas'][0]['variant_ids'] ?? null, $color );
+		}
+
+		// Phase 83: the model asked for (a chosen size); one not chosen gives the first.
+		foreach ( array(
+			'M'  => 32871,
+			'XL' => 32870,
+		) as $size => $variant ) {
+			$this->calls = array();
+			$mockups->start_preview( $draft, 'ash', $size );
+
+			$create = $this->first_call( 'POST', self::API . '/shops/' . self::SHOP . '/products.json' );
+			$body   = (array) json_decode( (string) ( $create[2]['body'] ?? '' ), true );
+
+			self::assertSame( array( $variant ), $body['print_areas'][0]['variant_ids'] ?? null, $size );
 		}
 
 		// Every view unticked: none is shown, as none comes in the shop.

@@ -24,6 +24,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
@@ -60,8 +61,9 @@ final class BaseProductActions {
 	 * @param CatalogPhotos|null      $photos   The provider's photos of the blank product (phase 65).
 	 * @param DesignerBaseRename|null $names   The product names after the base product's name (phase 72).
 	 * @param ProdigiFulfillment|null $fulfillment Where Prodigi makes a product for Denmark (step 79.3).
+	 * @param PrintifyTemplates|null  $templates Printify's templates of the models (phase 83).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null ) {
 	}
 
 	/**
@@ -130,7 +132,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -324,6 +326,31 @@ final class BaseProductActions {
 					$this->fulfillment->check( $id );
 
 					return BaseProductsPage::edit_url( $id, 'fulfillment_checked' );
+				case 'printify_templates':
+					// Phase 83 (ADR-145): Printify's templates from a link or an uploaded ZIP, or none.
+					if ( null === $this->templates ) {
+						return BaseProductsPage::edit_url( $id, PrintifyException::NOT_CONFIGURED );
+					}
+
+					if ( '1' === $text( 'templates_remove' ) ) {
+						$this->templates->remove( $id );
+
+						return BaseProductsPage::edit_url( $id, 'templates_removed' );
+					}
+
+					$zip = is_array( $files['templates_zip'] ?? null ) ? $files['templates_zip'] : array();
+
+					try {
+						if ( UPLOAD_ERR_NO_FILE !== ( $zip['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+							$this->templates->from_upload( $id, $zip );
+						} else {
+							$this->templates->from_url( $id, $text( 'templates_url' ) );
+						}
+					} catch ( PrintifyException $e ) {
+						return BaseProductsPage::edit_url( $id, PrintifyException::INVALID === $e->reason() ? DesignerException::TEMPLATES_UNREADABLE : $e->reason() );
+					}
+
+					return BaseProductsPage::edit_url( $id, 'templates_read' );
 				case 'printify_place':
 					// 2.16.4: a producer that makes the products in the EU, away from its address at Printify.
 					return BaseProductsPage::printify_url( PrintifyCatalog::set_place( absint( $text( 'producer' ) ), sanitize_text_field( $text( 'country' ) ) ) ? 'printify_place_saved' : 'printify_place_invalid' );

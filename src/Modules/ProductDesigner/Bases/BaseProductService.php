@@ -1136,6 +1136,50 @@ class BaseProductService {
 	}
 
 	/**
+	 * Stores Printify's template of each size (phase 83, ADR-145): an
+	 * overlay in the designer, never printed. The templates before that are
+	 * not kept go after the commit.
+	 *
+	 * @param int                                             $id        Base product.
+	 * @param array<string, int>                              $templates Asset by size.
+	 * @param array{files: list<string>, sizes: list<string>} $misses    Files without a size and sizes without a template.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_printify_templates( int $id, array $templates, array $misses ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		// Only a Printify base product has templates (PrintifyTemplates checked it before reading them).
+		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$before = $provider['printify_templates'];
+
+		$this->transaction->run(
+			function () use ( $id, $templates, $misses, $base ): void {
+				$this->bases->set_printify_templates( $id, $templates, $misses );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'printify_templates' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		$this->forget_layers( array_values( array_diff( $before, $templates ) ) );
+	}
+
+	/**
 	 * Whether creators can share one design among a poster's formats
 	 * (ADR-118). Nothing a design was made on changes: no new version.
 	 *
@@ -1539,7 +1583,7 @@ class BaseProductService {
 		$base = $this->existing( $id );
 		// ADR-119: the thumbnails of a Gelato template's images go with it; ADR-122: Printify's thumbnails and drawings too.
 		$provider = $this->bases->provider( $id );
-		$thumbs   = array_merge( array_values( $provider['gelato_thumbs'] ?? array() ), array_values( $provider['printify_thumbs'] ?? array() ), array_values( $provider['printify_drawings'] ?? array() ) );
+		$thumbs   = array_merge( array_values( $provider['gelato_thumbs'] ?? array() ), array_values( $provider['printify_thumbs'] ?? array() ), array_values( $provider['printify_drawings'] ?? array() ), array_values( $provider['printify_templates'] ?? array() ) );
 
 		$this->transaction->run(
 			function () use ( $id, $base ): void {

@@ -520,6 +520,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 64.1 Prodigi: kald uden svar logges med årsag og prøves igen; 64.2 "Lav mockups igen"; 64.3 indsendelse i creatorens navn under "Se som creator" (281ceaf; uafhængigt review, fund rettet før commit).
 - [x] 64.4 Versions-bump 9faace8, CI grøn, testpakke sha256 `eeb176c1…` testet ✅ på stg (projektejeren: "Det virker, tag 2.9.0"). Tagget `v2.9.0` på 9faace8 efter projektejerens OK; draft-releasens ZIP er byte-identisk med testpakken (runs/2026-12-01-release-2-9-0).
 
+### Fase 83 – Ét design på tværs af former og Printifys skabeloner (ADR-145, version 2.19.0, projektejerens ønske 2026-12-22)
+
+- [x] Formgrupper deler ét design (fyld som standard, eget design pr. form), valgfri skabeloner fra Printify over printfeltet og "Se det færdige produkt" pr. model.
+- [ ] Review, bump til 2.19.0 og testpakke; stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 
 - [x] Probe med projektejerens OK: et midlertidigt produkt med 92 modeller gav et billede pr. model; vinklerne afhænger af modellen. Produktet er slettet.

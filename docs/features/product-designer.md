@@ -521,6 +521,20 @@ Som Lumise-addon'et "CCMerch Udbydere" 1.7.0–1.8.7 (læst, ikke kopieret).
 - **Slå fra:** fluebenet "Fælles design på tværs af formater" på grundproduktet (`share_formats` i leverandørdata, til som standard). Er det fra, får hvert format sin kopi som eget design.
 - **Serveren:** `DesignValidator` beholder kun links fra formatsider til deres egen retning, tilpasningerne `fill` og `fit` (smart udelades) og fælles designs, som en side bruger.
 
+## Ét design på tværs af former og Printifys skabeloner (fase 83, ADR-145, 2026-12-22)
+
+- **Formgrupper:** sider med samme placering og egne størrelser (fx Tough Cases' 5 forsider over 92 modeller) deler ét design som plakaternes formater, med linket `shape:<placering>`.
+  - Masteren er siden med flest modeller.
+  - Standardtilpasningen er "Fyld feltet"; "Hele designet inden for" kan vælges pr. side.
+  - En form kan få "Eget design" og tilbage til "Fælles design (alle modeller)".
+  - En kopi laves kun til en form, hvor en af modellerne er valgt.
+  - Fluebenet "Fælles design på tværs af former" på grundproduktet slår det fra.
+- **Skabeloner (valgfri):** sektionen "Skabeloner til modellerne" på et Printify-grundprodukt tager et link til ZIP'en fra Printifys produktside (`https://images.printify.com/api/catalog/<24 hex>`) eller ZIP'en selv.
+  - En fil hører til en model, når navn og pixelmål passer. Admin ser "Skabeloner: X af Y modeller" og listerne over modeller og filer uden match.
+  - "Fjern skabeloner" sletter dem.
+  - I designeren vælger creatoren "Skabelon: <model>" eller "Ingen skabelon". Skabelonen tegnes over printfeltet (multiply) og er aldrig i en fil.
+- **Se det færdige produkt pr. model:** har grundproduktet formgrupper, har dialogen et valg "Model" blandt de valgte størrelser.
+
 ## Gelatos miljøbilleder på plakater (fase 53, ADR-117, 2026-11-21)
 
 Gelato-skabelonen kan have flere mockup-scener. Fine Art Poster har en stue med plakaten på væggen og den flade plakat, og Gelato laver ét billede pr. scene.

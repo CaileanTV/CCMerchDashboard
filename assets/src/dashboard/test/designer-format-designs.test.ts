@@ -4,9 +4,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
+	adaptOf,
 	adapted,
 	aspectRatio,
 	covers,
+	isShapeLink,
+	linkFor,
 	linked,
 	sharedWith,
 	started,
@@ -28,6 +31,8 @@ import {
 /** An A3 print file (2:3) and a square one. */
 const A3 = { width: 2000, height: 3000 };
 const SQUARE = { width: 3000, height: 3000 };
+/** The widest phone shape of the tests of phase 83. */
+const SHAPE_C = { width: 1240, height: 2000 };
 
 const views: FormatView[] = [
 	{
@@ -317,5 +322,128 @@ describe( 'the aspect ratio of a format', () => {
 		expect( aspectRatio( 358, 458 ) ).toBe( '11:14' );
 		expect( aspectRatio( 258, 608 ) ).toBe( '5:12' );
 		expect( aspectRatio( 100, 173 ) ).toBe( '1:1.73' );
+	} );
+} );
+
+describe( 'the shapes of a phone case sharing a design (phase 83)', () => {
+	// Three shapes of the front, by model; the back has no shape group.
+	const shapes: FormatView[] = [
+		{
+			key: 'front-a',
+			colors: [],
+			sizes: [ 'iPhone 13', 'iPhone 14', 'iPhone 15' ],
+			printWidth: 1200,
+			printHeight: 2000,
+			format: false,
+			shapeGroup: 'front',
+		},
+		{
+			key: 'front-b',
+			colors: [],
+			sizes: [ 'iPhone 8' ],
+			printWidth: 1160,
+			printHeight: 2000,
+			format: false,
+			shapeGroup: 'front',
+		},
+		{
+			key: 'front-c',
+			colors: [],
+			sizes: [ 'Samsung Galaxy S24' ],
+			printWidth: 1240,
+			printHeight: 2000,
+			format: false,
+			shapeGroup: 'front',
+		},
+		{
+			key: 'back',
+			colors: [],
+			sizes: [],
+			printWidth: 1200,
+			printHeight: 2000,
+			format: false,
+			shapeGroup: null,
+		},
+	];
+	const cover = rect( {
+		id: 'cover',
+		x: 600,
+		y: 1000,
+		width: 1200,
+		height: 2000,
+	} );
+	const fresh = started( { version: 1, sides: {} }, shapes );
+
+	it( 'links a side by its shape group, a format by its orientation', () => {
+		expect( linkFor( shapes[ 0 ] ) ).toBe( 'shape:front' );
+		expect( linkFor( shapes[ 3 ] ) ).toBeUndefined();
+		expect( linkFor( views[ 0 ] ) ).toBe( 'lodret' );
+		expect( isShapeLink( 'shape:front' ) ).toBe( true );
+		expect( isShapeLink( 'lodret' ) ).toBe( false );
+	} );
+
+	it( 'starts shared, designed on the shape with the most models and filling the others', () => {
+		expect( fresh.formats?.links ).toEqual( {
+			'front-a': 'shape:front',
+			'front-b': 'shape:front',
+			'front-c': 'shape:front',
+		} );
+		expect( fresh.formats?.shared[ 'shape:front' ] ).toMatchObject( {
+			width: 1200,
+			height: 2000,
+		} );
+		expect( adaptOf( fresh, 'front-c' ) ).toBe( 'fill' );
+	} );
+
+	it( 'leaves a draft with a background colour on a shape as it is', () => {
+		const coloured: DesignDocument = {
+			version: 1,
+			sides: {},
+			background: { 'front-b': '#112233' },
+		};
+
+		expect( started( coloured, shapes ) ).toBe( coloured );
+	} );
+
+	it( 'fills every shape of a chosen model, in any colour, and leaves the others out', () => {
+		const sizes = [ 'iPhone 15', 'Samsung Galaxy S24' ];
+		const edited = withSideObjects(
+			fresh,
+			shapes,
+			'front-a',
+			[ cover ],
+			sizes,
+			[]
+		);
+
+		expect( edited.sides[ 'front-a' ] ).toEqual( [ cover ] );
+		expect( edited.sides[ 'front-b' ] ).toBeUndefined();
+		expect( edited.sides.back ).toBeUndefined();
+
+		const wider = edited.sides[ 'front-c' ]?.[ 0 ];
+
+		// Filled: the wider shape is covered edge to edge, centred.
+		expect( wider ).toMatchObject( { x: 620, y: 1000 } );
+		expect( wider?.scaleX ).toBeCloseTo( 1240 / 1200, 3 );
+		expect( covers( wider as DesignObject, SHAPE_C ) ).toBe( true );
+	} );
+
+	it( 'gives a shape its own design and back', () => {
+		const sizes = [ 'iPhone 15', 'iPhone 8' ];
+		const edited = withSideObjects(
+			fresh,
+			shapes,
+			'front-a',
+			[ cover ],
+			sizes,
+			[]
+		);
+		const own = unlinked( edited, 'front-b' );
+
+		// Every other side of the group shares it, also one of a model not chosen.
+		expect( sharedWith( own, 'front-a' ) ).toEqual( [ 'front-c' ] );
+		expect(
+			sharedWith( linked( own, shapes, 'front-b', sizes, [] ), 'front-a' )
+		).toEqual( [ 'front-c', 'front-b' ] );
 	} );
 } );

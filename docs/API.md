@@ -604,7 +604,7 @@ Fra 2.3.0 (ADR-115) har en side også:
 
 `design_sizes` gælder så hver valgt kombination af værdi og størrelse. Mockups sendes kun for sidens egne værdier (ellers `submission_file`).
 
-`POST` og `GET /me/designer/products/{id}/preview` (2026-10-31): starter og læser billeder af kladden. Svar: `status` (`none`, `pending`, `failed`, `done`) og `images` med `side` (sidens nøgle, eller `_photo-<stil>` for et valgt foto, der ikke hører til en side), `color` og `url` (`data:`). Afvisninger: `preview_unavailable`, `preview_busy`, `preview_failed`, `submission_files`.
+`POST` og `GET /me/designer/products/{id}/preview` (2026-10-31): starter og læser billeder af kladden. Svar: `status` (`none`, `pending`, `failed`, `done`) og `images` med `side` (sidens nøgle, eller `_photo-<stil>` for et valgt foto, der ikke hører til en side), `color` og `url` (`data:`). Afvisninger: `preview_unavailable`, `preview_busy`, `preview_failed`, `submission_files`. Fra 2.19.0 tager `POST` på Printify-produkter også `size` (1–60 tegn): en af kladdens størrelser, hvis variant og formside bruges (fase 83). En ukendt størrelse giver den første.
 
 `PUT /me/designer/products/{id}` (2026-10-31): `colors` gemmes i den sendte rækkefølge.
 
@@ -628,6 +628,8 @@ Grundprodukter i `GET /me/designer` har:
   - Creators henter dem med `GET /me/designer/assets/{id}` på samme vilkår som skabelonlagene: kun for et aktivt grundprodukt eller et, creatoren har et design på.
 
 Grundprodukter har også `provider_photos`: udbyderens færdige billeder af det blanke produkt pr. farve, `{ start, colors: { "<farve>": [ { id, label } ] } }` (JPEG). `start` er startfarven, hvis første billede står på kortet. En farve uden billeder er udeladt og viser de tegnede billeder. Uden billeder er feltet `null`. Billederne hentes som lagene, og de forrige vises, mens nye laves. Indtil 2.12 var formen `{ color, photos }` med startfarven alene (fase 70).
+
+Siden 2.19.0 har hver side `shape_group`: placeringen, hvis sider i andre former deler design med den (fx en telefonmodels forside, fase 83, ADR-145), ellers `null`. `share_formats` gælder også formgrupper, og et delt design har linket `shape:<placering>` i `formats.links`. Hver side har også `templates`: Printifys skabelon pr. størrelse, `{ "<størrelse>": <asset-id> }` (PNG). Den hentes som lagene og tegnes kun over printfeltet.
 
 Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu.
 

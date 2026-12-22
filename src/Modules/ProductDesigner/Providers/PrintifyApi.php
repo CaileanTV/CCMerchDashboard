@@ -66,6 +66,12 @@ class PrintifyApi {
 	public const IMAGES = '#^https://images(?:-api)?\.printify\.com/[A-Za-z0-9/_.-]{1,200}(?:\?[A-Za-z0-9=&_.%-]{1,200})?$#D';
 
 	/**
+	 * The address of a product's template files (a ZIP, phase 83): the only
+	 * address the administrator can give.
+	 */
+	public const TEMPLATES = '#^https://images\.printify\.com/api/catalog/[0-9a-f]{24}$#D';
+
+	/**
 	 * A shop's id.
 	 */
 	public const SHOP = '/^\d{1,12}$/D';
@@ -172,6 +178,43 @@ class PrintifyApi {
 			$url,
 			array(
 				'timeout'             => self::TIMEOUT,
+				'redirection'         => 0,
+				'user-agent'          => self::USER_AGENT,
+				'limit_response_size' => DesignerFiles::MAX_BYTES,
+			)
+		);
+
+		if ( $response instanceof WP_Error || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			self::fail( PrintifyException::FAILED, 'GET ' . $url );
+		}
+
+		$body = wp_remote_retrieve_body( $response );
+
+		if ( '' === $body || strlen( $body ) >= DesignerFiles::MAX_BYTES ) {
+			self::fail( PrintifyException::INVALID );
+		}
+
+		return $body;
+	}
+
+	/**
+	 * A product's template files (phase 83, ADR-145): the ZIP behind a
+	 * TEMPLATES address, at most DesignerFiles::MAX_BYTES.
+	 *
+	 * @param string $url The address.
+	 * @return string The ZIP's bytes.
+	 * @throws PrintifyException When the address is another, or the download fails or is too large.
+	 */
+	public function templates( string $url ): string {
+		if ( 1 !== preg_match( self::TEMPLATES, $url ) ) {
+			self::fail( PrintifyException::INVALID );
+		}
+
+		$response = ( $this->http )(
+			'GET',
+			$url,
+			array(
+				'timeout'             => 60,
 				'redirection'         => 0,
 				'user-agent'          => self::USER_AGENT,
 				'limit_response_size' => DesignerFiles::MAX_BYTES,

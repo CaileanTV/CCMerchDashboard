@@ -12,9 +12,24 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–80 (senest 2.16.2 med fase 80; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0; bygget, venter på OK fra stg) |
-| Kommende | Ingen. Nye faser får næste ledige nummer (83) og skrives her under overblikket |
+| Kommende | 83 (ét design på tværs af former og Printifys skabeloner, 2.19.0; bygges). Nye faser får næste ledige nummer (84) og skrives her under overblikket |
 
 ---
+
+## Fase 83 – Ét design på tværs af former og Printifys skabeloner (projektejerens ønske 2026-12-22, version 2.19.0)
+
+**Målet:** på produkter med flere former af printfelt (fx 92 telefonmodeller i 5 former) designer creatoren én gang, og systemet tilpasser til de andre former. Printifys skabeloner kan vises over printfeltet. Beslutningen står i ADR-145.
+
+**Projektejerens valg:**
+- tilpasningen "Fyld feltet";
+- "Automatisk + kan rette": en form kan få sit eget design;
+- skabeloner er valgfri: uden dem bruges de automatiske billeder som i dag, ellers et ZIP-link eller en ZIP-fil.
+
+**Trin:**
+- **83.1 Ét design på tværs af formerne:** formgrupper (`ShapeGroups`), linket `shape:<placering>`, fyld som standard, eget design pr. form.
+- **83.2 Skabeloner:** link eller upload på grundproduktet, matchning på navn og pixelmål, overlay i designeren.
+- **83.3 Se det færdige produkt pr. model:** `size` på preview og valget "Model".
+- **83.4 Tests, docs og udgivelse:** tests, ADR-145, docs, oversættelser, review, bump til 2.19.0 og testpakke. Tag først efter OK på stg og grøn CI.
 
 ## Fase 82 – Printify-billeder pr. model (projektejerens ønske 2026-12-22, version 2.18.0)
 

@@ -17,6 +17,7 @@ use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartRules;
@@ -197,7 +198,7 @@ class DesignerDrafts {
 			array() === $sizes ? $base->sizes : $sizes,
 			$kind,
 			$this->profit_units( $version['profit_value'] ),
-			$validator->validate( self::known_sides( is_array( $design ) ? $design : array(), $base ), $base, $this->bases->provider( (int) $base->id )['stitches'] ?? array(), $colors, ClipartRules::used( $version['design'] ) ),
+			$validator->validate( self::known_sides( is_array( $design ) ? $design : array(), $base ), $base, $this->bases->provider( (int) $base->id )['stitches'] ?? array(), $colors, ClipartRules::used( $version['design'] ), ShapeGroups::of( $base, $this->bases->provider( (int) $base->id ) ) ),
 			$version['extras'] ?? null
 		);
 
@@ -273,7 +274,7 @@ class DesignerDrafts {
 			$kind,
 			$this->profit_units( $version['profit_value'] ),
 			// A clipart comes along only where it is offered (ADR-121): another base product does not keep it.
-			$validator->validate( $moved['design'], $base, $stitches, $colors )
+			$validator->validate( $moved['design'], $base, $stitches, $colors, array(), ShapeGroups::of( $base, $this->bases->provider( (int) $base->id ) ) )
 		);
 
 		$id = $this->transaction->run(
@@ -347,7 +348,7 @@ class DesignerDrafts {
 			self::subset( json_decode( (string) $draft['sizes'], true ), $base->sizes ),
 			in_array( $draft['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $draft['profit_kind'] : 'fixed',
 			$this->profit_units( $draft['profit_value'] ),
-			$validator->validate( $merged, $base, $stitches, $colors, $kept ),
+			$validator->validate( $merged, $base, $stitches, $colors, $kept, ShapeGroups::of( $base, $this->bases->provider( (int) $base->id ) ) ),
 			$draft['extras'] ?? null
 		);
 
@@ -482,7 +483,7 @@ class DesignerDrafts {
 			self::subset( $input['sizes'] ?? null, $base->sizes ),
 			$kind,
 			$value,
-			$validator->validate( $input['design'] ?? null, $base, $this->bases->provider( (int) $row['base_id'] )['stitches'] ?? array(), $colors, $kept ),
+			$validator->validate( $input['design'] ?? null, $base, $this->bases->provider( (int) $row['base_id'] )['stitches'] ?? array(), $colors, $kept, ShapeGroups::of( $base, $this->bases->provider( (int) $row['base_id'] ) ) ),
 			// Phase 81: left out keeps what the draft has.
 			array_key_exists( 'extras', $input ) ? $input['extras'] : ( $draft['extras'] ?? null )
 		);

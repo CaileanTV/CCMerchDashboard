@@ -12,12 +12,14 @@ namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 use Brain\Monkey;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignValidator;
 use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass( DesignValidator::class )]
+#[CoversClass( ShapeGroups::class )]
 final class DesignFormatsTest extends TestCase {
 
 	protected function setUp(): void {
@@ -105,6 +107,97 @@ final class DesignFormatsTest extends TestCase {
 			),
 			self::base()
 		);
+	}
+
+	public function test_the_shapes_of_a_placement_share_a_design_only_when_grouped(): void {
+		$area   = array(
+			'x'      => 0,
+			'y'      => 0,
+			'width'  => 10,
+			'height' => 10,
+		);
+		$base   = new BaseProduct(
+			2,
+			BaseProduct::DRAFT,
+			'printify',
+			'Tough Case',
+			'',
+			1500000,
+			'DKK',
+			null,
+			array(
+				array(
+					'key'  => 'glossy',
+					'name' => 'Glossy',
+					'hex'  => '#ffffff',
+				),
+			),
+			array( 'iPhone 8', 'iPhone 16' ),
+			array(
+				new BaseView( 'front-a', 'Front iPhone 8', 1000, 1000, array( 'background' => 1 ), $area, 64, 130, 300, sizes: array( 'iPhone 8' ) ),
+				new BaseView( 'front-b', 'Front iPhone 16', 1000, 1000, array( 'background' => 1 ), $area, 70, 140, 300, sizes: array( 'iPhone 16' ) ),
+				new BaseView( 'inside', 'Inside', 1000, 1000, array( 'background' => 1 ), $area, 70, 140, 300 ),
+			)
+		);
+		$shapes = ShapeGroups::of(
+			$base,
+			array(
+				'placements' => array(
+					'front-a' => 'front',
+					'front-b' => 'front',
+					'inside'  => 'inside',
+				),
+			)
+		);
+		$design = array(
+			'version' => 1,
+			'sides'   => array(
+				'front-a' => array( self::rect( 'a' ) ),
+				'front-b' => array( self::rect( 'a' ) ),
+			),
+			'formats' => array(
+				'shared' => array(
+					'shape:front' => array(
+						'width'   => 1000,
+						'height'  => 2000,
+						'objects' => array( self::rect( 'a' ) ),
+					),
+				),
+				'links'  => array(
+					'front-a' => 'shape:front',
+					'front-b' => 'shape:front',
+					'inside'  => 'shape:front',
+				),
+				'fit'    => array(
+					'front-b' => 'fit',
+					'front-a' => 'smart',
+				),
+			),
+		);
+
+		self::assertSame(
+			array(
+				'front-a' => 'front',
+				'front-b' => 'front',
+			),
+			$shapes,
+			'A side without sizes of its own, or alone at its placement, is in no group.'
+		);
+		self::assertSame( 'shape:front', ShapeGroups::link( $shapes, 'front-b' ) );
+		self::assertNull( ShapeGroups::link( $shapes, 'inside' ) );
+
+		$formats = $this->validator()->validate( $design, $base, shapes: $shapes )['formats'] ?? self::fail( 'No formats.' );
+
+		self::assertSame(
+			array(
+				'front-a' => 'shape:front',
+				'front-b' => 'shape:front',
+			),
+			$formats['links'],
+			'Only the sides of the group keep the link.'
+		);
+		self::assertSame( array( 'front-b' => 'fit' ), $formats['fit'] );
+		self::assertArrayNotHasKey( 'formats', $this->validator()->validate( $design, $base ), 'Without the groups, a shape link is no link.' );
 	}
 
 	/**

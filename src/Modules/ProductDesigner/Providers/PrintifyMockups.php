@@ -177,10 +177,11 @@ class PrintifyMockups {
 	 *
 	 * @param int         $id    Draft version.
 	 * @param string|null $color A chosen colour; null or another for the first.
+	 * @param string|null $size  A chosen size (phase 83: a phone model); null or another for the first.
 	 * @throws PrintifyException When Printify refuses or fails.
 	 * @throws DatabaseException When it cannot be read.
 	 */
-	public function start_preview( int $id, ?string $color = null ): void {
+	public function start_preview( int $id, ?string $color = null, ?string $size = null ): void {
 		$version  = $this->products->version( $id );
 		$provider = null === $version ? null : $this->bases->provider( (int) $version['base_id'] );
 		$base     = null === $version ? null : $this->bases->find( (int) $version['base_id'] );
@@ -203,7 +204,14 @@ class PrintifyMockups {
 		$colors  = is_array( $colors ) ? array_values( array_filter( $colors, 'is_string' ) ) : array();
 		$color   = null !== $color && in_array( $color, $colors, true ) ? $color : ( $colors[0] ?? '' );
 		$variant = (string) ( array_search( $color, self::variants( $version, $provider['variants'] ), true ) ?: '' ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- false becomes ''.
-		$part    = ColorDesigns::part_of( self::design_of( $version ), $color );
+		$sizes   = json_decode( (string) $version['sizes'], true );
+
+		// Phase 83: the model asked for, when the draft has it.
+		if ( null !== $size && is_array( $sizes ) && in_array( $size, $sizes, true ) && is_scalar( $provider['variants'][ $color ][ $size ] ?? null ) ) {
+			$variant = (string) $provider['variants'][ $color ][ $size ];
+		}
+
+		$part = ColorDesigns::part_of( self::design_of( $version ), $color );
 		// Only the sides of the variant's size: a phone model has the side of its shape (2.18.0).
 		$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, PrintifyModels::variant_sizes( $provider['variants'] )[ $variant ] ?? '' );
 

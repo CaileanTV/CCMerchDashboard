@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use Closure;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\Clipart;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
@@ -51,6 +52,8 @@ defined( 'ABSPATH' ) || exit;
  * side, and a shared design only while a side uses it; its objects are
  * checked like a side's. Each linked side's fitted copy is in `sides`, and
  * that copy is what is printed. Without a link the key is left out.
+ * Phase 83 (ADR-145): the sides of a shape group (ShapeGroups) share a
+ * design the same way, with the value `shape:<placement>`.
  *
  * ADR-121: an image of a clipart with parts has `paints`, one per part, and
  * a clipart with a definition has its own size and, locked, the server's
@@ -99,6 +102,13 @@ final class DesignValidator {
 	private array $kept = array();
 
 	/**
+	 * The shape group of each side (phase 83, ShapeGroups::of()).
+	 *
+	 * @var array<string, string>
+	 */
+	private array $shapes = array();
+
+	/**
 	 * Constructor.
 	 *
 	 * @phpstan-param Closure(int, int, list<int>): (bool|Clipart) $asset_allowed
@@ -116,18 +126,21 @@ final class DesignValidator {
 	 * @phpstan-param list<string> $stitches
 	 * @phpstan-param list<string>|null $colors
 	 * @phpstan-param list<int> $kept
+	 * @phpstan-param array<string, string> $shapes
 	 *
 	 * @param mixed         $design   Decoded design.
 	 * @param BaseProduct   $base     The base product it is designed on.
 	 * @param string[]      $stitches The stitch colours the base product has; the first without a choice.
 	 * @param string[]|null $colors   The chosen colours (null: every colour of the base product).
 	 * @param int[]         $kept     The images the stored design already has; never taken from the request.
+	 * @param string[]      $shapes   The shape group of each side (ShapeGroups::of()); a design shared across a group's shapes links to it.
 	 * @return array{version: int, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, stitch?: string, designs?: list<array{id: string, colors: list<string>, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}}>}
 	 * @throws DesignerException When the design is invalid (DESIGN_INVALID).
 	 */
-	public function validate( mixed $design, BaseProduct $base, array $stitches = array(), ?array $colors = null, array $kept = array() ): array {
+	public function validate( mixed $design, BaseProduct $base, array $stitches = array(), ?array $colors = null, array $kept = array(), array $shapes = array() ): array {
 		$this->base_id = (int) $base->id;
 		$this->kept    = $kept;
+		$this->shapes  = array_map( 'strval', $shapes );
 
 		if ( ! is_array( $design ) || self::VERSION !== ( $design['version'] ?? null ) ) {
 			self::refuse();
@@ -306,7 +319,10 @@ final class DesignValidator {
 		foreach ( $base->views as $view ) {
 			$value = $formats['links'][ $view->key ] ?? null;
 
-			if ( array() !== $view->formats && is_string( $value ) && in_array( $value, $view->colors, true ) && is_array( $given[ $value ] ?? null ) ) {
+			// A poster's format links to its orientation (ADR-118); a side of a shape group to its group (phase 83).
+			$known = ( array() !== $view->formats && in_array( $value, $view->colors, true ) ) || ShapeGroups::link( $this->shapes, $view->key ) === $value;
+
+			if ( is_string( $value ) && $known && is_array( $given[ $value ] ?? null ) ) {
 				$links[ $view->key ] = $value;
 
 				$mode = $formats['fit'][ $view->key ] ?? null;

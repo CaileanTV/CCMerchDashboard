@@ -99,6 +99,7 @@ import type {
 import {
 	adaptOf,
 	shapeOf,
+	linkFor,
 	linkOf,
 	linked,
 	sharedWith,
@@ -495,6 +496,25 @@ function Editor( props: EditorProps ) {
 			? { left, top, width: right - left, height: bottom - top }
 			: null;
 	}, [ view, sizes ] );
+	// Phase 83 (ADR-145): the provider's templates of the side's models, the chosen ones first; undefined = the first.
+	const templateSizes = useMemo( () => {
+		const own = Object.keys( view?.templates ?? {} );
+		const chosen = own.filter( ( size ) => sizes.includes( size ) );
+
+		return chosen.length > 0 ? chosen : own;
+	}, [ view, sizes ] );
+	const [ templateChoice, setTemplateChoice ] = useState<
+		string | null | undefined
+	>( undefined );
+	const shownTemplate =
+		templateChoice === null
+			? null
+			: ( ( templateChoice !== undefined &&
+				templateSizes.includes( templateChoice )
+					? templateChoice
+					: templateSizes[ 0 ] ) ?? null );
+	const templateId =
+		shownTemplate === null ? undefined : view?.templates[ shownTemplate ];
 	// The whole document; the canvas edits the design of the colour shown (ADR-096).
 	const whole = history.value;
 	const activePart = partOf( whole, previewColor );
@@ -773,6 +793,8 @@ function Editor( props: EditorProps ) {
 					...view.guides
 						.map( ( guide ) => guide.figure )
 						.filter( ( id ) => id > 0 ),
+					// Phase 83: the template shown over the print area.
+					...( templateId === undefined ? [] : [ templateId ] ),
 				].map( ( id ) => ( {
 					id,
 					mime: 'image/png',
@@ -788,7 +810,7 @@ function Editor( props: EditorProps ) {
 				)
 		);
 		ensureImages( allAssets.filter( ( asset ) => used.has( asset.id ) ) );
-	}, [ view, design, allAssets, ensureImages ] );
+	}, [ view, design, allAssets, ensureImages, templateId ] );
 
 	// The thumbnails of the open library.
 	useEffect( () => {
@@ -1158,7 +1180,7 @@ function Editor( props: EditorProps ) {
 
 		if (
 			objects.length > 0 &&
-			design.formats?.shared[ view.colors[ 0 ] ?? '' ] !== undefined &&
+			design.formats?.shared[ linkFor( view ) ?? '' ] !== undefined &&
 			// eslint-disable-next-line no-alert -- A plain confirmation, as elsewhere in the dashboard.
 			! window.confirm(
 				__(
@@ -2097,6 +2119,21 @@ function Editor( props: EditorProps ) {
 							: undefined
 					}
 					stitched={ stitchedSides && ! stitchedPhotos }
+					// Phase 83: the phone model of the side shown first; any chosen one in the dialog.
+					models={
+						base.previewModels
+							? base.sizes.filter( ( size ) =>
+									sizes.includes( size )
+								)
+							: undefined
+					}
+					model={
+						base.previewModels && view?.shapeGroup
+							? view.sizes.find( ( size ) =>
+									sizes.includes( size )
+								)
+							: undefined
+					}
 					onClose={ () => setFinished( false ) }
 				/>
 			) : null }
@@ -2339,14 +2376,21 @@ function Editor( props: EditorProps ) {
 								) ) }
 							</span>
 						) }
-						{ base.shareFormats && view.format ? (
+						{ base.shareFormats && linkFor( view ) !== undefined ? (
 							<span className="merchboard-product-designer__design-status">
 								<select
 									className="merchboard-product-designer__design-choice"
-									aria-label={ __(
-										'Design of this format',
-										'merchboard'
-									) }
+									aria-label={
+										view.format
+											? __(
+													'Design of this format',
+													'merchboard'
+												)
+											: __(
+													'Design of this shape',
+													'merchboard'
+												)
+									}
 									value={
 										formatLink === null ? 'own' : 'shared'
 									}
@@ -2357,14 +2401,21 @@ function Editor( props: EditorProps ) {
 									}
 								>
 									<option value="shared">
-										{ sprintf(
-											/* translators: %s: orientation, e.g. "Vertical". */
-											__(
-												'Shared design (%s)',
-												'merchboard'
-											),
-											colorName( view.colors[ 0 ] ?? '' )
-										) }
+										{ view.format
+											? sprintf(
+													/* translators: %s: orientation, e.g. "Vertical". */
+													__(
+														'Shared design (%s)',
+														'merchboard'
+													),
+													colorName(
+														view.colors[ 0 ] ?? ''
+													)
+												)
+											: __(
+													'Shared design (every model)',
+													'merchboard'
+												) }
 									</option>
 									<option value="own">
 										{ __( 'Own design', 'merchboard' ) }
@@ -2392,9 +2443,14 @@ function Editor( props: EditorProps ) {
 											)
 										}
 									>
-										<option value="smart">
-											{ __( 'Fit: smart', 'merchboard' ) }
-										</option>
+										{ view.format ? (
+											<option value="smart">
+												{ __(
+													'Fit: smart',
+													'merchboard'
+												) }
+											</option>
+										) : null }
 										<option value="fill">
 											{ __(
 												'Fit: fill the format',
@@ -2444,6 +2500,41 @@ function Editor( props: EditorProps ) {
 										} )() }
 							</span>
 						) : null }
+						{ templateSizes.length === 0 ? null : (
+							<span className="merchboard-product-designer__design-status">
+								<select
+									className="merchboard-product-designer__design-choice"
+									aria-label={ __(
+										'Template shown over the print area',
+										'merchboard'
+									) }
+									value={ shownTemplate ?? '' }
+									onChange={ ( event ) =>
+										setTemplateChoice(
+											event.target.value === ''
+												? null
+												: event.target.value
+										)
+									}
+								>
+									<option value="">
+										{ __( 'No template', 'merchboard' ) }
+									</option>
+									{ templateSizes.map( ( size ) => (
+										<option key={ size } value={ size }>
+											{ sprintf(
+												/* translators: %s: model, e.g. "iPhone 15 Pro". */
+												__(
+													'Template: %s',
+													'merchboard'
+												),
+												size
+											) }
+										</option>
+									) ) }
+								</select>
+							</span>
+						) }
 						{ colors.length > 1 ? (
 							<span className="merchboard-product-designer__design-status">
 								<span>
@@ -2573,6 +2664,16 @@ function Editor( props: EditorProps ) {
 										aria-hidden="true"
 									/>
 								) ) }
+								{ templateId === undefined ||
+								images.get( templateId ) ===
+									undefined ? null : (
+									<img
+										className="merchboard-product-designer__template"
+										src={ images.get( templateId ) }
+										alt=""
+										aria-hidden="true"
+									/>
+								) }
 								{ trim === null ? null : (
 									<div
 										className="merchboard-product-designer__trim"

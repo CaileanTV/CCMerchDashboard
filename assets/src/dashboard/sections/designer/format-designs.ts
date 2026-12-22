@@ -31,6 +31,39 @@ export interface FormatView {
 	readonly printHeight: number;
 	/** A format group's side (ADR-115). */
 	readonly format: boolean;
+	/** Phase 83: the placement of a shape group the side is in; null or left out for none. */
+	readonly shapeGroup?: string | null;
+}
+
+/** The prefix of a shape group's link (phase 83, ADR-145). */
+export const SHAPE = 'shape:';
+
+/**
+ * Whether a link is a shape group's (phase 83), not a poster's orientation.
+ *
+ * @param link The link.
+ */
+export const isShapeLink = ( link: string | null ): boolean =>
+	link !== null && link.startsWith( SHAPE );
+
+/**
+ * The link a side can share a design with: a poster format's orientation
+ * (ADR-118) or a side's shape group (phase 83); undefined for none.
+ *
+ * @param view The side.
+ */
+export function linkFor( view: FormatView | undefined ): string | undefined {
+	if ( view === undefined ) {
+		return undefined;
+	}
+
+	if ( view.format ) {
+		return view.colors[ 0 ];
+	}
+
+	return typeof view.shapeGroup === 'string' && view.shapeGroup !== ''
+		? SHAPE + view.shapeGroup
+		: undefined;
 }
 
 /** A print file's size. */
@@ -242,7 +275,11 @@ export function linkOf( part: DesignDocument, side: string ): string | null {
  * @param side Side key.
  */
 export function adaptOf( part: DesignDocument, side: string ): AdaptMode {
-	return part.formats?.fit[ side ] ?? 'smart';
+	// Phase 83: a shape group's sides fill their shape (the owner's choice).
+	return (
+		part.formats?.fit[ side ] ??
+		( isShapeLink( linkOf( part, side ) ) ? 'fill' : 'smart' )
+	);
 }
 
 /**
@@ -275,6 +312,14 @@ function sold(
 	sizes: readonly string[],
 	colors: readonly string[]
 ): boolean {
+	// Phase 83: a shape group's side is sold with one of its sizes, in any colour.
+	if ( isShapeLink( link ) ) {
+		return (
+			linkFor( view ) === link &&
+			view.sizes.some( ( size ) => sizes.includes( size ) )
+		);
+	}
+
 	return (
 		view.format &&
 		view.colors.includes( link ) &&
@@ -536,7 +581,7 @@ export function linked(
 	colors: readonly string[]
 ): DesignDocument {
 	const view = views.find( ( candidate ) => candidate.key === side );
-	const link = view?.format === true ? view.colors[ 0 ] : undefined;
+	const link = linkFor( view );
 
 	if ( view === undefined || link === undefined ) {
 		return part;
@@ -593,8 +638,12 @@ export function withAdapt(
 	}
 
 	const fit = { ...formats.fit };
+	// Phase 83: a shape group's default is `fill`, and it has no `smart`.
+	const standard = isShapeLink( formats.links[ side ] ?? null )
+		? 'fill'
+		: 'smart';
 
-	if ( mode === 'smart' ) {
+	if ( mode === standard || ( standard === 'fill' && mode === 'smart' ) ) {
 		delete fit[ side ];
 	} else {
 		fit[ side ] = mode;
@@ -615,13 +664,18 @@ export function started(
 	views: readonly FormatView[]
 ): DesignDocument {
 	const formats = views.filter(
-		( view ) => view.format && view.colors.length > 0
+		( view ) => linkFor( view ) !== undefined && linkFor( view ) !== ''
 	);
 
 	if (
 		part.formats !== undefined ||
 		formats.length === 0 ||
-		formats.some( ( view ) => ( part.sides[ view.key ] ?? [] ).length > 0 )
+		formats.some(
+			( view ) =>
+				( part.sides[ view.key ] ?? [] ).length > 0 ||
+				// Review 83: a background colour of its own is a design too; linking would drop it.
+				part.background?.[ view.key ] !== undefined
+		)
 	) {
 		return part;
 	}
@@ -630,11 +684,19 @@ export function started(
 	const links: Record< string, string > = {};
 
 	for ( const view of formats ) {
-		const link = view.colors[ 0 ] ?? '';
+		const link = linkFor( view ) ?? '';
+		// Phase 83: a shape group is designed on the side with the most sizes (models).
+		const master = isShapeLink( link )
+			? formats
+					.filter( ( other ) => linkFor( other ) === link )
+					.reduce( ( best, other ) =>
+						other.sizes.length > best.sizes.length ? other : best
+					)
+			: view;
 
 		shared[ link ] ??= {
-			width: view.printWidth,
-			height: view.printHeight,
+			width: master.printWidth,
+			height: master.printHeight,
 			objects: [],
 		};
 		links[ view.key ] = link;

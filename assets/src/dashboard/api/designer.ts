@@ -95,6 +95,16 @@ export interface DesignerView {
 	 * the other formats of its value (ADR-118).
 	 */
 	readonly format: boolean;
+	/**
+	 * Phase 83 (ADR-145): the placement whose sides in other shapes (e.g. a
+	 * phone case's models) can share this side's design; null for none.
+	 */
+	readonly shapeGroup: string | null;
+	/**
+	 * Phase 83 (ADR-145): the provider's template of each of the side's sizes
+	 * (a PNG asset id), drawn over the print area as a guide; never printed.
+	 */
+	readonly templates: Readonly< Record< string, number > >;
 	/** A small design area: as an extra area it costs `smallSidePrice`. */
 	readonly small: boolean;
 	/**
@@ -149,6 +159,8 @@ export interface DesignerBase {
 	readonly name: string;
 	/** Whether the finished product can be shown before a design is sent. */
 	readonly preview: boolean;
+	/** Phase 83: whether the finished product can be shown per model (size). */
+	readonly previewModels: boolean;
 	/**
 	 * Whether the main image is chosen among the provider's photos of the
 	 * draft (step 57.22): only where those photos are the shop's.
@@ -623,6 +635,11 @@ export function parseView( value: unknown ): DesignerView | null {
 			: [],
 		trims: parseTrims( value.trims ),
 		format: value.format === true,
+		shapeGroup:
+			typeof value.shape_group === 'string' && value.shape_group !== ''
+				? value.shape_group
+				: null,
+		templates: parseTemplates( value.templates ),
 		small: value.small === true,
 		guides: parseGuides( value.guides ),
 	};
@@ -700,6 +717,25 @@ function parseBox( value: unknown ): DesignerTrim | null {
 		width: value.width,
 		height: value.height,
 	};
+}
+
+/**
+ * The provider's templates by size (phase 83): positive whole asset ids.
+ *
+ * @param value Value.
+ */
+function parseTemplates( value: unknown ): Record< string, number > {
+	const templates: Record< string, number > = {};
+
+	if ( isRecord( value ) ) {
+		for ( const [ size, id ] of Object.entries( value ) ) {
+			if ( isInt( id, 1 ) ) {
+				templates[ size ] = id;
+			}
+		}
+	}
+
+	return templates;
 }
 
 /**
@@ -1056,6 +1092,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 				),
 				modelPhotos: parseModelPhotos( value.model_photos, colors ),
 				preview: value.preview === true,
+				previewModels: value.preview_models === true,
 				previewChoice: value.preview_choice === true,
 				stitches: strings( value.stitches ) ?? [],
 				stitchedPreview: strings( value.stitched_preview ) ?? [],
@@ -1856,16 +1893,23 @@ export function parsePreview( body: unknown ): DesignerPreview | null {
  *
  * @param id    Designer product.
  * @param color One of the draft's colours (step 57.22); its first without.
+ * @param size  One of the draft's sizes, e.g. a phone model (phase 83); its first without.
  */
 export function startPreview(
 	id: number,
-	color?: string
+	color?: string,
+	size?: string
 ): Promise< ApiResult< true > > {
+	const data = {
+		...( color === undefined ? {} : { color } ),
+		...( size === undefined ? {} : { size } ),
+	};
+
 	return request(
 		{
 			path: `${ PATH }/products/${ id }/preview`,
 			method: 'POST',
-			...( color === undefined ? {} : { data: { color } } ),
+			...( Object.keys( data ).length === 0 ? {} : { data } ),
 		},
 		() => true
 	);

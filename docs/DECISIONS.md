@@ -8489,3 +8489,43 @@ En probe 2026-12-22 (testprodukt oprettet og slettet med projektejerens OK) vist
   - Katalogjobbet sletter de billeder, en afbrudt runde nåede at lave, tjekker sit token, før det afslutter, og sletter det midlertidige produkt, når grundproduktet slettes. Nye farver eller størrelser starter det igen.
   - Afinstallation fjerner jobbet og optionerne `merchboard_printify_models_<id>`.
 - **Sider pr. form (projektejerens fund 2026-12-22):** et Printify-produkt med flere former af printfelt har en side pr. form med sine størrelser (2.16.2). Preview, farvernes billeder og billederne pr. model sender nu kun siderne til variantens størrelse (`PrintifyModels::for_size()`) og laver et print area pr. design og form. Før fik én variant alle formernes "front", og Printify afviste produktet.
+
+# ADR-145: Ét design på tværs af former og Printifys skabeloner
+
+## Date
+2026-12-22
+
+## Status
+Accepteret af projektejeren 2026-12-22 (fase 83, version 2.19.0).
+
+## Context
+WOYC's Tough Cases hos Printify har 92 telefonmodeller med 5 former af printfelt (forhold 0,54–0,62). Importen laver én forside pr. form, hver med sine modeller (2.16.2). Creatoren skulle derfor designe 5 forsider hver for sig.
+
+Printify har på produktsiden en ZIP med skabeloner: én PNG pr. model i printfilens præcise pixelmål, med beskæring, printfelt, sikker zone og kamerahul. Linket findes ikke i Printifys API (prøvet 2026-12-22), og ZIP'en dækker ikke alle modeller (51 af 92 på Tough Cases).
+
+## Decision
+1. **Formgrupper:** sider med samme placering, egne størrelser, ingen formater og ingen broderi er en formgruppe, når mindst 2 deler placeringen (`Bases\ShapeGroups`). Gruppen deler ét design som plakaternes formater (ADR-118) med linket `shape:<placering>`. Ingen migration.
+2. **Tilpasning:** standard er "Fyld feltet" (projektejerens valg): designet dækker altid, centreret, og kanterne kan beskæres lidt. "Hele designet inden for" kan vælges pr. side. "Smart" er kun for plakater.
+3. **Master:** siden med flest modeller. En formgruppe kan få sit eget design og tilbage ("Automatisk + kan rette", projektejerens valg). Nye designs starter fælles, og fluebenet "Fælles design på tværs af former" (`share_formats`) slår det fra.
+4. **Skabeloner er valgfri** (projektejerens valg): uden dem viser designeren det, den altid har gjort. Admin giver et link til ZIP'en eller uploader den (højst 25 MB). Linket skal være `https://images.printify.com/api/catalog/<24 hex>`, uden omdirigeringer.
+5. **Matchning:**
+   - en fil hører til en størrelse, når navnene er ens efter normalisering (små bogstaver, "+" = "Plus", uden "Galaxy", "Apple" og "with Screen Protector", uden et præfiks som alle filer deler, fx "ToughCases");
+   - pixelmålene skal være lig et af størrelsens printfelter hos Printify (et katalog-GET).
+   - Filer og modeller uden match vises for admin.
+6. **Visning:** skabelonen tegnes over printfeltet med `mix-blend-mode: multiply`. Det hvide forsvinder, det grå (beskæring, kamerahul) skygger, og linjerne står. Creatoren vælger model eller "Ingen skabelon". Skabelonen er aldrig i print- eller mockupfiler, og udbyderen nævnes ikke for creatoren.
+7. **Se det færdige produkt pr. model:** preview tager et valgfrit `size`, og dialogen har et valg "Model".
+
+## Consequences
+- Printfiler, mockups og ordrer er uændrede, fordi den tilpassede kopi pr. side er den, der trykkes.
+- Modeller uden skabelon viser det automatiske som før.
+- Skabelonerne læses igen kun med et nyt link eller en ny fil. En ny import beholder dem.
+
+## Implementering (fase 83)
+- **Data:** provider-dataene har `printify_templates` (størrelse → asset) og `printify_template_misses` (`files`, `sizes`). Gemmes af `BaseProductService::set_printify_templates()` med auditten `designer_base_changed` (`printify_templates`). Gamle assets slettes efter commit og med grundproduktet.
+- **Import:** `Providers\PrintifyTemplates` (admin-handlingen `printify_templates` på grundproduktet). Den læser ZIP'en med `ZipArchive`, springer `__MACOSX`, skjulte filer og "Template info" over, tager højst 300 PNG'er, skalerer hver til højst 1000 px høj (GD) og gemmer et LAYER-asset pr. fil.
+- **REST:** `GET /me/designer` sender pr. side `shape_group` og `templates` (størrelse → asset). Assets hentes som lagene.
+- **Validering:** `DesignValidator` beholder et `shape:`-link kun på en side i gruppen og kun `fill`/`fit`.
+- **Afvigelser fra planen:**
+  - Importen kører i admin-anmodningen, ikke som baggrundsjob, så admin ser resultatet med det samme (ca. 50 filer tager sekunder).
+  - Det hvide og grå behandles i browseren med multiply i stedet for pixel for pixel i PHP.
+  - Sidevælgeren viser stadig hver form for sig med dens modeller. Det fælles design opdaterer dem alle.

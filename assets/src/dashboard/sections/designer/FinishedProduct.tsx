@@ -27,6 +27,10 @@ export interface FinishedProductProps {
 		( () => Promise< DesignerPreview[ 'images' ] | null > ) | undefined;
 	/** Whether an embroidered side is drawn by the browser (ADR-085, ADR-127). */
 	readonly stitched?: boolean;
+	/** Phase 83: the sizes to choose the photographed one from, e.g. phone models; none for no choice. */
+	readonly models?: readonly string[] | undefined;
+	/** Phase 83: the size photographed first; the draft's first without. */
+	readonly model?: string | undefined;
 	readonly onClose: () => void;
 }
 
@@ -67,9 +71,14 @@ export function FinishedProduct( props: FinishedProductProps ) {
 	const [ images, setImages ] = useState< DesignerPreview[ 'images' ] >( [] );
 	const [ error, setError ] = useState< string | null >( null );
 	const [ busy, setBusy ] = useState( true );
+	const [ model, setModel ] = useState( props.model ?? props.models?.[ 0 ] );
 
 	useEffect( () => {
 		let current = true;
+
+		setImages( [] );
+		setError( null );
+		setBusy( true );
 		const wait = () =>
 			new Promise( ( resolve ) => setTimeout( resolve, POLL_MS ) );
 		const fail = ( reason: string | undefined ) => {
@@ -100,7 +109,9 @@ export function FinishedProduct( props: FinishedProductProps ) {
 				return;
 			}
 
-			const started = current ? await startPreview( product ) : null;
+			const started = current
+				? await startPreview( product, undefined, model )
+				: null;
 
 			if ( started !== null && ! started.ok ) {
 				fail( started.error.reason );
@@ -147,9 +158,9 @@ export function FinishedProduct( props: FinishedProductProps ) {
 		return () => {
 			current = false;
 		};
-		// Runs once for each time the dialog is opened.
+		// Runs once for each time the dialog is opened, and for each model chosen (phase 83).
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [] );
+	}, [ model ] );
 
 	// A photo the administrator chose belongs to the product, not to a side; a view is named (step 57.22).
 	const name = ( image: DesignerPreview[ 'images' ][ number ] ) =>
@@ -163,6 +174,25 @@ export function FinishedProduct( props: FinishedProductProps ) {
 			onClose={ onClose }
 			closeLabel={ __( 'Close', 'merchboard' ) }
 		>
+			{ props.models !== undefined && props.models.length > 1 ? (
+				<p className="merchboard-product-designer__finished-model">
+					<label htmlFor="merchboard-finished-model">
+						{ __( 'Model', 'merchboard' ) }
+					</label>{ ' ' }
+					<select
+						id="merchboard-finished-model"
+						value={ model ?? props.models[ 0 ] }
+						disabled={ busy }
+						onChange={ ( event ) => setModel( event.target.value ) }
+					>
+						{ props.models.map( ( item ) => (
+							<option key={ item } value={ item }>
+								{ item }
+							</option>
+						) ) }
+					</select>
+				</p>
+			) : null }
 			{ busy ? (
 				<p
 					className="merchboard-product-designer__working"
