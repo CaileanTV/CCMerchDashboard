@@ -433,6 +433,8 @@ final class GelatoTest extends IntegrationTestCase {
 				'model_shape_notes'        => array(),
 				'merged_sides'             => array(),
 				'model_wrap'               => null,
+				'podbase'                  => null,
+				'podbase_gone'             => array(),
 				'prodigi_scenes'           => null,
 				'prodigi_masks'            => array(),
 				'prodigi_available'        => null,
