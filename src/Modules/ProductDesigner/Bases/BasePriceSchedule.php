@@ -33,7 +33,9 @@ defined( 'ABSPATH' ) || exit;
  * - `large` / `small`: the price of a large or small extra design area;
  * - `sizes`: a size's own price (or a size that gets a higher own price
  *   than the base price it had);
- * - `large_sides`: sides that become large areas.
+ * - `large_sides`: sides that become large areas;
+ * - `extras`: what a value of the third choice adds, by value key (phase 81,
+ *   the owner's choice 2026-12-22: the same notice as the base price).
  * The creators are told at once and the designer shows the coming change. On
  * the date only those components are set on the base product as it is then,
  * and the existing repricing runs (`merchboard_designer_base_price_changed`).
@@ -41,8 +43,8 @@ defined( 'ABSPATH' ) || exit;
  * and the creators are told again); the administrator can cancel the plan.
  * Stored in an option, keyed by base product.
  *
- * @phpstan-type Plan array{at: int, base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, scheduled_at: int}
- * @phpstan-type Increase array{base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>}
+ * @phpstan-type Plan array{at: int, base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, extras: array<string, int>, scheduled_at: int}
+ * @phpstan-type Increase array{base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, extras?: array<string, int>}
  */
 class BasePriceSchedule {
 
@@ -126,6 +128,29 @@ class BasePriceSchedule {
 	}
 
 	/**
+	 * The values of the third choice whose surcharge a change raises (phase
+	 * 81): only values the base product keeps; a new value is a new variation,
+	 * not a higher price, and applies at once.
+	 *
+	 * @param BaseExtra $now   The choice now.
+	 * @param BaseExtra $saved The choice as saved.
+	 * @return array<string, int> The new surcharge by value key.
+	 */
+	public static function extra_increases( BaseExtra $now, BaseExtra $saved ): array {
+		$raised = array();
+
+		foreach ( $saved->values as $value ) {
+			$before = $now->value( $value['key'] );
+
+			if ( null !== $before && $value['units'] > $before['units'] ) {
+				$raised[ $value['key'] ] = $value['units'];
+			}
+		}
+
+		return $raised;
+	}
+
+	/**
 	 * The planned change of a base product, or null.
 	 *
 	 * @param int $base_id Base product.
@@ -162,6 +187,7 @@ class BasePriceSchedule {
 			'small'        => $increase['small'] ?? $before['small'] ?? null,
 			'sizes'        => array_merge( $before['sizes'] ?? array(), $increase['sizes'] ),
 			'large_sides'  => array_values( array_unique( array_merge( $before['large_sides'] ?? array(), $increase['large_sides'] ) ) ),
+			'extras'       => array_merge( $before['extras'] ?? array(), $increase['extras'] ?? array() ),
 			'scheduled_at' => $now->getTimestamp(),
 		);
 
@@ -335,6 +361,11 @@ class BasePriceSchedule {
 		$sizes = array_merge( $base->size_prices, array_intersect_key( $entry['sizes'], array_flip( $base->sizes ) ) );
 
 		$this->bases->update( $base_id, new BaseProduct( $base->id, $base->status, $base->source, $base->name, $base->description, $entry['base'] ?? $base->base_units, $base->currency, $base->category_id, $base->colors, $base->sizes, $views, $base->version, $entry['large'] ?? $base->extra_side_units, $base->note, $sizes, $entry['small'] ?? $base->small_side_units, $base->background_color, $base->tag_ids, $base->default_color, $base->default_size ) );
+
+		// Phase 81: the surcharges of the values the third choice still has.
+		if ( array() !== $entry['extras'] && null !== $base->extra ) {
+			$this->bases->set_extra( $base_id, $base->extra->with_units( $entry['extras'] ) );
+		}
 		update_option( self::OPTION, $stored, false );
 		$context = array(
 			'base_id'   => $base_id,
@@ -396,7 +427,14 @@ class BasePriceSchedule {
 			}
 		}
 
-		$base = $units( $raw['base'] ?? null );
+		$base   = $units( $raw['base'] ?? null );
+		$extras = array();
+
+		foreach ( is_array( $raw['extras'] ?? null ) ? $raw['extras'] : array() as $key => $value ) {
+			if ( is_int( $value ) && $value >= 0 ) {
+				$extras[ (string) $key ] = $value;
+			}
+		}
 
 		return array(
 			'at'           => $raw['at'],
@@ -405,6 +443,7 @@ class BasePriceSchedule {
 			'small'        => $units( $raw['small'] ?? null ),
 			'sizes'        => $sizes,
 			'large_sides'  => array_values( array_filter( is_array( $raw['large_sides'] ?? null ) ? $raw['large_sides'] : array(), 'is_string' ) ),
+			'extras'       => $extras,
 			'scheduled_at' => is_int( $raw['scheduled_at'] ?? null ) ? $raw['scheduled_at'] : 0,
 		);
 	}

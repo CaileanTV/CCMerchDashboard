@@ -896,6 +896,84 @@ final class BaseProductsTest extends IntegrationTestCase {
 		delete_option( BasePriceSchedule::OPTION );
 	}
 
+	public function test_a_higher_surcharge_of_the_third_choice_waits_14_days_too(): void {
+		$id       = $this->service->save( null, self::fields(), array() );
+		$now      = new DateTimeImmutable( '2026-12-22 12:00:00', new DateTimeZone( 'UTC' ) );
+		$clock    = static function () use ( &$now ): DateTimeImmutable {
+			return $now;
+		};
+		$schedule = new BasePriceSchedule( $this->bases, new DesignerProductRepository( $this->wpdb ), $this->service( AuditTrail::class ), $this->service( Logger::class ), $clock );
+		$service  = new BaseProductService( $this->bases, $this->assets, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, 'DKK', $schedule );
+		$choice   = static fn( string $with, string $pocket = '' ): array => array(
+			'name'   => 'Lomme',
+			'values' => array_merge(
+				array(
+					array(
+						'key'  => 'uden',
+						'name' => 'Uden',
+					),
+					array(
+						'key'   => 'med',
+						'name'  => 'Med',
+						'price' => $with,
+						'all'   => '1',
+					),
+				),
+				'' === $pocket ? array() : array(
+					array(
+						'key'   => 'to',
+						'name'  => 'To lommer',
+						'price' => $pocket,
+						'all'   => '1',
+					),
+				)
+			),
+		);
+		$told     = array();
+		$listen   = static function ( mixed $type, mixed $creator ) use ( &$told ): void {
+			$told[] = array( $type, $creator );
+		};
+		add_action( 'merchboard_notify', $listen, 10, 2 );
+
+		// Nobody designs on it yet: the surcharge applies at once.
+		$service->set_extra( $id, $choice( '20' ) );
+		self::assertSame( 200000, $this->bases->find( $id )?->extra?->value( 'med' )['units'] ?? null );
+
+		$this->wpdb->insert(
+			$this->wpdb->prefix . 'merchboard_designer_products',
+			array(
+				'creator_id'     => 7,
+				'base_id'        => $id,
+				'creation_token' => str_repeat( 'b', 32 ),
+				'status'         => 'live',
+				'created_at'     => '2026-12-01 10:00:00',
+				'updated_at'     => '2026-12-01 10:00:00',
+			)
+		);
+
+		// A higher surcharge waits 14 days and the creator is told; a new value applies at once.
+		$service->set_extra( $id, $choice( '35', '50' ) );
+		$extra = $this->bases->find( $id )?->extra;
+		self::assertSame( array( 200000, 500000 ), array( $extra?->value( 'med' )['units'] ?? null, $extra?->value( 'to' )['units'] ?? null ), 'The shop keeps the surcharge until the date.' );
+		$planned = BasePriceSchedule::scheduled( $id );
+		self::assertSame( array( array( 'med' => 350000 ), null, $now->getTimestamp() + 14 * DAY_IN_SECONDS ), array( $planned['extras'] ?? null, $planned['base'] ?? null, $planned['at'] ?? null ) );
+		self::assertSame( array( array( 'designer_price_increase', 7 ) ), $told );
+		remove_action( 'merchboard_notify', $listen, 10 );
+
+		// A lower surcharge applies at once; the plan stays.
+		$service->set_extra( $id, $choice( '10', '50' ) );
+		self::assertSame( 100000, $this->bases->find( $id )?->extra?->value( 'med' )['units'] ?? null );
+		self::assertSame( array( 'med' => 350000 ), BasePriceSchedule::scheduled( $id )['extras'] ?? null );
+
+		$now    = $now->modify( '+14 days' );
+		$before = did_action( BaseProductService::PRICE_CHANGED );
+		self::assertSame( 1, $schedule->apply_due() );
+		self::assertSame( array( 350000, 500000, 1499500 ), array( $this->bases->find( $id )?->extra?->value( 'med' )['units'] ?? null, $this->bases->find( $id )?->extra?->value( 'to' )['units'] ?? null, $this->bases->find( $id )?->base_units ), 'Only the planned surcharge is set.' );
+		self::assertNull( BasePriceSchedule::scheduled( $id ) );
+		self::assertSame( $before + 1, did_action( BaseProductService::PRICE_CHANGED ), 'The shop is repriced on the date.' );
+		delete_option( BasePriceSchedule::OPTION );
+	}
+
 	public function test_only_prices_that_go_up_are_increases(): void {
 		$base  = new BaseProduct(
 			1,

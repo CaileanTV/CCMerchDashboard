@@ -222,6 +222,24 @@ final readonly class BaseExtra {
 	}
 
 	/**
+	 * The choice with other surcharges for some values (a planned increase,
+	 * ADR-094); the standard keeps none, and unknown keys are left out.
+	 *
+	 * @param array<string, int> $units Surcharge by value key.
+	 */
+	public function with_units( array $units ): self {
+		$values = $this->values;
+
+		foreach ( $values as $index => $value ) {
+			if ( 0 < $index && isset( $units[ $value['key'] ] ) && $units[ $value['key'] ] >= 0 ) {
+				$values[ $index ]['units'] = $units[ $value['key'] ];
+			}
+		}
+
+		return new self( $this->name, $values, $this->creator_chooses );
+	}
+
+	/**
 	 * The choice with only the sizes the base product has: a value left
 	 * without sizes is dropped; null when fewer than two values remain.
 	 *

@@ -12,6 +12,7 @@ namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 use Brain\Monkey\Functions;
 use InvalidArgumentException;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
+use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversClass( BaseExtra::class )]
+#[CoversClass( BasePriceSchedule::class )]
 #[CoversClass( DesignerVariations::class )]
 #[CoversClass( DesignerPrices::class )]
 #[CoversClass( PrintifyCatalog::class )]
@@ -96,6 +98,37 @@ final class BaseExtraTest extends TestCase {
 		unset( $stored['creator_chooses'] );
 
 		self::assertTrue( BaseExtra::from_array( $stored )?->creator_chooses );
+	}
+
+	public function test_only_a_higher_surcharge_of_a_kept_value_is_an_increase(): void {
+		$now   = self::protector();
+		$saved = new BaseExtra(
+			'Skærmbeskyttelse',
+			array(
+				$now->values[0],
+				array_merge( $now->values[1], array( 'units' => 590000 ) ),
+				array(
+					'key'   => 'glass',
+					'name'  => 'Glas',
+					'units' => 990000,
+					'sizes' => null,
+				),
+			)
+		);
+
+		self::assertSame( array( 'with' => 590000 ), BasePriceSchedule::extra_increases( $now, $saved ), 'A new value is a new variation, no increase.' );
+		self::assertSame( array(), BasePriceSchedule::extra_increases( $saved, $now ) );
+		self::assertSame(
+			490000,
+			$saved->with_units(
+				array(
+					'with'    => 490000,
+					'without' => 100,
+					'gone'    => 1,
+				)
+			)->values[1]['units']
+		);
+		self::assertSame( 0, $saved->with_units( array( 'without' => 100 ) )->values[0]['units'], 'The standard never gets a surcharge.' );
 	}
 
 	public function test_sizes_the_base_product_lost_are_left_out(): void {

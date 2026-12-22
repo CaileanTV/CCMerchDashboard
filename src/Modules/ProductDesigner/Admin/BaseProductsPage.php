@@ -226,10 +226,11 @@ final class BaseProductsPage {
 	/**
 	 * What a planned price increase raises, in words.
 	 *
-	 * @param array{at: int, base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, scheduled_at: int} $planned  The plan.
-	 * @param string                                                                                                                                    $currency Currency.
+	 * @param array{at: int, base: int|null, large: int|null, small: int|null, sizes: array<string, int>, large_sides: list<string>, extras: array<string, int>, scheduled_at: int} $planned  The plan.
+	 * @param string                                                                                                                                                                $currency Currency.
+	 * @param BaseExtra|null                                                                                                                                                        $extra    The base product's third choice (phase 81).
 	 */
-	private static function planned_prices( array $planned, string $currency ): string {
+	private static function planned_prices( array $planned, string $currency, ?BaseExtra $extra = null ): string {
 		$parts = array();
 
 		if ( null !== $planned['base'] ) {
@@ -255,6 +256,15 @@ final class BaseProductsPage {
 		if ( array() !== $planned['large_sides'] ) {
 			/* translators: %s: side keys. */
 			$parts[] = sprintf( __( 'sides that become large areas: %s', 'merchboard' ), implode( ', ', $planned['large_sides'] ) );
+		}
+
+		foreach ( $planned['extras'] as $key => $units ) {
+			$value = $extra?->value( $key );
+
+			if ( null !== $value ) {
+				/* translators: 1: choice, e.g. Screen protector, 2: value, e.g. With, 3: surcharge, 4: currency. */
+				$parts[] = sprintf( __( '%1$s "%2$s" +%3$s %4$s', 'merchboard' ), $extra->name, $value['name'], SalesAmount::format( $units ), $currency );
+			}
 		}
 
 		return implode( '; ', $parts );
@@ -326,6 +336,7 @@ final class BaseProductsPage {
 			DesignerException::PRODIGI_REGIONS      => array( __( 'Choose at least one production location. Nothing was saved.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_SKUS         => array( __( 'Keep at least one variant in use. Nothing was saved.', 'merchboard' ), 'error' ),
 			'access_saved'                          => array( __( 'The access for creators was saved.', 'merchboard' ), 'success' ),
+			'extra_scheduled'                       => array( __( 'The extra choice was saved. Surcharges that go up apply in 14 days, and the creators who design on it were told; everything else applies now.', 'merchboard' ), 'warning' ),
 			'extra_saved'                           => array( __( 'The extra choice was saved. Products in the shop get their variations and prices in the background.', 'merchboard' ), 'success' ),
 			DesignerException::BASE_EXTRA_TOO_MANY  => array( __( 'The extra choice was not saved: a product in the shop would get more variants than one product can have. Limit the sizes of the values.', 'merchboard' ), 'error' ),
 			DesignerException::BASE_EXTRA_CHOICE    => array( __( 'Check the extra choice: it needs a name and 2–10 values with different names, prices of at least 0, and at least one size for each value after the first.', 'merchboard' ), 'error' ),
@@ -514,13 +525,13 @@ final class BaseProductsPage {
 						/* translators: 1: date, 2: what goes up. */
 						__( 'The planned price increase from %1$s has not been set yet: %2$s. It is set at the next check; "Change the price now" sets it at once.', 'merchboard' ),
 						$date,
-						self::planned_prices( $planned, $base->currency )
+						self::planned_prices( $planned, $base->currency, $base->extra )
 					)
 					: sprintf(
 						/* translators: 1: date, 2: what goes up. */
 						__( 'A price increase is planned from %1$s: %2$s. Creators were told; the prices below apply until then.', 'merchboard' ),
 						$date,
-						self::planned_prices( $planned, $base->currency )
+						self::planned_prices( $planned, $base->currency, $base->extra )
 					)
 			) . '</p>';
 

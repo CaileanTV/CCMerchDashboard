@@ -8421,7 +8421,8 @@ Projektejeren vil i stedet have et ægte tredje valg på produktsiden, "Skærmbe
 4. **Creatoren vælger værdierne som standard** (projektejerens valg: "Lige nu er de fleste produkter på at creator vælger"). Creatoren krydser værdierne af ligesom farver og størrelser, og standarden er altid med. Admin kan pr. grundprodukt vælge "Altid alle værdier" i stedet.
 5. **Admin definerer valget** på grundproduktet.
 6. **Printify-importen foreslår valget** ud fra par af størrelser "X" og "X with Y". "Screen Protector" bliver til "Skærmbeskyttelse" med "Uden" og "Med". Admin kan slå forslaget fra ved importen, og så bliver "with"-størrelserne egne størrelser som i 2.16.5.
-7. **Afgrænsning:**
+7. **Højere tillæg varsles 14 dage** som grundpriser (ADR-094, projektejerens valg 2026-12-22). På et grundprodukt, som creators designer på, venter et højere tillæg på en værdi, valget allerede har, 14 dage, og creatorerne får besked med det samme. Lavere tillæg, nye værdier og nye størrelser gælder med det samme. Admin kan aflyse planen eller sætte prisen nu som ved grundpriser.
+8. **Afgrænsning:**
    - Mockups og billeder ændres ikke. Variationerne bruger farvens og størrelsens billeder.
    - Ingen leverandørordrer: ordrer håndteres af admin ud fra ordrelinjens egenskaber.
    - Eksisterende grundprodukter røres ikke.
@@ -8440,6 +8441,7 @@ Projektejeren vil i stedet have et ægte tredje valg på produktsiden, "Skærmbe
   - En værdis pris ligger i de eksisterende priser pr. størrelse under nøglen `størrelse + "\x1F" + værdi` (`BaseExtra::price_key()`), så butikkens pris, giveaway-niveauerne og afregningen læser den, hvor de læser en størrelses pris (`shop_base_prices`).
   - Standardværdien bruger størrelsens egen nøgle.
   - Variationen har metadata `_merchboard_designer_extra` med værdien. `_merchboard_designer_size` er stadig den rigtige størrelse, som printfilerne bruger.
+- **Varsel:** `BasePriceSchedule`'s plan har `extras` (nyt tillæg pr. værdinøgle, `BasePriceSchedule::extra_increases()`). På datoen sættes tillæggene med `BaseExtra::with_units()` på de værdier, valget stadig har.
 - **Service:** `BaseProductService::set_extra()` kræver `manage_options` og skriver i én transaktion med auditten `designer_base_changed` (`extra_choice`). Bagefter udløses `merchboard_designer_base_variants_changed` og `merchboard_designer_base_price_changed`. Et ufuldstændigt valg afvises med `base_extra_choice`.
 - **Import:** `PrintifyCatalog::extra_pairs()` finder parrene, og `CatalogImport` flytter "with"-varianterne til nøglen `X + "\x1F" + with` i leverandørens variantkort, når forslaget er slået til.
 - **Creator:** `GET /me/designer` sender `extra` pr. grundprodukt. Kladden har `extras`, og `PATCH /me/designer/products/{id}` tager `extras`.

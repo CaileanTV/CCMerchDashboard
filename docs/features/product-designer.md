@@ -357,6 +357,7 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **Printify-import:** har produktet størrelser som "iPhone 15" og "iPhone 15 with Screen Protector", foreslår importen valget "Skærmbeskyttelse: Uden/Med" (afkrydset). "with"-størrelserne forsvinder da fra størrelseslisten, og "Med" findes i de modeller, der havde dem. Tillægget er 0, til admin sætter det på grundproduktet. Uden afkrydsning bliver de egne størrelser som i 2.16.5.
 - **Creatoren:** under "Størrelser" står valget med værdierne og deres tillæg, fx "Med (+49,00 kr.)". Når creatoren vælger, krydses værdierne af, og standarden er altid med. Ellers er alle værdier faste. Varianttælleren tæller hver værdi med.
 - **Pris:** tillægget lægges til variantens grundpris, før profitten beregnes, så en procent-profit også gælder tillægget. Butikkens pris, giveaway-niveauerne og afregningen bruger samme pris.
+- **Varsel (ADR-094):** når creators designer på grundproduktet, venter et højere tillæg 14 dage. Creatorerne får besked med det samme, og grundproduktets side viser den planlagte pris med "Aflys" og "Skift prisen nu". Lavere tillæg og nye værdier gælder med det samme.
 - **Butikken:** produktet får en tredje egenskab med valgets navn, og kun de kombinationer, der findes, bliver til variationer. Mockups og billeder er de samme som uden valget, og ordrerne håndteres af admin ud fra ordrelinjens egenskaber.
 
 ## Adgang for creators (fase 80, ADR-142, 2026-12-13)

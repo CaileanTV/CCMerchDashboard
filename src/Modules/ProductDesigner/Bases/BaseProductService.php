@@ -674,7 +674,9 @@ class BaseProductService {
 	 * `price` (what it adds to the base price; empty is 0) and `sizes` (the
 	 * ticked sizes; `all` = '1' for every size). Empty rows are skipped. The
 	 * first value is the standard and is in every size. The products in the
-	 * shop get the new variations and prices in the background.
+	 * shop get the new variations and prices in the background. A higher
+	 * surcharge of a value the choice has waits 14 days on a base product
+	 * creators design on, and they are told (ADR-094).
 	 *
 	 * @param int                  $id    Base product.
 	 * @param array<string, mixed> $input `remove`, `name`, `creator_chooses` ('1' or '0') and `values`.
@@ -690,11 +692,46 @@ class BaseProductService {
 			self::reject( DesignerException::BASE_RETIRED );
 		}
 
-		$extra = '1' === ( $input['remove'] ?? '' ) ? null : $this->extra_of( $input, $base->sizes );
+		$extra   = '1' === ( $input['remove'] ?? '' ) ? null : $this->extra_of( $input, $base->sizes );
+		$planned = array();
 
-		if ( wp_json_encode( $extra?->to_array() ) === wp_json_encode( $base->extra?->to_array() ) ) {
-			return;
+		// ADR-094 (the owner's choice 2026-12-22): a higher surcharge on a base product creators design on waits 14 days; the rest applies now.
+		if ( null !== $extra && null !== $base->extra && null !== $this->schedule && $this->schedule->applies( $id ) ) {
+			$planned = BasePriceSchedule::extra_increases( $base->extra, $extra );
+			$now     = array_map( static fn( array $value ): int => $value['units'], array_column( $base->extra->values, null, 'key' ) );
+			$extra   = $extra->with_units( array_intersect_key( $now, $planned ) );
 		}
+
+		if ( wp_json_encode( $extra?->to_array() ) !== wp_json_encode( $base->extra?->to_array() ) ) {
+			$this->store_extra( $base, $extra );
+		}
+
+		if ( array() !== $planned && null !== $this->schedule ) {
+			$this->schedule->schedule(
+				$this->bases->find( $id ) ?? $base,
+				array(
+					'base'        => null,
+					'large'       => null,
+					'small'       => null,
+					'sizes'       => array(),
+					'large_sides' => array(),
+					'extras'      => $planned,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Stores a changed third choice (set_extra()) and lets the products in
+	 * the shop follow.
+	 *
+	 * @param BaseProduct    $base  The base product now.
+	 * @param BaseExtra|null $extra The choice to store; null removes it.
+	 * @throws DesignerException When a product in the shop would get too many variants.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function store_extra( BaseProduct $base, ?BaseExtra $extra ): void {
+		$id = (int) $base->id;
 
 		// Review: the products in the shop keep within the most variants of one product (phase 78).
 		if ( null !== $extra ) {

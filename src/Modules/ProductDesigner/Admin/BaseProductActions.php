@@ -274,7 +274,8 @@ final class BaseProductActions {
 
 					return BaseProductsPage::edit_url( $this->catalog->create( sanitize_key( $text( 'source' ) ), trim( $text( 'ref' ) ), $picked ), 'importing' );
 				case 'extra_choice':
-					// Phase 81 (ADR-143): the third choice, e.g. a screen protector.
+					// Phase 81 (ADR-143): the third choice, e.g. a screen protector; a higher surcharge waits 14 days (ADR-094).
+					$before = BasePriceSchedule::scheduled( $id );
 					$this->bases->set_extra(
 						$id,
 						array(
@@ -285,7 +286,9 @@ final class BaseProductActions {
 						)
 					);
 
-					return BaseProductsPage::edit_url( $id, 'extra_saved' );
+					$after = BasePriceSchedule::scheduled( $id );
+
+					return BaseProductsPage::edit_url( $id, null !== $after && $after !== $before ? 'extra_scheduled' : 'extra_saved' );
 				case 'creator_access':
 					// Phase 80 (ADR-142): all creators, none, or the ticked ones.
 					$this->bases->set_access( $id, sanitize_key( $text( 'creator_access' ) ), array_map( 'absint', array_filter( is_array( $input['access_creators'] ?? null ) ? $input['access_creators'] : array(), 'is_numeric' ) ) );
