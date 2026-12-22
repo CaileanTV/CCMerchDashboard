@@ -91,6 +91,14 @@ Sæt flueben i "Lad creators se denne mockup", hvis creators skal kunne se mocku
 
 **Printify, fra 2026-11-01 (eksperimentel, ADR-087):** Indstillinger → Produktdesigner har en afbryder og et felt til Printifys access token med `catalog.read` og `print_providers.read`. Under Nyt grundprodukt vælges "Fra Printifys katalog": hele kataloget vises med billeder, 48 pr. side, og kan afgrænses med søgning, kategori, producent og "Kun producenter i EU". Vælg produkt og producent, sæt flueben og grundpris. Første visning af en side tager et par sekunder, fordi serveren laver de små billeder; derefter er de gemt. Hvert produkt viser sine producenter med land. Første gang hentes producenterne i baggrunden over et par minutter, og siden siger til, indtil de alle er hentet. Grundproduktet oprettes som kladde med hvide ark på 1000 × 1000 px. Vælg derefter egne farvefotos på hver side, tegn printfeltet, og ret størrelsen i mm efter behov. Fotoenes filnavne skal svare til farvernes navne, ellers kommer der en ny farve på listen. Printify laver hverken mockups eller ordrer.
 
+**Podbase, fra 2.21.0 (ADR-147–149):**
+- slå "Podbase" til under Indstillinger → Produktdesigner, gem API-nøglen og tryk "Test Podbase-forbindelsen";
+- importér et cover under Nyt grundprodukt → "Fra Podbases katalog";
+- godkend figurerne under "Figurer pr. model". Clear sælges kun med godkendt figur;
+- upload scenepakkens ZIP-filer under "Mockup scenes" i Podbase-panelet. Scenepakken laves med `node bin/podbase-scenes.mjs "<filer>" "<ud>" <dato>` ud fra de filer, projektejeren har hentet. Modeller uden scene sælges ikke og står i listen;
+- et logo til Tough og Snap (PNG med gennemsigtig baggrund) kan gemmes under "Logo on Tough and Snap cases";
+- ordrelinjen viser Podbases variant-id og SKU ved printfilerne.
+
 **Fotos og printfelter fra Printify, fra 2.5.1 (ADR-122):** skriv id'et på en tom Printify-butik i feltet "Printify-butik til fotos" under Indstillinger → Produktdesigner. Id'et står i butikkens adresse hos Printify (`printify.com/app/store/<id>/…`). Brug en butik, der ikke er forbundet til en webshop. Nøglen skal også have `products.read`, `products.write`, `uploads.read` og `uploads.write`.
 
 Med en butik opretter importen et midlertidigt produkt dér og henter ét foto pr. farve og side. Printfelterne og farvekoderne måles på fotoene, og produktet slettes igen. Det udgives aldrig. Ligesom hos Gelato springes en side over, når Printifys fotos ikke viser den. Sådan en side kan du tilføje med egne fotos. Uden butik, eller når størrelsernes printfelter har forskellig form (fx en plakat stående og liggende), giver importen hvide ark som før.

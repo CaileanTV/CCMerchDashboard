@@ -536,6 +536,14 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 84.5: review (10 fund rettet), oversættelser, egne skabeloner pr. model (kun admin) og wrap around (projektejerens ønsker 2026-12-22) i f26ed7ab; bump til 2.20.0.
 - [ ] Testpakke på stg, CI grøn, tag `v2.20.0` efter projektejerens OK.
 
+### Fase 85 – Podbase som kilde til telefoncovers (ADR-147–149, version 2.21.0, plan godkendt 2026-12-22)
+
+- [x] 85.1–85.3: indstillinger, printmål og import af Podbases katalog.
+- [x] 85.4: figurer fra Podbases layout-filer følger med pluginet (1cad318c).
+- [x] 85.5: scener pr. model fra scenepakken og billeder pr. model i butikken (9bea2d35).
+- [x] 85.6: printfil i variantens px, Clear klippet ud, logo på Tough/Snap og variant-id/SKU på ordrelinjen (80584f4a).
+- [ ] 85.7: review, oversættelser, bump til 2.21.0 og testpakke på stg. Tag efter projektejerens OK og grøn CI.
+
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 
 - [x] Probe med projektejerens OK: et midlertidigt produkt med 92 modeller gav et billede pr. model; vinklerne afhænger af modellen. Produktet er slettet.
@@ -751,6 +759,8 @@ Kun disse eksterne services er en del af projektet. Alt andet kræver eksplicit 
 | Google Fonts (`www.googleapis.com/webfonts`, `fonts.googleapis.com`, `fonts.gstatic.com`) | Fontkatalog til admin og fonte i alert-overlay og designer. Godkendt af projektejeren 2026-10-18 med GDPR-forbehold (ADR-067). Implementeret i trin 25.5. |
 | Creatorens egne webhook-modtagere (fx SparkyBot, Discord) | Udgående webhooks med creatorens købs-alerts, kun til HTTPS-adresser, creatoren selv angiver. Merch Dashboard har ingen konto eller aftale med modtagerne (ADR-073 pkt. 9). Implementeret i trin 25.12.2. |
 | GitHub (`CaileanTV/MerchAlert`) | Kun læsning som funktionel reference til integrationen af alerts. Tilladt af projektejeren 2026-10-18 (ADR-065, AI-DEVELOPMENT.md). |
+
+| Podbase (`open-api.podbase.com`) | Produktdesigneren: kun `GET /catalog` til grundprodukter. Godkendt af projektejeren 2026-12-22 (ADR-147). Podbases regneark og Drive-mappe kaldes aldrig. |
 
 **Eksplicit fravalgt:** Dinero og Google Drive. Ingen integration, ingen data ind eller ud, ingen backup, og connectors må ikke aktiveres på projektets vegne.
 

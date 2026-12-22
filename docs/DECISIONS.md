@@ -8725,6 +8725,8 @@ Ingen skemaændring. `safe_path` er et nyt, valgfrit felt i `model_shapes` (leve
 - Nye modeller fra Podbase kræver, at scriptet køres igen og en ny plugin-version.
 - Seks modeller mangler figur i Podbases fil og skal tegnes af admin eller vente på Podbase.
 
+**Statusnote 2026-12-22 (85.6):** feltet "Name / Logo" i Tough/Snap-layoutet bliver et valgfrit fast logo fra admin (projektejerens ønske), slået fra som standard. Logoet placeres efter layoutets "Read me (Logo for each model)": 177 px over bunden af modellens omrids. Uden figur placeres det efter "Read me (Generic logo)": 475 px over filens bund. Det står centreret og højst 437 × 146 px. Layoutet siger "40 mm eller 475 px", hvilket svarer til ca. 300 dpi og ikke til dpi-indstillingens 500. Det er spurgt videre til projektejeren.
+
 ## Related
 ADR-004, ADR-016, ADR-146, ADR-147, ADR-149
 
@@ -8778,6 +8780,15 @@ Ingen skemaændring. `model_scenes` er et nyt felt i leverandørdata. Atlas og s
 - Projektejeren henter Podbases filer én gang, og admin uploader scenepakken én gang pr. site. Nye scener kræver, at scriptet køres igen.
 - Creatorens browser tegner en mockup pr. model ved indsendelse. Med mange modeller tager det længere tid, og det skal prøves på stg.
 - Licensen: Podbase har ikke svaret på, om scenerne må bruges på vores egen butik (fase 85, åbent spørgsmål 6).
+
+**Statusnote 2026-12-22 (bygget i 85.5 og 85.6):**
+- scenerne laves af `bin/podbase-scenes.mjs` og ikke af `podbase-pack.mjs`. De er 1200 px (projektejerens valg), ikke 2000;
+- pakken har 329 scener i 18 ZIP-filer på i alt 305 MB, så den følger aldrig med plugin'et;
+- Clears trykflade er en firkant tilpasset maskens kanter, så vinklede scener følger perspektivet;
+- "Color Fill 1" tegnes ikke, når designet er klippet til den, og bruges kun som maske;
+- MagSafe og Magnetic Tough låner Tough-scenerne (projektejerens valg for MagSafe), og en model med egen scene får aldrig en lånt;
+- kun modellens forside-scene bliver variationens billede (slot `model:<n>:<farve>`, gemt som `models[farve][størrelse]` som ADR-144), mens alle scener vises i "Se det færdige produkt";
+- Cut-out: ordrelinjens fil skaleres til variantens px og gøres gennemsigtig uden for det godkendte omrids og i hullerne (`PodbasePrint`, efter `PrintFileCrop`). Tough og Snap skaleres også til 2000 × 3400 px.
 
 ## Related
 ADR-099, ADR-114, ADR-144, ADR-146, ADR-147, ADR-148
