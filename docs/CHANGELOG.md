@@ -4,7 +4,9 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
-Ny funktion. Ingen databaseændringer.
+## [2.20.0] - 2026-12-22
+
+Ny funktion. Ingen databaseændringer. Afløser 2.19.0, som ikke blev udgivet.
 
 - **Tilføjet:** design og tjek pr. telefonmodel med egne figurer (fase 84, ADR-146). Afløser formsiderne fra 2.19.0, som ikke blev udgivet. Produkter med flere former af printfelt, fx Tough Cases, har én side med alle modeller. Creatoren designer én gang, vælger en model og ser dens omrids, kamerahul og sikre zone. Rammen kan zoomes og flyttes pr. model, og ✓/⚠ viser, om tekst ligger under kamerahullet eller for tæt på kanten. Figurerne måles automatisk efter importen ud fra udbyderens billeder af et måledesign (uden AI), spores fra en ZIP med skabeloner eller tegnes af admin. Admin godkender dem under "Figurer pr. model". Ordrelinjens printfil skæres til modellens ramme. Grundprodukter fra 2.19.0 kan flettes til én modelside, og kladder flyttes med, når de åbnes. Admin kan hente vores egne skabeloner (PNG/SVG uden tekst, 300 dpi) for hver model eller alle som ZIP. Covers med tryk rundt om kanten (wrap around) vises med kanten markeret.
 

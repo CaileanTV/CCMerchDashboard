@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
 
-**Status:** bygget 2026-12-22 (84.1–84.4 i 66db9280, ADR-146). 84.5 er i gang: docs, oversættelser, review, bump til 2.20.0 og testpakke.
+**Status:** bygget 2026-12-22 (84.1–84.4 i 66db9280, ADR-146), review-rettelser, egne skabeloner og wrap around i f26ed7ab, bumpet til 2.20.0. Venter på OK fra stg og grøn CI før tag.
 
 **Målet:** på produkter, hvor hver størrelse er sin egen ting (fx Tough Cases med 74 telefonmodeller), designer creatoren én gang og kan tjekke og rette designet pr. model. Hver model har sin egen figur: omrids, sikker zone og kamerahul, tegnet af os uden tekst. Figurerne kommer automatisk ved import, og nye telefoner kan hentes ind uden håndarbejde. Afløser formgrupperne fra fase 83.
 
@@ -105,7 +105,7 @@ Kun almindelig billedbehandling i PHP/GD med faste regler. Samme billede giver a
   - modeller med eget design får deres eget billede;
   - printfiler laves ikke længere i browseren pr. model;
   - preview og billeder pr. model fra fase 82/83 genbruges.
-- **84.5 Tests, docs og udgivelse:**
+- **84.5 Tests, docs og udgivelse:** ✅ f26ed7ab + bump (review: 10 fund rettet; egne skabeloner og wrap around efter projektejerens ønsker 2026-12-22)
   - unit-tests af analysen med syntetiske front-billeder (kendt gitter, kendt hul, støj, falsk knapkant) og af kontrollerne;
   - integration (kun CI) af jobbet med falske Printify-svar;
   - ADR-146, docs, oversættelser, review, bump til 2.20.0 og testpakke. Tag først efter OK på stg og grøn CI.

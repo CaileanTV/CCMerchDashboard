@@ -533,7 +533,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Svar på de fire spørgsmål 2026-12-22: sælg med simpelt omrids, flyt designs fra fase 83, ingen genbrug på tværs i 2.20.0, målingen automatisk for nye modeller.
 - [x] Projektejerens besked om at gå i gang med koden ("Du må gerne begynde nu").
 - [x] 84.1–84.4 bygget (66db9280, ADR-146): modelside ved import, figurer målt uden AI, sporet fra ZIP eller tegnet af admin, modelvælger med ramme, zoom og flyt, printfil og Printify-placering pr. model, fletning af formsider fra fase 83.
-- [ ] 84.5: review, oversættelser, bump til 2.20.0, testpakke, CI og test på stg.
+- [x] 84.5: review (10 fund rettet), oversættelser, egne skabeloner pr. model (kun admin) og wrap around (projektejerens ønsker 2026-12-22) i f26ed7ab; bump til 2.20.0.
+- [ ] Testpakke på stg, CI grøn, tag `v2.20.0` efter projektejerens OK.
 
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 
