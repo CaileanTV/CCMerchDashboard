@@ -420,8 +420,9 @@ final class PrintifyShapes {
 
 			$entry = $sizes[ (string) $size ];
 			$photo = @imagecreatefromstring( $this->api()->image( (string) $url ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A downloaded photo; failure is checked.
-			$photo = false !== $photo && str_contains( (string) $url, 'camera_label=' . self::FRONT_AND_SIDE ) ? ShapeMeasure::widest( $photo ) : $photo;
-			$read  = false === $photo ? null : ShapeMeasure::read( $photo, $entry['width'] / $entry['height'] );
+			$side  = str_contains( (string) $url, 'camera_label=' . self::FRONT_AND_SIDE );
+			$photo = false !== $photo && $side ? ShapeMeasure::widest( $photo ) : $photo;
+			$read  = false === $photo ? null : ShapeMeasure::read( $photo, $entry['width'] / $entry['height'], $side ? ShapeMeasure::MAX_SKEW_SIDE : ShapeMeasure::MAX_SKEW );
 
 			if ( null !== $read && null !== $read['shape'] ) {
 				$shapes[ (string) $size ] = array(

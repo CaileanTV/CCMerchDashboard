@@ -49,6 +49,14 @@ final class ShapeMeasure {
 	public const MAX_SKEW = 0.02;
 
 	/**
+	 * The same for the back in a "front-and-side" photo, which is turned a
+	 * little (stg 2026-12-22: iPhone 11 Pro Max 3.3 %, iPhone 14 2.8 %,
+	 * iPhone 14 Pro 5.0 %). Each axis is read from its own lines, so a
+	 * turned back still gives the right shape; straying catches a bent one.
+	 */
+	public const MAX_SKEW_SIDE = 0.06;
+
+	/**
 	 * The share of the print area that must be printed: at least and at most.
 	 */
 	public const MIN_SHOWN = 0.35;
@@ -161,20 +169,22 @@ final class ShapeMeasure {
 	/**
 	 * Reads a straight-on photo of the pattern on a model.
 	 *
-	 * @param GdImage $photo  The photo.
-	 * @param float   $aspect The model's print area, width by height.
-	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int}, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null}
+	 * @param GdImage $photo     The photo.
+	 * @param float   $aspect    The model's print area, width by height.
+	 * @param float   $most_skew The most the scales may differ (MAX_SKEW, or MAX_SKEW_SIDE for a turned photo).
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float}, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null}
 	 */
-	public static function read( GdImage $photo, float $aspect ): array {
+	public static function read( GdImage $photo, float $aspect, float $most_skew = self::MAX_SKEW ): array {
 		$width  = imagesx( $photo );
 		$height = imagesy( $photo );
 		$checks = array(
-			'lines_x' => 0,
-			'lines_y' => 0,
-			'stray'   => 0.0,
-			'skew'    => 0.0,
-			'shown'   => 0.0,
-			'holes'   => 0,
+			'lines_x'   => 0,
+			'lines_y'   => 0,
+			'stray'     => 0.0,
+			'skew'      => 0.0,
+			'shown'     => 0.0,
+			'holes'     => 0,
+			'most_skew' => $most_skew,
 		);
 
 		// Across: the columns of a band below the camera.
@@ -241,7 +251,7 @@ final class ShapeMeasure {
 
 		$ok = min( $across['lines'], $down['lines'] ) >= self::MIN_LINES
 			&& $checks['stray'] <= self::MAX_STRAY
-			&& $checks['skew'] <= self::MAX_SKEW
+			&& $checks['skew'] <= $most_skew
 			&& $shown >= self::MIN_SHOWN && $shown <= self::MAX_SHOWN
 			&& null !== $shape && $checks['holes'] > 0;
 
@@ -256,8 +266,8 @@ final class ShapeMeasure {
 	/**
 	 * An unsure measurement.
 	 *
-	 * @param array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int} $checks What was found.
-	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int}, shape: null}
+	 * @param array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float} $checks What was found.
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float}, shape: null}
 	 */
 	private static function unsure( array $checks ): array {
 		return array(
@@ -321,7 +331,8 @@ final class ShapeMeasure {
 	/**
 	 * The lines of one axis: where the middle is and how far apart the
 	 * tenths are, from the magenta line and the black lines. The spacing is
-	 * the one that explains the most strong lines; lines that stray more
+	 * the one that explains the most strong lines, measured from the magenta
+	 * line or between neighbours; lines (the magenta one too) that stray more
 	 * than MAX_STRAY are dropped while more than MIN_LINES are left.
 	 *
 	 * @phpstan-param list<float> $anchors
@@ -341,9 +352,16 @@ final class ShapeMeasure {
 
 		$anchor = $anchors[0];
 		$best   = null;
+		$steps  = array_map( static fn( float $peak ): float => abs( $peak - $anchor ), $strong );
 
-		foreach ( $strong as $peak ) {
-			$step = abs( $peak - $anchor );
+		// Also the spacing of neighbouring lines, in case the magenta line itself strays.
+		$count = count( $strong );
+
+		for ( $index = 1; $index < $count; $index++ ) {
+			$steps[] = $strong[ $index ] - $strong[ $index - 1 ];
+		}
+
+		foreach ( $steps as $step ) {
 
 			if ( $step < 5 || $step > $size / 4 ) {
 				continue;
@@ -374,7 +392,8 @@ final class ShapeMeasure {
 				}
 			}
 
-			$again = $stray > self::MAX_STRAY && count( $best ) > self::MIN_LINES && null !== $worst && 0 !== $best[ $worst ][0];
+			// The magenta line may go too: it only numbers the lines (stg 2026-12-22, iPhone 17 Pro strayed 2.5 px on it).
+			$again = $stray > self::MAX_STRAY && count( $best ) > self::MIN_LINES && null !== $worst;
 
 			if ( $again ) {
 				unset( $best[ $worst ] );

@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-22T17:33:17+00:00\n"
+"PO-Revision-Date: 2026-12-22T17:51:05+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -8686,11 +8686,11 @@ msgstr "Kilde"
 msgid "Template"
 msgstr "Skabelon"
 
-#. translators: 1: lines across, 2: lines down, 3: straying in photo pixels, 4: skew in per cent, 5: share shown in per cent, 6: holes.
+#. translators: 1: lines across, 2: lines down, 3: straying in photo pixels, 4: skew in per cent, 5: the most skew in per cent, 6: share shown in per cent, 7: holes.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:369
 #, php-format
-msgid "Lines %1$d across and %2$d down (at least 5), straying %3$s px (at most 1.5), skew %4$s %% (at most 2), %5$s %% shown (35–80), %6$d holes (at least 1)."
-msgstr "Linjer %1$d på tværs og %2$d på langs (mindst 5), afvigelse %3$s px (højst 1,5), skævhed %4$s %% (højst 2), %5$s %% synligt (35–80), %6$d huller (mindst 1)."
+msgid "Lines %1$d across and %2$d down (at least 5), straying %3$s px (at most 1.5), skew %4$s %% (at most %5$s), %6$s %% shown (35–80), %7$d holes (at least 1)."
+msgstr "Linjer %1$d på tværs og %2$d på langs (mindst 5), afvigelse %3$s px (højst 1,5), skævhed %4$s %% (højst %5$s), %6$s %% synligt (35–80), %7$d huller (mindst 1)."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:378
 msgid "Approve the chosen"

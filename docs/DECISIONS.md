@@ -8605,3 +8605,6 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
   - En usikker måling viser i admin, hvilke tjek der fejlede (linjer, afvigelse, skævhed, synlig andel, huller).
   - Omrids og huller bliver et afrundet rektangel med én radius (medianen af hjørnerne), når det passer (højst 8 % afvigelse). Ellers bruges det sporede omrids. Kanterne var takkede, fordi sporet fulgte billedets pixels.
   - Målene i mm vises med én decimal (de blev vist som tommer gange 25,4 med fire decimaler).
+- **Anden test på stg (2026-12-22):** 67 af 72 modeller blev målt.
+  - iPhone 11 Pro Max, 14 og 14 Pro var usikre på skævheden (2,8–5,0 %). Bagsiden på "front-and-side" er drejet lidt. Hver akse læses ud fra sine egne linjer, så omridset er stadig rigtigt. Afvigelsen fanger et bøjet foto. Grænsen er 6 % på de billeder (`MAX_SKEW_SIDE`) og stadig 2 % forfra.
+  - iPhone 17 Pro og 18 Pro afveg 2,50 px på den magenta linje, som aldrig blev droppet. Den kan nu droppes som de andre, fordi den kun nummererer linjerne. Linjeafstanden findes også mellem nabolinjer, så en skæv magenta linje ikke giver en forkert afstand.

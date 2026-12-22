@@ -10,6 +10,7 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
+use GdImage;
 use MerchBoard\Modules\ProductDesigner\Providers\ShapeMeasure;
 use MerchBoard\Modules\ProductDesigner\Providers\ShapeTracer;
 use MerchBoard\Tests\Unit\Support\Photo;
@@ -106,6 +107,45 @@ final class ShapeTracerTest extends TestCase {
 		self::assertEqualsWithDelta( 0.2, self::bounds( $shape['holes'][0] )[0], 0.03 );
 	}
 
+	/**
+	 * A photo of the pattern on a case with a camera hole.
+	 *
+	 * @param int $width   The print area's width in the photo (300 is straight on).
+	 * @param int $magenta How far the magenta line across is moved, in photo pixels.
+	 */
+	private static function pattern_photo( int $width, int $magenta ): GdImage {
+		$pattern = imagecreatefromstring( (string) ShapeMeasure::pattern( 300, 540 ) );
+		$photo   = imagecreatetruecolor( 600, 800 );
+
+		self::assertNotFalse( $pattern );
+		self::assertNotFalse( $photo );
+
+		$grey  = (int) imagecolorallocate( $photo, 200, 200, 200 );
+		$left  = 150;
+		$right = $left + $width - 1;
+
+		imagefill( $photo, 0, 0, $grey );
+		imagecopyresized( $photo, $pattern, $left, 130, 0, 0, $width, 540, 300, 540 );
+
+		if ( 0 !== $magenta ) {
+			$middle = (int) round( $left + $width / 2 );
+			$green  = (int) imagecolorallocate( $photo, 0, 210, 60 );
+
+			imagefilledrectangle( $photo, $middle - 2, 130, $middle + 1, 669, $green );
+			imagefilledrectangle( $photo, $middle - 1 + $magenta, 130, $middle + $magenta, 669, (int) imagecolorallocate( $photo, 230, 0, 200 ) );
+		}
+
+		$inset = (int) round( 40 * $width / 300 );
+
+		imagefilledrectangle( $photo, $left, 130, $right, 189, $grey );
+		imagefilledrectangle( $photo, $left, 661, $right, 669, $grey );
+		imagefilledrectangle( $photo, $left, 130, $left + $inset - 1, 669, $grey );
+		imagefilledrectangle( $photo, $right - $inset + 1, 130, $right, 669, $grey );
+		imagefilledrectangle( $photo, $left + 70, 230, $left + 140, 300, (int) imagecolorallocate( $photo, 120, 120, 120 ) );
+
+		return $photo;
+	}
+
 	public function test_a_straight_photo_of_the_pattern_is_measured(): void {
 		$pattern = imagecreatefromstring( (string) ShapeMeasure::pattern( 300, 540 ) );
 		$photo   = imagecreatetruecolor( 600, 800 );
@@ -167,6 +207,26 @@ final class ShapeTracerTest extends TestCase {
 
 		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
 		self::assertSame( 1, $read['checks']['holes'] );
+	}
+
+	public function test_a_turned_back_is_measured_only_with_the_side_photo_s_skew(): void {
+		// The back 5 % narrower than its print area: a little turned.
+		$read = ShapeMeasure::read( self::pattern_photo( 285, 0 ), 300 / 540 );
+
+		self::assertFalse( $read['ok'], 'A straight-on photo may not be turned.' );
+		self::assertEqualsWithDelta( 0.05, $read['checks']['skew'], 0.01 );
+
+		$read = ShapeMeasure::read( self::pattern_photo( 285, 0 ), 300 / 540, ShapeMeasure::MAX_SKEW_SIDE );
+
+		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
+		self::assertSame( 0.06, $read['checks']['most_skew'] );
+	}
+
+	public function test_a_stray_magenta_line_is_dropped_like_the_others(): void {
+		$read = ShapeMeasure::read( self::pattern_photo( 300, 3 ), 300 / 540 );
+
+		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
+		self::assertLessThanOrEqual( ShapeMeasure::MAX_STRAY, $read['checks']['stray'] );
 	}
 
 	public function test_a_photo_without_the_pattern_is_unsure(): void {
