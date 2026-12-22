@@ -402,7 +402,7 @@ final class PrintifyTemplates {
 	 * @param ZipArchive                                   $zip   The ZIP.
 	 * @param array<string, array{0: int, 1: int, 2: int}> $files Index, width and height by name.
 	 * @param string[]                                     $names The files to trace.
-	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>
+	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}>
 	 */
 	private function traced( ZipArchive $zip, array $files, array $names ): array {
 		$traced = array();

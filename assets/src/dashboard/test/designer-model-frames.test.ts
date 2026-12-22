@@ -141,6 +141,29 @@ describe( 'checks', () => {
 		).toEqual( [] );
 	} );
 
+	it( "uses the provider's safe area when the shape has one", () => {
+		// Step 85.4: the safe area is 0.3–0.7 across; 350 px is inside it, 250 px is not.
+		const withPath: DesignerModel = {
+			...MODEL,
+			shape: MODEL.shape && {
+				...MODEL.shape,
+				safePath: [
+					[ 0.3, 0.3 ],
+					[ 0.7, 0.3 ],
+					[ 0.7, 0.9 ],
+					[ 0.3, 0.9 ],
+				],
+			},
+		};
+
+		expect(
+			checksOf( [ text( 350, 750 ) ], withPath, undefined, 700, 1500 )
+		).toEqual( [] );
+		expect(
+			checksOf( [ text( 250, 750 ) ], withPath, undefined, 700, 1500 )
+		).toEqual( [ 'edge' ] );
+	} );
+
 	it( 'lets a background that covers the frame pass', () => {
 		const photo = {
 			...text( 350, 750 ),

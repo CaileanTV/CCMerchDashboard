@@ -25,6 +25,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
@@ -1239,7 +1240,7 @@ class BaseProductService {
 			)
 		);
 
-		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] || ! in_array( $size, $base->sizes, true ) || ( null !== $shape && null === $parsed ) ) {
+		if ( null === $provider || ! in_array( $provider['source'], ModelFrames::SOURCES, true ) || ! in_array( $size, $base->sizes, true ) || ( null !== $shape && null === $parsed ) ) {
 			self::reject( DesignerException::BASE_VIEW );
 		}
 
@@ -1501,6 +1502,8 @@ class BaseProductService {
 		$gone = $podbase->compare( $provider )['gone'];
 
 		$this->set_podbase_gone( $id, $gone );
+		// Step 85.4: a newer pack (plugin version) gives models without a shape theirs.
+		PodbaseShapes::apply( $this->bases, $id );
 
 		return $gone;
 	}

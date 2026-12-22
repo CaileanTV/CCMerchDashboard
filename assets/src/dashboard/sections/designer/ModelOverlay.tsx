@@ -84,7 +84,14 @@ export function ModelOverlay( props: {
 				d={ path( shape.outline, frame ) }
 				vectorEffect="non-scaling-stroke"
 			/>
-			{ right > left && bottom > top ? (
+			{ shape.safePath ? (
+				<path
+					className="merchboard-product-designer__model-safe"
+					d={ path( shape.safePath, frame ) }
+					vectorEffect="non-scaling-stroke"
+				/>
+			) : null }
+			{ ! shape.safePath && right > left && bottom > top ? (
 				<rect
 					className="merchboard-product-designer__model-safe"
 					x={ left }

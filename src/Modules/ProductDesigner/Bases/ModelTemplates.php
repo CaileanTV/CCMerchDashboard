@@ -51,10 +51,10 @@ final class ModelTemplates {
 	/**
 	 * The template as an SVG, sized in millimetres.
 	 *
-	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null $shape     Shape; null for the plain outline.
-	 * @param float                                                                                                           $width_mm  The model's print width.
-	 * @param float                                                                                                           $height_mm The model's print height.
-	 * @param bool                                                                                                            $wrap      Whether the print wraps around the edges: outside the outline is printed on the edge.
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null $shape     Shape; null for the plain outline.
+	 * @param float                                                                                                                                                        $width_mm  The model's print width.
+	 * @param float                                                                                                                                                        $height_mm The model's print height.
+	 * @param bool                                                                                                                                                         $wrap      Whether the print wraps around the edges: outside the outline is printed on the edge.
 	 */
 	public static function svg( ?array $shape, float $width_mm, float $height_mm, bool $wrap = false ): string {
 		$shape              = self::shape_or_plain( $shape );
@@ -81,7 +81,10 @@ final class ModelTemplates {
 
 		$svg .= '<path d="' . $path( $shape['outline'] ) . '" fill="none" stroke="#000" stroke-width="' . round( $line, 2 ) . '"/>';
 
-		if ( $inset > 0 && 2 * $inset < min( $width, $height ) ) {
+		if ( isset( $shape['safe_path'] ) ) {
+			// Step 85.4 (ADR-148): the provider's safe area.
+			$svg .= '<path d="' . $path( $shape['safe_path'] ) . '" fill="none" stroke="#d63638" stroke-width="' . round( $line, 2 ) . '" stroke-dasharray="' . round( 6 * $line, 1 ) . ' ' . round( 4 * $line, 1 ) . '"/>';
+		} elseif ( $inset > 0 && 2 * $inset < min( $width, $height ) ) {
 			$svg .= '<rect x="' . round( $inset, 1 ) . '" y="' . round( $inset, 1 ) . '" width="' . round( $width - 2 * $inset, 1 ) . '" height="' . round( $height - 2 * $inset, 1 ) . '" fill="none" stroke="#d63638" stroke-width="' . round( $line, 2 ) . '" stroke-dasharray="' . round( 6 * $line, 1 ) . ' ' . round( 4 * $line, 1 ) . '"/>';
 		}
 
@@ -91,10 +94,10 @@ final class ModelTemplates {
 	/**
 	 * The template as a PNG with the template's dpi; '' without GD.
 	 *
-	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null $shape     Shape; null for the plain outline.
-	 * @param float                                                                                                           $width_mm  The model's print width.
-	 * @param float                                                                                                           $height_mm The model's print height.
-	 * @param bool                                                                                                            $wrap      Whether the print wraps around the edges: outside the outline is printed on the edge.
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null $shape     Shape; null for the plain outline.
+	 * @param float                                                                                                                                                        $width_mm  The model's print width.
+	 * @param float                                                                                                                                                        $height_mm The model's print height.
+	 * @param bool                                                                                                                                                         $wrap      Whether the print wraps around the edges: outside the outline is printed on the edge.
 	 */
 	public static function png( ?array $shape, float $width_mm, float $height_mm, bool $wrap = false ): string {
 		if ( ! function_exists( 'imagecreatetruecolor' ) ) {
@@ -152,7 +155,9 @@ final class ModelTemplates {
 
 		$inset = (int) round( self::inset( $shape, $width_mm, $width ) );
 
-		if ( $inset > 0 && 2 * $inset < min( $width, $height ) ) {
+		if ( isset( $shape['safe_path'] ) ) {
+			self::dashed_path( $image, $at( $shape['safe_path'] ), 6 * $line, 4 * $line, $red );
+		} elseif ( $inset > 0 && 2 * $inset < min( $width, $height ) ) {
 			self::dashed( $image, $inset, $inset, $width - 1 - $inset, $height - 1 - $inset, 6 * $line, 4 * $line, $red );
 		}
 
@@ -168,8 +173,8 @@ final class ModelTemplates {
 	/**
 	 * The shape, or the plain outline with the standard safe distance.
 	 *
-	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null $shape Shape.
-	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null $shape Shape.
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}
 	 */
 	private static function shape_or_plain( ?array $shape ): array {
 		return $shape ?? array(
@@ -182,12 +187,47 @@ final class ModelTemplates {
 	/**
 	 * The safe distance in pixels.
 	 *
-	 * @param array{safe: float} $shape    Shape.
-	 * @param float              $width_mm Print width.
-	 * @param int                $width    Pixels wide.
+	 * @param array{safe: float, safe_path?: list<array{0: float, 1: float}>} $shape    Shape.
+	 * @param float                                                           $width_mm Print width.
+	 * @param int                                                             $width    Pixels wide.
 	 */
 	private static function inset( array $shape, float $width_mm, int $width ): float {
 		return $width_mm > 0 ? $shape['safe'] / $width_mm * $width : 0.0;
+	}
+
+	/**
+	 * A dashed closed path.
+	 *
+	 * @param \GdImage $image Image.
+	 * @param array    $flat  Points as x, y, x, y and so on.
+	 * @param int      $dash  Dash length.
+	 * @param int      $gap   Gap length.
+	 * @param int      $color Colour.
+	 *
+	 * @phpstan-param list<int> $flat
+	 */
+	private static function dashed_path( \GdImage $image, array $flat, int $dash, int $gap, int $color ): void {
+		$count  = intdiv( count( $flat ), 2 );
+		$period = max( 1, $dash + $gap );
+		$run    = 0.0;
+
+		for ( $i = 0; $i < $count; $i++ ) {
+			$x0     = $flat[ 2 * $i ];
+			$y0     = $flat[ 2 * $i + 1 ];
+			$x1     = $flat[ ( 2 * $i + 2 ) % ( 2 * $count ) ];
+			$y1     = $flat[ ( 2 * $i + 3 ) % ( 2 * $count ) ];
+			$length = hypot( $x1 - $x0, $y1 - $y0 );
+
+			for ( $at = 0.0; $at < $length; $at += 1.0 ) {
+				if ( fmod( $run + $at, $period ) < $dash ) {
+					$to = min( $length, $at + 1.0 );
+
+					imageline( $image, (int) round( $x0 + ( $x1 - $x0 ) * $at / $length ), (int) round( $y0 + ( $y1 - $y0 ) * $at / $length ), (int) round( $x0 + ( $x1 - $x0 ) * $to / $length ), (int) round( $y0 + ( $y1 - $y0 ) * $to / $length ), $color );
+				}
+			}
+
+			$run += $length;
+		}
 	}
 
 	/**

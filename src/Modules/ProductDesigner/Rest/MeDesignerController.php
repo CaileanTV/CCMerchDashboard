@@ -1712,10 +1712,10 @@ final class MeDesignerController extends RestController {
 	 * with its print size, its approved shape (null: a plain outline) and
 	 * whether the print wraps around the case's edges.
 	 *
-	 * @param BaseView                                                                                                                  $view  The model side.
-	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown Approved shapes by size.
-	 * @param bool                                                                                                                      $wrap  Whether the print wraps around the edges.
-	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null, wrap: bool}>
+	 * @param BaseView                                                                                                                                                               $view  The model side.
+	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}> $shown Approved shapes by size.
+	 * @param bool                                                                                                                                                                   $wrap  Whether the print wraps around the edges.
+	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null, wrap: bool}>
 	 */
 	private static function models_data( BaseView $view, array $shown, bool $wrap = false ): array {
 		$models = array();

@@ -16,7 +16,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Phase 84 (ADR-146): what a model's case looks like on its print area,
  * drawn by us without any text: the outline, the holes (the camera) and the
- * safe distance from the edge. Stored per size in the provider data
+ * safe distance from the edge (or the provider's safe area as a path,
+ * `safe_path`, step 85.4, ADR-148). Stored per size in the provider data
  * (`model_shapes`) as shares of the model's print area, so it is drawn at
  * any size. A shape comes from the administrator's editor (`manual`), a
  * measurement of the provider's straight-on photo (`measured`) or the
@@ -80,7 +81,7 @@ final class ModelShapes {
 	 * A shape as stored; null when it is not one.
 	 *
 	 * @param mixed $value Input.
-	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}|null
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}|null
 	 */
 	public static function parse( mixed $value ): ?array {
 		if ( ! is_array( $value ) ) {
@@ -104,7 +105,7 @@ final class ModelShapes {
 			}
 		}
 
-		return array(
+		$shape = array(
 			'outline'  => $outline,
 			'holes'    => $holes,
 			'safe'     => round( (float) $safe, 2 ),
@@ -112,6 +113,14 @@ final class ModelShapes {
 			'approved' => self::MANUAL === $source || true === ( $value['approved'] ?? false ),
 			'at'       => is_int( $value['at'] ?? null ) && $value['at'] > 0 ? $value['at'] : 0,
 		);
+		// Step 85.4 (ADR-148 point 9): the provider's safe area as a path, used instead of the distance.
+		$safe_path = isset( $value['safe_path'] ) ? self::points( $value['safe_path'] ) : null;
+
+		if ( null !== $safe_path ) {
+			$shape['safe_path'] = $safe_path;
+		}
+
+		return $shape;
 	}
 
 	/**
@@ -146,7 +155,7 @@ final class ModelShapes {
 	 * Stored shapes by size, the unsound ones left out.
 	 *
 	 * @param array<mixed> $value Decoded JSON.
-	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>
+	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}>
 	 */
 	public static function map( array $value ): array {
 		$shapes = array();
@@ -166,7 +175,7 @@ final class ModelShapes {
 	 * A base product's shapes by size.
 	 *
 	 * @param array<string, mixed>|null $provider The base product's provider data.
-	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>
+	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}>
 	 */
 	public static function all( ?array $provider ): array {
 		return self::map( is_array( $provider['model_shapes'] ?? null ) ? $provider['model_shapes'] : array() );
@@ -255,22 +264,38 @@ final class ModelShapes {
 	 * are approved); a model without one shows a plain outline.
 	 *
 	 * @param array<string, mixed>|null $provider The base product's provider data.
-	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}>
+	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}>
 	 */
 	public static function shown( ?array $provider ): array {
 		$shown = array();
 
 		foreach ( self::all( $provider ) as $size => $shape ) {
 			if ( $shape['approved'] ) {
-				$shown[ $size ] = array(
-					'outline' => $shape['outline'],
-					'holes'   => $shape['holes'],
-					'safe'    => $shape['safe'],
-				);
+				$shown[ $size ] = self::drawn( $shape );
 			}
 		}
 
 		return $shown;
+	}
+
+	/**
+	 * What is drawn of a stored shape: its lines without source and state.
+	 *
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>} $shape Stored shape.
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}
+	 */
+	public static function drawn( array $shape ): array {
+		$drawn = array(
+			'outline' => $shape['outline'],
+			'holes'   => $shape['holes'],
+			'safe'    => $shape['safe'],
+		);
+
+		if ( isset( $shape['safe_path'] ) ) {
+			$drawn['safe_path'] = $shape['safe_path'];
+		}
+
+		return $drawn;
 	}
 
 	/**
@@ -315,10 +340,10 @@ final class ModelShapes {
 	 * the holes filled and the safe line dashed, in a box of the model's
 	 * shape.
 	 *
-	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null $shape     Shape; null for the plain outline.
-	 * @param float                                                                                                           $width_mm  The model's print width.
-	 * @param float                                                                                                           $height_mm The model's print height.
-	 * @param int                                                                                                             $height    Pixels high.
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null $shape     Shape; null for the plain outline.
+	 * @param float                                                                                                                                                        $width_mm  The model's print width.
+	 * @param float                                                                                                                                                        $height_mm The model's print height.
+	 * @param int                                                                                                                                                          $height    Pixels high.
 	 */
 	public static function svg( ?array $shape, float $width_mm, float $height_mm, int $height = 90 ): string {
 		$ratio = $width_mm > 0 && $height_mm > 0 ? $width_mm / $height_mm : 0.55;
@@ -346,7 +371,9 @@ final class ModelShapes {
 			$svg .= '<path d="' . $path( $hole ) . '" fill="#8c8f94" stroke="#1d2327" stroke-width="1"/>';
 		}
 
-		if ( $inset > 0 && 2 * $inset < $width ) {
+		if ( isset( $shape['safe_path'] ) ) {
+			$svg .= '<path d="' . $path( $shape['safe_path'] ) . '" fill="none" stroke="#d63638" stroke-width="1" stroke-dasharray="3 2"/>';
+		} elseif ( $inset > 0 && 2 * $inset < $width ) {
 			$svg .= '<rect x="' . round( $inset, 1 ) . '" y="' . round( $inset, 1 ) . '" width="' . round( $width - 2 * $inset, 1 ) . '" height="' . round( $height - 2 * $inset, 1 ) . '" fill="none" stroke="#d63638" stroke-width="1" stroke-dasharray="3 2"/>';
 		}
 

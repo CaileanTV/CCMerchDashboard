@@ -1657,6 +1657,11 @@ class CatalogImport {
 			)
 		);
 
+		// Step 85.4 (ADR-148): a Podbase product's models get their shapes from the pack (traced when it was made).
+		if ( PodbaseCatalog::SOURCE === ( $data['source'] ?? '' ) ) {
+			PodbaseShapes::apply( $this->bases, $id );
+		}
+
 		do_action( self::READY_ACTION, $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The constant is prefixed.
 	}
 

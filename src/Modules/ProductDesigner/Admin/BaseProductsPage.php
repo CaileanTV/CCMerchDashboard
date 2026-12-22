@@ -286,7 +286,9 @@ final class BaseProductsPage {
 	 * @param array<string, mixed> $provider Its provider data.
 	 */
 	private static function render_model_shapes( BaseProduct $base, array $provider ): void {
-		$sides  = ModelFrames::sides( $base, PrintifyCatalog::SOURCE );
+		$sides = ModelFrames::sides( $base, $base->source );
+		// Step 85.4: Podbase's shapes come from the pack; nothing is measured.
+		$pack   = PodbaseCatalog::SOURCE === $base->source;
 		$merge  = PrintifyModelSides::mergeable( $base, $provider );
 		$shapes = ModelShapes::all( $provider );
 		$notes  = ModelShapes::notes( $provider );
@@ -307,9 +309,9 @@ final class BaseProductsPage {
 			return;
 		}
 
-		echo '<p class="description">' . esc_html__( 'Creators see a model\'s shape (camera hole, edges, safe area) over the design once it is approved; a model without one shows a plain outline. Shapes are measured from the provider\'s photos after an import, traced from a ZIP of templates or drawn here. Your own shapes are never replaced.', 'merchboard' ) . '</p>';
+		echo '<p class="description">' . esc_html( $pack ? __( 'Creators see a model\'s shape (camera hole, edges, safe area) over the design once it is approved; a model without one shows a plain outline. The shapes come from the provider\'s layouts, which come with the plugin, or are drawn here. Your own shapes are never replaced.', 'merchboard' ) : __( 'Creators see a model\'s shape (camera hole, edges, safe area) over the design once it is approved; a model without one shows a plain outline. Shapes are measured from the provider\'s photos after an import, traced from a ZIP of templates or drawn here. Your own shapes are never replaced.', 'merchboard' ) ) . '</p>';
 
-		$running = PrintifyShapes::summary( $base );
+		$running = $pack ? null : PrintifyShapes::summary( $base );
 
 		if ( null !== $running ) {
 			/* translators: 1: models measured, 2: models to measure. */
@@ -382,8 +384,12 @@ final class BaseProductsPage {
 		echo '</tbody></table></div>';
 		echo '<p><button type="submit" class="button" name="shapes_do" value="approve">' . esc_html__( 'Approve the chosen', 'merchboard' ) . '</button> ';
 		echo '<button type="submit" class="button button-primary" name="shapes_do" value="approve_all">' . esc_html__( 'Approve all', 'merchboard' ) . '</button> ';
-		echo '<button type="submit" class="button" name="shapes_do" value="measure">' . esc_html__( 'Measure shapes again', 'merchboard' ) . '</button></p>';
-		echo '<p class="description">' . esc_html__( 'Measuring again takes the chosen models, or every model when none is chosen; it replaces measured and traced shapes, never your own. It makes a temporary product at Printify that is deleted again.', 'merchboard' ) . '</p></form>';
+		if ( $pack ) {
+			echo '</p></form>';
+		} else {
+			echo '<button type="submit" class="button" name="shapes_do" value="measure">' . esc_html__( 'Measure shapes again', 'merchboard' ) . '</button></p>';
+			echo '<p class="description">' . esc_html__( 'Measuring again takes the chosen models, or every model when none is chosen; it replaces measured and traced shapes, never your own. It makes a temporary product at Printify that is deleted again.', 'merchboard' ) . '</p></form>';
+		}
 		// Some cases print around their edges (the owner's note 2026-12-22): outside the outline is printed, not cut.
 		$wrap  = $provider['model_wrap'] ?? null;
 		$found = ModelShapes::says_wrap( $base->name . ' ' . $base->description );
@@ -958,8 +964,8 @@ final class BaseProductsPage {
 			$this->render_product_names( $base, $designs );
 			self::render_extra_choice( $base, $this->decimals );
 
-			// Phase 84 (ADR-146): the shape of each phone model.
-			if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] ) {
+			// Phase 84 (ADR-146): the shape of each phone model (step 85.4: Podbase's too).
+			if ( null !== $gelato && in_array( $gelato['source'], ModelFrames::SOURCES, true ) ) {
 				self::render_model_shapes( $base, $gelato );
 			}
 

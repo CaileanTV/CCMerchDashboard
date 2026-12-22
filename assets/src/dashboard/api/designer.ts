@@ -135,13 +135,17 @@ export interface DesignerModel {
 	readonly wrap?: boolean;
 }
 
-/** A model's shape: points as shares of its frame, the safe distance in mm. */
+/**
+ * A model's shape: points as shares of its frame, the safe distance in mm,
+ * or the provider's safe area as a path (step 85.4).
+ */
 export interface DesignerModelShape {
 	readonly outline: ReadonlyArray< readonly [ number, number ] >;
 	readonly holes: ReadonlyArray<
 		ReadonlyArray< readonly [ number, number ] >
 	>;
 	readonly safe: number;
+	readonly safePath?: ReadonlyArray< readonly [ number, number ] >;
 }
 
 /** Sides merged into a model side (phase 84). */
@@ -816,6 +820,7 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 
 		const shape = isRecord( model.shape ) ? model.shape : null;
 		const outline = shape === null ? null : parsePoints( shape.outline );
+		const safePath = shape === null ? null : parsePoints( shape.safe_path );
 
 		return [
 			{
@@ -843,6 +848,7 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 									typeof shape.safe === 'number'
 										? shape.safe
 										: 3,
+								...( safePath === null ? {} : { safePath } ),
 							},
 			},
 		];

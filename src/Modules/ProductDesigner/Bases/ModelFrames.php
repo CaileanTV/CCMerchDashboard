@@ -36,14 +36,19 @@ final class ModelFrames {
 	public const MAX_MODELS = BaseProduct::MAX_SIZES;
 
 	/**
+	 * The sources whose sides of formats are model sides.
+	 */
+	public const SOURCES = array( 'printify', 'podbase' );
+
+	/**
 	 * Whether a side is a model side: the provider's sides of sizes with
-	 * print areas of other shapes (Printify; phase 84).
+	 * print areas of other shapes (Printify, phase 84; Podbase, step 85.3).
 	 *
 	 * @param BaseView $view   Side.
 	 * @param string   $source The base product's source.
 	 */
 	public static function is_model_side( BaseView $view, string $source ): bool {
-		return 'printify' === $source && array() !== $view->formats && '' === $view->thread_pack;
+		return in_array( $source, self::SOURCES, true ) && array() !== $view->formats && '' === $view->thread_pack;
 	}
 
 	/**
