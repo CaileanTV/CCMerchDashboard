@@ -54,7 +54,7 @@ final class PrintifyTemplates {
 	 * @param BaseProductRepository   $bases   Base products.
 	 * @param BaseProductService      $service Base products' changes (audit, rights).
 	 * @param DesignerAssetRepository $assets  Asset records.
-	 * @param DesignerFiles           $files   Private files.
+	 * @param DesignerFiles           $files   Private files that take our own files, not only uploads (the 2.19.0 stg test).
 	 * @param PrintifyApi|null        $api     Printify.
 	 */
 	public function __construct(
