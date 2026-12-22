@@ -524,7 +524,13 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 
 - [x] Formgrupper deler ét design (fyld som standard, eget design pr. form), valgfri skabeloner fra Printify over printfeltet og "Se det færdige produkt" pr. model.
 - [x] Uafhængigt review: 4 fund rettet før commit f9e0c40d (ingen skabeloner under en import, valget "Model" kun hvor preview tager en størrelse, præfiks på flere ord, en kladde med baggrundsfarve på en form forbindes ikke). Versions-bump 2.19.0.
-- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+- [x] Upload af skabeloner rettet (4a4ace06), testpakke sha256 `8ab96438…`. stg-test af projektejeren 2026-12-22: skabelonerne har tekst, og kun 51 af 92 modeller har en. Beslutning: 2.19.0 tagges ikke; designet tænkes om pr. model i fase 84 (2.20.0).
+
+### Fase 84 – Design og tjek pr. telefonmodel med egne figurer (version 2.20.0, projektejerens ønske 2026-12-22)
+
+- [x] Måleprøve 2026-12-22 med projektejerens OK: Printifys "front"-billeder giver omrids og kamerahul inden for ca. ½ mm, også for modeller uden skabelon. Midlertidigt produkt slettet og uploads arkiveret.
+- [x] Plan i ROADMAP.md (figurer som data, målingen i importen uden AI, trin 84.1–84.5, fire åbne spørgsmål).
+- [ ] Svar på de åbne spørgsmål og projektejerens besked om at gå i gang med koden.
 
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 

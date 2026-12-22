@@ -11,10 +11,110 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–80 (senest 2.16.2 med fase 80; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0; bygget, venter på OK fra stg), 83 (ét design på tværs af former og Printifys skabeloner, 2.19.0; bygget, venter på OK fra stg) |
-| Kommende | Ingen. Nye faser får næste ledige nummer (84) og skrives her under overblikket |
+| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0; bygget, venter på OK fra stg), 83 (ét design på tværs af former og Printifys skabeloner; bygget, men 2.19.0 tagges ikke, se fase 84) |
+| Kommende | 84 (design og tjek pr. telefonmodel med egne figurer, 2.20.0; planlagt, kode først når projektejeren siger til). Nye faser får næste ledige nummer (85) og skrives her under overblikket |
 
 ---
+
+## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
+
+**Status:** planlagt. Ingen kode før projektejeren siger til ("bare gennem tænk nu, da vi først laver selve koden senere").
+
+**Målet:** på produkter, hvor hver størrelse er sin egen ting (fx Tough Cases med 74 telefonmodeller), designer creatoren én gang og kan tjekke og rette designet pr. model. Hver model har sin egen figur: omrids, sikker zone og kamerahul, tegnet af os uden tekst. Figurerne kommer automatisk ved import, og nye telefoner kan hentes ind uden håndarbejde. Afløser formgrupperne fra fase 83.
+
+**Projektejerens valg 2026-12-22:**
+- "Ét design, tjek og ret pr. model": ikke grupper;
+- "Egne figurer + editor": vi tegner selv figurerne, og admin kan rette dem;
+- 2.19.0 tagges ikke;
+- målingen ud fra Printifys "front"-billeder bygges ind i importen, uden AI.
+
+**Grundlag (målt 2026-12-22):**
+- Printifys API har ingen skabelon eller maske, og designerens overlay ligger bag login. Det bruges ikke.
+- En prøve med et måledesign (grøn flade, sorte linjer for hver 10 %, magenta midterlinjer) på 6 modeller gav:
+  - "front"-billederne er taget lige forfra: gitteret passer inden for 0,3–0,7 billedpixel, og skalaen er ens på langs og på tværs inden for ca. 1 %;
+  - omrids og kamerahul ramte Printifys egne skabelonlinjer inden for ca. ½ mm (S24 Ultra, Pixel 8 Pro);
+  - det virker også på modeller uden skabelon (Pixel 9 Pro, S25 Ultra, iPhone 17 Pro/18 Pro).
+- Printifys ZIP dækker de ældre modeller (iPhone 8–15, Galaxy S10–S24, Pixel 5–8).
+
+### Figurer
+
+En figur er data, ikke et billede. Den gemmes pr. model (størrelse) i leverandørdata som brøker af printfeltet, så den kan tegnes i alle størrelser:
+- `outline`: coverets omrids som en lukket sti (punkter, forenklet);
+- `holes`: kamerahuller som afrundede rektangler, cirkler eller en sti;
+- `safe`: afstanden ind til den sikre zone (standard ca. 3 mm, som i Printifys skabeloner);
+- `source`: `manual`, `measured`, `template` eller `plain`, plus tidspunkt og kontrolværdier;
+- `approved`: om admin har godkendt figuren.
+
+**Rækkefølge for kilder** (en bedre kilde overskriver aldrig en ringere uden admin):
+1. `manual`: rettet i editoren; overskrives aldrig automatisk.
+2. `measured`: målt ud fra "front"-billedet.
+3. `template`: sporet fra Printifys ZIP (fase 83's matchning på navn og pixelmål genbruges; teksten i midten fjernes ved kun at bruge linjerne ved kanten og hullerne).
+4. `plain`: intet kendt; et afrundet rektangel i printfeltets mål, vist som "Mangler figur".
+
+### Målingen i importen (uden AI)
+
+Kun almindelig billedbehandling i PHP/GD med faste regler. Samme billede giver altid samme figur.
+
+**Hvornår:**
+- automatisk, når en import af et Printify-grundprodukt med "Billeder pr. model" eller flere modeller er færdig, og kun for modeller uden `manual`- eller godkendt figur;
+- knappen "Mål figurer igen" på grundproduktet (alle eller valgte modeller);
+- aldrig ved hver visning eller hver ordre.
+
+**Job `merchboard_designer_printify_shapes`** efter mønstret i `PrintifyModelPhotos` (lås pr. grundprodukt, token pr. job, tilstand i en option, kaster aldrig):
+1. **Måledesign:** et PNG pr. printstørrelse (højst 1200 px på den længste led, som `UPLOAD_PIXELS`). Det tegnes af plugin'et selv. Modeller med samme pixelmål deler upload.
+2. **Midlertidigt produkt** i projektejerens butik, aldrig udgivet: titel "Merch Dashboard shapes (temporary)", én variant pr. model (Glossy eller første finish), højst `PrintifyModels::BATCH` varianter pr. produkt, ét `print_areas`-element pr. printstørrelse.
+3. **Vent** på billederne (som `POLL_DELAY`/`MAX_POLLS`), og hent kun hver models "front"-billede.
+4. **Ryd op:** slet produktet og arkivér uploads med det samme, også ved fejl. En oprydning ved næste kørsel fanger efterladte produkter (genkendt på titlen og jobbets tilstand).
+5. **Analyse pr. model** (dybest set prøvens script):
+   - find magenta midterlinjer og de sorte gitterlinjer i profilerne (kun stærke linjer i fuld højde bestemmer afstanden, så en knapkant ikke tæller);
+   - beregn placering og skala pr. akse med mindste kvadraters metode;
+   - lav masken: printpixel er synlig, hvis billedet er grønt dér;
+   - lav masken om til en figur: ydre kontur forenklet (Douglas-Peucker) til `outline`, huller i masken til `holes` (tilpasset afrundet rektangel eller cirkel, ellers sti).
+6. **Kontroller.** En måling godkendes kun, hvis alle holder:
+   - mindst 5 gitterlinjer pr. akse;
+   - største afvigelse højst 1,5 billedpixel;
+   - skala på langs og på tværs inden for 2 %;
+   - synligt areal mellem 35 % og 80 % af printfeltet;
+   - mindst ét hul inden for den øverste halvdel (telefoncovers).
+
+   Ellers bliver modellen "Måling usikker", og den gamle figur bevares.
+7. **Gem** figuren som `measured` og ikke godkendt. Det rå "front"-billede gemmes ikke (kun kontrolværdier), så intet med udbyderens navn når creators eller kunder.
+
+**Omfang og tid:** Tough Cases giver ét produkt (74 varianter), op til 51 uploads og nogle minutter. Tilstanden ("Måler 12 af 74") vises i admin.
+
+### Trin
+
+- **84.1 Figurer og import:**
+  - figurens dataformat og validering;
+  - sporing fra ZIP'en (`template`);
+  - måle-jobbet (`measured`) med kontroller og oprydning;
+  - "Mangler figur" for nye modeller ved re-import.
+- **84.2 Admin:**
+  - oversigt pr. model med figur og mærkning (✓ godkendt, ● målt, ⚠ usikker, ✗ mangler);
+  - "Godkend alle målte";
+  - editor: flyt kanter og huller, tilføj hul, kopiér fra en anden model, model-fotoet bagved som reference, gem som `manual`.
+- **84.3 Designer:**
+  - én side med en modelvælger (søg);
+  - et fælles design, som tilpasses hver model med "Fyld" som standard;
+  - pr. model: ✓ eller ⚠ (noget vigtigt under kamerahullet eller uden for den sikre zone);
+  - flyt/zoom pr. model, eget design pr. model og "Tilbage til fælles";
+  - figuren tegnes som hjælpelinjer og indgår aldrig i print- eller mockupfiler.
+- **84.4 Print og mockups (største risiko):**
+  - ét masterbillede uploades, og hver model får sin placering hos Printify (`x`, `y`, `scale`);
+  - modeller med eget design får deres eget billede;
+  - printfiler laves ikke længere i browseren pr. model;
+  - preview og billeder pr. model fra fase 82/83 genbruges.
+- **84.5 Tests, docs og udgivelse:**
+  - unit-tests af analysen med syntetiske front-billeder (kendt gitter, kendt hul, støj, falsk knapkant) og af kontrollerne;
+  - integration (kun CI) af jobbet med falske Printify-svar;
+  - ADR-146, docs, oversættelser, review, bump til 2.20.0 og testpakke. Tag først efter OK på stg og grøn CI.
+
+### Åbne spørgsmål til projektejeren
+
+1. En model uden figur (`plain` eller usikker): sælges med et simpelt omrids eller skjules for creators? Anbefalet: sælges, og markeres i admin.
+2. Gamle designs på de 5 formsider fra fase 83 (kun stg, 2.19.0 er ikke udgivet): beholdes på den gamle version af grundproduktet eller flyttes? Anbefalet: flyttes ikke, de bliver på den gamle version.
+3. Genbruges figurerne på tværs af cover-produkter (fx samme iPhone hos en anden udbyder eller et andet cover)? Anbefalet: ikke i 2.20.0; figuren hører til grundproduktet.
+4. Skal målingen køre automatisk efter hver import, eller kun med knappen? Anbefalet: automatisk for nye modeller, som billederne pr. model i fase 82.
 
 ## Fase 83 – Ét design på tværs af former og Printifys skabeloner (projektejerens ønske 2026-12-22, version 2.19.0)
 
@@ -29,7 +129,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - **83.1 Ét design på tværs af formerne:** formgrupper (`ShapeGroups`), linket `shape:<placering>`, fyld som standard, eget design pr. form. ✅ (f9e0c40d)
 - **83.2 Skabeloner:** link eller upload på grundproduktet, matchning på navn og pixelmål, overlay i designeren. ✅ (f9e0c40d)
 - **83.3 Se det færdige produkt pr. model:** `size` på preview og valget "Model". ✅ (f9e0c40d)
-- **83.4 Tests, docs og udgivelse:** tests, ADR-145, docs, oversættelser, review, bump til 2.19.0 og testpakke. Tag først efter OK på stg og grøn CI. Bygget og reviewet (4 fund rettet før commit f9e0c40d), bumpet til 2.19.0; venter på OK fra stg.
+- **83.4 Tests, docs og udgivelse:** tests, ADR-145, docs, oversættelser, review, bump til 2.19.0 og testpakke. Bygget og reviewet (4 fund rettet før commit f9e0c40d), bumpet til 2.19.0, upload rettet i 4a4ace06. Projektejeren testede på stg 2026-12-22: skabelonerne har tekst, og kun 51 af 92 modeller har en. Beslutning: 2.19.0 tagges ikke; fase 84 tænker designet om pr. model og udgives som 2.20.0.
 
 ## Fase 82 – Printify-billeder pr. model (projektejerens ønske 2026-12-22, version 2.18.0)
 
