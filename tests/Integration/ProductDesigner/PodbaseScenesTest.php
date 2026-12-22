@@ -197,8 +197,10 @@ final class PodbaseScenesTest extends IntegrationTestCase {
 			'PB-TOUGH',
 			(string) wp_json_encode(
 				array(
-					'podbase'  => array( 'type' => $type ),
-					'variants' => array(
+					// A current template (since review 30.15) has placements; without them nothing else is read.
+					'placements' => array(),
+					'podbase'    => array( 'type' => $type ),
+					'variants'   => array(
 						'standard' => array(
 							'iPhone 16' => 'PBV-IP16-TG',
 							'iPhone 15' => 'PBV-IP15-TG',
