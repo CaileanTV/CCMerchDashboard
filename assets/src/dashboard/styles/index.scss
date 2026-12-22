@@ -2256,6 +2256,11 @@ input:disabled + .merchboard-sounds__upload {
 	fill: var(--merchboard-trim-shade);
 }
 
+/* A case printed around its edges: outside the outline is on the edge. */
+.merchboard-product-designer__model-shade--wrap {
+	fill: var(--merchboard-model-wrap);
+}
+
 .merchboard-product-designer__model-hole {
 	fill: var(--merchboard-model-hole);
 	stroke: var(--merchboard-trim-edge);

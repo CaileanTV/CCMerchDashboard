@@ -54,7 +54,7 @@ final class PrintifyModelSides {
 	 * @return array<string, list<string>>
 	 */
 	public static function mergeable( BaseProduct $base, ?array $provider ): array {
-		if ( PrintifyCatalog::SOURCE !== ( $provider['source'] ?? '' ) ) {
+		if ( PrintifyCatalog::SOURCE !== ( $provider['source'] ?? '' ) || ! PrintifyCatalog::phones( $base->sizes ) ) {
 			return array();
 		}
 
@@ -113,6 +113,7 @@ final class PrintifyModelSides {
 			$merges[ $master->key ] = array(
 				'view'   => self::side( $master, $place, $sizes, $model ),
 				'keys'   => $keys,
+				'prints' => array_combine( $keys, array_map( static fn( string $key ): array => $views[ $key ]->print_pixels(), $keys ) ),
 				'width'  => $width,
 				'height' => $height,
 				'link'   => ShapeGroups::PREFIX . $place,

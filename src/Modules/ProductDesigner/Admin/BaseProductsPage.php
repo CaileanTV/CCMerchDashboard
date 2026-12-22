@@ -352,7 +352,7 @@ final class BaseProductsPage {
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="model_shapes">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
 		wp_nonce_field( BaseProductActions::ACTION );
-		echo '<div style="max-height:32em;overflow:auto"><table class="widefat striped"><thead><tr><td class="check-column"></td><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Shape', 'merchboard' ) . '</th><th>' . esc_html__( 'State', 'merchboard' ) . '</th><th>' . esc_html__( 'Source', 'merchboard' ) . '</th></tr></thead><tbody>';
+		echo '<div style="max-height:32em;overflow:auto"><table class="widefat striped"><thead><tr><td class="check-column"></td><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Shape', 'merchboard' ) . '</th><th>' . esc_html__( 'State', 'merchboard' ) . '</th><th>' . esc_html__( 'Source', 'merchboard' ) . '</th><th>' . esc_html__( 'Template', 'merchboard' ) . '</th></tr></thead><tbody>';
 
 		foreach ( $models as $model ) {
 			$state = ModelShapes::state( $model['shape'], $notes[ $model['size'] ] ?? null );
@@ -361,7 +361,8 @@ final class BaseProductsPage {
 			echo '<td>' . esc_html( $model['size'] ) . '<br><span class="description">' . esc_html( sprintf( '%s × %s mm', SalesAmount::format( (int) round( $model['width_mm'] * 100 ) ), SalesAmount::format( (int) round( $model['height_mm'] * 100 ) ) ) ) . '</span></td>';
 			echo '<td>' . ModelShapes::svg( $model['shape'], $model['width_mm'], $model['height_mm'], 64 ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own SVG of numbers.
 			echo '<td>' . esc_html( $states[ $state ] ?? $state ) . '</td>';
-			echo '<td>' . esc_html( null === $model['shape'] ? '–' : ( $sources[ $model['shape']['source'] ] ?? '' ) ) . '</td></tr>';
+			echo '<td>' . esc_html( null === $model['shape'] ? '–' : ( $sources[ $model['shape']['source'] ] ?? '' ) ) . '</td>';
+			echo '<td><a href="' . esc_url( ModelTemplateDownload::url( $base->id ?? 0, $model['size'], 'png' ) ) . '">PNG</a> · <a href="' . esc_url( ModelTemplateDownload::url( $base->id ?? 0, $model['size'], 'svg' ) ) . '">SVG</a></td></tr>';
 		}
 
 		echo '</tbody></table></div>';
@@ -369,6 +370,20 @@ final class BaseProductsPage {
 		echo '<button type="submit" class="button button-primary" name="shapes_do" value="approve_all">' . esc_html__( 'Approve all', 'merchboard' ) . '</button> ';
 		echo '<button type="submit" class="button" name="shapes_do" value="measure">' . esc_html__( 'Measure shapes again', 'merchboard' ) . '</button></p>';
 		echo '<p class="description">' . esc_html__( 'Measuring again takes the chosen models, or every model when none is chosen; it replaces measured and traced shapes, never your own. It makes a temporary product at Printify that is deleted again.', 'merchboard' ) . '</p></form>';
+		// Some cases print around their edges (the owner's note 2026-12-22): outside the outline is printed, not cut.
+		$wrap  = $provider['model_wrap'] ?? null;
+		$found = ModelShapes::says_wrap( $base->name . ' ' . $base->description );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="model_wrap">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><label>' . esc_html__( 'The print wraps around the edges', 'merchboard' ) . ' <select name="model_wrap">';
+		echo '<option value="auto"' . selected( null, $wrap, false ) . '>' . esc_html( $found ? __( 'Automatic (yes: the description says so)', 'merchboard' ) : __( 'Automatic (no: the description does not say so)', 'merchboard' ) ) . '</option>';
+		echo '<option value="on"' . selected( true, $wrap, false ) . '>' . esc_html__( 'Yes', 'merchboard' ) . '</option>';
+		echo '<option value="off"' . selected( false, $wrap, false ) . '>' . esc_html__( 'No', 'merchboard' ) . '</option>';
+		echo '</select></label> <button type="submit" class="button">' . esc_html__( 'Save', 'merchboard' ) . '</button></p>';
+		echo '<p class="description">' . esc_html__( 'On a case printed around its edges, what lies outside a model\'s outline is printed on the edge, not cut away: creators and the templates show it lighter, and the checks keep text the safe distance inside the outline.', 'merchboard' ) . '</p></form>';
+		// Our own templates (owner's wish 2026-12-22): drawn from the shapes, for every model, without text.
+		echo '<p><a class="button" href="' . esc_url( ModelTemplateDownload::url( $base->id ?? 0 ) ) . '">' . esc_html__( 'Download all templates (ZIP)', 'merchboard' ) . '</a></p>';
+		echo '<p class="description">' . esc_html__( 'Our own templates of every model in its print size at 300 dpi, drawn from the shapes above (the plain outline for a model without one) and without any text: what is not printed and the camera holes are shaded, the safe distance is a dashed red line. The PNG is see-through where it is printed, so it can lie over a design.', 'merchboard' ) . '</p>';
 
 		// The editor (base-products-admin.ts) shows the form; without it, the shapes are approved or measured only.
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-merchboard-shape-editor="' . esc_attr( (string) wp_json_encode( array_values( $models ) ) ) . '" hidden>' . $action . '<input type="hidden" name="do" value="model_shape"><input type="hidden" name="shape" value="">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
@@ -461,6 +476,7 @@ final class BaseProductsPage {
 			'shapes_measuring'                      => array( __( 'The shapes are being measured in the background. Reload the page in a few minutes.', 'merchboard' ), 'success' ),
 			'shapes_nothing'                        => array( __( 'There was nothing to approve or measure.', 'merchboard' ), 'warning' ),
 			'shapes_approved'                       => array( __( 'The shapes were approved. Creators see them in the designer.', 'merchboard' ), 'success' ),
+			'wrap_saved'                            => array( __( 'Saved. Creators see the edge of the models as you chose.', 'merchboard' ), 'success' ),
 			'shape_saved'                           => array( __( 'Your shape of the model was saved and approved.', 'merchboard' ), 'success' ),
 			'shape_removed'                         => array( __( 'The model\'s shape was removed. Creators see a plain outline until it gets a new one.', 'merchboard' ), 'success' ),
 			'sides_merged'                          => array( __( 'The sides were merged. The shapes of the models are being measured.', 'merchboard' ), 'success' ),

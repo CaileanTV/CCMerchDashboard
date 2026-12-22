@@ -634,6 +634,7 @@ Hver side har `shape_group`: placeringen, hvis sider i andre former deler design
 Siden 2.20.0 (fase 84, ADR-146) har hver side også:
 - `models`: en modelsides telefonmodeller, ellers `null`. Hver model er `{ size, width_mm, height_mm, across, down, shape }`:
   - `across` og `down` er den andel af printfeltet, modellen trykker ved "Fyld";
+  - `wrap` er `true`, når printet går rundt om kanten: det uden for omridset trykkes på kanten;
   - `shape` er den godkendte figur, `{ outline: [[x, y], …], holes: [[[x, y], …]], safe }`, med punkter som brøker af modellens ramme og `safe` i mm. Uden godkendt figur er den `null` (simpelt omrids).
   - En modelside har `format: false` og ingen `trims`.
 - `merged`: `{ width, height, link, keys, version }` på en side, som formsider fra fase 83 er flettet ind i, ellers `null`. Designeren flytter en kladde, hvis `base_version` er lavere end `version`.
@@ -644,7 +645,10 @@ Et design (og hver farves design) kan have `models`: `{ "<side>": { "<størrelse
 Admin (`admin-post.php`, `action=merchboard_base_product`, fase 84):
 - `do=model_shapes` med `shapes_do=approve` (de valgte `sizes[]`), `approve_all` eller `measure` (de valgte, eller alle uden admins egen figur);
 - `do=model_shape` med `size` og `shape` (JSON) gemmer admins egen figur; med `shape_remove=1` fjernes den;
-- `do=model_sides_merge` fletter formsiderne fra fase 83 til én modelside og starter målingen.
+- `do=model_sides_merge` fletter formsiderne fra fase 83 til én modelside og starter målingen;
+- `do=model_wrap` med `model_wrap=auto|on|off` gemmer, om printet går rundt om kanten.
+
+Admin (`admin-post.php?action=merchboard_model_template&base=<id>&size=<model>&format=png|svg&_wpnonce=…`): en models skabelon som vedhæftet fil. Uden `size` sendes en ZIP med alle modellers PNG og SVG. Kræver `merchboard_manage_designer` og en nonce bundet til grundproduktet.
 
 Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu.
 

@@ -63,7 +63,11 @@ export function ModelOverlay( props: {
 			aria-hidden="true"
 		>
 			<path
-				className="merchboard-product-designer__model-shade"
+				className={
+					model.wrap === true
+						? 'merchboard-product-designer__model-shade merchboard-product-designer__model-shade--wrap'
+						: 'merchboard-product-designer__model-shade'
+				}
 				fillRule="evenodd"
 				d={ `M0 0 L1 0 L1 1 L0 1 Z ${ path( shape.outline, frame ) }` }
 			/>
@@ -126,6 +130,24 @@ export function ModelControls( props: {
 	readonly onChange: ( adjust: ModelAdjust | null, live: boolean ) => void;
 } ) {
 	const { model, adjust, checks, onBegin, onEnd, onChange } = props;
+	let note: string = __(
+		'Only what is inside the outline is printed; the grey holes are cut out.',
+		'merchboard'
+	);
+
+	if ( model.wrap === true ) {
+		note = __(
+			'The print wraps around the edges: the blue part outside the outline lands on the edge of the case, so keep text inside the dashed line. The grey holes are cut out.',
+			'merchboard'
+		);
+	}
+
+	if ( model.shape === null ) {
+		note = __(
+			'This model is shown with a plain outline: check the camera hole on the finished product.',
+			'merchboard'
+		);
+	}
 	const frame = frameOf( model, adjust );
 	const zoom = adjust?.zoom ?? 1;
 	const x = frame.x + frame.width / 2;
@@ -237,15 +259,7 @@ export function ModelControls( props: {
 				{ checks.length === 0
 					? `✓ ${ __( 'The design fits this model.', 'merchboard' ) } `
 					: null }
-				{ model.shape === null
-					? __(
-							'This model is shown with a plain outline: check the camera hole on the finished product.',
-							'merchboard'
-						)
-					: __(
-							'Only what is inside the outline is printed; the grey holes are cut out.',
-							'merchboard'
-						) }
+				{ note }
 			</p>
 		</div>
 	);

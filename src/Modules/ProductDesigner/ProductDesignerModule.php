@@ -36,6 +36,7 @@ use MerchBoard\Modules\ProductDesigner\Admin\BaseProductsPage;
 use MerchBoard\Modules\ProductDesigner\Admin\CampaignActions;
 use MerchBoard\Modules\ProductDesigner\Admin\CampaignsPage;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerAssetDownload;
+use MerchBoard\Modules\ProductDesigner\Admin\ModelTemplateDownload;
 use MerchBoard\Modules\ProductDesigner\Admin\PrintifyThumbnails;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerNotificationActions;
 use MerchBoard\Modules\ProductDesigner\Admin\CreatorDesignsActions;
@@ -369,6 +370,7 @@ final class ProductDesignerModule implements Module {
 		$container->set( BlankImagesActions::class, static fn( Container $c ): BlankImagesActions => new BlankImagesActions( $c->get( BlankImages::class ), $c->get( Logger::class ) ) );
 		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ), new PrintifyTemplates( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ), $c->get( PrintifyShapes::class ), new PrintifyModelSides( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ) ) );
 		$container->set( DesignerAssetDownload::class, static fn( Container $c ): DesignerAssetDownload => new DesignerAssetDownload( $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ) ) );
+		$container->set( ModelTemplateDownload::class, static fn( Container $c ): ModelTemplateDownload => new ModelTemplateDownload( $c->get( BaseProductRepository::class ) ) );
 		// The creator's designer: drafts, uploads and `/me/designer` (step 30.8).
 		$container->set( DesignerProductRepository::class, static fn( Container $c ): DesignerProductRepository => new DesignerProductRepository( $c->get( wpdb::class ) ) );
 		$container->set( DesignerDrafts::class, static fn( Container $c ): DesignerDrafts => new DesignerDrafts( $c->get( DesignerProductRepository::class ), $c->get( BaseProductRepository::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ), $c->get( PricingProductStore::class )->decimals(), $c->get( DesignerFiles::class ) ) );
@@ -1022,6 +1024,7 @@ final class ProductDesignerModule implements Module {
 				$container->get( BaseProductActions::class )->register();
 				$container->get( BlankImagesActions::class )->register();
 				$container->get( DesignerAssetDownload::class )->register();
+				$container->get( ModelTemplateDownload::class )->register();
 				$container->get( PrintifyThumbnails::class )->register();
 				$container->get( DesignerNotificationActions::class )->register();
 				$container->get( DesignerReviewActions::class )->register();

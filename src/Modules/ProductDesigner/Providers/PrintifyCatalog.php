@@ -471,9 +471,24 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		$groups    = self::shape_groups( $rows );
 		$sides     = array();
 
-		// Phase 84 (ADR-146): sizes whose print areas have other shapes (e.g. phone models) share one side per
-		// placement, each size a format of it; before, each shape had its own side (the owner's choice 2026-11-02).
-		$sides = 1 < count( $groups ) ? self::model_sides( $rows ) : self::sides( $rows );
+		// Phase 84 (ADR-146): phone models whose print areas have other shapes share one side per placement,
+		// each model a format of it. Other sizes of another shape (a poster upright and lying) get their own
+		// sides (the owner's choice 2026-11-02).
+		if ( 1 < count( $groups ) && self::phones( self::variant_map( $rows )[1] ) ) {
+			$sides = self::model_sides( $rows );
+		} else {
+			foreach ( $groups as $members ) {
+				$found = self::sides( $members );
+
+				if ( 1 < count( $groups ) ) {
+					$own   = self::variant_map( $members )[1];
+					$found = array_map( static fn( array $side ): array => array_merge( $side, array( 'name' => mb_substr( $side['name'] . ' ' . implode( ', ', $own ), 0, 60 ), 'sizes' => $own ) ), $found ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				}
+
+				$sides = array_merge( $sides, $found );
+			}
+		}
+
 		$sides = array_slice( $sides, 0, self::MAX_SIDES );
 
 		[ $colors, $sizes, $variants ] = self::variant_map( $rows );
@@ -1169,6 +1184,19 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		}
 
 		return array_values( $groups );
+	}
+
+	/**
+	 * Whether the sizes are phone models (phase 84, ADR-146): at least half
+	 * of them name a phone, e.g. "iPhone 16 Pro" or "Galaxy S24".
+	 *
+	 * @phpstan-param list<string> $sizes
+	 * @param string[] $sizes Size names.
+	 */
+	public static function phones( array $sizes ): bool {
+		$phones = array_filter( $sizes, static fn( string $size ): bool => 1 === preg_match( '/\b(iphone|galaxy|pixel|samsung|google)\b/i', $size ) );
+
+		return array() !== $sizes && count( $phones ) * 2 >= count( $sizes );
 	}
 
 	/**

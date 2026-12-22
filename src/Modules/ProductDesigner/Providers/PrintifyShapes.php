@@ -68,6 +68,9 @@ final class PrintifyShapes {
 
 	private const MAX_POLLS = 20;
 
+	/** Seconds without a step after which a running job counts as lost. */
+	private const STALE = 3600;
+
 	/**
 	 * Constructor.
 	 *
@@ -100,7 +103,10 @@ final class PrintifyShapes {
 		$id = is_numeric( $base_id ) ? (int) $base_id : 0;
 
 		try {
-			if ( $id > 0 && self::RUNNING !== ( self::state( $id )['state'] ?? '' ) ) {
+			$state = self::state( $id );
+
+			// A job that has not moved for an hour is lost (e.g. its action was never queued) and starts again.
+			if ( $id > 0 && ( self::RUNNING !== ( $state['state'] ?? '' ) || (int) ( $state['touched'] ?? 0 ) < time() - self::STALE ) ) {
 				$this->start( $id, null, false );
 			}
 		} catch ( Throwable $e ) {
@@ -352,19 +358,23 @@ final class PrintifyShapes {
 			[ $shop, $product ] = explode( ':', (string) ( $task['key'] ?? '' ), 2 ) + array( '', '' );
 			$keys               = array_column( $batch, 'size', 'variant' );
 			$models             = PrintifyCatalog::model_photos( $this->api()->product( $shop, $product ), $keys );
+			// Printify lists the models' photos as they are made: a model is only without a front once all are there.
+			$waiting = count( array_intersect_key( $models, array_flip( array_values( $keys ) ) ) ) < count( $batch );
 
-			if ( array() === $models ) {
+			if ( $waiting ) {
 				$state['attempts'] = (int) ( $state['attempts'] ?? 0 ) + 1;
 
-				if ( $state['attempts'] > self::MAX_POLLS ) {
+				if ( $state['attempts'] > self::MAX_POLLS && array() === $models ) {
 					$this->fail( $id, $token, 'no_photos' );
 
 					return;
 				}
 
-				$this->touch( $id, $state, $token, self::POLL_DELAY );
+				if ( $state['attempts'] <= self::MAX_POLLS ) {
+					$this->touch( $id, $state, $token, self::POLL_DELAY );
 
-				return;
+					return;
+				}
 			}
 
 			$fronts  = array();

@@ -370,10 +370,15 @@ function moved( part: DesignDocument, view: MergedView ): DesignDocument {
 	const objects =
 		shared?.objects ??
 		( own === undefined ? [] : ( part.sides[ own ] ?? [] ) );
+	// A side's own design was drawn at that side's print size.
+	const print = own === undefined ? undefined : merged.prints[ own ];
 	const from =
-		shared === undefined
-			? { width: merged.width, height: merged.height }
-			: { width: shared.width, height: shared.height };
+		shared !== undefined
+			? { width: shared.width, height: shared.height }
+			: {
+					width: print?.[ 0 ] ?? merged.width,
+					height: print?.[ 1 ] ?? merged.height,
+				};
 	const color =
 		shared?.background ??
 		keys

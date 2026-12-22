@@ -1597,9 +1597,12 @@ class CatalogImport {
 					// Phase 83: Printify's templates stay (their sizes are matched again only by a new ZIP).
 					'printify_templates'       => $printify ? (object) ( $provider['printify_templates'] ?? array() ) : (object) array(),
 					'printify_template_misses' => $printify ? ( $provider['printify_template_misses'] ?? array() ) : array(),
-					// Phase 84 (ADR-146): the models' shapes and why some have none outlive an import that runs again.
-					'model_shapes'             => $printify ? (object) ( $provider['model_shapes'] ?? array() ) : (object) array(),
-					'model_shape_notes'        => $printify ? (object) ( $provider['model_shape_notes'] ?? array() ) : (object) array(),
+					// Phase 84 (ADR-146): the models' shapes, why some have none and the merged sides outlive an import that
+					// runs again, read again: the measuring job may have stored shapes during the import.
+					'model_shapes'             => $printify ? (object) ( $this->bases->provider( $id )['model_shapes'] ?? array() ) : (object) array(),
+					'model_shape_notes'        => $printify ? (object) ( $this->bases->provider( $id )['model_shape_notes'] ?? array() ) : (object) array(),
+					'merged_sides'             => $printify ? (object) ( $provider['merged_sides'] ?? array() ) : (object) array(),
+					'model_wrap'               => $printify ? ( $provider['model_wrap'] ?? null ) : null,
 					'prodigi_scenes'           => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
 					'prodigi_masks'            => $this->bases->provider( $id )['prodigi_masks'] ?? array(),

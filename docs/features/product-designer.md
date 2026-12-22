@@ -551,6 +551,8 @@ Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
   - en usikker måling giver "Mangler figur (målingen var usikker)"; en model uden billede forfra giver "Mangler figur (intet billede forfra)";
   - admin godkender de valgte eller alle, måler igen (de valgte eller alle) og kan tegne en figur selv: omrids og huller som afrundede rektangler i mm, evt. med en anden models figur som start. Admins egen figur er godkendt med det samme og erstattes aldrig automatisk;
   - Printifys ZIP med skabeloner kan stadig læses; hver fil spores til en figur, som venter på godkendelse.
+- **Egne skabeloner (kun admin):** under "Figurer pr. model" kan hver model hentes som PNG og SVG, og "Hent alle skabeloner (ZIP)" giver dem alle. Skabelonerne har modellens printstørrelse ved 300 dpi og ingen tekst, og de tegnes ud fra figurerne, så alle modeller har en, også dem Printifys ZIP mangler.
+- **Wrap around:** "Printet går rundt om kanten" (Automatisk, Ja eller Nej) på grundproduktet. Med wrap er området uden for omridset lyseblåt i designeren og skabelonerne, fordi det trykkes på kanten, og noten siger det til creatoren.
 - **Print og mockups:** printfilen er hele siden. En ordrelinje får sin models ramme skåret ud (med creatorens zoom og flyt), og Printify får samme billede placeret pr. model til mockups og "Se det færdige produkt".
 - **Fra fase 83:** et grundprodukt med formsider viser knappen "Flet formsiderne". Kladder flyttes til den nye side, når de åbnes; allerede indsendte versioner beholder deres filer.
 

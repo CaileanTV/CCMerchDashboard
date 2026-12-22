@@ -214,13 +214,21 @@ final class DesignerVersionFiles {
 			$view = null === $this->dpi || '' === $size ? null : $this->dpi->view( $row, (string) $parts[1] );
 			$cut  = null !== $view && null !== $this->crop && isset( $view->formats[ $size ] );
 
-			$frame = null !== $view && $cut ? self::frame_of( $view, $size, $row, $parts[2], $body ) : null;
+			$base  = null === $view || ! $cut ? null : $this->dpi->base( $row );
+			$model = null !== $view && null !== $base && ModelFrames::is_model_side( $view, $base->source );
+			$frame = null !== $view && $cut ? self::frame_of( $view, $size, $row, $parts[2], $body, $model ) : null;
 			$cut   = null !== $frame;
 
-			if ( null !== $frame && null !== $this->crop ) {
+			if ( null !== $view && null !== $frame && null !== $this->crop ) {
 				// A format group's file in the shape of the order line's size (ADR-115); phase 84: a phone
 				// model's frame, zoomed and moved as the creator chose. The stored file stays.
 				$body = $this->crop->cut_box( $body, (string) $file['mime'], (string) $file['file'], $frame );
+				$mm   = $view->formats[ $size ]['width_mm'] ?? 0.0;
+
+				if ( $model && $mm > 0 ) {
+					// A zoomed frame has fewer pixels for the same model, so fewer dots per inch than the side.
+					$body = PrintFileDpi::with_dpi( $body, (string) $file['mime'], (int) round( $frame['width'] * $view->print_pixels()[0] * 25.4 / $mm ) );
+				}
 			}
 
 			// The side's dpi in a print file that has none (made before 2.1.0, or just cut); the stored file stays.
@@ -244,22 +252,24 @@ final class DesignerVersionFiles {
 	/**
 	 * Where a size is cut from a format side's file: the size's shape in the
 	 * middle (ADR-115) or a phone model's frame (phase 84, with the version's
-	 * zoom and move). Null for a file not drawn in the side's shape (made
-	 * before phase 83's sides of shapes were merged): it is sent as it is.
+	 * zoom and move). Null for a model side's file not drawn in the side's
+	 * shape (made before phase 83's sides of shapes were merged): it is sent
+	 * as it is.
 	 *
 	 * @param BaseView             $view   The side.
 	 * @param string               $size   The order line's size.
 	 * @param array<string, mixed> $row    The version.
 	 * @param string|null          $design A colour design's id; null for the shared design.
 	 * @param string               $bytes  The stored file.
+	 * @param bool                 $model  Whether the side is a model side.
 	 * @return array{x: float, y: float, width: float, height: float}|null
 	 */
-	private static function frame_of( BaseView $view, string $size, array $row, ?string $design, string $bytes ): ?array {
-		$info = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file is not cut.
+	private static function frame_of( BaseView $view, string $size, array $row, ?string $design, string $bytes, bool $model ): ?array {
+		$info = $model ? @getimagesizefromstring( $bytes ) : null; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file is not cut.
 
 		[ $width, $height ] = $view->print_pixels();
 
-		if ( false === $info || $info[0] < 1 || $info[1] < 1 || abs( ( $info[0] / $info[1] ) / ( $width / $height ) - 1 ) > 0.01 ) {
+		if ( $model && ( false === $info || null === $info || $info[0] < 1 || $info[1] < 1 || abs( ( $info[0] / $info[1] ) / ( $width / $height ) - 1 ) > 0.01 ) ) {
 			return null;
 		}
 

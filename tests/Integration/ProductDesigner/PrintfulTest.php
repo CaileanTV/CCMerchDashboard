@@ -310,6 +310,7 @@ final class PrintfulTest extends IntegrationTestCase {
 				'model_shapes'             => array(),
 				'model_shape_notes'        => array(),
 				'merged_sides'             => array(),
+				'model_wrap'               => null,
 				'prodigi_scenes'           => null,
 				'prodigi_masks'            => array(),
 				'prodigi_available'        => null,

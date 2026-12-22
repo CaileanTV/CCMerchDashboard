@@ -131,6 +131,8 @@ export interface DesignerModel {
 	readonly down: number;
 	/** Its approved shape; null for a plain outline. */
 	readonly shape: DesignerModelShape | null;
+	/** Whether the print wraps around the case's edges: outside the outline is printed on the edge. */
+	readonly wrap?: boolean;
 }
 
 /** A model's shape: points as shares of its frame, the safe distance in mm. */
@@ -148,6 +150,8 @@ export interface DesignerMerged {
 	readonly height: number;
 	readonly link: string;
 	readonly keys: readonly string[];
+	/** Each merged side's print size: a side's own design was drawn at it. */
+	readonly prints: Readonly< Record< string, readonly [ number, number ] > >;
 	readonly version: number;
 }
 
@@ -820,6 +824,7 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 				heightMm: model.height_mm,
 				across: model.across,
 				down: model.down,
+				wrap: model.wrap === true,
 				shape:
 					shape === null || outline === null
 						? null
@@ -862,9 +867,35 @@ function parseMerged( value: unknown ): DesignerMerged | null {
 				keys: Array.isArray( value.keys )
 					? value.keys.filter( isString )
 					: [],
+				prints: parsePrints( value.prints ),
 				version: value.version,
 			}
 		: null;
+}
+
+/**
+ * Print sizes by side key; a size that is not two whole pixels is left out.
+ *
+ * @param value Value.
+ */
+function parsePrints(
+	value: unknown
+): Record< string, readonly [ number, number ] > {
+	const prints: Record< string, readonly [ number, number ] > = {};
+
+	for ( const [ key, print ] of Object.entries(
+		isRecord( value ) ? value : {}
+	) ) {
+		if (
+			Array.isArray( print ) &&
+			isInt( print[ 0 ], 1 ) &&
+			isInt( print[ 1 ], 1 )
+		) {
+			prints[ key ] = [ print[ 0 ], print[ 1 ] ];
+		}
+	}
+
+	return prints;
 }
 
 /**

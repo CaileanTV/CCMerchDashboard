@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace MerchBoard\Modules\ProductDesigner\Files;
 
 use MerchBoard\Core\Database\DatabaseException;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 
@@ -58,11 +59,7 @@ final class PrintFileDpi {
 	 * @param string               $side Side key.
 	 */
 	public function view( array $row, string $side ): ?BaseView {
-		try {
-			$base = is_numeric( $row['base_id'] ?? null ) ? $this->bases->find( (int) $row['base_id'] ) : null;
-		} catch ( DatabaseException ) {
-			return null;
-		}
+		$base = $this->base( $row );
 
 		foreach ( null === $base ? array() : $base->views as $view ) {
 			if ( $view->key === $side ) {
@@ -71,6 +68,19 @@ final class PrintFileDpi {
 		}
 
 		return null;
+	}
+
+	/**
+	 * A version's base product, or null.
+	 *
+	 * @param array<string, mixed> $row Version row.
+	 */
+	public function base( array $row ): ?BaseProduct {
+		try {
+			return is_numeric( $row['base_id'] ?? null ) ? $this->bases->find( (int) $row['base_id'] ) : null;
+		} catch ( DatabaseException ) {
+			return null;
+		}
 	}
 
 	/**

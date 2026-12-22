@@ -1646,7 +1646,7 @@ final class MeDesignerController extends RestController {
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
-			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown ) : null, $merged[ $view->key ] ?? null ), $base->views ),
+			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
 		);
 	}
 
@@ -1709,13 +1709,15 @@ final class MeDesignerController extends RestController {
 
 	/**
 	 * A model side's models for the designer (phase 84, ADR-146): each size
-	 * with its print size and its approved shape (null: a plain outline).
+	 * with its print size, its approved shape (null: a plain outline) and
+	 * whether the print wraps around the case's edges.
 	 *
 	 * @param BaseView                                                                                                                  $view  The model side.
 	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown Approved shapes by size.
-	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null}>
+	 * @param bool                                                                                                                      $wrap  Whether the print wraps around the edges.
+	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null, wrap: bool}>
 	 */
-	private static function models_data( BaseView $view, array $shown ): array {
+	private static function models_data( BaseView $view, array $shown, bool $wrap = false ): array {
 		$models = array();
 
 		foreach ( $view->formats as $size => $format ) {
@@ -1729,6 +1731,7 @@ final class MeDesignerController extends RestController {
 				'across'    => round( $across, 5 ),
 				'down'      => round( $down, 5 ),
 				'shape'     => $shown[ (string) $size ] ?? null,
+				'wrap'      => $wrap,
 			);
 		}
 
@@ -1739,12 +1742,12 @@ final class MeDesignerController extends RestController {
 	 * A side of a base product as the designer draws it (also the admin's
 	 * images without background, ADR-114).
 	 *
-	 * @param BaseProduct                                                                                                                     $base    Base product.
-	 * @param BaseView                                                                                                                        $view    The side.
-	 * @param array<string, int>                                                                                                              $figures The photos under the guides by camera name (ADR-122).
-	 * @param string|null                                                                                                                     $shape   The side's shape group (phase 83, ShapeGroups); null for none.
-	 * @param list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array<string, mixed>|null}>|null $models A model side's models (phase 84); null for any other side.
-	 * @param array{width: int, height: int, link: string, keys: list<string>, version: int}|null                                             $merged What the merged sides' designs were drawn at (phase 84); null for none.
+	 * @param BaseProduct                                                                                                                                 $base    Base product.
+	 * @param BaseView                                                                                                                                    $view    The side.
+	 * @param array<string, int>                                                                                                                          $figures The photos under the guides by camera name (ADR-122).
+	 * @param string|null                                                                                                                                 $shape   The side's shape group (phase 83, ShapeGroups); null for none.
+	 * @param list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array<string, mixed>|null, wrap: bool}>|null $models A model side's models (phase 84); null for any other side.
+	 * @param array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}|null           $merged What the merged sides' designs were drawn at (phase 84); null for none.
 	 * @return array<string, mixed>
 	 */
 	public static function view_data( BaseProduct $base, BaseView $view, array $figures = array(), ?string $shape = null, ?array $models = null, ?array $merged = null ): array {

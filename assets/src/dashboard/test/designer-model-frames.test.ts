@@ -165,6 +165,10 @@ describe( 'drafts from before the merge', () => {
 			height: 1000,
 			link: 'shape:front',
 			keys: [ 'front', 'front-2' ],
+			prints: {
+				front: [ 500, 1000 ],
+				'front-2': [ 400, 1000 ],
+			} as Record< string, readonly [ number, number ] >,
 			version: 5,
 		},
 	};
@@ -194,6 +198,22 @@ describe( 'drafts from before the merge', () => {
 			scaleX: 2,
 		} );
 		expect( moved.formats ).toBeUndefined();
+	} );
+
+	it( "adapts another side's own design from that side's print size", () => {
+		const design = parseDesign( {
+			version: 1,
+			sides: { front: [], 'front-2': [ text( 200, 500 ) ] },
+		} ) as DesignDocument;
+		const moved = movedOnto( design, [ view ], 4 );
+
+		// 400 × 1000 filled into 1000 × 2000: scale 2.5, centred.
+		expect( Object.keys( moved.sides ) ).toEqual( [ 'front' ] );
+		expect( moved.sides.front?.[ 0 ] ).toMatchObject( {
+			x: 500,
+			y: 1000,
+			scaleX: 2.5,
+		} );
 	} );
 
 	it( 'leaves a draft saved since as it is', () => {

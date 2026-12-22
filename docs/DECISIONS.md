@@ -8551,7 +8551,10 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
 5. **Måling uden AI** (`Providers\PrintifyShapes`, `ShapeMeasure`, `ShapeTracer`): faste regler i PHP/GD, så samme billede altid giver samme figur. Kontrollerne fra planen (mindst 5 linjer, afvigelse højst 1,5 px, skala inden for 2 %, synligt 35–80 %, et hul i den øverste halvdel) skal alle holde; ellers er målingen usikker.
 6. **Skabeloner** (fase 83's ZIP) spores nu til figurer (`template`). Billederne gemmes ikke, og teksten i midten betyder intet, fordi kun de sorte linjer og det grå bruges.
 7. **Print og mockups:** printfilen er ét billede af hele printfeltet. En ordrelinje får sin models ramme skåret ud. Hos Printify placeres det samme billede pr. model med `x`, `y` og `scale`, så mockups og preview viser præcis rammen.
-8. **Flytning fra fase 83** (projektejerens svar 2): admin fletter formsiderne til én modelside. En kladde fra før fletningen flyttes, når den åbnes: det fælles design (eller sidens eget) fylder den nye side.
+8. **Flytning fra fase 83** (projektejerens svar 2): admin fletter formsiderne til én modelside. En kladde fra før fletningen flyttes, når den åbnes: det fælles design (eller sidens eget, fra den sides egen printstørrelse) fylder den nye side.
+9. **Kun telefonmodeller** bliver en modelside: mindst halvdelen af størrelserne nævner en telefon (iPhone, Galaxy, Pixel, Samsung, Google). Plakater med stående og liggende størrelser får stadig en side pr. form (projektejerens valg 2026-11-02).
+10. **Egne skabeloner** (projektejerens ønske 2026-12-22, kun admin): hver model kan hentes som PNG og SVG, eller alle som én ZIP. Skabelonen tegnes af figuren (det simple omrids uden figur) i modellens printstørrelse ved 300 dpi og har ingen tekst. Det, der ikke trykkes, og kamerahullerne er skyggede, og den sikre afstand er en rød stiplet linje. PNG'en er gennemsigtig dér, hvor der trykkes.
+11. **Wrap around** (projektejerens note 2026-12-22): på covers, hvor printet går rundt om kanten, trykkes området uden for omridset på kanten og skæres ikke væk. Indstillingen "Printet går rundt om kanten" er Automatisk (beskrivelsen eller navnet nævner "wrap around" eller "around the edges"), Ja eller Nej. Med wrap vises området lyseblåt i designeren og skabelonerne. Tjekket holder tekst den sikre afstand inden for omridset.
 
 ## Consequences
 - Printfilen laves stadig i browseren, én pr. side. Rammen pr. model skæres ud på serveren, så en ny model kræver ingen ny fil.
@@ -8585,4 +8588,15 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
   - Editoren tegner figuren som afrundede rektangler i mm (omrids og huller), med en anden models figur som start. Modellens foto vises ikke bagved, fordi billederne ikke gemmes.
   - Modelvælgeren er en liste uden søgning.
   - Måledesignet laves i modellens printstørrelse (højst 2400 px), ikke 1200 px.
+  - Reviewet før udgivelse rettede:
+    - plakater blev også modelsider;
+    - en zoomet ramme fik sidens dpi;
+    - mockups af gamle filer blev placeret som modelramme;
+    - formatsider blev ikke skåret, når formen afveg;
+    - "intet billede forfra" blev sat, før alle billeder var lavet;
+    - et job, der hang i "running", standsede målingen for altid;
+    - en ny import mistede fletningen og nye figurer;
+    - målingen brugte den forkerte placering.
+- **Skabeloner:** `Bases\ModelTemplates` tegner og `Admin\ModelTemplateDownload` (`admin-post.php?action=merchboard_model_template`, nonce pr. grundprodukt) sender. Intet gemmes.
+- **Wrap:** leverandørdataene har `model_wrap` (`true`, `false` eller `null` for automatisk), og `ModelShapes::wraps()` afgør det. Designeren får `wrap` pr. model.
   - Kladder flyttes, når de åbnes, ud fra grundproduktets version ved fletningen. Der er ingen masseflytning.

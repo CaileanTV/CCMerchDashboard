@@ -1324,8 +1324,8 @@ class BaseProductService {
 	 * sides were drawn at is kept so the designer can move them. A design's
 	 * sides change, so the base product gets a new version.
 	 *
-	 * @param int                                                                                             $id     Base product.
-	 * @param array<string, array{view: BaseView, keys: list<string>, width: int, height: int, link: string}> $merges By the new side's key.
+	 * @param int                                                                                                                                           $id     Base product.
+	 * @param array<string, array{view: BaseView, keys: list<string>, prints: array<string, array{0: int, 1: int}>, width: int, height: int, link: string}> $merges By the new side's key.
 	 * @throws DesignerException When the user may not or a side is refused.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
@@ -1373,6 +1373,7 @@ class BaseProductService {
 				'height'  => $merge['height'],
 				'link'    => $merge['link'],
 				'keys'    => $merge['keys'],
+				'prints'  => $merge['prints'],
 				'version' => $changed->version,
 			);
 		}
@@ -1429,6 +1430,44 @@ class BaseProductService {
 						'base_name'      => $base->name,
 						'version'        => $base->version,
 						'changed_fields' => array( 'share_formats' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+	}
+
+	/**
+	 * Whether a base product's print wraps around the case's edges (phase
+	 * 84); null to tell by its name and description. Nothing a design was
+	 * made on changes: no new version.
+	 *
+	 * @param int       $id   Base product.
+	 * @param bool|null $wrap Whether it wraps.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_model_wrap( int $id, ?bool $wrap ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || $provider['model_wrap'] === $wrap ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $wrap, $base ): void {
+				$this->bases->set_model_wrap( $id, $wrap );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'model_wrap' ),
 						'status'         => $base->status,
 					)
 				);

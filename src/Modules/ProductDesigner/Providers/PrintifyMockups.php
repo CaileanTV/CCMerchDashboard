@@ -638,6 +638,7 @@ class PrintifyMockups {
 		$uploaded = array();
 		$placed   = array();
 		$models   = ModelFrames::sides( $base, PrintifyCatalog::SOURCE );
+		$files    = SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null );
 
 		// Each colour's design has its own print files (ADR-096), so its own print area; each shape of print area too (2.18.0).
 		foreach ( $variants as $variant => $color ) {
@@ -653,7 +654,8 @@ class PrintifyMockups {
 			$spots = array();
 
 			foreach ( $sides as $side ) {
-				$spots[ $side ] = self::spot( $models, $design, $part, $side, $size );
+				$file           = ColorDesigns::SHARED === $part ? ( $files['print'][ $side ] ?? null ) : ( $files['designs'][ $part ][ $side ] ?? null );
+				$spots[ $side ] = self::spot( $models, $design, $part, $side, $size, is_array( $file ) ? $file : null );
 			}
 
 			$group = $part . "\n" . implode( ',', $sides ) . "\n" . (string) wp_json_encode( $spots );
@@ -1725,17 +1727,23 @@ class PrintifyMockups {
 	/**
 	 * Where a side's file goes on a variant's print area: on a model side
 	 * (phase 84, ADR-146) the model's frame with the design's zoom and move,
-	 * elsewhere the whole area.
+	 * elsewhere the whole area, as for a stored file not drawn in the model
+	 * side's shape (made before phase 83's sides of shapes were merged).
 	 *
-	 * @param array<string, BaseView> $models The model sides by key.
-	 * @param array<mixed>            $design The version's design.
-	 * @param string                  $part   The colour design's id, or the shared design.
-	 * @param string                  $side   Side key.
-	 * @param string                  $size   The variant's size.
+	 * @param array<string, BaseView>   $models The model sides by key.
+	 * @param array<mixed>              $design The version's design.
+	 * @param string                    $part   The colour design's id, or the shared design.
+	 * @param string                    $side   Side key.
+	 * @param string                    $size   The variant's size.
+	 * @param array<string, mixed>|null $file   The stored print file (`width`, `height`); null when unknown (a draft's).
 	 * @return array{x: float, y: float, scale: float}
 	 */
-	private static function spot( array $models, array $design, string $part, string $side, string $size ): array {
-		if ( ! isset( $models[ $side ], $models[ $side ]->formats[ $size ] ) ) {
+	private static function spot( array $models, array $design, string $part, string $side, string $size, ?array $file = null ): array {
+		$pixels = isset( $models[ $side ] ) ? $models[ $side ]->print_pixels() : array( 1, 1 );
+		$other  = null !== $file && is_int( $file['width'] ?? null ) && is_int( $file['height'] ?? null ) && $file['height'] > 0
+			&& abs( ( $file['width'] / $file['height'] ) / ( $pixels[0] / max( 1, $pixels[1] ) ) - 1 ) > 0.01;
+
+		if ( $other || ! isset( $models[ $side ], $models[ $side ]->formats[ $size ] ) ) {
 			return array(
 				'x'     => 0.5,
 				'y'     => 0.5,

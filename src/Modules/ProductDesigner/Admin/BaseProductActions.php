@@ -385,6 +385,18 @@ final class BaseProductActions {
 					$this->bases->set_model_shape( $id, $size, is_array( $shape ) ? $shape : array() );
 
 					return BaseProductsPage::edit_url( $id, 'shape_saved' );
+				case 'model_wrap':
+					// Phase 84 (the owner's note 2026-12-22): some cases print around their edges.
+					$this->bases->set_model_wrap(
+						$id,
+						match ( $text( 'model_wrap' ) ) {
+						'on' => true,
+						'off' => false,
+						default => null,
+						}
+					);
+
+					return BaseProductsPage::edit_url( $id, 'wrap_saved' );
 				case 'model_sides_merge':
 					// Phase 84 (the owner's choice 2026-12-22): phase 83's sides of shapes become one model side per placement.
 					if ( null === $this->sides ) {

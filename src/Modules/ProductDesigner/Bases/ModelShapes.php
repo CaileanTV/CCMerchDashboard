@@ -274,6 +274,28 @@ final class ModelShapes {
 	}
 
 	/**
+	 * Whether a base product's print wraps around the case's edges: the
+	 * administrator's choice, else whether its name or description says so.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Provider data.
+	 */
+	public static function wraps( BaseProduct $base, ?array $provider ): bool {
+		$choice = $provider['model_wrap'] ?? null;
+
+		return is_bool( $choice ) ? $choice : self::says_wrap( $base->name . ' ' . $base->description );
+	}
+
+	/**
+	 * Whether a text says the print wraps around the edges.
+	 *
+	 * @param string $text Text.
+	 */
+	public static function says_wrap( string $text ): bool {
+		return 1 === preg_match( '/wrap[\s-]*around|wraps?\s+(?:around|over)\s+the\s+(?:edges?|sides?)|around\s+the\s+edges?/i', $text );
+	}
+
+	/**
 	 * A model's state for the administrator: `approved`, `unapproved`,
 	 * `unsure`, `no_front`, `failed` or `missing`.
 	 *
