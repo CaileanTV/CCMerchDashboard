@@ -8529,3 +8529,60 @@ Printify har på produktsiden en ZIP med skabeloner: én PNG pr. model i printfi
   - Importen kører i admin-anmodningen, ikke som baggrundsjob, så admin ser resultatet med det samme (ca. 50 filer tager sekunder).
   - Det hvide og grå behandles i browseren med multiply i stedet for pixel for pixel i PHP.
   - Sidevælgeren viser stadig hver form for sig med dens modeller. Det fælles design opdaterer dem alle.
+
+# ADR-146: Design og tjek pr. telefonmodel med egne figurer
+
+## Date
+2026-12-22
+
+## Status
+Accepteret af projektejeren 2026-12-22 (fase 84, version 2.20.0). Afløser formgrupperne og skabelonvisningen fra ADR-145.
+
+## Context
+Projektejeren testede 2.19.0 på stg: Printifys skabeloner har tekst i midten, kun 51 af 92 modeller på Tough Cases har en, og formgrupperne lod ikke creatoren tjekke designet pr. model. Ønsket: én side med alle modeller, hvor designet tjekkes og rettes pr. model, og egne figurer (omrids, kamerahul, sikker zone), der kommer automatisk ved import, også for nye telefoner.
+
+En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grøn flade, sorte linjer for hver 10 %, magenta midterlinjer) er taget lige forfra: gitteret passer inden for 0,3–0,7 billedpixel, og omrids og kamerahul ramte Printifys egne skabelonlinjer inden for ca. ½ mm.
+
+## Decision
+1. **Modelside:** et Printify-produkt, hvis modeller har printfelter i flere former, importeres som én side. Hver model er et format (ADR-115) med sine mål i mm. Sidens printstørrelse er modellernes største bredde og største højde (`Bases\ModelFrames`). Plakaternes formater er uændrede.
+2. **Ét design, en ramme pr. model:** creatoren designer på hele printfeltet. Hver model trykker sin ramme: som standard "Fyld" (det største stykke i modellens form, centreret). Creatoren kan zoome (1–2×) og flytte rammen pr. model. Justeringen gemmes i designdelen som `models: { side: { størrelse: { zoom, x, y } } }`.
+3. **Figurer er data**, gemt pr. model i leverandørdata (`model_shapes`) som brøker af modellens ramme: `outline`, `holes`, `safe` (mm, standard 3), `source` (`manual`, `measured`, `template`), `approved`. `model_shape_notes` siger, hvorfor en model ingen har (`unsure`, `no_front`, `failed`). Creators ser kun godkendte figurer; andre modeller får et simpelt omrids (projektejerens svar 1).
+4. **Kilder:** en automatisk kilde erstatter aldrig admins egen figur eller en godkendt figur. "Mål figurer igen" erstatter alt undtagen admins egen.
+5. **Måling uden AI** (`Providers\PrintifyShapes`, `ShapeMeasure`, `ShapeTracer`): faste regler i PHP/GD, så samme billede altid giver samme figur. Kontrollerne fra planen (mindst 5 linjer, afvigelse højst 1,5 px, skala inden for 2 %, synligt 35–80 %, et hul i den øverste halvdel) skal alle holde; ellers er målingen usikker.
+6. **Skabeloner** (fase 83's ZIP) spores nu til figurer (`template`). Billederne gemmes ikke, og teksten i midten betyder intet, fordi kun de sorte linjer og det grå bruges.
+7. **Print og mockups:** printfilen er ét billede af hele printfeltet. En ordrelinje får sin models ramme skåret ud. Hos Printify placeres det samme billede pr. model med `x`, `y` og `scale`, så mockups og preview viser præcis rammen.
+8. **Flytning fra fase 83** (projektejerens svar 2): admin fletter formsiderne til én modelside. En kladde fra før fletningen flyttes, når den åbnes: det fælles design (eller sidens eget) fylder den nye side.
+
+## Consequences
+- Printfilen laves stadig i browseren, én pr. side. Rammen pr. model skæres ud på serveren, så en ny model kræver ingen ny fil.
+- Målingen laver et midlertidigt produkt i projektejerens Printify-butik og sletter det igen (godkendt som del af importen, projektejerens svar 4).
+- Figurerne følger grundproduktet og genbruges ikke på tværs (projektejerens svar 3).
+- Allerede indsendte versioner fra før fletningen beholder deres filer. En fil skæres kun, når dens form passer til siden.
+
+## Implementering (fase 84)
+- **Data:**
+  - `BaseProductRepository::provider()` har `model_shapes`, `model_shape_notes` og `merged_sides` (pr. side: `width`, `height`, `link`, `keys`, `version`).
+  - `change_model_shapes()` ændrer figurer og noter i én compare-and-set, så jobbet og admin ikke overskriver hinanden.
+  - `CatalogImport::finish()` beholder figurer og noter ved en ny import.
+- **Import:** `PrintifyCatalog::choice()` laver en modelside, når modellerne har flere former, og hver model får sine mm fra Printifys pixelmål ved 300 dpi.
+- **Måling:** jobbet `merchboard_designer_printify_shapes` kører efter et færdigt import og ved ændrede varianter, kun for modeller uden figur (ikke dem, Printify ikke havde et billede forfra af).
+  - Det har lås og token pr. grundprodukt og tilstand i en option.
+  - Det laver højst `PrintifyModels::BATCH` varianter pr. midlertidigt produkt, med måledesignet i hver models printstørrelse på modelsidens placering.
+  - Det læser `PER_RUN` billeder pr. runde og rydder op, også ved fejl.
+- **Admin:**
+  - "Figurer pr. model" viser hver model med figur, tilstand og kilde.
+  - Handlinger: "Godkend de valgte", "Godkend alle", "Mål figurer igen" og en editor, der gemmer en figur som `manual` (godkendt).
+  - ZIP'en kan læses som før. "Flet formsiderne" vises på grundprodukter fra fase 83.
+- **Designer:**
+  - Modelvælger med ✓/⚠.
+  - Modellens ramme og figur tegnes over printfeltet: det, modellen ikke trykker, er skygget, kamerahullerne udfyldt og den sikre zone stiplet.
+  - Zoom, flyt og "Fyld modellen igen".
+  - Tjek: tekst eller elementer under et kamerahul eller uden for den sikre zone. En baggrund, der dækker hele rammen, tæller ikke.
+- **Validering:** `DesignValidator` beholder kun `models` for modelsidernes kendte modeller med lovlige værdier og dropper "Fyld".
+- **Print:** `DesignerVersionFiles` skærer rammen ud med `PrintFileCrop::cut_box()`. `PrintifyMockups` placerer billedet pr. model (`ModelFrames::placement()`).
+- **Afvigelser fra planen:**
+  - Eget design pr. model og "Tilbage til fælles" er ikke bygget i 2.20.0. Det kræver egne printfiler pr. model og ændrer prisen på ekstra sider. Zoom og flyt pr. model dækker tjek og ret.
+  - Editoren tegner figuren som afrundede rektangler i mm (omrids og huller), med en anden models figur som start. Modellens foto vises ikke bagved, fordi billederne ikke gemmes.
+  - Modelvælgeren er en liste uden søgning.
+  - Måledesignet laves i modellens printstørrelse (højst 2400 px), ikke 1200 px.
+  - Kladder flyttes, når de åbnes, ud fra grundproduktets version ved fletningen. Der er ingen masseflytning.

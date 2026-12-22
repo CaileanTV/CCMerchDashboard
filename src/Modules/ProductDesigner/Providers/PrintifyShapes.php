@@ -339,7 +339,7 @@ final class PrintifyShapes {
 				return;
 			}
 
-			$state['task']     = $this->create( $provider, $batch );
+			$state['task']     = $this->create( $provider, $batch, self::position( $base, $provider ) );
 			$state['looked']   = false;
 			$state['fronts']   = array();
 			$state['attempts'] = 0;
@@ -438,20 +438,34 @@ final class PrintifyShapes {
 	}
 
 	/**
+	 * The placement of the base product's first model side at Printify
+	 * (e.g. `front`); '' for none.
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Provider data.
+	 */
+	private static function position( BaseProduct $base, array $provider ): string {
+		$side  = array_key_first( ModelFrames::sides( $base, PrintifyCatalog::SOURCE ) );
+		$place = null === $side ? null : ( $provider['placements'][ $side ] ?? null );
+
+		return is_string( $place ) ? $place : '';
+	}
+
+	/**
 	 * A temporary product of the batch's variants with the measuring pattern
-	 * in each model's print size, on the first placement of the model side.
+	 * in each model's print size, on the model side's placement.
 	 *
 	 * @param array<string, mixed>                                                $provider Provider data.
 	 * @param list<array{variant: string, size: string, width: int, height: int}> $batch    Entries.
+	 * @param string                                                              $position The placement.
 	 * @return array{key: string, uploads: list<string>}
 	 * @throws PrintifyException When Printify refuses or fails.
 	 */
-	private function create( array $provider, array $batch ): array {
-		$api        = $this->api();
-		$shop       = null === $this->account ? '' : $this->account->shop();
-		$placements = is_array( $provider['placements'] ?? null ) ? array_values( array_filter( $provider['placements'], 'is_string' ) ) : array();
+	private function create( array $provider, array $batch, string $position ): array {
+		$api  = $this->api();
+		$shop = null === $this->account ? '' : $this->account->shop();
 
-		if ( '' === $shop || array() === $placements || 1 !== preg_match( '/^(\d{1,9})-(\d{1,9})$/D', (string) ( $provider['ref'] ?? '' ), $ref ) ) {
+		if ( '' === $shop || '' === $position || 1 !== preg_match( '/^(\d{1,9})-(\d{1,9})$/D', (string) ( $provider['ref'] ?? '' ), $ref ) ) {
 			throw new PrintifyException( PrintifyException::INVALID );
 		}
 
@@ -474,7 +488,7 @@ final class PrintifyShapes {
 						'variant_ids'  => array(),
 						'placeholders' => array(
 							array(
-								'position' => $placements[0],
+								'position' => $position,
 								'images'   => array(
 									array(
 										'id'    => (string) end( $uploads ),

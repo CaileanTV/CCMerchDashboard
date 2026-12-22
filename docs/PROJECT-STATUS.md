@@ -531,7 +531,9 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Måleprøve 2026-12-22 med projektejerens OK: Printifys "front"-billeder giver omrids og kamerahul inden for ca. ½ mm, også for modeller uden skabelon. Midlertidigt produkt slettet og uploads arkiveret.
 - [x] Plan i ROADMAP.md (figurer som data, målingen i importen uden AI, trin 84.1–84.5, fire åbne spørgsmål).
 - [x] Svar på de fire spørgsmål 2026-12-22: sælg med simpelt omrids, flyt designs fra fase 83, ingen genbrug på tværs i 2.20.0, målingen automatisk for nye modeller.
-- [ ] Projektejerens besked om at gå i gang med koden.
+- [x] Projektejerens besked om at gå i gang med koden ("Du må gerne begynde nu").
+- [x] 84.1–84.4 bygget (66db9280, ADR-146): modelside ved import, figurer målt uden AI, sporet fra ZIP eller tegnet af admin, modelvælger med ramme, zoom og flyt, printfil og Printify-placering pr. model, fletning af formsider fra fase 83.
+- [ ] 84.5: review, oversættelser, bump til 2.20.0, testpakke, CI og test på stg.
 
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 

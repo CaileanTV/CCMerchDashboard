@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
 
-**Status:** planlagt, og de åbne spørgsmål er besvaret 2026-12-22. Ingen kode før projektejeren siger til ("bare gennem tænk nu, da vi først laver selve koden senere").
+**Status:** bygget 2026-12-22 (84.1–84.4 i 66db9280, ADR-146). 84.5 er i gang: docs, oversættelser, review, bump til 2.20.0 og testpakke.
 
 **Målet:** på produkter, hvor hver størrelse er sin egen ting (fx Tough Cases med 74 telefonmodeller), designer creatoren én gang og kan tjekke og rette designet pr. model. Hver model har sin egen figur: omrids, sikker zone og kamerahul, tegnet af os uden tekst. Figurerne kommer automatisk ved import, og nye telefoner kan hentes ind uden håndarbejde. Afløser formgrupperne fra fase 83.
 
@@ -84,23 +84,23 @@ Kun almindelig billedbehandling i PHP/GD med faste regler. Samme billede giver a
 
 ### Trin
 
-- **84.1 Figurer og import:**
+- **84.1 Figurer og import:** ✅ 66db9280
   - figurens dataformat og validering;
   - sporing fra ZIP'en (`template`);
   - måle-jobbet (`measured`) med kontroller og oprydning;
   - "Mangler figur" for nye modeller ved re-import;
   - én side med alle modeller i stedet for formsider; flytning af designs fra fase 83.
-- **84.2 Admin:**
+- **84.2 Admin:** ✅ 66db9280 (editoren tegner afrundede rektangler; se ADR-146 om afvigelser)
   - oversigt pr. model med figur og mærkning (✓ godkendt, ● målt, ⚠ usikker, ✗ mangler);
   - "Godkend alle målte";
   - editor: flyt kanter og huller, tilføj hul, kopiér fra en anden model, model-fotoet bagved som reference, gem som `manual`.
-- **84.3 Designer:**
+- **84.3 Designer:** ✅ 66db9280 (zoom og flyt pr. model; eget design pr. model er udskudt, se ADR-146)
   - én side med en modelvælger (søg);
   - et fælles design, som tilpasses hver model med "Fyld" som standard;
   - pr. model: ✓ eller ⚠ (noget vigtigt under kamerahullet eller uden for den sikre zone);
   - flyt/zoom pr. model, eget design pr. model og "Tilbage til fælles";
   - figuren tegnes som hjælpelinjer og indgår aldrig i print- eller mockupfiler.
-- **84.4 Print og mockups (største risiko):**
+- **84.4 Print og mockups (største risiko):** ✅ 66db9280 (printfilen er ét billede af hele siden; rammen skæres ud pr. ordrelinje og placeres pr. model hos Printify)
   - ét masterbillede uploades, og hver model får sin placering hos Printify (`x`, `y`, `scale`);
   - modeller med eget design får deres eget billede;
   - printfiler laves ikke længere i browseren pr. model;

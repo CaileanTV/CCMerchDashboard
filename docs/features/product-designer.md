@@ -535,6 +535,25 @@ Som Lumise-addon'et "CCMerch Udbydere" 1.7.0–1.8.7 (læst, ikke kopieret).
   - I designeren vælger creatoren "Skabelon: <model>" eller "Ingen skabelon". Skabelonen tegnes over printfeltet (multiply) og er aldrig i en fil.
 - **Se det færdige produkt pr. model:** har grundproduktet formgrupper, har dialogen et valg "Model" blandt de valgte størrelser.
 
+## Design og tjek pr. telefonmodel med egne figurer (fase 84, ADR-146, 2026-12-22)
+
+Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
+
+- **Modelside:** et Printify-produkt, hvis modeller har printfelter i flere former (fx Tough Cases), får én side med alle modeller. Siden er så bred som den bredeste model og så høj som den højeste.
+- **Designeren:**
+  - creatoren designer én gang på hele siden og vælger en model i listen (✓ passer, ⚠ noget skal tjekkes);
+  - modellens ramme vises over printfeltet: det, modellen ikke trykker, er skygget, kamerahullerne er grå, og den sikre afstand er en rød stiplet linje;
+  - "Zoom", "Vandret" og "Lodret" flytter rammen for den valgte model, og "Fyld modellen igen" nulstiller;
+  - ⚠ betyder tekst eller et element under kamerahullet eller tættere på kanten end den sikre afstand. En baggrund, der dækker hele rammen, er i orden;
+  - en model uden godkendt figur vises med et simpelt omrids.
+- **Figurer (admin, "Figurer pr. model"):**
+  - efter en import måles hver model uden figur automatisk: et midlertidigt produkt hos Printify med et måledesign, hvis billede forfra læses uden AI. Produktet slettes igen;
+  - en usikker måling giver "Mangler figur (målingen var usikker)"; en model uden billede forfra giver "Mangler figur (intet billede forfra)";
+  - admin godkender de valgte eller alle, måler igen (de valgte eller alle) og kan tegne en figur selv: omrids og huller som afrundede rektangler i mm, evt. med en anden models figur som start. Admins egen figur er godkendt med det samme og erstattes aldrig automatisk;
+  - Printifys ZIP med skabeloner kan stadig læses; hver fil spores til en figur, som venter på godkendelse.
+- **Print og mockups:** printfilen er hele siden. En ordrelinje får sin models ramme skåret ud (med creatorens zoom og flyt), og Printify får samme billede placeret pr. model til mockups og "Se det færdige produkt".
+- **Fra fase 83:** et grundprodukt med formsider viser knappen "Flet formsiderne". Kladder flyttes til den nye side, når de åbnes; allerede indsendte versioner beholder deres filer.
+
 ## Gelatos miljøbilleder på plakater (fase 53, ADR-117, 2026-11-21)
 
 Gelato-skabelonen kan have flere mockup-scener. Fine Art Poster har en stue med plakaten på væggen og den flade plakat, og Gelato laver ét billede pr. scene.
