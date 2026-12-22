@@ -125,7 +125,7 @@ final class ShapeTracer {
 
 		foreach ( array_slice( array_keys( $sizes ), 0, ModelShapes::MAX_HOLES ) as $label ) {
 			$hole    = array_map( static fn( int $cell ): bool => $cell === $label, $holes['cells'] );
-			$found[] = self::rounded( $hole, $width, $height, self::MAX_MISFIT_HOLE ) ?? self::shares( self::boundary( $hole, $width, $height ), $width, $height );
+			$found[] = self::rounded( $hole, $width, $height, self::MAX_MISFIT_HOLE ) ?? self::smooth( self::shares( self::boundary( $hole, $width, $height ), $width, $height ) );
 		}
 
 		// Top to bottom, then left to right: the same mask gives the same order.
@@ -136,14 +136,14 @@ final class ShapeTracer {
 		$filled = array_map( static fn( bool $out ): bool => ! $out, $outside );
 
 		return array(
-			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::shares( $outline, $width, $height ),
+			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::smooth( self::shares( $outline, $width, $height ) ),
 			'holes'   => $found,
 		);
 	}
 
 	/**
-	 * A part as a rounded rectangle: one radius for all corners, the median
-	 * of what each corner lacks (a glare on one corner does not bend it);
+	 * A part as a rounded rectangle: one radius for all corners, the one that
+	 * fits the corners best (see corner_radius());
 	 * null when the rectangle differs from the part in more than $misfit of
 	 * its cells (then the part is traced).
 	 *
@@ -189,20 +189,7 @@ final class ShapeTracer {
 			return null;
 		}
 
-		// The cells each corner lacks: a corner of radius r lacks (1 - π/4) r².
-		$lack = array( 0, 0, 0, 0 );
-
-		for ( $y = $top; $y <= $bottom; $y++ ) {
-			for ( $x = $left; $x <= $right; $x++ ) {
-				if ( ! $part[ $y * $width + $x ] ) {
-					++$lack[ ( $x - $left < $across / 2 ? 0 : 1 ) + ( $y - $top < $down / 2 ? 0 : 2 ) ];
-				}
-			}
-		}
-
-		sort( $lack );
-
-		$radius = min( min( $across, $down ) / 2, sqrt( ( $lack[1] + $lack[2] ) / 2 / ( 1 - M_PI / 4 ) ) );
+		$radius = self::corner_radius( $part, $width, $left, $top, $right, $bottom );
 		$radii  = array( $radius, $radius, $radius, $radius );
 		$wrong  = 0;
 
@@ -235,6 +222,55 @@ final class ShapeTracer {
 		}
 
 		return $points;
+	}
+
+	/**
+	 * The one corner radius, in cells, that fits the four corners of a box
+	 * best: every whole radius up to half the short side is tried on the
+	 * corners' squares only, so a notch or a button along an edge does not
+	 * round the corners (stg 2026-12-22: Galaxy S22 Ultra came out round).
+	 * The smallest wins a tie.
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part's cells.
+	 * @param int    $width  Cells across.
+	 * @param int    $left   The box's left column.
+	 * @param int    $top    Its top row.
+	 * @param int    $right  Its right column.
+	 * @param int    $bottom Its bottom row.
+	 */
+	private static function corner_radius( array $part, int $width, int $left, int $top, int $right, int $bottom ): float {
+		$most  = intdiv( min( $right - $left, $bottom - $top ) + 1, 2 );
+		$cells = array();
+
+		// Each corner cell as its distance in from both edges and whether it is in the part.
+		for ( $in_y = 0; $in_y < $most; $in_y++ ) {
+			for ( $in_x = 0; $in_x < $most; $in_x++ ) {
+				foreach ( array( array( $left + $in_x, $top + $in_y ), array( $right - $in_x, $top + $in_y ), array( $left + $in_x, $bottom - $in_y ), array( $right - $in_x, $bottom - $in_y ) ) as [ $x, $y ] ) {
+					$cells[] = array( $in_x + 0.5, $in_y + 0.5, $part[ $y * $width + $x ] ?? false );
+				}
+			}
+		}
+
+		$best   = 0;
+		$fewest = PHP_INT_MAX;
+
+		for ( $radius = 0; $radius <= $most; $radius++ ) {
+			$wrong = 0;
+
+			foreach ( $cells as [ $dx, $dy, $in ] ) {
+				$cut    = $dx < $radius && $dy < $radius && ( $radius - $dx ) ** 2 + ( $radius - $dy ) ** 2 > $radius ** 2;
+				$wrong += $cut === $in ? 1 : 0;
+			}
+
+			if ( $wrong < $fewest ) {
+				$fewest = $wrong;
+				$best   = $radius;
+			}
+		}
+
+		return (float) $best;
 	}
 
 	/**
@@ -495,6 +531,37 @@ final class ShapeTracer {
 			}
 
 			$points[] = $at;
+		}
+
+		return $points;
+	}
+
+	/**
+	 * A traced polygon with its corners cut twice (Chaikin), so a shape that
+	 * is no rounded rectangle, like Galaxy S24 Ultra's L-shaped camera
+	 * island, gets soft corners and not the cells' steps; at most
+	 * MAX_POINTS points.
+	 *
+	 * @phpstan-param list<array{0: float, 1: float}> $points
+	 *
+	 * @param array<array{0: float, 1: float}> $points Points as shares, in order.
+	 * @return list<array{0: float, 1: float}>
+	 */
+	private static function smooth( array $points ): array {
+		$count = count( $points );
+
+		for ( $round = 0; $round < 2 && $count >= 3 && 2 * $count <= ModelShapes::MAX_POINTS; $round++ ) {
+			$smooth = array();
+
+			foreach ( $points as $index => [ $x, $y ] ) {
+				[ $next_x, $next_y ] = $points[ ( $index + 1 ) % $count ];
+
+				$smooth[] = array( round( 0.75 * $x + 0.25 * $next_x, 4 ), round( 0.75 * $y + 0.25 * $next_y, 4 ) );
+				$smooth[] = array( round( 0.25 * $x + 0.75 * $next_x, 4 ), round( 0.25 * $y + 0.75 * $next_y, 4 ) );
+			}
+
+			$points = $smooth;
+			$count  = count( $points );
 		}
 
 		return $points;

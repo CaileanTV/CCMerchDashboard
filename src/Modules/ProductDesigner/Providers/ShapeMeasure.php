@@ -64,6 +64,14 @@ final class ShapeMeasure {
 	public const MAX_SHOWN = 0.8;
 
 	/**
+	 * The smallest hole kept, as a share of the outline's box. A button or
+	 * a port seen along the case's edge is a thin strip that is not printed
+	 * on (stg 2026-12-22: Galaxy S22 Ultra got six such "holes"); the
+	 * smallest camera hole in Printify's 51 templates is 2.8 %.
+	 */
+	public const MIN_HOLE = 0.01;
+
+	/**
 	 * The cells across a mask.
 	 */
 	public const CELLS = 160;
@@ -244,7 +252,7 @@ final class ShapeMeasure {
 
 		$mask  = self::mask( $photo, $across, $down, $aspect );
 		$shown = substr_count( implode( '', $mask ), '1' ) / max( 1, strlen( implode( '', $mask ) ) );
-		$shape = ShapeTracer::trace( $mask );
+		$shape = self::without_specks( ShapeTracer::trace( $mask ) );
 
 		$checks['shown'] = round( $shown, 3 );
 		$checks['holes'] = null === $shape ? 0 : count( array_filter( $shape['holes'], static fn( array $hole ): bool => self::middle( $hole )[1] < 0.5 ) );
@@ -511,6 +519,45 @@ final class ShapeMeasure {
 		}
 
 		return $mask;
+	}
+
+	/**
+	 * A shape without holes smaller than MIN_HOLE.
+	 *
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null $shape The traced shape.
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null
+	 */
+	private static function without_specks( ?array $shape ): ?array {
+		if ( null === $shape ) {
+			return null;
+		}
+
+		// The outline's box, in shares (every point lies within 0 and 1).
+		$box = ( max( 0.0, ...array_column( $shape['outline'], 0 ) ) - min( 1.0, ...array_column( $shape['outline'], 0 ) ) )
+			* ( max( 0.0, ...array_column( $shape['outline'], 1 ) ) - min( 1.0, ...array_column( $shape['outline'], 1 ) ) );
+
+		$shape['holes'] = array_values( array_filter( $shape['holes'], static fn( array $hole ): bool => self::area( $hole ) >= self::MIN_HOLE * $box ) );
+
+		return $shape;
+	}
+
+	/**
+	 * A polygon's area (shoelace).
+	 *
+	 * @param array<array{0: float, 1: float}> $points Points in order.
+	 */
+	private static function area( array $points ): float {
+		$points = array_values( $points );
+		$count  = count( $points );
+		$twice  = 0.0;
+
+		foreach ( $points as $index => [ $x, $y ] ) {
+			[ $next_x, $next_y ] = $points[ ( $index + 1 ) % $count ];
+
+			$twice += $x * $next_y - $next_x * $y;
+		}
+
+		return abs( $twice ) / 2;
 	}
 
 	/**

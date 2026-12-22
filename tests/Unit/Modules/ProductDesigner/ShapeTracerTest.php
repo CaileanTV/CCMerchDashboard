@@ -229,6 +229,49 @@ final class ShapeTracerTest extends TestCase {
 		self::assertLessThanOrEqual( ShapeMeasure::MAX_STRAY, $read['checks']['stray'] );
 	}
 
+	public function test_a_notch_along_an_edge_does_not_round_the_corners(): void {
+		// 100 × 200 cells, corners of radius 10, and a notch 3 deep and 40 long in the left edge (a button).
+		$mask = array();
+
+		for ( $y = 0; $y < 220; $y++ ) {
+			$row = '';
+
+			for ( $x = 0; $x < 120; $x++ ) {
+				$in_x = min( $x - 10, 109 - $x );
+				$in_y = min( $y - 10, 209 - $y );
+				$in   = $in_x >= 0 && $in_y >= 0 && ( $in_x >= 10 || $in_y >= 10 || ( 10 - $in_x - 0.5 ) ** 2 + ( 10 - $in_y - 0.5 ) ** 2 <= 100 );
+				$in   = $in && ! ( $x < 13 && $y >= 80 && $y < 120 );
+				$row .= $in ? '1' : '0';
+			}
+
+			$mask[] = $row;
+		}
+
+		$shape = ShapeTracer::trace( $mask );
+
+		self::assertNotNull( $shape );
+
+		$top    = min( 1.0, ...array_column( $shape['outline'], 1 ) );
+		$left   = min( 1.0, ...array_column( $shape['outline'], 0 ) );
+		$edge   = array_filter( $shape['outline'], static fn( array $point ): bool => abs( $point[1] - $top ) < 1e-4 );
+		$radius = ( min( 1.0, ...array_column( $edge, 0 ) ) - $left ) * 120;
+
+		self::assertEqualsWithDelta( 10, $radius, 1.5, 'The corners keep their own radius.' );
+	}
+
+	public function test_a_button_seen_along_the_edge_is_no_hole(): void {
+		$photo = self::pattern_photo( 300, 0 );
+
+		// A dark button 6 px wide and 60 px long just inside the left edge of what the case shows.
+		imagefilledrectangle( $photo, 192, 400, 197, 459, (int) imagecolorallocate( $photo, 30, 30, 30 ) );
+
+		$read = ShapeMeasure::read( $photo, 300 / 540 );
+
+		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
+		self::assertNotNull( $read['shape'] );
+		self::assertCount( 1, $read['shape']['holes'], 'Only the camera hole.' );
+	}
+
 	public function test_a_photo_without_the_pattern_is_unsure(): void {
 		$photo = imagecreatetruecolor( 300, 500 );
 
