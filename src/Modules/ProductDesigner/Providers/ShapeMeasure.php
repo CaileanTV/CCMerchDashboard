@@ -106,6 +106,59 @@ final class ShapeMeasure {
 	}
 
 	/**
+	 * The part of a photo with the widest object: the case seen from the
+	 * back in Printify's "front-and-side" photo of older models, which has
+	 * the case straight on at the left and its edge at the right (the probe
+	 * 2026-12-22: no "front" photo before Galaxy S24, Pixel 8 and iPhone 16).
+	 * The photo as it is when there is no object.
+	 *
+	 * @param GdImage $photo The photo on a white ground.
+	 */
+	public static function widest( GdImage $photo ): GdImage {
+		$width  = imagesx( $photo );
+		$height = imagesy( $photo );
+		$least  = max( 2, (int) ( $height * 0.01 ) );
+		$best   = null;
+		$start  = null;
+
+		for ( $x = 0; $x <= $width; $x++ ) {
+			$count = 0;
+
+			for ( $y = 0; $x < $width && $y < $height; $y += 2 ) {
+				$rgb    = imagecolorat( $photo, $x, $y );
+				$count += min( ( $rgb >> 16 ) & 0xFF, ( $rgb >> 8 ) & 0xFF, $rgb & 0xFF ) < 230 ? 1 : 0;
+			}
+
+			if ( $count >= $least / 2 ) {
+				$start ??= $x;
+			} elseif ( null !== $start ) {
+				if ( null === $best || $x - $start > $best[1] - $best[0] ) {
+					$best = array( $start, $x );
+				}
+
+				$start = null;
+			}
+		}
+
+		if ( null === $best ) {
+			return $photo;
+		}
+
+		$left = max( 0, $best[0] - 4 );
+		$crop = imagecrop(
+			$photo,
+			array(
+				'x'      => $left,
+				'y'      => 0,
+				'width'  => min( $width, $best[1] + 4 ) - $left,
+				'height' => $height,
+			)
+		);
+
+		return false === $crop ? $photo : $crop;
+	}
+
+	/**
 	 * Reads a straight-on photo of the pattern on a model.
 	 *
 	 * @param GdImage $photo  The photo.

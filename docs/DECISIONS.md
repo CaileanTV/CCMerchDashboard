@@ -8600,3 +8600,8 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
 - **Skabeloner:** `Bases\ModelTemplates` tegner og `Admin\ModelTemplateDownload` (`admin-post.php?action=merchboard_model_template`, nonce pr. grundprodukt) sender. Intet gemmes.
 - **Wrap:** leverandørdataene har `model_wrap` (`true`, `false` eller `null` for automatisk), og `ModelShapes::wraps()` afgør det. Designeren får `wrap` pr. model.
   - Kladder flyttes, når de åbnes, ud fra grundproduktets version ved fletningen. Der er ingen masseflytning.
+- **Rettet efter testen på stg (2026-12-22):**
+  - Printify har intet kamera `front` på ældre modeller (iPhone 8–15, Galaxy S20–S23, Pixel 6/7), kun `front-and-side` med bagsiden til venstre og kanten til højre. Målingen bruger det billede og skærer det med `ShapeMeasure::widest()` til den bredeste genstand, før det læses.
+  - En usikker måling viser i admin, hvilke tjek der fejlede (linjer, afvigelse, skævhed, synlig andel, huller).
+  - Omrids og huller bliver et afrundet rektangel med én radius (medianen af hjørnerne), når det passer (højst 8 % afvigelse). Ellers bruges det sporede omrids. Kanterne var takkede, fordi sporet fulgte billedets pixels.
+  - Målene i mm vises med én decimal (de blev vist som tommer gange 25,4 med fire decimaler).

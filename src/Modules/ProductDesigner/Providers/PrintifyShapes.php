@@ -60,6 +60,9 @@ final class PrintifyShapes {
 	 */
 	public const FRONT = 'front';
 
+	/** Older models' photo with the back straight on at the left and the edge at the right. */
+	public const FRONT_AND_SIDE = 'front-and-side';
+
 	private const OPTION = 'merchboard_printify_shapes_';
 
 	private const LOCK = 'merchboard_printify_shapes_';
@@ -280,7 +283,7 @@ final class PrintifyShapes {
 	 * how many were unsure and why it failed; null before any job.
 	 *
 	 * @param BaseProduct $base Base product.
-	 * @return array{state: string, done: int, total: int, unsure: int, error: string}|null
+	 * @return array{state: string, done: int, total: int, unsure: int, error: string, why: array<string, array<string, int|float>>}|null
 	 */
 	public static function summary( BaseProduct $base ): ?array {
 		$state = null === $base->id ? array() : self::state( $base->id );
@@ -295,6 +298,7 @@ final class PrintifyShapes {
 			'total'  => is_array( $state['entries'] ?? null ) ? count( $state['entries'] ) : 0,
 			'unsure' => (int) ( $state['unsure'] ?? 0 ),
 			'error'  => is_string( $state['error'] ?? null ) ? $state['error'] : '',
+			'why'    => array_filter( is_array( $state['why'] ?? null ) ? $state['why'] : array(), 'is_array' ),
 		);
 	}
 
@@ -381,7 +385,8 @@ final class PrintifyShapes {
 			$missing = array();
 
 			foreach ( $batch as $entry ) {
-				$url = $models[ $entry['size'] ]['cameras'][ self::FRONT ] ?? null;
+				// Older models have no "front" photo, only "front-and-side" with the back straight on at the left.
+				$url = $models[ $entry['size'] ]['cameras'][ self::FRONT ] ?? $models[ $entry['size'] ]['cameras'][ self::FRONT_AND_SIDE ] ?? null;
 
 				if ( null === $url ) {
 					$missing[ $entry['size'] ] = ModelShapes::NO_FRONT;
@@ -415,6 +420,7 @@ final class PrintifyShapes {
 
 			$entry = $sizes[ (string) $size ];
 			$photo = @imagecreatefromstring( $this->api()->image( (string) $url ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A downloaded photo; failure is checked.
+			$photo = false !== $photo && str_contains( (string) $url, 'camera_label=' . self::FRONT_AND_SIDE ) ? ShapeMeasure::widest( $photo ) : $photo;
 			$read  = false === $photo ? null : ShapeMeasure::read( $photo, $entry['width'] / $entry['height'] );
 
 			if ( null !== $read && null !== $read['shape'] ) {
@@ -428,6 +434,8 @@ final class PrintifyShapes {
 				);
 			} else {
 				$notes[ (string) $size ] = ModelShapes::UNSURE;
+				// Why, for the administrator: the checks of the last run.
+				$state['why'][ (string) $size ] = null === $read ? array() : $read['checks'];
 			}
 		}
 

@@ -358,9 +358,18 @@ final class BaseProductsPage {
 			$state = ModelShapes::state( $model['shape'], $notes[ $model['size'] ] ?? null );
 
 			echo '<tr><th scope="row" class="check-column"><input type="checkbox" name="sizes[]" value="' . esc_attr( $model['size'] ) . '" aria-label="' . esc_attr( $model['size'] ) . '"></th>';
-			echo '<td>' . esc_html( $model['size'] ) . '<br><span class="description">' . esc_html( sprintf( '%s × %s mm', SalesAmount::format( (int) round( $model['width_mm'] * 100 ) ), SalesAmount::format( (int) round( $model['height_mm'] * 100 ) ) ) ) . '</span></td>';
+			echo '<td>' . esc_html( $model['size'] ) . '<br><span class="description">' . esc_html( sprintf( '%s × %s mm', number_format_i18n( $model['width_mm'], 1 ), number_format_i18n( $model['height_mm'], 1 ) ) ) . '</span></td>';
 			echo '<td>' . ModelShapes::svg( $model['shape'], $model['width_mm'], $model['height_mm'], 64 ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own SVG of numbers.
-			echo '<td>' . esc_html( $states[ $state ] ?? $state ) . '</td>';
+			$why = ModelShapes::UNSURE === $state ? ( $running['why'][ $model['size'] ] ?? null ) : null;
+			echo '<td>' . esc_html( $states[ $state ] ?? $state );
+
+			if ( is_array( $why ) && array() !== $why ) {
+				// Which check failed (phase 84): at least 5 lines each way, straying at most 1.5 px, the scales within 2 %, 35–80 % shown, a hole.
+				/* translators: 1: lines across, 2: lines down, 3: straying in photo pixels, 4: skew in per cent, 5: share shown in per cent, 6: holes. */
+				echo '<br><span class="description">' . esc_html( sprintf( __( 'Lines %1$d across and %2$d down (at least 5), straying %3$s px (at most 1.5), skew %4$s %% (at most 2), %5$s %% shown (35–80), %6$d holes (at least 1).', 'merchboard' ), (int) ( $why['lines_x'] ?? 0 ), (int) ( $why['lines_y'] ?? 0 ), number_format_i18n( (float) ( $why['stray'] ?? 0 ), 2 ), number_format_i18n( 100 * (float) ( $why['skew'] ?? 0 ), 1 ), number_format_i18n( 100 * (float) ( $why['shown'] ?? 0 ), 0 ), (int) ( $why['holes'] ?? 0 ) ) ) . '</span>';
+			}
+
+			echo '</td>';
 			echo '<td>' . esc_html( null === $model['shape'] ? '–' : ( $sources[ $model['shape']['source'] ] ?? '' ) ) . '</td>';
 			echo '<td><a href="' . esc_url( ModelTemplateDownload::url( $base->id ?? 0, $model['size'], 'png' ) ) . '">PNG</a> · <a href="' . esc_url( ModelTemplateDownload::url( $base->id ?? 0, $model['size'], 'svg' ) ) . '">SVG</a></td></tr>';
 		}

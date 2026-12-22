@@ -548,7 +548,9 @@ Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
   - en model uden godkendt figur vises med et simpelt omrids.
 - **Figurer (admin, "Figurer pr. model"):**
   - efter en import måles hver model uden figur automatisk: et midlertidigt produkt hos Printify med et måledesign, hvis billede forfra læses uden AI. Produktet slettes igen;
-  - en usikker måling giver "Mangler figur (målingen var usikker)"; en model uden billede forfra giver "Mangler figur (intet billede forfra)";
+  - ældre modeller uden billede forfra måles på billedet "forfra og fra siden", skåret til bagsiden;
+  - en usikker måling giver "Mangler figur (målingen var usikker)" med de tjek, der fejlede; en model helt uden brugbart billede giver "Mangler figur (intet billede forfra)";
+  - omrids og kamerahuller tegnes som rene afrundede rektangler, når de passer; ellers følges det målte omrids;
   - admin godkender de valgte eller alle, måler igen (de valgte eller alle) og kan tegne en figur selv: omrids og huller som afrundede rektangler i mm, evt. med en anden models figur som start. Admins egen figur er godkendt med det samme og erstattes aldrig automatisk;
   - Printifys ZIP med skabeloner kan stadig læses; hver fil spores til en figur, som venter på godkendelse.
 - **Egne skabeloner (kun admin):** under "Figurer pr. model" kan hver model hentes som PNG og SVG, og "Hent alle skabeloner (ZIP)" giver dem alle. Skabelonerne har modellens printstørrelse ved 300 dpi og ingen tekst, og de tegnes ud fra figurerne, så alle modeller har en, også dem Printifys ZIP mangler.

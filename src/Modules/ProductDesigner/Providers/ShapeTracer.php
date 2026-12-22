@@ -46,6 +46,23 @@ final class ShapeTracer {
 	private const TOLERANCE = 0.0025;
 
 	/**
+	 * The most cells, as a share of its box, a fitted rounded rectangle may
+	 * differ from the part.
+	 */
+	private const MAX_MISFIT = 0.08;
+
+	/**
+	 * The same for a hole: a camera island seen through the print is less
+	 * even than the case.
+	 */
+	private const MAX_MISFIT_HOLE = 0.08;
+
+	/**
+	 * The steps of each corner's arc.
+	 */
+	private const ARC_STEPS = 6;
+
+	/**
 	 * The cells across a template's mask.
 	 */
 	public const CELLS = 300;
@@ -107,16 +124,138 @@ final class ShapeTracer {
 		$found = array();
 
 		foreach ( array_slice( array_keys( $sizes ), 0, ModelShapes::MAX_HOLES ) as $label ) {
-			$found[] = self::shares( self::boundary( array_map( static fn( int $cell ): bool => $cell === $label, $holes['cells'] ), $width, $height ), $width, $height );
+			$hole    = array_map( static fn( int $cell ): bool => $cell === $label, $holes['cells'] );
+			$found[] = self::rounded( $hole, $width, $height, self::MAX_MISFIT_HOLE ) ?? self::shares( self::boundary( $hole, $width, $height ), $width, $height );
 		}
 
 		// Top to bottom, then left to right: the same mask gives the same order.
 		usort( $found, static fn( array $a, array $b ): int => array( $a[0][1], $a[0][0] ) <=> array( $b[0][1], $b[0][0] ) );
 
+		// Cases and camera islands are rounded rectangles: one fitted to the cells draws a clean edge, where the
+		// traced cells draw steps (the owner's note 2026-12-22). The outline is fitted with its holes filled.
+		$filled = array_map( static fn( bool $out ): bool => ! $out, $outside );
+
 		return array(
-			'outline' => self::shares( $outline, $width, $height ),
+			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::shares( $outline, $width, $height ),
 			'holes'   => $found,
 		);
+	}
+
+	/**
+	 * A part as a rounded rectangle: one radius for all corners, the median
+	 * of what each corner lacks (a glare on one corner does not bend it);
+	 * null when the rectangle differs from the part in more than $misfit of
+	 * its cells (then the part is traced).
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part's cells.
+	 * @param int    $width  Cells across.
+	 * @param int    $height Cells down.
+	 * @param float  $misfit The most cells that may differ, as a share of the box.
+	 * @param float  $edge   A row or column is inside the box when it has at least this share of the fullest one's
+	 *                       cells (0: any cell), so a few stray cells or a shadow do not move an edge.
+	 * @return list<array{0: float, 1: float}>|null Points as shares, clockwise from the top left.
+	 */
+	private static function rounded( array $part, int $width, int $height, float $misfit, float $edge = 0.0 ): ?array {
+		$rows = array_fill( 0, $height, 0 );
+		$cols = array_fill( 0, $width, 0 );
+
+		foreach ( $part as $index => $in ) {
+			if ( $in ) {
+				++$rows[ intdiv( $index, $width ) ];
+				++$cols[ $index % $width ];
+			}
+		}
+
+		$row_least = max( 1, $edge * max( 0, ...$rows ) );
+		$col_least = max( 1, $edge * max( 0, ...$cols ) );
+		$inside_y  = array_keys( array_filter( $rows, static fn( int $count ): bool => $count >= $row_least ) );
+		$inside_x  = array_keys( array_filter( $cols, static fn( int $count ): bool => $count >= $col_least ) );
+
+		if ( array() === $inside_x || array() === $inside_y ) {
+			return null;
+		}
+
+		$left   = min( $inside_x );
+		$right  = max( $inside_x );
+		$top    = min( $inside_y );
+		$bottom = max( $inside_y );
+
+		$across = $right - $left + 1;
+		$down   = $bottom - $top + 1;
+
+		if ( $across < 3 || $down < 3 ) {
+			return null;
+		}
+
+		// The cells each corner lacks: a corner of radius r lacks (1 - π/4) r².
+		$lack = array( 0, 0, 0, 0 );
+
+		for ( $y = $top; $y <= $bottom; $y++ ) {
+			for ( $x = $left; $x <= $right; $x++ ) {
+				if ( ! $part[ $y * $width + $x ] ) {
+					++$lack[ ( $x - $left < $across / 2 ? 0 : 1 ) + ( $y - $top < $down / 2 ? 0 : 2 ) ];
+				}
+			}
+		}
+
+		sort( $lack );
+
+		$radius = min( min( $across, $down ) / 2, sqrt( ( $lack[1] + $lack[2] ) / 2 / ( 1 - M_PI / 4 ) ) );
+		$radii  = array( $radius, $radius, $radius, $radius );
+		$wrong  = 0;
+
+		for ( $y = $top; $y <= $bottom; $y++ ) {
+			for ( $x = $left; $x <= $right; $x++ ) {
+				$wrong += self::in_rounded( $x + 0.5, $y + 0.5, $left, $top, $right + 1, $bottom + 1, $radii ) === $part[ $y * $width + $x ] ? 0 : 1;
+			}
+		}
+
+		if ( $wrong > $misfit * $across * $down ) {
+			return null;
+		}
+
+		$points = array();
+		// Top left, top right, bottom right, bottom left: each corner's centre and the angle its arc starts at.
+		$corners = array(
+			array( $left + $radii[0], $top + $radii[0], $radii[0], 180 ),
+			array( $right + 1 - $radii[1], $top + $radii[1], $radii[1], 270 ),
+			array( $right + 1 - $radii[3], $bottom + 1 - $radii[3], $radii[3], 0 ),
+			array( $left + $radii[2], $bottom + 1 - $radii[2], $radii[2], 90 ),
+		);
+
+		foreach ( $corners as [ $cx, $cy, $radius, $start ] ) {
+			$steps = $radius < 0.5 ? 0 : self::ARC_STEPS;
+
+			for ( $step = 0; $step <= $steps; $step++ ) {
+				$angle    = deg2rad( $start + ( 0 === $steps ? 0 : 90 * $step / $steps ) );
+				$points[] = array( round( ( $cx + $radius * cos( $angle ) ) / $width, 4 ), round( ( $cy + $radius * sin( $angle ) ) / $height, 4 ) );
+			}
+		}
+
+		return $points;
+	}
+
+	/**
+	 * Whether a point lies inside a rounded rectangle.
+	 *
+	 * @param float                                         $x      Across.
+	 * @param float                                         $y      Down.
+	 * @param float                                         $left   Left edge.
+	 * @param float                                         $top    Top edge.
+	 * @param float                                         $right  Right edge.
+	 * @param float                                         $bottom Bottom edge.
+	 * @param array{0: float, 1: float, 2: float, 3: float} $radii  Top left, top right, bottom left, bottom right.
+	 */
+	private static function in_rounded( float $x, float $y, float $left, float $top, float $right, float $bottom, array $radii ): bool {
+		$corner = ( $x < ( $left + $right ) / 2 ? 0 : 1 ) + ( $y < ( $top + $bottom ) / 2 ? 0 : 2 );
+		$radius = $radii[ $corner ];
+		$cx     = 0 === $corner % 2 ? $left + $radius : $right - $radius;
+		$cy     = $corner < 2 ? $top + $radius : $bottom - $radius;
+		$beyond = ( 0 === $corner % 2 ? $x < $cx : $x > $cx ) && ( $corner < 2 ? $y < $cy : $y > $cy );
+
+		return ! $beyond || ( $x - $cx ) ** 2 + ( $y - $cy ) ** 2 <= $radius ** 2;
 	}
 
 	/**
@@ -372,8 +511,9 @@ final class ShapeTracer {
 	 * @return list<array{0: float, 1: float}>
 	 */
 	private static function shares( array $cells, int $width, int $height ): array {
-		$points    = array_map( static fn( array $cell ): array => array( (float) $cell[0], (float) $cell[1] ), $cells );
-		$tolerance = self::TOLERANCE * max( $width, $height );
+		$points = array_map( static fn( array $cell ): array => array( (float) $cell[0], (float) $cell[1] ), $cells );
+		// At least a cell: a smaller tolerance keeps every step of the cells.
+		$tolerance = max( 1.0, self::TOLERANCE * max( $width, $height ) );
 		$simple    = self::closed( $points, $tolerance );
 
 		$count = count( $simple );

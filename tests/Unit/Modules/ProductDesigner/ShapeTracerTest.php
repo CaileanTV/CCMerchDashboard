@@ -136,6 +136,39 @@ final class ShapeTracerTest extends TestCase {
 		self::assertEqualsWithDelta( 40 / 300, $left, 0.03, 'The outline is where the case starts showing the print area.' );
 	}
 
+	public function test_an_older_model_s_front_and_side_photo_is_cut_to_the_back(): void {
+		$pattern = imagecreatefromstring( (string) ShapeMeasure::pattern( 300, 540 ) );
+		$photo   = imagecreatetruecolor( 900, 800 );
+
+		self::assertNotFalse( $pattern );
+		self::assertNotFalse( $photo );
+
+		$white = (int) imagecolorallocate( $photo, 255, 255, 255 );
+		$grey  = (int) imagecolorallocate( $photo, 200, 200, 200 );
+
+		imagefill( $photo, 0, 0, $white );
+		// The case straight on at the left.
+		imagefilledrectangle( $photo, 140, 120, 459, 679, $grey );
+		imagecopy( $photo, $pattern, 150, 130, 0, 0, 300, 540 );
+		imagefilledrectangle( $photo, 150, 130, 449, 189, $grey );
+		imagefilledrectangle( $photo, 150, 661, 449, 669, $grey );
+		imagefilledrectangle( $photo, 150, 130, 189, 669, $grey );
+		imagefilledrectangle( $photo, 410, 130, 449, 669, $grey );
+		imagefilledrectangle( $photo, 220, 230, 290, 300, (int) imagecolorallocate( $photo, 120, 120, 120 ) );
+		// Its edge at the right: dark, with the print's lines squeezed.
+		imagefilledrectangle( $photo, 700, 120, 739, 679, (int) imagecolorallocate( $photo, 40, 40, 40 ) );
+		imagecopyresized( $photo, $pattern, 710, 130, 0, 0, 20, 540, 300, 540 );
+
+		$back = ShapeMeasure::widest( $photo );
+
+		self::assertEqualsWithDelta( 328, imagesx( $back ), 2, 'The back with a small margin.' );
+
+		$read = ShapeMeasure::read( $back, 300 / 540 );
+
+		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
+		self::assertSame( 1, $read['checks']['holes'] );
+	}
+
 	public function test_a_photo_without_the_pattern_is_unsure(): void {
 		$photo = imagecreatetruecolor( 300, 500 );
 
