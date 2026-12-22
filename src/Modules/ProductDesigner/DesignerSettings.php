@@ -16,6 +16,7 @@ use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 
 defined( 'ABSPATH' ) || exit;
@@ -95,6 +96,58 @@ class DesignerSettings {
 		);
 
 		return array_keys( $changed );
+	}
+
+	/**
+	 * Saves the rows of an uploaded CSV of Podbase's print sizes, used instead
+	 * of the plugin's own (ADR-148); null goes back to the plugin's own.
+	 * Audited with the number of rows; base products change at their next
+	 * import only.
+	 *
+	 * @param list<list<string>>|null $rows Rows from PodbaseSpecs::csv_rows(), or null.
+	 * @return bool Whether something changed.
+	 * @throws DesignerException When the user may not.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function save_podbase_specs( ?array $rows ): bool {
+		self::authorize();
+
+		if ( null === $rows && false === get_option( PodbaseSpecs::OPTION, false ) ) {
+			return false;
+		}
+
+		$this->transaction->run(
+			function () use ( $rows ): void {
+				$this->audit->record(
+					AuditAction::SettingsUpdated,
+					null,
+					array(
+						'setting' => 'podbase_specs',
+						'value'   => null === $rows ? 'removed' : count( $rows ),
+					)
+				);
+
+				if ( null === $rows ) {
+					delete_option( PodbaseSpecs::OPTION );
+
+					return;
+				}
+
+				update_option(
+					PodbaseSpecs::OPTION,
+					array(
+						'format' => PodbaseSpecs::FORMAT,
+						'date'   => gmdate( 'Y-m-d' ),
+						'rows'   => $rows,
+					),
+					false
+				);
+			}
+		);
+
+		PodbaseSpecs::reset();
+
+		return true;
 	}
 
 	/**

@@ -19,6 +19,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -49,6 +50,11 @@ final class DesignerSettingsActions {
 	 * "Test the connection" to Podbase (ADR-147): one `GET /catalog`.
 	 */
 	public const PODBASE_TEST_ACTION = 'merchboard_test_podbase';
+
+	/**
+	 * "Update print sizes" for Podbase (ADR-148): an uploaded CSV export.
+	 */
+	public const PODBASE_SPECS_ACTION = 'merchboard_podbase_specs';
 
 	/**
 	 * Query argument: outcome code after a redirect.
@@ -88,6 +94,7 @@ final class DesignerSettingsActions {
 		add_action( 'admin_post_' . self::SAVE_ACTION, array( $this, 'handle_save_request' ) );
 		add_action( 'admin_post_' . self::PACK_ACTION, array( $this, 'handle_pack_request' ) );
 		add_action( 'admin_post_' . self::PODBASE_TEST_ACTION, array( $this, 'handle_podbase_test_request' ) );
+		add_action( 'admin_post_' . self::PODBASE_SPECS_ACTION, array( $this, 'handle_podbase_specs_request' ) );
 	}
 
 	/**
@@ -343,5 +350,61 @@ final class DesignerSettingsActions {
 				'podbase_count'  => (string) count( $products ),
 			)
 		);
+	}
+
+	/**
+	 * Handles "Update print sizes" for Podbase.
+	 */
+	public function handle_podbase_specs_request(): void {
+		// The nonce is verified in podbase_specs() before the file is read.
+		wp_safe_redirect( $this->podbase_specs( wp_unslash( $_POST ), $_FILES['podbase_specs'] ?? null ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Nonce verified in podbase_specs(); the upload is read from its temporary file and checked there.
+		exit;
+	}
+
+	/**
+	 * "Update print sizes" for Podbase (ADR-148): a CSV export of the sheet
+	 * (at most 1 MB) replaces the plugin's own rows; "Use the plugin's own"
+	 * goes back. The plugin never fetches the sheet itself (ADR-016).
+	 *
+	 * @param array<mixed> $input Form input.
+	 * @param mixed        $file  The upload (`$_FILES['podbase_specs']`).
+	 * @return string Where to go: the settings with the outcome.
+	 */
+	public function podbase_specs( array $input, mixed $file ): string {
+		if ( ! current_user_can( Capabilities::MANAGE_DESIGNER ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage the product designer.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		$nonce = is_scalar( $input['_wpnonce'] ?? null ) ? (string) $input['_wpnonce'] : '';
+
+		if ( 1 !== wp_verify_nonce( $nonce, self::PODBASE_SPECS_ACTION ) ) {
+			wp_die( esc_html__( 'The link you followed has expired. Please try again.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		try {
+			if ( '1' === ( is_scalar( $input['podbase_specs_own'] ?? null ) ? (string) $input['podbase_specs_own'] : '' ) ) {
+				return self::url( $this->settings->save_podbase_specs( null ) ? 'podbase_specs_own' : 'no_changes' );
+			}
+
+			$path = is_array( $file ) && UPLOAD_ERR_OK === ( $file['error'] ?? null ) && is_string( $file['tmp_name'] ?? null ) ? $file['tmp_name'] : '';
+			$name = is_array( $file ) && is_string( $file['name'] ?? null ) ? $file['name'] : '';
+			$size = '' !== $path && is_uploaded_file( $path ) ? (int) filesize( $path ) : 0;
+
+			if ( $size < 1 || $size > PodbaseSpecs::MAX_CSV_BYTES || ! str_ends_with( strtolower( $name ), '.csv' ) ) {
+				return self::url( DesignerException::PODBASE_SPECS );
+			}
+
+			$csv = file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- The uploaded temporary file, checked above.
+
+			$this->settings->save_podbase_specs( PodbaseSpecs::csv_rows( false === $csv ? '' : $csv ) );
+		} catch ( DesignerException $e ) {
+			return self::url( $e->reason() );
+		} catch ( DatabaseException $e ) {
+			$this->logger->error( 'Saving Podbase\'s print sizes failed.', $e->context() );
+
+			return self::url( 'error' );
+		}
+
+		return self::url( 'podbase_specs_saved' );
 	}
 }

@@ -15,6 +15,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -64,6 +65,9 @@ final class DesignerSettingsSection {
 			DesignerException::PRINTIFY_KEY   => array( __( 'The Printify token was not saved: paste the whole access token as Printify shows it.', 'merchboard' ), 'error' ),
 			DesignerException::PODBASE_KEY    => array( __( 'The Podbase key was not saved: paste the API key as Podbase shows it.', 'merchboard' ), 'error' ),
 			DesignerException::PODBASE_DPI    => array( __( 'Nothing was saved: the dpi of Podbase\'s full-area files must be a whole number from 150 to 1200.', 'merchboard' ), 'error' ),
+			DesignerException::PODBASE_SPECS  => array( __( 'The print sizes were not saved: upload the sheet as a CSV file of at most 1 MB with the columns Product, Model, Variant ID, SKU, Design file type and Print file dimensions.', 'merchboard' ), 'error' ),
+			'podbase_specs_saved'             => array( __( 'Podbase\'s print sizes were updated. Base products get them at their next import.', 'merchboard' ), 'success' ),
+			'podbase_specs_own'               => array( __( 'The print sizes that came with the plugin are used again.', 'merchboard' ), 'success' ),
 			'podbase_ok'                      => array( __( 'Podbase answered: the connection works.', 'merchboard' ), 'success' ),
 			PodbaseException::NOT_CONFIGURED  => array( __( 'Podbase was not asked: switch Podbase on and store a key first.', 'merchboard' ), 'error' ),
 			PodbaseException::UNAUTHORIZED    => array( __( 'Podbase refused the key. Check it in Podbase and paste it again.', 'merchboard' ), 'error' ),
@@ -205,6 +209,7 @@ final class DesignerSettingsSection {
 		submit_button( __( 'Save product designer settings', 'merchboard' ), 'secondary' );
 		echo '</form>';
 		$this->render_podbase_test();
+		$this->render_podbase_specs();
 	}
 
 	/**
@@ -403,5 +408,65 @@ final class DesignerSettingsSection {
 		submit_button( __( 'Test the Podbase connection', 'merchboard' ), 'secondary', 'submit', false );
 		echo ' <span class="description">' . esc_html__( 'Reads Podbase\'s catalog once. Save the settings first.', 'merchboard' ) . '</span>';
 		echo '</form>';
+	}
+
+	/**
+	 * Podbase's print sizes: where they come from, "Update print sizes" and
+	 * the rows that are not used (ADR-148).
+	 */
+	private function render_podbase_specs(): void {
+		if ( ! Settings::podbase_enabled() ) {
+			return;
+		}
+
+		[ $date, $uploaded ] = PodbaseSpecs::source();
+		$variants            = PodbaseSpecs::variants();
+		$cases               = count( array_filter( $variants, static fn( array $spec ): bool => PodbaseSpecs::phone_case( $spec['product'] ) ) );
+
+		echo '<h3>' . esc_html__( 'Podbase print sizes', 'merchboard' ) . '</h3>';
+		echo '<p>' . esc_html(
+			sprintf(
+				/* translators: 1: number of variants, 2: number of phone case variants, 3: date of the sheet */
+				__( '%1$d variants with a print size, %2$d of them phone cases, from the sheet of %3$s.', 'merchboard' ),
+				count( $variants ),
+				$cases,
+				'' === $date ? '–' : $date
+			)
+		) . ' ' . esc_html( $uploaded ? __( 'Uploaded by an administrator.', 'merchboard' ) : __( 'They came with the plugin.', 'merchboard' ) ) . '</p>';
+
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( DesignerSettingsActions::PODBASE_SPECS_ACTION ) . '">';
+		wp_nonce_field( DesignerSettingsActions::PODBASE_SPECS_ACTION );
+		echo '<p><label>' . esc_html__( 'Update print sizes', 'merchboard' ) . ' <input type="file" name="podbase_specs" accept=".csv,text/csv"></label> ';
+		submit_button( __( 'Upload', 'merchboard' ), 'secondary', 'submit', false );
+		echo '</p><p class="description">' . esc_html__( 'Download Podbase\'s sheet of print file sizes as CSV yourself (File → Download → CSV) and upload it here. The plugin never fetches it. Base products get new sizes at their next import.', 'merchboard' ) . '</p>';
+
+		if ( $uploaded ) {
+			echo '<p><label><input type="checkbox" name="podbase_specs_own" value="1"> ' . esc_html__( 'Use the print sizes that came with the plugin instead', 'merchboard' ) . '</label></p>';
+		}
+
+		echo '</form>';
+
+		$unused = PodbaseSpecs::unused();
+
+		if ( array() === $unused ) {
+			return;
+		}
+
+		$reasons = array(
+			PodbaseSpecs::NO_ID    => __( 'No variant id yet', 'merchboard' ),
+			PodbaseSpecs::NO_PRINT => __( 'No print file', 'merchboard' ),
+			PodbaseSpecs::NO_SIZE  => __( 'The size cannot be read', 'merchboard' ),
+		);
+
+		/* translators: %d: number of rows */
+		echo '<details><summary>' . esc_html( sprintf( _n( '%d row is not used', '%d rows are not used', count( $unused ), 'merchboard' ), count( $unused ) ) ) . '</summary>';
+		echo '<table class="widefat striped" style="max-width:48rem"><thead><tr><th>' . esc_html__( 'Product', 'merchboard' ) . '</th><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'SKU', 'merchboard' ) . '</th><th>' . esc_html__( 'Why', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+		foreach ( $unused as $row ) {
+			echo '<tr><td>' . esc_html( $row['product'] ) . '</td><td>' . esc_html( $row['model'] ) . '</td><td>' . esc_html( $row['sku'] ) . '</td><td>' . esc_html( $reasons[ $row['reason'] ] ?? $row['reason'] ) . '</td></tr>';
+		}
+
+		echo '</tbody></table></details>';
 	}
 }

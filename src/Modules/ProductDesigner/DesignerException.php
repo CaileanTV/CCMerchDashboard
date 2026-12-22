@@ -193,6 +193,9 @@ final class DesignerException extends RuntimeException {
 	/** The dpi of Podbase's "Full file area" files was refused (ADR-148). */
 	public const PODBASE_DPI = 'podbase_dpi';
 
+	/** An uploaded CSV of Podbase's print sizes was refused (ADR-148). */
+	public const PODBASE_SPECS = 'podbase_specs';
+
 	public const PREVIEW_UNAVAILABLE = 'preview_unavailable';
 
 	public const PREVIEW_BUSY = 'preview_busy';
