@@ -14,6 +14,7 @@ Ny funktion. Ingen databaseændringer.
   - en model uden scene sælges ikke, og det gør en Clear-model uden godkendt figur heller ikke;
   - ordrelinjens printfil får variantens præcise px, og Clear skæres ud efter omridset. Tough og Snap kan få et fast logo i Podbases "Name / Logo"-felt (slået fra som standard);
   - variant-id og SKU vises på ordrelinjen i wp-admin.
+- **Rettet (testen på stg):** creatorens browser kunne ikke hente scenernes billeder, så designeren viste "Dit design kunne ikke tegnes" og ingen mockups. Kataloget viser nu kortets billede ud fra den første models forside-scene. Podbases Levels-lag (kontrasten, der giver Tough-scenerne dybde) tegnes nu med; scenepakken skal uploades igen.
 
 ## [2.20.0] - 2026-12-22
 

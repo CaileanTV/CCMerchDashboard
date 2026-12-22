@@ -65,7 +65,26 @@ export interface SceneDesign {
 		( SceneRect & { readonly left: number; readonly top: number } ) | null;
 }
 
-export type SceneStep = SceneImage | SceneDesign;
+/**
+ * A Levels adjustment (step 85.5): Photoshop's Levels on all channels, laid
+ * over everything drawn before it, as an adjustment layer in groups that pass
+ * through. Input black and white, the gamma (1 changes nothing), output
+ * black and white.
+ */
+export interface SceneLevels {
+	readonly type: 'levels';
+	readonly black: number;
+	readonly white: number;
+	readonly gamma: number;
+	readonly low: number;
+	readonly high: number;
+	readonly opacity: number;
+	/** Where it applies: the alpha of a part of the atlas; null for everywhere. */
+	readonly mask:
+		( SceneRect & { readonly left: number; readonly top: number } ) | null;
+}
+
+export type SceneStep = SceneImage | SceneDesign | SceneLevels;
 
 export interface Scene {
 	/** Whether a creator can see the mockup while designing. */
@@ -73,6 +92,89 @@ export interface Scene {
 	readonly width: number;
 	readonly height: number;
 	readonly steps: readonly SceneStep[];
+}
+
+/**
+ * The table of a Levels step: each value 0–255 as Photoshop gives it.
+ *
+ * @param step The step.
+ */
+export function levelsTable( step: SceneLevels ): Uint8ClampedArray {
+	const table = new Uint8ClampedArray( 256 );
+	const span = Math.max( 1, step.white - step.black );
+
+	for ( let value = 0; value < 256; value++ ) {
+		const share = Math.min(
+			1,
+			Math.max( 0, ( value - step.black ) / span )
+		);
+
+		table[ value ] = Math.round(
+			step.low + share ** ( 1 / step.gamma ) * ( step.high - step.low )
+		);
+	}
+
+	return table;
+}
+
+/**
+ * Lays a Levels step over the document drawn so far.
+ *
+ * @param data   The document's pixels.
+ * @param width  Its width.
+ * @param height Its height.
+ * @param step   The step.
+ * @param atlas  The scene's image (its mask).
+ */
+function adjust(
+	data: Uint8ClampedArray,
+	width: number,
+	height: number,
+	step: SceneLevels,
+	atlas: Pixels
+): void {
+	const table = levelsTable( step );
+	const mask = step.mask;
+
+	for ( let y = 0; y < height; y++ ) {
+		for ( let x = 0; x < width; x++ ) {
+			let strength = step.opacity;
+
+			if ( mask !== null ) {
+				const column = x - mask.left;
+				const row = y - mask.top;
+
+				strength *=
+					column < 0 ||
+					row < 0 ||
+					column >= mask.width ||
+					row >= mask.height
+						? 0
+						: ( atlas.data[
+								( ( row + mask.y ) * atlas.width +
+									column +
+									mask.x ) *
+									4 +
+									3
+							] as number ) / 255;
+			}
+
+			if ( strength <= 0 ) {
+				continue;
+			}
+
+			const at = ( y * width + x ) * 4;
+
+			for ( let channel = 0; channel < 3; channel++ ) {
+				const below = data[ at + channel ] as number;
+
+				data[ at + channel ] =
+					below +
+					( ( table[ Math.round( below ) ] as number ) - below ) *
+						strength;
+			}
+		}
+	}
 }
 
 /** Squares per side of the grid a warp is drawn with. */
@@ -506,6 +608,11 @@ export function renderScene(
 			cover !== null &&
 			step.background === true
 		) {
+			continue;
+		}
+
+		if ( step.type === 'levels' ) {
+			adjust( data, width, height, step, atlas );
 			continue;
 		}
 

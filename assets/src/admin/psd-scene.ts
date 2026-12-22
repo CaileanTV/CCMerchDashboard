@@ -7,12 +7,14 @@
  * end, anything else its middle.
  *
  * Hidden layers and groups are left out. Layers in a normal blend are merged.
- * Layer masks, of layers and of groups, are applied (phase 85). Effects and
- * adjustment layers cannot be redrawn: they are named in `warnings`, and the
- * administrator can merge them in Photoshop.
+ * Layer masks, of layers and of groups, are applied (phase 85). A Levels
+ * layer on all channels, in groups that pass through, becomes a step of its
+ * own with its masks (step 85.5: Podbase's Tough scenes have one). Effects
+ * and other adjustment layers cannot be redrawn: they are named in
+ * `warnings`, and the administrator can merge them in Photoshop.
  */
 import { readPsd } from 'ag-psd';
-import type { Layer, Psd } from 'ag-psd';
+import type { Layer, LevelsAdjustmentChannel, Psd } from 'ag-psd';
 
 import { FLAT_MESH } from '../dashboard/sections/designer/scene';
 import type {
@@ -20,6 +22,7 @@ import type {
 	Scene,
 	SceneBlend,
 	SceneDesign,
+	SceneLevels,
 	SceneRect,
 	SceneStep,
 } from '../dashboard/sections/designer/scene';
@@ -137,6 +140,8 @@ interface Visible {
 	readonly opacity: number;
 	/** The groups around it that have a mask. */
 	readonly groups: readonly Layer[];
+	/** Whether a group around it is drawn on its own (blends other than pass through). */
+	readonly isolated: boolean;
 }
 
 /**
@@ -159,12 +164,14 @@ function hasMask( layer: Layer ): boolean {
  * @param opacity  The groups' opacity.
  * @param warnings Receives what cannot be redrawn.
  * @param groups   The groups' masks.
+ * @param isolated Whether a group around them is drawn on its own.
  */
 function visible(
 	children: readonly Layer[],
 	opacity: number,
 	warnings: Set< string >,
-	groups: readonly Layer[] = []
+	groups: readonly Layer[] = [],
+	isolated = false
 ): Visible[] {
 	return children.flatMap( ( layer ) => {
 		if ( layer.hidden === true ) {
@@ -184,12 +191,68 @@ function visible(
 				layer.children,
 				opacity * ( layer.opacity ?? 1 ),
 				warnings,
-				hasMask( layer ) ? [ ...groups, layer ] : groups
+				hasMask( layer ) ? [ ...groups, layer ] : groups,
+				isolated ||
+					( layer.blendMode !== undefined &&
+						layer.blendMode !== 'pass through' )
 			);
 		}
 
-		return [ { layer, opacity, groups } ];
+		return [ { layer, opacity, groups, isolated } ];
 	} );
+}
+
+/**
+ * A Levels layer's values, or null when it is none or cannot be redrawn
+ * (values per channel).
+ *
+ * @param layer The layer.
+ */
+export function levelsOf(
+	layer: Layer
+): Pick< SceneLevels, 'black' | 'white' | 'gamma' | 'low' | 'high' > | null {
+	const adjustment = layer.adjustment;
+
+	if (
+		adjustment?.type !== 'levels' ||
+		adjustment.rgb === undefined ||
+		( layer.blendMode !== undefined && layer.blendMode !== 'normal' )
+	) {
+		return null;
+	}
+
+	const plain = ( channel: LevelsAdjustmentChannel | undefined ) =>
+		channel === undefined ||
+		( channel.shadowInput === 0 &&
+			channel.highlightInput === 255 &&
+			channel.shadowOutput === 0 &&
+			channel.highlightOutput === 255 &&
+			channel.midtoneInput === 1 );
+
+	if (
+		! plain( adjustment.red ) ||
+		! plain( adjustment.green ) ||
+		! plain( adjustment.blue )
+	) {
+		return null;
+	}
+
+	const { rgb } = adjustment;
+	const byte = ( value: number ) =>
+		Math.min( 255, Math.max( 0, Math.round( value ) ) );
+	const black = byte( rgb.shadowInput );
+	const white = byte( rgb.highlightInput );
+	const gamma = Number( rgb.midtoneInput.toFixed( 2 ) );
+
+	return white - black >= 2 && gamma >= 0.1 && gamma <= 9.99
+		? {
+				black,
+				white,
+				gamma,
+				low: byte( rgb.shadowOutput ),
+				high: byte( rgb.highlightOutput ),
+			}
+		: null;
 }
 
 /**
@@ -767,6 +830,11 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 				readonly background?: boolean;
 		  }
 		| { readonly design: Layer; readonly mask: number | null }
+		| {
+				readonly levels: NonNullable< ReturnType< typeof levelsOf > >;
+				readonly opacity: number;
+				readonly mask: number | null;
+		  }
 	)[] = [];
 	const names: string[] = [];
 	let plate = new Uint8ClampedArray( width * height * 4 );
@@ -809,13 +877,59 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 
 	for ( const [ index, item ] of list.entries() ) {
 		const { layer, opacity } = item;
+		const levels = item.isolated ? null : levelsOf( layer );
 
-		if ( hasLoss( layer ) ) {
+		if ( hasLoss( layer ) && levels === null ) {
 			lost.add( layer.name ?? '' );
 		}
 
 		const layerMask = masksOf( item, scale, width, height );
 		let clipped = layer.clipping === true ? clip : null;
+
+		// Step 85.5: Levels over all drawn so far, where its masks (and what it is clipped to) let it.
+		if ( levels !== null ) {
+			flush();
+
+			const where =
+				layerMask !== null && clipped !== null
+					? clipped.map(
+							( value, at ) =>
+								( value * ( layerMask[ at ] as number ) ) / 255
+						)
+					: ( layerMask ?? clipped );
+			let mask: number | null = null;
+
+			if ( where !== null ) {
+				const alpha = new Uint8ClampedArray( width * height * 4 );
+
+				where.forEach( ( value, at ) => {
+					alpha[ at * 4 + 3 ] = value;
+				} );
+
+				const image = cropped( alpha, width, height );
+
+				// Masked away entirely: it changes nothing.
+				if ( image === null ) {
+					continue;
+				}
+
+				pieces.push( image );
+				mask = pieces.length - 1;
+			}
+
+			drafts.push( {
+				levels,
+				opacity: Number(
+					(
+						opacity *
+						( layer.opacity ?? 1 ) *
+						( layer.fillOpacity ?? 1 )
+					).toFixed( 4 )
+				),
+				mask,
+			} );
+			continue;
+		}
 
 		if ( layerMask !== null && isDesign( layer ) ) {
 			clipped =
@@ -956,6 +1070,25 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 
 	const { atlas, places } = pack( pieces );
 	const steps: SceneStep[] = drafts.map( ( draft ) => {
+		if ( 'levels' in draft ) {
+			const rect =
+				draft.mask === null
+					? null
+					: ( places[ draft.mask ] as SceneRect );
+			const box =
+				draft.mask === null ? null : ( pieces[ draft.mask ] as Piece );
+
+			return {
+				type: 'levels',
+				...draft.levels,
+				opacity: draft.opacity,
+				mask:
+					rect === null || box === null
+						? null
+						: { ...rect, left: box.left, top: box.top },
+			};
+		}
+
 		if ( 'design' in draft ) {
 			const rect =
 				draft.mask === null

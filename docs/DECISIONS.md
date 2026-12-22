@@ -8736,7 +8736,7 @@ ADR-004, ADR-016, ADR-146, ADR-147, ADR-149
 2026-12-22
 
 ## Status
-Accepteret af projektejeren 2026-12-22 (fase 85, version 2.21.0), med projektejerens ændring samme dag: figurer og scener bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken").
+Accepteret af projektejeren 2026-12-22 (fase 85, version 2.21.0), med projektejerens ændring samme dag: figurer og scener bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken"). **Statusnote 2026-12-23:** Podbases Tough-scener har et Levels-justeringslag (kontrast over hele coveret), som gav dybden i deres egne billeder. Det blev før udeladt; nu bliver et Levels-lag på alle kanaler i grupper, der lader igennem, til sit eget trin i scenen med sine masker, og browseren tegner det som Photoshop. Det er stadig udbyderens egen effekt, ikke noget vi tegner selv. Andre justeringslag nævnes som før i advarslerne.
 
 ## Context
 Podbase har intet API til mockups. Deres egne scener ligger i Drive-mappen pr. model:

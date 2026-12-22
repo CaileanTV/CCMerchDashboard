@@ -449,6 +449,20 @@ final readonly class BaseView {
 				if ( null !== $mask && ( ! $rect( $mask ) || ! $place( $mask['left'] ?? null ) || ! $place( $mask['top'] ?? null ) ) ) {
 					return false;
 				}
+			} elseif ( 'levels' === $type ) {
+				// Step 85.5: Photoshop's Levels over what is drawn so far (Podbase's Tough scenes).
+				$byte    = static fn( mixed $value ): bool => is_int( $value ) && $value >= 0 && $value <= 255;
+				$gamma   = $step['gamma'] ?? null;
+				$opacity = $step['opacity'] ?? null;
+				$mask    = $step['mask'] ?? null;
+
+				if ( ! $byte( $step['black'] ?? null ) || ! $byte( $step['white'] ?? null ) || $step['white'] - $step['black'] < 2 || ! is_numeric( $gamma ) || $gamma < 0.1 || $gamma > 9.99 || ! $byte( $step['low'] ?? null ) || ! $byte( $step['high'] ?? null ) || ! is_numeric( $opacity ) || $opacity < 0 || $opacity > 1 ) {
+					return false;
+				}
+
+				if ( null !== $mask && ( ! $rect( $mask ) || ! $place( $mask['left'] ?? null ) || ! $place( $mask['top'] ?? null ) ) ) {
+					return false;
+				}
 			} else {
 				return false;
 			}

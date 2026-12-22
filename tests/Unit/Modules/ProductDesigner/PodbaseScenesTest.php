@@ -200,4 +200,49 @@ final class PodbaseScenesTest extends TestCase {
 		self::assertTrue( BaseView::scene_ok( self::scene() ) );
 		self::assertFalse( BaseView::scene_ok( array( 'width' => 1200 ) ) );
 	}
+
+	public function test_a_levels_step_is_a_sound_part_of_a_scene(): void {
+		$levels = array(
+			'type'    => 'levels',
+			'black'   => 23,
+			'white'   => 242,
+			'gamma'   => 1,
+			'low'     => 0,
+			'high'    => 255,
+			'opacity' => 1,
+			'mask'    => array(
+				'x'      => 0,
+				'y'      => 2400,
+				'width'  => 600,
+				'height' => 900,
+				'left'   => 300,
+				'top'    => 150,
+			),
+		);
+		$with   = static function ( array $step ): array {
+			$scene            = self::scene();
+			$scene['steps'][] = $step;
+
+			return $scene;
+		};
+
+		self::assertTrue( BaseView::scene_ok( $with( $levels ) ) );
+		self::assertTrue(
+			BaseView::scene_ok(
+				$with(
+					array(
+						'mask'  => null,
+						'gamma' => 0.85,
+					) + $levels
+				)
+			)
+		);
+		self::assertFalse( BaseView::scene_ok( $with( array( 'white' => 24 ) + $levels ) ) );
+		self::assertFalse( BaseView::scene_ok( $with( array( 'black' => -1 ) + $levels ) ) );
+		self::assertFalse( BaseView::scene_ok( $with( array( 'gamma' => 0 ) + $levels ) ) );
+		self::assertFalse( BaseView::scene_ok( $with( array( 'opacity' => 2 ) + $levels ) ) );
+		self::assertFalse( BaseView::scene_ok( $with( array( 'mask' => array( 'x' => 0 ) ) + $levels ) ) );
+		self::assertTrue( PodbaseScenes::fits( $with( $levels ), 1200, 3300 ) );
+		self::assertFalse( PodbaseScenes::fits( $with( $levels ), 1200, 3200 ) );
+	}
 }
