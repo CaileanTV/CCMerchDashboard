@@ -288,6 +288,55 @@ final class ShapeTracerTest extends TestCase {
 		self::assertEqualsWithDelta( 10, $radius, 1.5, 'The corners keep their own radius.' );
 	}
 
+	public function test_a_lens_column_with_a_round_flash_keeps_its_flash(): void {
+		// A case of 120 × 220 cells with a hole like Galaxy S24's: a pill 30 wide and a round flash at its side.
+		$mask = array();
+
+		for ( $y = 0; $y < 240; $y++ ) {
+			$row = '';
+
+			for ( $x = 0; $x < 140; $x++ ) {
+				$pill  = $x >= 25 && $x < 55 && ( ( $y >= 40 && $y < 90 ) || ( $x - 39.5 ) ** 2 + ( $y - 40 ) ** 2 <= 225 || ( $x - 39.5 ) ** 2 + ( $y - 90 ) ** 2 <= 225 );
+				$flash = ( $x - 58.0 ) ** 2 + ( $y - 50.0 ) ** 2 <= 64.0;
+				$case  = $x >= 10 && $x < 130 && $y >= 10 && $y < 230;
+				$row  .= $case && ! $pill && ! $flash ? '1' : '0';
+			}
+
+			$mask[] = $row;
+		}
+
+		$shape = ShapeTracer::trace( $mask );
+
+		self::assertNotNull( $shape );
+		self::assertCount( 1, $shape['holes'] );
+		self::assertTrue( self::inside( array( 62 / 140, 50 / 240 ), $shape['holes'][0] ), 'The flash is kept.' );
+		self::assertFalse( self::inside( array( 62 / 140, 80 / 240 ), $shape['holes'][0] ), 'Below the flash is printed.' );
+		self::assertTrue( self::inside( array( 40 / 140, 27 / 240 ), $shape['holes'][0] ), 'The pill\'s round end.' );
+		self::assertFalse( self::inside( array( 27 / 140, 27 / 240 ), $shape['holes'][0] ), 'Beside the round end is printed.' );
+	}
+
+	/**
+	 * Whether a point lies inside a polygon (even-odd).
+	 *
+	 * @param array{0: float, 1: float}        $point   The point.
+	 * @param array<array{0: float, 1: float}> $polygon The polygon.
+	 */
+	private static function inside( array $point, array $polygon ): bool {
+		$polygon = array_values( $polygon );
+		$count   = count( $polygon );
+		$inside  = false;
+
+		foreach ( $polygon as $index => [ $x, $y ] ) {
+			[ $prev_x, $prev_y ] = $polygon[ ( $index + $count - 1 ) % $count ];
+
+			if ( ( $y > $point[1] ) !== ( $prev_y > $point[1] ) && $point[0] < ( $prev_x - $x ) * ( $point[1] - $y ) / ( $prev_y - $y ) + $x ) {
+				$inside = ! $inside;
+			}
+		}
+
+		return $inside;
+	}
+
 	public function test_a_button_seen_along_the_edge_is_no_hole(): void {
 		$photo = self::pattern_photo( 300, 0 );
 

@@ -52,15 +52,21 @@ final class ShapeTracer {
 	private const MAX_MISFIT = 0.08;
 
 	/**
-	 * The same for a hole: a camera island seen through the print is less
-	 * even than the case.
+	 * The same for a hole. Printify's rectangular islands differ at most 2 %,
+	 * those with a flash or an L more than 8 % (51 templates, 2026-12-22):
+	 * a small flash must not be swallowed by a rectangle.
 	 */
-	private const MAX_MISFIT_HOLE = 0.08;
+	private const MAX_MISFIT_HOLE = 0.04;
 
 	/**
 	 * The steps of each corner's arc.
 	 */
 	private const ARC_STEPS = 6;
+
+	/**
+	 * How far a part's cells are blurred before a soft trace, in cells.
+	 */
+	private const BLUR = 2.0;
 
 	/**
 	 * The cells across a template's mask.
@@ -125,7 +131,7 @@ final class ShapeTracer {
 
 		foreach ( array_slice( array_keys( $sizes ), 0, ModelShapes::MAX_HOLES ) as $label ) {
 			$hole    = array_map( static fn( int $cell ): bool => $cell === $label, $holes['cells'] );
-			$found[] = self::rounded( $hole, $width, $height, self::MAX_MISFIT_HOLE ) ?? self::smooth( self::shares( self::boundary( $hole, $width, $height ), $width, $height ) );
+			$found[] = self::rounded( $hole, $width, $height, self::MAX_MISFIT_HOLE ) ?? self::soft( $hole, $width, $height ) ?? self::smooth( self::shares( self::boundary( $hole, $width, $height ), $width, $height ) );
 		}
 
 		// Top to bottom, then left to right: the same mask gives the same order.
@@ -136,7 +142,7 @@ final class ShapeTracer {
 		$filled = array_map( static fn( bool $out ): bool => ! $out, $outside );
 
 		return array(
-			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::smooth( self::shares( $outline, $width, $height ) ),
+			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::soft( $filled, $width, $height ) ?? self::smooth( self::shares( $outline, $width, $height ) ),
 			'holes'   => $found,
 		);
 	}
@@ -241,28 +247,12 @@ final class ShapeTracer {
 	 * @param int    $bottom Its bottom row.
 	 */
 	private static function corner_radius( array $part, int $width, int $left, int $top, int $right, int $bottom ): float {
-		$most  = intdiv( min( $right - $left, $bottom - $top ) + 1, 2 );
-		$cells = array();
+		$misfits = self::corner_misfits( $part, $width, $left, $top, $right, $bottom );
+		$best    = 0;
+		$fewest  = PHP_INT_MAX;
 
-		// Each corner cell as its distance in from both edges and whether it is in the part.
-		for ( $in_y = 0; $in_y < $most; $in_y++ ) {
-			for ( $in_x = 0; $in_x < $most; $in_x++ ) {
-				foreach ( array( array( $left + $in_x, $top + $in_y ), array( $right - $in_x, $top + $in_y ), array( $left + $in_x, $bottom - $in_y ), array( $right - $in_x, $bottom - $in_y ) ) as [ $x, $y ] ) {
-					$cells[] = array( $in_x + 0.5, $in_y + 0.5, $part[ $y * $width + $x ] ?? false );
-				}
-			}
-		}
-
-		$best   = 0;
-		$fewest = PHP_INT_MAX;
-
-		for ( $radius = 0; $radius <= $most; $radius++ ) {
-			$wrong = 0;
-
-			foreach ( $cells as [ $dx, $dy, $in ] ) {
-				$cut    = $dx < $radius && $dy < $radius && ( $radius - $dx ) ** 2 + ( $radius - $dy ) ** 2 > $radius ** 2;
-				$wrong += $cut === $in ? 1 : 0;
-			}
+		foreach ( array_keys( $misfits[0] ) as $radius ) {
+			$wrong = $misfits[0][ $radius ] + ( $misfits[1][ $radius ] ?? 0 ) + ( $misfits[2][ $radius ] ?? 0 ) + ( $misfits[3][ $radius ] ?? 0 );
 
 			if ( $wrong < $fewest ) {
 				$fewest = $wrong;
@@ -271,6 +261,166 @@ final class ShapeTracer {
 		}
 
 		return (float) $best;
+	}
+
+	/**
+	 * For each corner of a box and every whole radius up to half its short
+	 * side: the cells of the corner's square that a rounded corner of that
+	 * radius gets wrong.
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part's cells.
+	 * @param int    $width  Cells across.
+	 * @param int    $left   The box's left column.
+	 * @param int    $top    Its top row.
+	 * @param int    $right  Its right column.
+	 * @param int    $bottom Its bottom row.
+	 * @return array{0: array<int, int>, 1: array<int, int>, 2: array<int, int>, 3: array<int, int>} Top left, top right, bottom left, bottom right.
+	 */
+	private static function corner_misfits( array $part, int $width, int $left, int $top, int $right, int $bottom ): array {
+		$most  = intdiv( min( $right - $left, $bottom - $top ) + 1, 2 );
+		$cells = array( array(), array(), array(), array() );
+
+		// Each corner cell as its distance in from both edges and whether it is in the part.
+		for ( $in_y = 0; $in_y < $most; $in_y++ ) {
+			for ( $in_x = 0; $in_x < $most; $in_x++ ) {
+				foreach ( array( array( $left + $in_x, $top + $in_y ), array( $right - $in_x, $top + $in_y ), array( $left + $in_x, $bottom - $in_y ), array( $right - $in_x, $bottom - $in_y ) ) as $corner => [ $x, $y ] ) {
+					$cells[ $corner ][] = array( $in_x + 0.5, $in_y + 0.5, $part[ $y * $width + $x ] ?? false );
+				}
+			}
+		}
+
+		$misfits = array( array(), array(), array(), array() );
+
+		for ( $radius = 0; $radius <= $most; $radius++ ) {
+			foreach ( $cells as $corner => $square ) {
+				$wrong = 0;
+
+				foreach ( $square as [ $dx, $dy, $in ] ) {
+					$cut    = $dx < $radius && $dy < $radius && ( $radius - $dx ) ** 2 + ( $radius - $dy ) ** 2 > $radius ** 2;
+					$wrong += $cut === $in ? 1 : 0;
+				}
+
+				$misfits[ $corner ][ $radius ] = $wrong;
+			}
+		}
+
+		return $misfits;
+	}
+
+	/**
+	 * A part that is no rounded rectangle, traced softly: its cells are
+	 * blurred (Gauss, BLUR cells), read finely (about 360 points across the
+	 * longer side, between the cells by their four neighbours) where the
+	 * blur is at least a half, and that is traced. Round stays round and
+	 * straight stays straight, without the cells' steps or a photo's
+	 * noise (the owner's note 2026-12-22: Printify's camera islands are a
+	 * lens column with a round flash, or an L, and a plain trace of them
+	 * looked shaky). Null for an empty part.
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part's cells.
+	 * @param int    $width  Cells across.
+	 * @param int    $height Cells down.
+	 * @return list<array{0: float, 1: float}>|null Points as shares.
+	 */
+	private static function soft( array $part, int $width, int $height ): ?array {
+		$left   = $width;
+		$top    = $height;
+		$right  = -1;
+		$bottom = -1;
+
+		foreach ( $part as $index => $in ) {
+			if ( $in ) {
+				$left   = min( $left, $index % $width );
+				$right  = max( $right, $index % $width );
+				$top    = min( $top, intdiv( $index, $width ) );
+				$bottom = max( $bottom, intdiv( $index, $width ) );
+			}
+		}
+
+		if ( $right < 0 ) {
+			return null;
+		}
+
+		// The part's box with a margin, as numbers, blurred along rows and then columns.
+		$reach  = (int) ceil( 3 * self::BLUR );
+		$left  -= $reach + 1;
+		$top   -= $reach + 1;
+		$across = $right + $reach + 2 - $left;
+		$down   = $bottom + $reach + 2 - $top;
+		$kernel = array();
+
+		for ( $at = -$reach; $at <= $reach; $at++ ) {
+			$kernel[ $at ] = exp( -( $at ** 2 ) / ( 2 * self::BLUR ** 2 ) );
+		}
+
+		$total  = array_sum( $kernel );
+		$values = array();
+
+		for ( $y = 0; $y < $down; $y++ ) {
+			for ( $x = 0; $x < $across; $x++ ) {
+				$values[] = ( $part[ ( $top + $y ) * $width + $left + $x ] ?? false ) && $left + $x >= 0 && $left + $x < $width ? 1.0 : 0.0;
+			}
+		}
+
+		foreach ( array( array( $across, $down, 1, $across ), array( $down, $across, $across, 1 ) ) as [ $length, $lines, $step, $next ] ) {
+			$blurred = $values;
+
+			for ( $line = 0; $line < $lines; $line++ ) {
+				for ( $at = 0; $at < $length; $at++ ) {
+					$sum = 0.0;
+
+					foreach ( $kernel as $off => $weight ) {
+						$sum += $at + $off >= 0 && $at + $off < $length ? $weight * $values[ $line * $next + ( $at + $off ) * $step ] : 0.0;
+					}
+
+					$blurred[ $line * $next + $at * $step ] = $sum / $total;
+				}
+			}
+
+			$values = $blurred;
+		}
+
+		// Read finely: each fine cell from its four nearest cells.
+		$fine = max( 2, min( 8, (int) ceil( 360 / max( $across, $down ) ) ) );
+		$grid = array();
+
+		for ( $y = 0; $y < $down * $fine; $y++ ) {
+			$cell_y = min( $down - 1.0, max( 0.0, ( $y + 0.5 ) / $fine - 0.5 ) );
+			$row    = min( $down - 2, (int) $cell_y );
+			$share  = $cell_y - $row;
+
+			for ( $x = 0; $x < $across * $fine; $x++ ) {
+				$cell_x = min( $across - 1.0, max( 0.0, ( $x + 0.5 ) / $fine - 0.5 ) );
+				$column = min( $across - 2, (int) $cell_x );
+				$part_x = $cell_x - $column;
+				$upper  = $values[ $row * $across + $column ] * ( 1 - $part_x ) + $values[ $row * $across + $column + 1 ] * $part_x;
+				$lower  = $values[ ( $row + 1 ) * $across + $column ] * ( 1 - $part_x ) + $values[ ( $row + 1 ) * $across + $column + 1 ] * $part_x;
+				$grid[] = $upper * ( 1 - $share ) + $lower * $share >= 0.5;
+			}
+		}
+
+		$cells = self::boundary( $grid, $across * $fine, $down * $fine );
+
+		if ( count( $cells ) < 3 ) {
+			return null;
+		}
+
+		$points    = array_map( static fn( array $cell ): array => array( ( $cell[0] + 0.5 ) / $fine, ( $cell[1] + 0.5 ) / $fine ), $cells );
+		$tolerance = 0.15;
+		$simple    = self::closed( $points, $tolerance );
+		$count     = count( $simple );
+
+		while ( $count > ModelShapes::MAX_POINTS ) {
+			$tolerance *= 1.5;
+			$simple     = self::closed( $points, $tolerance );
+			$count      = count( $simple );
+		}
+
+		return array_map( static fn( array $point ): array => array( round( ( $left + $point[0] ) / $width, 4 ), round( ( $top + $point[1] ) / $height, 4 ) ), $simple );
 	}
 
 	/**
