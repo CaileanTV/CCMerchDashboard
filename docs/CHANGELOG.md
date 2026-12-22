@@ -4,6 +4,8 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-22
+
 Ny funktion. Schema-version 65.
 
 - **Tilføjet:** et tredje valg på grundprodukter ud over farve og størrelse, fx "Skærmbeskyttelse: Uden/Med" (fase 81, ADR-143). Hver værdi har sit eget tillæg til grundprisen og kan nøjes med nogle størrelser. Kun de kombinationer, der findes, bliver til variationer i butikken. Creatoren vælger værdierne som standard; admin kan vælge "Alle produkter har alle værdier". Printify-importen foreslår valget ud fra modeller "with Screen Protector".

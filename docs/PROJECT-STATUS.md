@@ -523,7 +523,9 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Fase 81 – Et tredje valg på grundprodukter (ADR-143, version 2.17.0, projektejerens ønske 2026-12-22)
 
 - [x] Migration 65, `BaseExtra`, admin-sektionen "Ekstra valg", forslaget ved Printify-importen, tredje egenskab i butikken med tillæg i priserne, creatorens afkrydsning og tests.
-- [ ] Review, bump 2.17.0, testpakke og stg-test af projektejeren; tag efter OK og grøn CI.
+- [x] Uafhængigt review: seks fund rettet (variationer matches på værdiens nøgle, ny række uden "Alle størrelser", standardværdien uden tillæg, ukendt variation får aldrig tillægget, grænsen for varianter, "Med" kun i størrelser, alle valgte farver har). Versions-bump 2.17.0.
+- [ ] Åbent spørgsmål til projektejeren: et højere tillæg på et grundprodukt med produkter i butikken slår igennem med det samme, uden 14 dages varsel som ved grundpriser (ADR-094).
+- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
 
 ### Version 2.16.5 – rettelse: alle Printify-størrelser (projektejerens fund 2026-12-22)
 

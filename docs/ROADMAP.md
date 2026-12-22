@@ -26,11 +26,11 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - en kontakt pr. grundprodukt, hvor "Creator vælger" er standard.
 
 **Trin:**
-- **81.1 Data:** migration 65 (`extra_choice` på grundprodukterne, `extras` på versionerne) og `BaseExtra`. ✅
-- **81.2 Admin og import:** sektionen "Ekstra valg" på grundproduktet og forslaget ved Printify-importen. ✅
-- **81.3 Butik og priser:** tredje egenskab, kun gyldige kombinationer, tillæg i priserne pr. størrelse, genprisning og afregning. ✅
-- **81.4 Creatorens designer:** afkrydsning af værdierne med tillæg og varianttælleren. ✅
-- **81.5 Tests, docs og udgivelse:** tests, ADR-143, DATABASE, feature-dokument, API, CHANGELOG, oversættelser, review, bump til 2.17.0 og testpakke. Tag først efter OK på stg og grøn CI.
+- **81.1 Data:** migration 65 (`extra_choice` på grundprodukterne, `extras` på versionerne) og `BaseExtra`. ✅ (18d22498)
+- **81.2 Admin og import:** sektionen "Ekstra valg" på grundproduktet og forslaget ved Printify-importen. ✅ (18d22498)
+- **81.3 Butik og priser:** tredje egenskab, kun gyldige kombinationer, tillæg i priserne pr. størrelse, genprisning og afregning. ✅ (18d22498)
+- **81.4 Creatorens designer:** afkrydsning af værdierne med tillæg og varianttælleren. ✅ (18d22498)
+- **81.5 Tests, docs og udgivelse:** tests, ADR-143, DATABASE, feature-dokument, API, CHANGELOG, oversættelser, review, bump til 2.17.0 og testpakke. Tag først efter OK på stg og grøn CI. Bygget, reviewet og bumpet ✅ (18d22498); stg-test og tag mangler.
 ---
 
 ## Åbne punkter fra færdige faser
