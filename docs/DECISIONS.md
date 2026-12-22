@@ -8611,3 +8611,170 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
   - Galaxy S22 Ultra fik seks falske huller langs venstre kant og i bunden (knapper og porte set på kanten) og for runde hjørner. Et målt hul skal nu fylde mindst 1 % af omridsets kasse (`MIN_HOLE`); det mindste kamerahul i Printifys 51 skabeloner fylder 2,8 %. Radius var regnet ud fra alt, hvad hver fjerdedel manglede, så indhak langs kanterne gjorde hjørnerne runde. Nu prøves hver radius kun på hjørnernes felter, og den, der passer bedst, vælges. Tegnet over Printifys skabeloner følger den kanten (S10, S22 Ultra), og målt mod skabelon giver Pixel 8 Pro 10,4/10,4 mm og S24 Ultra 3,6/3,5 mm. Figurer, der ikke er et afrundet rektangel (fx S24 Ultras L-formede kameraø), får bløde hjørner (Chaikin, to runder). Afløst samme dag, se næste punkt.
 - **Tredje test på stg (2026-12-22):** 70 af 72 målt. iPhone 17 Pro og 18 Pro (samme foto) afveg 1,60 px på langs, hvor linjerne ligger ca. 100 px fra hinanden. Afvigelsen må nu være 1,5 px eller 3 % af linjeafstanden, hvis det er mere (`MAX_STRAY_SHARE`). En linje med den forkerte tiendedel ligger mindst en femtedel forkert. Admin viser grænsen for den akse, der afviger mest.
 - **Kameraøer, der ikke er rektangler (projektejerens skabeloner 2026-12-22):** iPhone 16/17 og Galaxy S21–S26 fik ujævne huller, fordi de var sporet celle for celle og glattet med Chaikin. Side om side med Printifys skabeloner skal de være en linsekolonne (pille) med en rund blitz eller et L med runde ender. Forsøget med op til tre afrundede rektangler gav kantede buler og blev forkastet. Nu sløres hullets celler (Gauss, 2 celler), læses fint (ca. 360 punkter på den lange led) ved halv dækning og spores (`ShapeTracer::soft()`). Det følger Printifys skabeloner for S21, S22, S22 Ultra, S24 og S24 Ultra og glatter fotostøjen. Et hul tegnes kun som ét afrundet rektangel, når det afviger højst 4 % (før 8 %): Printifys rektangulære øer afviger højst 2 %, dem med blitz eller L over 8 %. De 51 skabeloner spores på ca. 30 s (før 24 s); jobbet har 300 s.
+
+# ADR-147: Podbase som kilde til grundprodukter
+
+## Date
+2026-12-22
+
+## Status
+Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse; der skrives ingen kode før. Godkendes den, får ADR-016 en statusnote om Podbase.
+
+## Context
+Podbase er en print on demand-udbyder i Litauen med telefoncovers, tilbehør, krus og plakater. Projektejeren vil have Podbases produkter ind som grundprodukter. En prøve (P0, 2026-12-22, lavet af en anden session med projektejerens ja) viste:
+- API'et (offentlig spec: `https://open-api.podbase.com/api-docs/`) har kun ordrer og et tyndt katalog. `GET /catalog` giver `[{ id, title, variants: [{ id: "PBV-…", name, inStock }] }]` uden printområder, priser eller billeder. Grænsen er 100 kald i minuttet (429 derover).
+- Printmålene står i et offentligt regneark, og skabeloner og mockup-scener ligger i en offentlig mappe på Google Drive.
+- Fase 84 (ADR-146) har allerede modelsider, figurer, skabeloner og wrap, som telefoncovers kræver.
+
+Der findes endnu ingen Podbase-konto eller nøgle. En Podbase-butik har kun én integration, så Dashboardet og Lumise-addon'et (ccmerch-udbydere 1.15.0, en senere opgave) skal dele samme nøgle.
+
+Projektejeren gav med opgaven lov til at læse P0-mappen (`CCMerch-Elementor\podbase`) og bruge regnearkets CSV og figurkasserne derfra som testdata i repoet.
+
+## Decision
+1. **Ny kilde `podbase`** i `BaseProduct::SOURCES`, ved siden af de andre. Den erstatter ingen.
+2. **Kun kataloget.** Det eneste tilladte kald er `GET https://open-api.podbase.com/catalog` med headeren `x-api-key`. Svaret caches i 1 time. Ved 429 stopper kaldet med en besked, og intet prøves igen automatisk. Ingen `orders`-kald, ingen webhooks.
+3. **Ingen ordrer fra Dashboardet.** Ordrelinjen viser printfilen, `PBV-…` og SKU i wp-admin, og produktionen er manuel som hos Prodigi (ADR-084 punkt 2). At sende ordrer kræver en ny ADR (Lumise-addon'et).
+4. **Nøgle og afbryder som Prodigi:**
+   - optionen `merchboard_designer_podbase_key`, krypteret med ChatCipher i konteksten `designer-podbase`, uden autoload. Addon'et dekrypterer den på samme måde som Prodigis;
+   - auditeres kun som "sat" eller "fjernet" og vises aldrig igen;
+   - `podbase_enabled` er slået fra som standard. Intet kald, mens den er fra, eller uden nøgle;
+   - "Test forbindelsen" kalder `GET /catalog`.
+5. **Ingen Google.** Pluginet kalder hverken regnearket eller Drive-mappen (ADR-016). Admin henter selv filerne og vælger dem i wp-admin (ADR-148, ADR-149).
+6. **Navnet ses kun i wp-admin.** Titler foreslås uden udbyderens navn, filer gemmes med hash-navne, og intet i creatorens designer, butikken, mockups eller printfiler nævner Podbase.
+7. **Kun telefoncovers i 2.21.0:** Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear. Andre produkter vises i admin som "Kommer senere" og kan ikke importeres.
+8. **Ét grundprodukt pr. Podbase-produkt.** Modellerne er størrelser, og telefoncovers bliver en modelside (ADR-146 punkt 1 og 9).
+9. **Ny import:** modeller, der er væk fra kataloget, slås fra og skjules i butikken uden at blive slettet, som når Prodigis varianter slås fra. Nye modeller kommer til med "Mangler figur". `inStock = false` vises i admin, men slår intet fra (vi sender ingen ordrer).
+
+## Alternatives considered
+- **Et nyt maskineri til Podbase:** fravalgt. Modelsiderne fra fase 84 dækker telefoncovers.
+- **At hente regnearket og filerne fra Google automatisk:** fravalgt, fordi ADR-016 udelukker Google Drive.
+- **At sende ordrer fra Dashboardet:** fravalgt i denne fase, som hos Prodigi.
+
+## Reason
+Mindst muligt nyt: én ny kilde bag én afbryder, et enkelt læsekald og fase 84's eksisterende modelsider.
+
+## Security
+- Nøglen krypteres, logges ikke og vises aldrig igen. Fejl viser kaldet og Podbases besked som ren tekst.
+- Svaret valideres (variant-id'er skal ligne `PBV-…`, navne renses). Kun brugere med `merchboard_manage_designer` kan importere og teste forbindelsen.
+- Ingen kald, mens afbryderen er fra.
+
+## Migration/data implications
+Ingen skemaændring: `source` er `varchar(10)`, og værdien `podbase` er ny. Optionerne `merchboard_designer_podbase_key` og printmålene fra admin (ADR-148) slettes ved opt-in-afinstallation.
+
+## Consequences
+- Svarenes form er kun kendt fra spec'en og P0. Første rigtige kald sker på stg, når projektejeren har en nøgle, og afvigelser rettes da.
+- Kataloget ændrer sig ofte. Admin skal importere igen for at se ændringer; der er intet dagligt job.
+- Lumise-addon'et skal læse nøglen præcis som beskrevet i punkt 4.
+
+## Related
+ADR-016, ADR-084, ADR-087, ADR-146, ADR-148, ADR-149
+
+# ADR-148: Podbases printmål og figurer fra deres layout-filer
+
+## Date
+2026-12-22
+
+## Status
+Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse.
+
+## Context
+Podbases API har ingen printområder. Printmålene står i et offentligt regneark (481 varianter med variant-id, SKU, filtype og px). P0 viste:
+- Tough, MagSafe, Magnetic og Snap er altid 2000×3400 px "Full file area", trykt rundt om kanten. PSD'en siger 300 ppi, men målt mod Clear er det cirka 500 dpi (101,6×172,7 mm). Det er ikke bekræftet af Podbase.
+- Clear og MagSafe Clear er "Cut-out" ved 300 dpi med et format pr. model (fx iPhone 16: 892×1789 px = 75,5×151,5 mm).
+- Tough/Snap-layoutet (`Tough-Snap phone cases. Layouts.psd`, 78 MB) har én gruppe pr. model (185). Den sikre zone, kameraerne og områderne uden tryk (Flip og Fold) er vektorstier. 175 kom rent ud; Galaxy S24-familien har kameraet som raster, og 6 modeller mangler kamera eller sikker zone.
+- Clear-layoutet (41 modeller) har printfladen som et rasterlag (`Bleed area`) og `Print area` 40 px inden for.
+
+ADR-146 gemmer den sikre zone som et antal mm, men Podbases sikre zone er en sti.
+
+## Decision
+1. **Printmål følger med plugin'et:** `bin/podbase-specs.mjs` laver `podbase-specs.json` (pr. variant-id: produkt, model, SKU, px og type `full` eller `cutout`) ud fra en CSV-eksport. Den genererede fil committes.
+2. **"Opdatér printmål":** admin uploader en ny CSV-eksport (højst 1 MB, kun CSV, kolonnerne tjekkes). Den gemmes som en option og bruges i stedet for den medfølgende fil. Pluginet henter den aldrig selv (ADR-147 punkt 5).
+3. **Varianter uden printmål** (eller uden variant-id) bruges ikke og listes i admin.
+4. **dpi:** "Cut-out" ved 300 dpi. "Full file area" ved indstillingen `podbase_full_dpi` (standard 500), indtil Podbase har svaret. En ændret dpi gælder ved næste import.
+5. **Figurer læses i browseren.** Admin vælger layout-PSD'en, og browseren læser den med `ag-psd`, som PSD-scenerne i dag. PSD'en sendes aldrig; kun figurerne. Det afviger fra P0-planens "admin uploader PSD'erne": filerne er store, og browseren kan allerede læse dem.
+6. **Vektorstier uden sporing:** Bézier-kurverne laves om til polygoner (højst `ModelShapes::MAX_POINTS` punkter) og gemmes som brøker af modellens printflade:
+   - `Safe area for text and details` → den sikre zone;
+   - `Camera` (lag eller gruppe) → huller;
+   - `Non printable area` (`Screen`, `Gap`) → ekstra huller;
+   - omridset er hele printfladen (Full file area med wrap).
+7. **Navne:** grupperne matches med modellerne, uden hensyn til store og små bogstaver og mellemrum. Stavefejlene "Save area", "CAmera", "Cameera" og "Sasmung" godtages. Grupper, der ikke passer til en model, listes.
+8. **Rasterlag spores på serveren:** for et rasterlag (S24-kameraerne og Clears `Bleed area`) sender browseren lagets alfa som en lille PNG-maske. Serveren sporer den med `ShapeTracer` efter fase 84's regler for runde kameraøer. Masken gemmes ikke. Clears `Print area` bliver den sikre zone; `Info`-teksten bruges kun til at kontrollere mm.
+9. **Den sikre zone som sti:** en figur får det valgfrie felt `safe_path` (en lukket sti som brøker). Har figuren en, bruges den i stedet for `safe` (mm) i designerens tjek, skabelonerne og editoren. Figurer uden `safe_path` er uændrede. Editoren kan fjerne stien og gå tilbage til mm.
+10. **Kilde og godkendelse:** figurerne gemmes som `template` og er ikke godkendt. Fase 84's regler gælder: en `manual` eller godkendt figur overskrives aldrig, og "Godkend alle" bruges. Modeller uden figur får `plain` og "Mangler figur" (ADR-146, projektejerens svar 1).
+
+## Alternatives considered
+- **At spore layout-PNG'erne:** fravalgt. Vektorstierne er præcise og har ingen tekst.
+- **At gøre den sikre zone om til mm:** fravalgt. Podbases zone er ikke lige langt fra kanten hele vejen rundt.
+- **At uploade PSD'en og læse den på serveren:** fravalgt. Det kræver en PHP-læser til PSD (ADR-004: ingen afhængigheder) og uploads på 78 MB eller mere.
+
+## Reason
+Podbases egne linjer giver de rigtige figurer uden måling. Browseren læser allerede PSD'er, og serveren kan allerede spore masker.
+
+## Security
+- Kun `merchboard_manage_designer` kan uploade printmål og gemme figurer, med nonce.
+- CSV'en og figurerne valideres på serveren (størrelse, kolonner, variant-id'er, punkter inden for printfladen). Masken skal være en PNG på højst printfilens størrelse og læses med GD.
+- PSD'en forlader aldrig admins computer.
+
+## Migration/data implications
+Ingen skemaændring. `safe_path` er et nyt, valgfrit felt i `model_shapes` (leverandørdata), og ældre figurer er uændrede. Printmålene fra admin gemmes i en option uden autoload.
+
+## Consequences
+- dpi'en for Tough/Snap kan være forkert, indtil Podbase svarer. Den kan rettes i indstillingen og ved ny import.
+- Store PSD'er (Clear-layoutet er 26523×5090 px) kan være tunge for browseren. Læsningen springer det samlede billede over og læser kun lagene, men det skal prøves på stg.
+- Seks modeller mangler figur i Podbases fil og skal tegnes af admin eller vente på Podbase.
+
+## Related
+ADR-004, ADR-016, ADR-146, ADR-147, ADR-149
+
+# ADR-149: Scener pr. model fra Podbases egne filer, og Cut-out
+
+## Date
+2026-12-22
+
+## Status
+Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse.
+
+## Context
+Podbase har intet API til mockups. Deres egne scener ligger i Drive-mappen pr. model:
+- Tough: `<Model>_TOUGH_FS.psd` og `<Model>_TOUGH_EX.psd` (30–220 MB) med et smart object med "design" i navnet (2005×3404, lige rektangel uden warp), laget "Color Fill 1" som maske og effektlag i multiply og screen. EX-scenen har grupperne "phone color" (GOLD, WHITE, PURPLE).
+- Clear: `-base`, `-mask` og `-front` PNG'er (2500², lige forfra): telefonen, trykfladen i hvidt og kant og lys.
+- Flade `scn1–3`-PNG'er til Tough er overlag med cirka 15 % skygge og uden maske.
+
+Dashboardets PSD-scener (`BaseView::SCENE`) hører i dag til en side, ikke til en model. En modelside fra fase 84 får sine billeder pr. model fra Printify. Projektejerens regel: vi tegner aldrig selv mockups; de kommer fra udbyderens egne scener.
+
+## Decision
+1. **Scener pr. model:** en modelside kan have scener pr. model (`model_scenes` i leverandørdata: pr. størrelse en liste med scene og atlas). En model kan have flere scener (fx FS og EX). Den første er modellens hovedbillede.
+2. **PSD-scener:** admin vælger pr. model Podbases PSD-scene, og browseren læser den med den eksisterende import. Kun scene og atlas (højst 2000 px) gemmes, med hash-navne. Der er ingen masseimport.
+3. **Importen udvides** med det, Podbases scener kræver, prøvet mod P0-filerne: smart object `@design`, en maske over designet ("Color Fill 1") og effektlagene. Kan noget ikke tegnes, siger importen det som i dag.
+4. **Telefonens farve** i EX-scenen bliver ikke et valg. Admin skjuler de farver, der ikke skal med, før filen vælges, og skjulte lag springes over som i dag.
+5. **Clear-lag:** admin vælger base, mask og front for en model. De bliver baggrund, maske og highlight, og designet lægges i maskens kasse uden forvrængning.
+6. **Flade PNG'er bruges ikke** (de er overlag uden maske).
+7. **Hvor billederne vises:**
+   - "Se det færdige produkt" i designeren viser den valgte models scene;
+   - efter indsendelse tegner creatorens browser en mockup pr. model med scene, og butikken viser dem som billeder pr. model (som ADR-144);
+   - en model uden scene: se åbent spørgsmål 3 i fase 85 (forslag: den sælges ikke, før den har en scene).
+8. **Cut-out:** for Clear gøres ordrelinjens printfil gennemsigtig uden for modellens omrids (`PrintFileCrop`), i modellens px fra printmålene. Tough/Snap trykkes rundt om kanten (wrap, ADR-146 punkt 11), og intet klippes.
+
+## Alternatives considered
+- **At tegne mockups selv ud fra figurerne:** fravalgt af projektejeren (vi tegner aldrig selv).
+- **De flade PNG'er som produktfotos:** fravalgt; de er ikke tomme fotos og har ingen maske.
+- **En scene pr. side som i dag:** fravalgt. Hver model ser forskellig ud, og en fælles scene ville vise den forkerte telefon.
+
+## Reason
+Scenerne er Podbases egne fotos af det rigtige produkt, og browseren kan allerede tegne PSD-scener med smart objects.
+
+## Security
+- PSD'en og PNG'erne forlader aldrig admins computer; kun atlas og scene uploades, valideret som i dag (`BaseView`: højst 64 trin, højst 2000 px, kendte blandinger).
+- Filnavne er hashes, og intet nævner udbyderen.
+- Cut-out-masken laves på serveren ud fra den gemte figur, ikke ud fra noget, creatoren sender.
+
+## Migration/data implications
+Ingen skemaændring. `model_scenes` er et nyt felt i leverandørdata. Atlas og scener er template-assets som i dag. Grundprodukter uden `model_scenes` er uændrede.
+
+## Consequences
+- Admin skal vælge filerne pr. model. Med 20 modeller og to scener er det 40 filer, som admin selv henter fra Drive-mappen.
+- Creatorens browser tegner en mockup pr. model ved indsendelse. Med mange modeller tager det længere tid, og det skal prøves på stg.
+- Licensen: Podbase har ikke svaret på, om scenerne må bruges på vores egen butik (fase 85, åbent spørgsmål 6).
+
+## Related
+ADR-099, ADR-114, ADR-144, ADR-146, ADR-147, ADR-148
