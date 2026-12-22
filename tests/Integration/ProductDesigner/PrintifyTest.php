@@ -528,6 +528,42 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertLessThanOrEqual( DesignerFiles::MAX_PIXELS, $choice['sides'][0]['height'] );
 	}
 
+	public function test_every_phone_model_comes_with_its_whole_name(): void {
+		// 2.16.5: WOYC's Tough Cases have 92 models; the import kept 60 and cut names at 20 characters.
+		$models = array_merge( array_map( static fn( int $i ): string => 'Phone ' . $i, range( 1, 80 ) ), array( 'Samsung Galaxy S24 Ultra', 'Samsung Galaxy S24 Plus', 'iPhone 18 Pro Max', 'iPhone 18 Pro Max with Screen Protector', 'iPhone 18 Pro with Screen Protector' ) );
+		$rows   = array();
+
+		foreach ( $models as $index => $model ) {
+			foreach ( array( 'Glossy', 'Matte' ) as $surface ) {
+				$rows[] = array(
+					'id'           => 90000 + 2 * $index + ( 'Matte' === $surface ? 1 : 0 ),
+					'options'      => array(
+						'size'    => $model,
+						'surface' => $surface,
+					),
+					'placeholders' => array(
+						array(
+							'position'          => 'front',
+							'decoration_method' => 'dye-sublimation',
+							'width'             => 1200,
+							'height'            => 2000,
+						),
+					),
+				);
+			}
+		}
+
+		$this->answers[ self::API . '/catalog/blueprints/421.json' ]                             = self::answer( array( 'title' => 'Tough Cases' ) );
+		$this->answers[ self::API . '/catalog/blueprints/421/print_providers/23/variants.json' ] = self::answer( array( 'variants' => $rows ) );
+
+		$choice = ( new PrintifyCatalog( $this->api ) )->choice( '421-23' );
+
+		self::assertSame( $models, $choice['sizes'], 'All 85 models, none cut.' );
+		self::assertSame( array( 'Glossy', 'Matte' ), array_column( $choice['colors'], 'name' ) );
+		self::assertSame( '90167', $choice['variants']['Matte']['iPhone 18 Pro Max with Screen Protector'] ?? null );
+		self::assertSame( '90168', $choice['variants']['Glossy']['iPhone 18 Pro with Screen Protector'] ?? null );
+	}
+
 	public function test_a_bad_reference_or_a_product_without_print_areas_is_refused(): void {
 		$catalog = new PrintifyCatalog( $this->api );
 

@@ -1209,16 +1209,18 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		foreach ( $rows as $row ) {
 			$id      = is_scalar( $row['id'] ?? null ) ? (string) $row['id'] : '';
 			$options = is_array( $row['options'] ?? null ) ? $row['options'] : array();
-			$size    = mb_substr( trim( sanitize_text_field( str_replace( ',', ' ', is_string( $options['size'] ?? null ) ? $options['size'] : GelatoCatalog::ONE_SIZE ) ) ), 0, 20 );
-			$others  = array_filter( array_diff_key( $options, array( 'size' => true ) ), 'is_string' );
-			$color   = mb_substr( trim( sanitize_text_field( is_string( $options['color'] ?? null ) ? $options['color'] : implode( ' ', $others ) ) ), 0, 60 );
-			$color   = '' === $color ? GelatoCatalog::STANDARD_COLOR : $color;
+			// The whole name (2.16.5): cut at 20 characters, "Samsung Galaxy S24 Ultra" lost its end and two names became one.
+			$size   = BaseProduct::size_name( is_string( $options['size'] ?? null ) ? $options['size'] : GelatoCatalog::ONE_SIZE );
+			$others = array_filter( array_diff_key( $options, array( 'size' => true ) ), 'is_string' );
+			$color  = mb_substr( trim( sanitize_text_field( is_string( $options['color'] ?? null ) ? $options['color'] : implode( ' ', $others ) ) ), 0, 60 );
+			$color  = '' === $color ? GelatoCatalog::STANDARD_COLOR : $color;
 
 			if ( '' === $id || '' === $size ) {
 				continue;
 			}
 
-			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::CATALOG_SIZES ) {
+			// Every size (2.16.5): WOYC's Tough Cases come in 92 phone models, and the 60 kept before lost the newest and those with a screen protector.
+			if ( ! in_array( $size, $sizes, true ) && count( $sizes ) < BaseProduct::MAX_SIZES ) {
 				$sizes[] = $size;
 			}
 
