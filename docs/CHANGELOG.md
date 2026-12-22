@@ -4,6 +4,10 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-22
+
+Ny funktion. Ingen databaseændringer.
+
 - **Tilføjet:** ét design på tværs af formerne på produkter med flere former af printfelt, fx telefonmodeller (fase 83, ADR-145). Designet fylder hver form automatisk, centreret, og en form kan få sit eget design. Valgfri skabeloner fra Printify (link eller ZIP) vises over printfeltet pr. model. "Se det færdige produkt" kan vise en valgt model.
 
 ## [2.18.0] - 2026-12-22

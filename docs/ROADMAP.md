@@ -11,8 +11,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–80 (senest 2.16.2 med fase 80; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0; bygget, venter på OK fra stg) |
-| Kommende | 83 (ét design på tværs af former og Printifys skabeloner, 2.19.0; bygges). Nye faser får næste ledige nummer (84) og skrives her under overblikket |
+| I gang | 81 (et tredje valg på grundprodukter, 2.17.0; bygget, venter på OK fra stg), 82 (Printify-billeder pr. model, 2.18.0; bygget, venter på OK fra stg), 83 (ét design på tværs af former og Printifys skabeloner, 2.19.0; bygget, venter på OK fra stg) |
+| Kommende | Ingen. Nye faser får næste ledige nummer (84) og skrives her under overblikket |
 
 ---
 
@@ -26,10 +26,10 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - skabeloner er valgfri: uden dem bruges de automatiske billeder som i dag, ellers et ZIP-link eller en ZIP-fil.
 
 **Trin:**
-- **83.1 Ét design på tværs af formerne:** formgrupper (`ShapeGroups`), linket `shape:<placering>`, fyld som standard, eget design pr. form.
-- **83.2 Skabeloner:** link eller upload på grundproduktet, matchning på navn og pixelmål, overlay i designeren.
-- **83.3 Se det færdige produkt pr. model:** `size` på preview og valget "Model".
-- **83.4 Tests, docs og udgivelse:** tests, ADR-145, docs, oversættelser, review, bump til 2.19.0 og testpakke. Tag først efter OK på stg og grøn CI.
+- **83.1 Ét design på tværs af formerne:** formgrupper (`ShapeGroups`), linket `shape:<placering>`, fyld som standard, eget design pr. form. ✅ (f9e0c40d)
+- **83.2 Skabeloner:** link eller upload på grundproduktet, matchning på navn og pixelmål, overlay i designeren. ✅ (f9e0c40d)
+- **83.3 Se det færdige produkt pr. model:** `size` på preview og valget "Model". ✅ (f9e0c40d)
+- **83.4 Tests, docs og udgivelse:** tests, ADR-145, docs, oversættelser, review, bump til 2.19.0 og testpakke. Tag først efter OK på stg og grøn CI. Bygget og reviewet (4 fund rettet før commit f9e0c40d), bumpet til 2.19.0; venter på OK fra stg.
 
 ## Fase 82 – Printify-billeder pr. model (projektejerens ønske 2026-12-22, version 2.18.0)
 

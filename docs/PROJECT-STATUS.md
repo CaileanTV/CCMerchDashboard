@@ -523,7 +523,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Fase 83 – Ét design på tværs af former og Printifys skabeloner (ADR-145, version 2.19.0, projektejerens ønske 2026-12-22)
 
 - [x] Formgrupper deler ét design (fyld som standard, eget design pr. form), valgfri skabeloner fra Printify over printfeltet og "Se det færdige produkt" pr. model.
-- [ ] Review, bump til 2.19.0 og testpakke; stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
+- [x] Uafhængigt review: 4 fund rettet før commit f9e0c40d (ingen skabeloner under en import, valget "Model" kun hvor preview tager en størrelse, præfiks på flere ord, en kladde med baggrundsfarve på en form forbindes ikke). Versions-bump 2.19.0.
+- [ ] stg-test af projektejeren (aldrig live); tag efter OK og grøn CI.
 
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 
