@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Providers;
 
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
@@ -220,9 +221,10 @@ final class PodbaseCatalog implements CatalogRenderer {
 
 	/**
 	 * The variants of a base product that are switched off, keyed by variant
-	 * id: those Podbase no longer has (by the last check), and those whose
+	 * id: those Podbase no longer has (by the last check), those whose
 	 * model has no scene (step 85.5, ADR-149: a model without a scene is not
-	 * sold).
+	 * sold), and on a cut-out (Clear) those whose model has no approved shape
+	 * (step 85.6: the case is printed in its shape).
 	 *
 	 * @param array<string, mixed>|null $provider Provider data.
 	 * @return array<string, true>
@@ -231,10 +233,12 @@ final class PodbaseCatalog implements CatalogRenderer {
 		$gone   = is_array( $provider['podbase_gone'] ?? null ) ? $provider['podbase_gone'] : array();
 		$off    = array_fill_keys( array_values( array_filter( $gone, static fn( mixed $id ): bool => is_string( $id ) && 1 === preg_match( PodbaseApi::VARIANT, $id ) ) ), true );
 		$scenes = PodbaseScenes::map( $provider['model_scenes'] ?? null );
+		$cutout = PodbaseSpecs::CUTOUT === ( $provider['podbase']['type'] ?? null );
+		$shapes = $cutout ? ModelShapes::shown( $provider ) : array();
 
 		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $by_size ) {
 			foreach ( is_array( $by_size ) ? $by_size : array() as $size => $id ) {
-				if ( is_string( $id ) && ! isset( $scenes[ (string) $size ] ) ) {
+				if ( is_string( $id ) && ( ! isset( $scenes[ (string) $size ] ) || ( $cutout && ! isset( $shapes[ (string) $size ] ) ) ) ) {
 					$off[ $id ] = true;
 				}
 			}

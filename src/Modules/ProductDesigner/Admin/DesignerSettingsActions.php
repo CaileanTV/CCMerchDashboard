@@ -19,6 +19,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbasePrint;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
@@ -57,6 +58,11 @@ final class DesignerSettingsActions {
 	public const PODBASE_SPECS_ACTION = 'merchboard_podbase_specs';
 
 	/**
+	 * The logo on Podbase's Tough and Snap cases (step 85.6): a PNG, or none.
+	 */
+	public const PODBASE_LOGO_ACTION = 'merchboard_podbase_logo';
+
+	/**
 	 * Query argument: outcome code after a redirect.
 	 */
 	public const RESULT_ARG = 'merchboard_designer_result';
@@ -73,8 +79,9 @@ final class DesignerSettingsActions {
 	 * @param PrintifyAccount|null $printify The Printify token (ADR-087).
 	 * @param PodbaseAccount|null  $podbase  The Podbase key (ADR-147).
 	 * @param PodbaseApi|null      $podbase_api Podbase's catalog, for "Test the connection".
+	 * @param PodbasePrint|null    $podbase_print The logo on Podbase's Tough and Snap cases (step 85.6).
 	 */
-	public function __construct( private DesignerSettings $settings, private Logger $logger, private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ThreadPacks $packs = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null, private ?PodbaseAccount $podbase = null, private ?PodbaseApi $podbase_api = null ) {
+	public function __construct( private DesignerSettings $settings, private Logger $logger, private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ThreadPacks $packs = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null, private ?PodbaseAccount $podbase = null, private ?PodbaseApi $podbase_api = null, private ?PodbasePrint $podbase_print = null ) {
 	}
 
 	/**
@@ -95,6 +102,7 @@ final class DesignerSettingsActions {
 		add_action( 'admin_post_' . self::PACK_ACTION, array( $this, 'handle_pack_request' ) );
 		add_action( 'admin_post_' . self::PODBASE_TEST_ACTION, array( $this, 'handle_podbase_test_request' ) );
 		add_action( 'admin_post_' . self::PODBASE_SPECS_ACTION, array( $this, 'handle_podbase_specs_request' ) );
+		add_action( 'admin_post_' . self::PODBASE_LOGO_ACTION, array( $this, 'handle_podbase_logo_request' ) );
 	}
 
 	/**
@@ -350,6 +358,55 @@ final class DesignerSettingsActions {
 				'podbase_count'  => (string) count( $products ),
 			)
 		);
+	}
+
+	/**
+	 * Handles the logo on Podbase's cases.
+	 */
+	public function handle_podbase_logo_request(): void {
+		// The nonce is verified in podbase_logo() before the file is read.
+		wp_safe_redirect( $this->podbase_logo( wp_unslash( $_POST ), $_FILES['podbase_logo'] ?? null ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Nonce verified in podbase_logo(); the upload is checked as a PNG there.
+		exit;
+	}
+
+	/**
+	 * The logo on Podbase's Tough and Snap cases (step 85.6): a PNG stored,
+	 * replaced or removed. Off until one is stored.
+	 *
+	 * @param array<mixed> $input Form input.
+	 * @param mixed        $file  The upload (`$_FILES['podbase_logo']`).
+	 * @return string Where to go: the settings with the outcome.
+	 */
+	public function podbase_logo( array $input, mixed $file ): string {
+		if ( ! current_user_can( Capabilities::MANAGE_DESIGNER ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage the product designer.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		$nonce = is_scalar( $input['_wpnonce'] ?? null ) ? (string) $input['_wpnonce'] : '';
+
+		if ( 1 !== wp_verify_nonce( $nonce, self::PODBASE_LOGO_ACTION ) ) {
+			wp_die( esc_html__( 'The link you followed has expired. Please try again.', 'merchboard' ), '', array( 'response' => 403 ) );
+		}
+
+		if ( null === $this->podbase_print ) {
+			return self::url( 'no_changes' );
+		}
+
+		try {
+			if ( '1' === ( is_scalar( $input['podbase_logo_remove'] ?? null ) ? (string) $input['podbase_logo_remove'] : '' ) ) {
+				return self::url( $this->podbase_print->set_logo( null ) ? 'podbase_logo_removed' : 'no_changes' );
+			}
+
+			if ( ! is_array( $file ) || UPLOAD_ERR_NO_FILE === ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
+				return self::url( 'no_changes' );
+			}
+
+			$this->podbase_print->set_logo( $file );
+		} catch ( DesignerException $e ) {
+			return self::url( $e->reason() );
+		}
+
+		return self::url( 'podbase_logo_saved' );
 	}
 
 	/**

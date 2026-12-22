@@ -15,6 +15,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbasePrint;
 use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
@@ -67,6 +68,8 @@ final class DesignerSettingsSection {
 			DesignerException::PODBASE_DPI    => array( __( 'Nothing was saved: the dpi of Podbase\'s full-area files must be a whole number from 150 to 1200.', 'merchboard' ), 'error' ),
 			DesignerException::PODBASE_SPECS  => array( __( 'The print sizes were not saved: upload the sheet as a CSV file of at most 1 MB with the columns Product, Model, Variant ID, SKU, Design file type and Print file dimensions.', 'merchboard' ), 'error' ),
 			'podbase_specs_saved'             => array( __( 'Podbase\'s print sizes were updated. Base products get them at their next import.', 'merchboard' ), 'success' ),
+			'podbase_logo_saved'              => array( __( 'The logo was saved. Print files of Tough and Snap cases get it from now on.', 'merchboard' ), 'success' ),
+			'podbase_logo_removed'            => array( __( 'The logo was removed. Print files of Tough and Snap cases are sent without it.', 'merchboard' ), 'success' ),
 			'podbase_specs_own'               => array( __( 'The print sizes that came with the plugin are used again.', 'merchboard' ), 'success' ),
 			'podbase_ok'                      => array( __( 'Podbase answered: the connection works.', 'merchboard' ), 'success' ),
 			PodbaseException::NOT_CONFIGURED  => array( __( 'Podbase was not asked: switch Podbase on and store a key first.', 'merchboard' ), 'error' ),
@@ -395,6 +398,35 @@ final class DesignerSettingsSection {
 	}
 
 	/**
+	 * The logo on Podbase's Tough and Snap cases (step 85.6): off until a PNG
+	 * is stored.
+	 */
+	private function render_podbase_logo(): void {
+		$logo = PodbasePrint::logo();
+
+		echo '<h3>' . esc_html__( 'Logo on Tough and Snap cases', 'merchboard' ) . '</h3>';
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( DesignerSettingsActions::PODBASE_LOGO_ACTION ) . '">';
+		wp_nonce_field( DesignerSettingsActions::PODBASE_LOGO_ACTION );
+		echo '<p>' . esc_html(
+			null === $logo
+				? __( 'No logo: the cases are printed with the creator\'s design only.', 'merchboard' )
+				/* translators: 1: width in px, 2: height in px. */
+				: sprintf( __( 'A logo of %1$d × %2$d px is stored.', 'merchboard' ), $logo['width'], $logo['height'] )
+		) . '</p>';
+		echo '<p><label>' . esc_html__( 'Logo (PNG with a transparent background)', 'merchboard' ) . ' <input type="file" name="podbase_logo" accept=".png,image/png"></label> ';
+		submit_button( null === $logo ? __( 'Save the logo', 'merchboard' ) : __( 'Replace the logo', 'merchboard' ), 'secondary', 'submit', false );
+		echo '</p>';
+
+		if ( null !== $logo ) {
+			echo '<p><label><input type="checkbox" name="podbase_logo_remove" value="1"> ' . esc_html__( 'Remove the logo', 'merchboard' ) . '</label></p>';
+		}
+
+		echo '<p class="description">' . esc_html__( 'Printed on every Tough, MagSafe, Magnetic and Snap case in Podbase\'s "Name / Logo" place: centred, near the bottom of the back, at most 437 × 146 px of the 2000 × 3400 px file, over the creator\'s design. Clear cases never get it. Creators do not see it in the designer.', 'merchboard' ) . '</p>';
+		echo '</form>';
+	}
+
+	/**
 	 * "Test the connection" to Podbase: its own form after the settings.
 	 */
 	private function render_podbase_test(): void {
@@ -446,6 +478,8 @@ final class DesignerSettingsSection {
 		}
 
 		echo '</form>';
+
+		$this->render_podbase_logo();
 
 		$unused = PodbaseSpecs::unused();
 

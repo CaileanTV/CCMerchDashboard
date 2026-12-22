@@ -84,6 +84,20 @@ final class PrintFileDpi {
 	}
 
 	/**
+	 * The provider data of a version's base product, or null (step 85.6).
+	 *
+	 * @param array<string, mixed> $row Version row.
+	 * @return array<string, mixed>|null
+	 */
+	public function provider( array $row ): ?array {
+		try {
+			return is_numeric( $row['base_id'] ?? null ) ? $this->bases->provider( (int) $row['base_id'] ) : null;
+		} catch ( DatabaseException ) {
+			return null;
+		}
+	}
+
+	/**
 	 * Bytes with a dpi when they have none (PNG or JPEG by MIME type).
 	 *
 	 * @param string $bytes File bytes.
