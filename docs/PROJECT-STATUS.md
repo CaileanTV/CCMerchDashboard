@@ -534,7 +534,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Projektejerens besked om at gå i gang med koden ("Du må gerne begynde nu").
 - [x] 84.1–84.4 bygget (66db9280, ADR-146): modelside ved import, figurer målt uden AI, sporet fra ZIP eller tegnet af admin, modelvælger med ramme, zoom og flyt, printfil og Printify-placering pr. model, fletning af formsider fra fase 83.
 - [x] 84.5: review (10 fund rettet), oversættelser, egne skabeloner pr. model (kun admin) og wrap around (projektejerens ønsker 2026-12-22) i f26ed7ab; bump til 2.20.0.
-- [ ] Testpakke på stg, CI grøn, tag `v2.20.0` efter projektejerens OK.
+- [x] Testpakke på stg (sha256 `6c18646f…`, rettelser til og med 1b82cb42), CI grøn på main (86acf3c4), tagget `v2.20.0` på 1b82cb42 efter projektejerens OK; udkastets ZIP er identisk med den testede. Projektejeren udgiver udkastet.
 
 ### Fase 85 – Podbase som kilde til telefoncovers (ADR-147–149, version 2.21.0, plan godkendt 2026-12-22)
 

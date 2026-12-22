@@ -101,9 +101,9 @@ Planen er godkendt 2026-12-22. Uden andet svar bruges forslagene i punkt 2–5.
 5. **Printmål uden Google:** admin uploader en ny CSV, og pluginet kalder aldrig Google (ADR-016).
 6. **Licens:** Podbase har ikke svaret på, om deres scener må bruges på vores egen butik. Projektejeren afgør før produktion, om 2.21.0 må komme ud før svaret.
 
-## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
+## Fase 84 – Design og tjek pr. telefonmodel med egne figurer ✅ (projektejerens ønske 2026-12-22, version 2.20.0, tagget på 1b82cb42)
 
-**Status:** bygget 2026-12-22 (84.1–84.4 i 66db9280, ADR-146), review-rettelser, egne skabeloner og wrap around i f26ed7ab, bumpet til 2.20.0. Venter på OK fra stg og grøn CI før tag.
+**Status:** bygget 2026-12-22 (84.1–84.4 i 66db9280, ADR-146), review-rettelser, egne skabeloner og wrap around i f26ed7ab, bumpet til 2.20.0, rettelser fra testene på stg til og med 1b82cb42. Tagget `v2.20.0` på 1b82cb42 efter projektejerens OK og grøn CI på main (86acf3c4); udkastets ZIP er identisk med den testede pakke (sha256 `6c18646f…`).
 
 **Målet:** på produkter, hvor hver størrelse er sin egen ting (fx Tough Cases med 74 telefonmodeller), designer creatoren én gang og kan tjekke og rette designet pr. model. Hver model har sin egen figur: omrids, sikker zone og kamerahul, tegnet af os uden tekst. Figurerne kommer automatisk ved import, og nye telefoner kan hentes ind uden håndarbejde. Afløser formgrupperne fra fase 83.
 
