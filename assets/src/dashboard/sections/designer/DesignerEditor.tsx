@@ -151,6 +151,16 @@ import type { AssetLookup } from './clipart-objects';
 import { guideLines } from './guides';
 import { GuideViews } from './GuideViews';
 import { TemplateLayers } from './TemplateLayers';
+import { ModelControls, ModelOverlay } from './ModelOverlay';
+import {
+	adjustOf,
+	checksOf,
+	clamped,
+	frameOf,
+	movedOnto,
+	withAdjust,
+} from './model-frames';
+import type { ModelCheck } from './model-frames';
 import { photoAssets, threadObject, threadSide } from './threads';
 import type { ThreadedSide, ThreadPlan } from './threads';
 
@@ -323,8 +333,15 @@ export function DesignerEditor( props: DesignerEditorProps ) {
 			overview={ overview }
 			product={ product }
 			base={ base }
-			design={ mapParts( draft.design, ( part ) =>
-				withKnownBackground( part, base.views, base.backgroundColor )
+			design={ mapParts(
+				// Phase 84: a draft from before the sides of shapes were merged is moved onto the model side.
+				movedOnto( draft.design, base.views, draft.baseVersion ),
+				( part ) =>
+					withKnownBackground(
+						part,
+						base.views,
+						base.backgroundColor
+					)
 			) }
 			locale={ locale }
 			onBack={ onBack }
@@ -496,25 +513,17 @@ function Editor( props: EditorProps ) {
 			? { left, top, width: right - left, height: bottom - top }
 			: null;
 	}, [ view, sizes ] );
-	// Phase 83 (ADR-145): the provider's templates of the side's models, the chosen ones first; undefined = the first.
-	const templateSizes = useMemo( () => {
-		const own = Object.keys( view?.templates ?? {} );
-		const chosen = own.filter( ( size ) => sizes.includes( size ) );
+	// Phase 84 (ADR-146): the phone models of a model side, the chosen ones first, and the one shown.
+	const sideModels = useMemo( () => {
+		const own = view?.models ?? [];
+		const chosen = own.filter( ( model ) => sizes.includes( model.size ) );
 
 		return chosen.length > 0 ? chosen : own;
 	}, [ view, sizes ] );
-	const [ templateChoice, setTemplateChoice ] = useState<
-		string | null | undefined
-	>( undefined );
-	const shownTemplate =
-		templateChoice === null
-			? null
-			: ( ( templateChoice !== undefined &&
-				templateSizes.includes( templateChoice )
-					? templateChoice
-					: templateSizes[ 0 ] ) ?? null );
-	const templateId =
-		shownTemplate === null ? undefined : view?.templates[ shownTemplate ];
+	const [ modelChoice, setModelChoice ] = useState< string | null >( null );
+	const shownModel =
+		sideModels.find( ( model ) => model.size === modelChoice ) ??
+		sideModels[ 0 ];
 	// The whole document; the canvas edits the design of the colour shown (ADR-096).
 	const whole = history.value;
 	const activePart = partOf( whole, previewColor );
@@ -525,6 +534,39 @@ function Editor( props: EditorProps ) {
 	);
 	const previewRef = useRef( previewColor );
 	previewRef.current = previewColor;
+	// Phase 84: the shown model's zoom and frame, and what each model's checks find.
+	const modelAdjust =
+		view === undefined || shownModel === undefined
+			? undefined
+			: adjustOf( design, view.key, shownModel.size );
+	const modelFrame =
+		shownModel === undefined ? null : frameOf( shownModel, modelAdjust );
+	// Phases 83 and 84: the phone model "See the finished product" shows first.
+	let finishedModel: string | undefined;
+
+	if ( base.previewModels && view?.models ) {
+		finishedModel = shownModel?.size;
+	} else if ( base.previewModels && view?.shapeGroup ) {
+		finishedModel = view.sizes.find( ( size ) => sizes.includes( size ) );
+	}
+
+	const modelChecks = useMemo( () => {
+		const found: Record< string, ModelCheck[] > = {};
+
+		if ( view?.models ) {
+			for ( const model of sideModels ) {
+				found[ model.size ] = checksOf(
+					design.sides[ view.key ] ?? [],
+					model,
+					adjustOf( design, view.key, model.size ),
+					view.printWidth,
+					view.printHeight
+				);
+			}
+		}
+
+		return found;
+	}, [ view, sideModels, design ] );
 	sideRef.current = view?.key ?? side;
 	// ADR-118: the chosen sizes and the colours of the design shown, for edits of a shared format.
 	const partColors = colors.filter(
@@ -793,8 +835,6 @@ function Editor( props: EditorProps ) {
 					...view.guides
 						.map( ( guide ) => guide.figure )
 						.filter( ( id ) => id > 0 ),
-					// Phase 83: the template shown over the print area.
-					...( templateId === undefined ? [] : [ templateId ] ),
 				].map( ( id ) => ( {
 					id,
 					mime: 'image/png',
@@ -810,7 +850,7 @@ function Editor( props: EditorProps ) {
 				)
 		);
 		ensureImages( allAssets.filter( ( asset ) => used.has( asset.id ) ) );
-	}, [ view, design, allAssets, ensureImages, templateId ] );
+	}, [ view, design, allAssets, ensureImages ] );
 
 	// The thumbnails of the open library.
 	useEffect( () => {
@@ -2127,13 +2167,7 @@ function Editor( props: EditorProps ) {
 								)
 							: undefined
 					}
-					model={
-						base.previewModels && view?.shapeGroup
-							? view.sizes.find( ( size ) =>
-									sizes.includes( size )
-								)
-							: undefined
-					}
+					model={ finishedModel }
 					onClose={ () => setFinished( false ) }
 				/>
 			) : null }
@@ -2500,35 +2534,34 @@ function Editor( props: EditorProps ) {
 										} )() }
 							</span>
 						) : null }
-						{ templateSizes.length === 0 ? null : (
+						{ shownModel === undefined || ! view?.models ? null : (
 							<span className="merchboard-product-designer__design-status">
 								<select
 									className="merchboard-product-designer__design-choice"
 									aria-label={ __(
-										'Template shown over the print area',
+										'Phone model shown',
 										'merchboard'
 									) }
-									value={ shownTemplate ?? '' }
+									value={ shownModel.size }
 									onChange={ ( event ) =>
-										setTemplateChoice(
-											event.target.value === ''
-												? null
-												: event.target.value
-										)
+										setModelChoice( event.target.value )
 									}
 								>
-									<option value="">
-										{ __( 'No template', 'merchboard' ) }
-									</option>
-									{ templateSizes.map( ( size ) => (
-										<option key={ size } value={ size }>
+									{ sideModels.map( ( model ) => (
+										<option
+											key={ model.size }
+											value={ model.size }
+										>
 											{ sprintf(
-												/* translators: %s: model, e.g. "iPhone 15 Pro". */
-												__(
-													'Template: %s',
-													'merchboard'
-												),
-												size
+												/* translators: 1: model, e.g. "iPhone 15 Pro", 2: ✓ or ⚠. */
+												__( '%1$s %2$s', 'merchboard' ),
+												model.size,
+												(
+													modelChecks[ model.size ] ??
+													[]
+												).length === 0
+													? '✓'
+													: '⚠'
 											) }
 										</option>
 									) ) }
@@ -2664,14 +2697,11 @@ function Editor( props: EditorProps ) {
 										aria-hidden="true"
 									/>
 								) ) }
-								{ templateId === undefined ||
-								images.get( templateId ) ===
-									undefined ? null : (
-									<img
-										className="merchboard-product-designer__template"
-										src={ images.get( templateId ) }
-										alt=""
-										aria-hidden="true"
+								{ shownModel === undefined ||
+								modelFrame === null ? null : (
+									<ModelOverlay
+										model={ shownModel }
+										frame={ modelFrame }
 									/>
 								) }
 								{ trim === null ? null : (
@@ -2744,6 +2774,29 @@ function Editor( props: EditorProps ) {
 							) }
 						</Alert>
 					) : null }
+					{ shownModel === undefined || ! view.models ? null : (
+						<ModelControls
+							model={ shownModel }
+							adjust={ modelAdjust }
+							checks={ modelChecks[ shownModel.size ] ?? [] }
+							onBegin={ history.checkpoint }
+							onEnd={ history.settle }
+							onChange={ ( adjust, live ) =>
+								editPart(
+									( part ) =>
+										withAdjust(
+											part,
+											view.key,
+											shownModel.size,
+											adjust === null
+												? null
+												: clamped( shownModel, adjust )
+										),
+									live
+								)
+							}
+						/>
+					) }
 					{ trim === null ? null : (
 						<p className="merchboard-product-designer__trim-note">
 							{ __(

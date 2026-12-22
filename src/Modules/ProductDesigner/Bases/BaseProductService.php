@@ -1180,6 +1180,225 @@ class BaseProductService {
 	}
 
 	/**
+	 * Stores shapes of models from an automatic source (phase 84, ADR-146):
+	 * a manual or approved shape stays unless `forced` (the administrator
+	 * asked for these models), and a manual one stays anyway. A stored shape
+	 * clears the model's note. Only a Printify base product's models.
+	 *
+	 * @param int                                 $id     Base product.
+	 * @param array<string, array<string, mixed>> $shapes Shapes by size.
+	 * @param bool                                $forced Whether the administrator asked for these models.
+	 * @param array<string, string>               $notes  Why other models have none, by size.
+	 * @return int The shapes stored.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function store_model_shapes( int $id, array $shapes, bool $forced, array $notes = array() ): int {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] ) {
+			return 0;
+		}
+
+		$stored = ModelShapes::put( $this->bases, $id, $base->sizes, $shapes, $forced, $notes );
+
+		$this->audit_shapes( $base, $id );
+
+		return $stored;
+	}
+
+	/**
+	 * The administrator's own shape of a model (phase 84): stored approved
+	 * and never replaced by an automatic source; null removes the model's
+	 * shape (its note too), so it shows the plain outline.
+	 *
+	 * @param int                       $id    Base product.
+	 * @param string                    $size  The model.
+	 * @param array<string, mixed>|null $shape The shape (outline, holes, safe); null to remove.
+	 * @throws DesignerException When the user may not, the model is unknown or the shape is not sound.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_model_shape( int $id, string $size, ?array $shape ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$parsed   = null === $shape ? null : ModelShapes::parse(
+			array_merge(
+				$shape,
+				array(
+					'source' => ModelShapes::MANUAL,
+					'at'     => time(),
+				)
+			)
+		);
+
+		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] || ! in_array( $size, $base->sizes, true ) || ( null !== $shape && null === $parsed ) ) {
+			self::reject( DesignerException::BASE_VIEW );
+		}
+
+		$this->bases->change_model_shapes(
+			$id,
+			static function ( array $shapes, array $notes ) use ( $size, $parsed ): array {
+				unset( $notes[ $size ] );
+
+				if ( null === $parsed ) {
+					unset( $shapes[ $size ] );
+				} else {
+					$shapes[ $size ] = $parsed;
+				}
+
+				return array( $shapes, $notes );
+			}
+		);
+		$this->audit_shapes( $base, $id );
+	}
+
+	/**
+	 * Approves the shapes of models (phase 84): creators see only approved
+	 * shapes.
+	 *
+	 * @phpstan-param list<string>|null $sizes
+	 *
+	 * @param int           $id    Base product.
+	 * @param string[]|null $sizes The models; null for every model with a shape.
+	 * @return int The shapes approved.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function approve_model_shapes( int $id, ?array $sizes ): int {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$approved = 0;
+
+		$this->bases->change_model_shapes(
+			$id,
+			static function ( array $shapes, array $notes ) use ( $sizes, &$approved ): ?array {
+				foreach ( $shapes as $size => $shape ) {
+					if ( true !== ( $shape['approved'] ?? false ) && ( null === $sizes || in_array( (string) $size, $sizes, true ) ) ) {
+						$shapes[ $size ]['approved'] = true;
+						++$approved;
+					}
+				}
+
+				return 0 === $approved ? null : array( $shapes, $notes );
+			}
+		);
+
+		if ( $approved > 0 ) {
+			$this->audit_shapes( $base, $id );
+		}
+
+		return $approved;
+	}
+
+	/**
+	 * Records a change of the models' shapes.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @param int         $id   Its id.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function audit_shapes( BaseProduct $base, int $id ): void {
+		$this->audit->record(
+			AuditAction::DesignerBaseChanged,
+			null,
+			array(
+				'base_id'        => $id,
+				'base_name'      => $base->name,
+				'version'        => $base->version,
+				'changed_fields' => array( 'model_shapes' ),
+				'status'         => $base->status,
+			)
+		);
+	}
+
+	/**
+	 * Merges a Printify base product's sides of shapes into model sides
+	 * (phase 84, ADR-146): each new side replaces the sides of its keys, the
+	 * first key's side keeps its place, and what the designs of the merged
+	 * sides were drawn at is kept so the designer can move them. A design's
+	 * sides change, so the base product gets a new version.
+	 *
+	 * @param int                                                                                             $id     Base product.
+	 * @param array<string, array{view: BaseView, keys: list<string>, width: int, height: int, link: string}> $merges By the new side's key.
+	 * @throws DesignerException When the user may not or a side is refused.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function merge_model_sides( int $id, array $merges ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$views    = array();
+		$gone     = array();
+
+		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] || array() === $merges ) {
+			self::reject( DesignerException::BASE_VIEW );
+		}
+
+		foreach ( $base->views as $view ) {
+			$merge = null;
+
+			foreach ( $merges as $key => $candidate ) {
+				if ( in_array( $view->key, $candidate['keys'], true ) ) {
+					$merge = array( $key, $candidate );
+				}
+			}
+
+			if ( null === $merge ) {
+				$views[] = $view;
+			} elseif ( $merge[1]['keys'][0] === $view->key ) {
+				$views[] = $merge[1]['view'];
+			} else {
+				$gone = array_merge( $gone, array_values( array_diff( $view->layers, $merge[1]['view']->layers ) ) );
+			}
+		}
+
+		try {
+			$changed = new BaseProduct( $base->id, $base->status, $base->source, $base->name, $base->description, $base->base_units, $base->currency, $base->category_id, $base->colors, $base->sizes, $views, $base->version + 1, $base->extra_side_units, $base->note, $base->size_prices, $base->small_side_units, $base->background_color, $base->tag_ids, $base->default_color, $base->default_size );
+		} catch ( InvalidArgumentException ) {
+			self::reject( DesignerException::BASE_VIEW );
+		}
+
+		$merged = $provider['merged_sides'];
+
+		foreach ( $merges as $key => $merge ) {
+			$merged[ (string) $key ] = array(
+				'width'   => $merge['width'],
+				'height'  => $merge['height'],
+				'link'    => $merge['link'],
+				'keys'    => $merge['keys'],
+				'version' => $changed->version,
+			);
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $changed, $merged ): void {
+				$this->bases->update( $id, $changed );
+				$this->bases->set_merged_sides( $id, $merged );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $changed->name,
+						'version'        => $changed->version,
+						'changed_fields' => array( 'views' ),
+						'status'         => $changed->status,
+					)
+				);
+			}
+		);
+
+		$this->forget_layers( array_values( array_unique( array_map( 'intval', $gone ) ) ) );
+	}
+
+	/**
 	 * Whether creators can share one design among a poster's formats
 	 * (ADR-118). Nothing a design was made on changes: no new version.
 	 *

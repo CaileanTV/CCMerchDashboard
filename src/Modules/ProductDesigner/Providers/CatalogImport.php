@@ -314,6 +314,10 @@ class CatalogImport {
 					$sides[ $key ]['colors']           = $values;
 					$sides[ $key ]['formats']          = array_intersect_key( is_array( $side['formats'] ?? null ) ? $side['formats'] : array(), array_flip( $only ) );
 					$groups[ (string) $side['group'] ] = (string) $side['variant'];
+				} elseif ( is_array( $side['formats'] ?? null ) && array() !== $side['formats'] ) {
+					// Phase 84 (ADR-146): a model side keeps the print size of each ticked model; it belongs to every value.
+					$sides[ $key ]['colors']  = array();
+					$sides[ $key ]['formats'] = array_intersect_key( $side['formats'], array_flip( $only ) );
 				}
 			}
 		}
@@ -1593,6 +1597,9 @@ class CatalogImport {
 					// Phase 83: Printify's templates stay (their sizes are matched again only by a new ZIP).
 					'printify_templates'       => $printify ? (object) ( $provider['printify_templates'] ?? array() ) : (object) array(),
 					'printify_template_misses' => $printify ? ( $provider['printify_template_misses'] ?? array() ) : array(),
+					// Phase 84 (ADR-146): the models' shapes and why some have none outlive an import that runs again.
+					'model_shapes'             => $printify ? (object) ( $provider['model_shapes'] ?? array() ) : (object) array(),
+					'model_shape_notes'        => $printify ? (object) ( $provider['model_shape_notes'] ?? array() ) : (object) array(),
 					'prodigi_scenes'           => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
 					'prodigi_masks'            => $this->bases->provider( $id )['prodigi_masks'] ?? array(),

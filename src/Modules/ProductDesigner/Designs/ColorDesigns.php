@@ -62,7 +62,8 @@ final class ColorDesigns {
 			'sides'   => is_array( $source['sides'] ?? null ) ? $source['sides'] : array(),
 		);
 
-		foreach ( array( 'background', 'threads' ) as $key ) {
+		// Phase 84: a part's zoom and frame of each phone model go with it.
+		foreach ( array( 'background', 'threads', 'models' ) as $key ) {
 			if ( is_array( $source[ $key ] ?? null ) ) {
 				$part[ $key ] = $source[ $key ];
 			}

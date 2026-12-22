@@ -95,7 +95,24 @@ export interface DesignDocument {
 	 * when every format has its own.
 	 */
 	readonly formats?: FormatDesigns;
+	/**
+	 * Phase 84 (ADR-146): the creator's zoom and frame of each phone model on
+	 * a model side, by side and size; a model left out fills its frame.
+	 */
+	readonly models?: ModelAdjustments;
 }
+
+/** A model's zoom (1–2) and its frame's centre as shares of the print area. */
+export interface ModelAdjust {
+	readonly zoom: number;
+	readonly x: number;
+	readonly y: number;
+}
+
+/** The adjustments of a design part's models, by side and size. */
+export type ModelAdjustments = Readonly<
+	Record< string, Readonly< Record< string, ModelAdjust > > >
+>;
 
 /** How a shared format design is fitted to a format (ADR-118). */
 export type AdaptMode = 'smart' | 'fill' | 'fit';
@@ -135,6 +152,7 @@ export interface ColorDesign {
 	readonly threads?: NonNullable< DesignDocument[ 'threads' ] >;
 	readonly background?: NonNullable< DesignDocument[ 'background' ] >;
 	readonly formats?: FormatDesigns;
+	readonly models?: ModelAdjustments;
 }
 
 /** The id of the shared design. */
@@ -362,7 +380,7 @@ function parsePart(
 	value: Record< string, unknown >
 ): Pick<
 	DesignDocument,
-	'sides' | 'background' | 'threads' | 'formats'
+	'sides' | 'background' | 'threads' | 'formats' | 'models'
 > | null {
 	const sides: Record< string, DesignObject[] > = {};
 	const raw =
@@ -397,6 +415,7 @@ function parsePart(
 	const threads = parseThreads( value.threads );
 	const background = parseBackground( value.background );
 	const formats = parseFormats( value.formats );
+	const models = parseModels( value.models );
 
 	for ( const side of Object.keys( background ?? {} ) ) {
 		sides[ side ] ??= [];
@@ -407,7 +426,42 @@ function parsePart(
 		...( background === undefined ? {} : { background } ),
 		...( threads === undefined ? {} : { threads } ),
 		...( formats === undefined ? {} : { formats } ),
+		...( models === undefined ? {} : { models } ),
 	};
+}
+
+/**
+ * A part's adjustments of models (phase 84): sound values only; undefined
+ * for none.
+ *
+ * @param value Value.
+ */
+export function parseModels( value: unknown ): ModelAdjustments | undefined {
+	const models: Record< string, Record< string, ModelAdjust > > = {};
+
+	for ( const [ side, sizes ] of Object.entries( recordOf( value ) ) ) {
+		for ( const [ size, adjust ] of Object.entries( recordOf( sizes ) ) ) {
+			if (
+				isRecord( adjust ) &&
+				typeof adjust.zoom === 'number' &&
+				typeof adjust.x === 'number' &&
+				typeof adjust.y === 'number' &&
+				adjust.zoom >= 1 &&
+				adjust.zoom <= 2 &&
+				adjust.x >= 0 &&
+				adjust.x <= 1 &&
+				adjust.y >= 0 &&
+				adjust.y <= 1
+			) {
+				models[ side ] = {
+					...models[ side ],
+					[ size ]: { zoom: adjust.zoom, x: adjust.x, y: adjust.y },
+				};
+			}
+		}
+	}
+
+	return Object.keys( models ).length === 0 ? undefined : models;
 }
 
 /**
@@ -1522,7 +1576,7 @@ export function partDoc( design: DesignDocument, id: string ): DesignDocument {
 			: designsOf( design ).find( ( item ) => item.id === id );
 	const source: Pick<
 		DesignDocument,
-		'sides' | 'background' | 'threads' | 'formats'
+		'sides' | 'background' | 'threads' | 'formats' | 'models'
 	> = found ?? { sides: {} };
 
 	return {
@@ -1533,6 +1587,7 @@ export function partDoc( design: DesignDocument, id: string ): DesignDocument {
 			: { background: source.background } ),
 		...( source.threads === undefined ? {} : { threads: source.threads } ),
 		...( source.formats === undefined ? {} : { formats: source.formats } ),
+		...( source.models === undefined ? {} : { models: source.models } ),
 		...( design.stitch === undefined ? {} : { stitch: design.stitch } ),
 	};
 }
@@ -1557,6 +1612,7 @@ export function withPart(
 			: { background: part.background } ),
 		...( part.threads === undefined ? {} : { threads: part.threads } ),
 		...( part.formats === undefined ? {} : { formats: part.formats } ),
+		...( part.models === undefined ? {} : { models: part.models } ),
 	};
 
 	if ( id === SHARED ) {
@@ -1682,6 +1738,9 @@ export function newColorDesign(
 					...( copy.formats === undefined
 						? {}
 						: { formats: copy.formats } ),
+					...( copy.models === undefined
+						? {}
+						: { models: copy.models } ),
 				},
 			],
 		},
@@ -1759,6 +1818,7 @@ function keptDesigns(
 			: { background: design.background } ),
 		...( design.threads === undefined ? {} : { threads: design.threads } ),
 		...( design.formats === undefined ? {} : { formats: design.formats } ),
+		...( design.models === undefined ? {} : { models: design.models } ),
 		...( design.stitch === undefined ? {} : { stitch: design.stitch } ),
 	};
 
@@ -1819,6 +1879,7 @@ function mergedParts(
 		...( Object.keys( background ).length === 0 ? {} : { background } ),
 		...( Object.keys( threads ).length === 0 ? {} : { threads } ),
 		...( first.formats === undefined ? {} : { formats: first.formats } ),
+		...( first.models === undefined ? {} : { models: first.models } ),
 	};
 }
 

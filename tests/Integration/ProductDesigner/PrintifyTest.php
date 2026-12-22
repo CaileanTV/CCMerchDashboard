@@ -20,6 +20,7 @@ use MerchBoard\Modules\Creators\CreatorStatus;
 use MerchBoard\Modules\ProductDesigner\Admin\PrintifyThumbnails;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
@@ -868,7 +869,7 @@ final class PrintifyTest extends IntegrationTestCase {
 		self::assertContains( 'front', $this->bases->provider( $base )['printify_cameras'] ?? array() );
 	}
 
-	public function test_the_templates_of_a_zip_go_to_the_models_of_their_name_and_pixels(): void {
+	public function test_the_templates_of_a_zip_are_traced_into_the_shapes_of_their_models(): void {
 		$id       = $this->import();
 		$provider = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
 		$rows     = array();
@@ -895,8 +896,20 @@ final class PrintifyTest extends IntegrationTestCase {
 		$zip  = new \ZipArchive();
 		$path = (string) wp_tempnam( 'merchboard-test-templates' );
 		$zip->open( $path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE );
-		$zip->addFromString( 'Hoodies S.png', Photo::png( 120, 200, array( 255, 255, 255 ), array( array( 10, 10, 20, 20, array( 0, 0, 0 ) ) ) ) );
-		$zip->addFromString( 'Hoodies M.png', Photo::png( 120, 200, array( 255, 255, 255 ) ) );
+		// Phase 84: a template's outline and camera hole are black lines, the hole light grey inside (the see-through grey on white).
+		$template = Photo::png(
+			120,
+			200,
+			array( 255, 255, 255 ),
+			array(
+				array( 12, 10, 96, 180, array( 0, 0, 0 ) ),
+				array( 14, 12, 92, 176, array( 255, 255, 255 ) ),
+				array( 24, 20, 36, 40, array( 0, 0, 0 ) ),
+				array( 26, 22, 32, 36, array( 190, 190, 190 ) ),
+			)
+		);
+		$zip->addFromString( 'Hoodies S.png', $template );
+		$zip->addFromString( 'Hoodies M.png', $template );
 		$zip->addFromString( 'Hoodies L.png', Photo::png( 120, 200, array( 255, 255, 255 ) ) );
 		$zip->addFromString( '__MACOSX/._Hoodies S.png', 'mac' );
 		$zip->addFromString( 'Template info.png', Photo::png( 50, 50, array( 255, 255, 255 ) ) );
@@ -911,20 +924,28 @@ final class PrintifyTest extends IntegrationTestCase {
 		);
 		wp_delete_file( $path );
 
-		$assets    = new DesignerAssetRepository( $this->wpdb );
-		$templates = new PrintifyTemplates( $this->bases, $this->base_service(), $assets, $this->files, $this->api );
+		$templates = new PrintifyTemplates( $this->bases, $this->base_service(), $this->api );
 
 		self::assertSame( 2, $templates->from_url( $id, $url ) );
 
 		$stored = $this->bases->provider( $id ) ?? self::fail( 'No provider data.' );
-		$base   = $this->bases->find( $id ) ?? self::fail( 'No base product.' );
+		$shape  = $stored['model_shapes']['S'] ?? self::fail( 'S has no shape.' );
 
-		self::assertSame( array( 'S', 'M' ), array_keys( $stored['printify_templates'] ) );
-		self::assertNotSame( $stored['printify_templates']['S'], $stored['printify_templates']['M'], 'Each file is an asset of its own.' );
-		self::assertSame( array( 'Hoodies L' ), $stored['printify_template_misses']['files'], 'L has other pixels; the Mac\'s copy and the legend are no templates.' );
-		self::assertSame( array( 'L' ), PrintifyTemplates::summary( $stored, $base )['missing'] ?? null );
-		self::assertSame( DesignerAssetRepository::LAYER, $assets->find( $stored['printify_templates']['S'] )['kind'] ?? null );
-		self::assertSame( 200, $assets->find( $stored['printify_templates']['S'] )['height'] ?? null, 'Small enough as it is.' );
+		self::assertSame( array( 'S', 'M' ), array_keys( $stored['model_shapes'] ) );
+		self::assertSame( ModelShapes::TEMPLATE, $shape['source'] );
+		self::assertFalse( $shape['approved'], 'A traced shape waits for the administrator.' );
+		self::assertCount( 1, $shape['holes'], 'The camera hole.' );
+		self::assertEqualsWithDelta( 0.1, min( 2.0, ...array_column( $shape['outline'], 0 ) ), 0.02 );
+		self::assertEqualsWithDelta( 0.05, min( 2.0, ...array_column( $shape['outline'], 1 ) ), 0.02 );
+		self::assertEqualsWithDelta( 0.2, min( 2.0, ...array_column( $shape['holes'][0], 0 ) ), 0.03 );
+		self::assertSame( array(), $stored['printify_templates'], 'The pictures are not kept.' );
+		self::assertSame( array( 'Hoodies L' ), PrintifyTemplates::unmatched( $stored ), 'L has other pixels; the Mac\'s copy and the legend are no templates.' );
+
+		// The administrator's own shape is never replaced by a template.
+		$this->base_service()->set_model_shape( $id, 'M', array( 'outline' => array( array( 0, 0 ), array( 1, 0 ), array( 1, 1 ), array( 0, 1 ) ) ) );
+
+		self::assertSame( 1, $templates->from_url( $id, $url ) );
+		self::assertSame( ModelShapes::MANUAL, $this->bases->provider( $id )['model_shapes']['M']['source'] ?? null );
 
 		// Another address is refused before any call.
 		$this->calls = array();
@@ -937,12 +958,11 @@ final class PrintifyTest extends IntegrationTestCase {
 			self::assertSame( array(), $this->calls );
 		}
 
-		// Removed, the assets go too.
-		$first = $stored['printify_templates']['S'];
+		// Forgotten, the list goes and the shapes stay.
 		$templates->remove( $id );
 
-		self::assertSame( array(), $this->bases->provider( $id )['printify_templates'] ?? null );
-		self::assertNull( $assets->find( $first ) );
+		self::assertNull( PrintifyTemplates::unmatched( $this->bases->provider( $id ) ) );
+		self::assertArrayHasKey( 'S', $this->bases->provider( $id )['model_shapes'] ?? array() );
 	}
 
 	public function test_with_no_view_chosen_only_each_model_gets_its_photo(): void {

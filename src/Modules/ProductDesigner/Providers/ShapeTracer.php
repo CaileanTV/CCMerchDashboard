@@ -1,0 +1,498 @@
+<?php
+/**
+ * A phone model's shape from a mask of what is printed (phase 84).
+ *
+ * @package MerchBoard
+ */
+
+declare(strict_types=1);
+
+namespace MerchBoard\Modules\ProductDesigner\Providers;
+
+use GdImage;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Phase 84 (ADR-146): turns a mask of the print area (a row of "1" for
+ * every printed cell and "0" for every other) into a shape: the outline of
+ * the largest printed part and the holes inside it (the camera), as
+ * simplified lists of points in shares of the print area. Fixed rules, no
+ * guessing: the same mask always gives the same shape.
+ *
+ * The provider's templates (a PNG per model) are read into such a mask by
+ * their black lines: the case's outline and the camera's are solid, the
+ * safe line is dashed. Outside the outline is not printed, and neither is
+ * a part closed by black lines that is mostly grey (the camera; the grey of
+ * the bleed inside the outline reaches the open part through the dashes).
+ * Red text and the red frame are no lines.
+ */
+final class ShapeTracer {
+
+	/**
+	 * The smallest hole kept, as a share of the print area.
+	 */
+	public const MIN_HOLE = 0.002;
+
+	/**
+	 * The smallest printed part, as a share of the print area.
+	 */
+	public const MIN_PRINTED = 0.2;
+
+	/**
+	 * How far a simplified line may stray, as a share of the longer side.
+	 */
+	private const TOLERANCE = 0.0025;
+
+	/**
+	 * The cells across a template's mask.
+	 */
+	public const CELLS = 300;
+
+	/**
+	 * The 8 neighbours, starting east and turning towards the top of the
+	 * picture (counter-clockwise as seen), as boundary tracing counts them.
+	 */
+	private const STEPS = array( array( 1, 0 ), array( 1, -1 ), array( 0, -1 ), array( -1, -1 ), array( -1, 0 ), array( -1, 1 ), array( 0, 1 ), array( 1, 1 ) );
+
+	/**
+	 * The shape of a mask; null when no part large enough is printed.
+	 *
+	 * @phpstan-param list<string> $rows
+	 *
+	 * @param string[] $rows The mask: a string of "0" and "1" per row, all of one length.
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null
+	 */
+	public static function trace( array $rows ): ?array {
+		$height = count( $rows );
+		$width  = 0 === $height ? 0 : strlen( $rows[0] );
+
+		if ( $width < 3 || $height < 3 ) {
+			return null;
+		}
+
+		$cells = array();
+
+		foreach ( $rows as $row ) {
+			if ( strlen( $row ) !== $width ) {
+				return null;
+			}
+
+			foreach ( str_split( $row ) as $cell ) {
+				$cells[] = '1' === $cell;
+			}
+		}
+
+		// The largest printed part.
+		$labels  = self::components( $cells, $width, $height );
+		$largest = self::largest( $labels['sizes'] );
+
+		if ( null === $largest || $labels['sizes'][ $largest ] < self::MIN_PRINTED * $width * $height ) {
+			return null;
+		}
+
+		$printed = array_map( static fn( int $label ): bool => $label === $largest, $labels['cells'] );
+		$outline = self::boundary( $printed, $width, $height );
+
+		// The holes: what is not printed and cannot be reached from the edge without crossing it.
+		$outside = self::outside( $printed, $width, $height );
+		$closed  = array_map( static fn( bool $in, bool $out ): bool => ! $in && ! $out, $printed, $outside );
+
+		$holes = self::components( $closed, $width, $height );
+		$sizes = array_filter( $holes['sizes'], static fn( int $size ): bool => $size >= self::MIN_HOLE * $width * $height );
+
+		arsort( $sizes );
+
+		$found = array();
+
+		foreach ( array_slice( array_keys( $sizes ), 0, ModelShapes::MAX_HOLES ) as $label ) {
+			$found[] = self::shares( self::boundary( array_map( static fn( int $cell ): bool => $cell === $label, $holes['cells'] ), $width, $height ), $width, $height );
+		}
+
+		// Top to bottom, then left to right: the same mask gives the same order.
+		usort( $found, static fn( array $a, array $b ): int => array( $a[0][1], $a[0][0] ) <=> array( $b[0][1], $b[0][0] ) );
+
+		return array(
+			'outline' => self::shares( $outline, $width, $height ),
+			'holes'   => $found,
+		);
+	}
+
+	/**
+	 * A template's mask (the provider's PNG of a model), laid on white and
+	 * read at CELLS across.
+	 *
+	 * @param GdImage $image The template.
+	 * @return list<string>
+	 */
+	public static function template_mask( GdImage $image ): array {
+		$width  = imagesx( $image );
+		$height = imagesy( $image );
+		$across = min( self::CELLS, $width );
+		$down   = max( 1, (int) round( $across * $height / max( 1, $width ) ) );
+		$flat   = imagecreatetruecolor( $width, $height );
+		$small  = imagecreatetruecolor( $across, $down );
+
+		if ( false === $flat || false === $small ) {
+			return array();
+		}
+
+		imagefill( $flat, 0, 0, (int) imagecolorallocate( $flat, 255, 255, 255 ) );
+		imagealphablending( $flat, true );
+		imagecopy( $flat, $image, 0, 0, 0, 0, $width, $height );
+		imagecopyresampled( $small, $flat, 0, 0, 0, 0, $across, $down, $width, $height );
+
+		$lines = array();
+		$grey  = array();
+
+		for ( $y = 0; $y < $down; $y++ ) {
+			for ( $x = 0; $x < $across; $x++ ) {
+				$color = (int) imagecolorat( $small, $x, $y );
+				$rgb   = array( ( $color >> 16 ) & 0xFF, ( $color >> 8 ) & 0xFF, $color & 0xFF );
+				$range = max( $rgb ) - min( $rgb );
+				$mean  = array_sum( $rgb ) / 3;
+
+				$lines[] = max( $rgb ) < 160 && $range < 60;
+				$grey[]  = $range < 25 && $mean >= 120 && $mean <= 235;
+			}
+		}
+
+		$outside = self::outside( $lines, $across, $down );
+		$closed  = array();
+
+		foreach ( $lines as $index => $line ) {
+			$closed[] = ! $line && ! $outside[ $index ];
+		}
+
+		$parts = self::components( $closed, $across, $down );
+		$open  = self::largest( $parts['sizes'] );
+		$greys = array();
+
+		foreach ( $parts['cells'] as $index => $label ) {
+			$greys[ $label ] = ( $greys[ $label ] ?? 0 ) + ( $grey[ $index ] ? 1 : 0 );
+		}
+
+		$rows = array();
+
+		for ( $y = 0; $y < $down; $y++ ) {
+			$line = '';
+
+			for ( $x = 0; $x < $across; $x++ ) {
+				$index = $y * $across + $x;
+				$label = $parts['cells'][ $index ];
+				// A closed part other than the open one that is mostly grey: a hole.
+				$hole  = 0 !== $label && $label !== $open && 2 * ( $greys[ $label ] ?? 0 ) > $parts['sizes'][ $label ];
+				$line .= ! $outside[ $index ] && ! $hole ? '1' : '0';
+			}
+
+			$rows[] = $line;
+		}
+
+		return $rows;
+	}
+
+	/**
+	 * The parts of a grid (4 neighbours): a label per cell (0 for none) and
+	 * the number of cells per label.
+	 *
+	 * @phpstan-param list<bool> $cells
+	 *
+	 * @param bool[] $cells  The grid, row by row: true for a cell of a part.
+	 * @param int    $width  Cells across.
+	 * @param int    $height Cells down.
+	 * @return array{cells: list<int>, sizes: array<int, int>}
+	 */
+	private static function components( array $cells, int $width, int $height ): array {
+		$labels = array_fill( 0, $width * $height, 0 );
+		$sizes  = array();
+		$next   = 0;
+
+		foreach ( $cells as $start => $cell ) {
+			if ( 0 !== $labels[ $start ] || ! $cell ) {
+				continue;
+			}
+
+			++$next;
+			$labels[ $start ] = $next;
+			$stack            = array( $start );
+			$count            = 0;
+
+			while ( array() !== $stack ) {
+				$index = (int) array_pop( $stack );
+				$x     = $index % $width;
+				++$count;
+
+				foreach ( array( 0 === $x ? -1 : $index - 1, $width - 1 === $x ? -1 : $index + 1, $index - $width, $index + $width ) as $near ) {
+					if ( $near >= 0 && $near < $width * $height && 0 === $labels[ $near ] && $cells[ $near ] ) {
+						$labels[ $near ] = $next;
+						$stack[]         = $near;
+					}
+				}
+			}
+
+			$sizes[ $next ] = $count;
+		}
+
+		return array(
+			'cells' => $labels,
+			'sizes' => $sizes,
+		);
+	}
+
+	/**
+	 * The label of the most cells; null for none.
+	 *
+	 * @param array<int, int> $sizes Cells per label.
+	 */
+	private static function largest( array $sizes ): ?int {
+		if ( array() === $sizes ) {
+			return null;
+		}
+
+		arsort( $sizes );
+
+		return (int) array_key_first( $sizes );
+	}
+
+	/**
+	 * The cells not in a part that the edge reaches (4 neighbours).
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part, row by row.
+	 * @param int    $width  Cells across.
+	 * @param int    $height Cells down.
+	 * @return list<bool>
+	 */
+	private static function outside( array $part, int $width, int $height ): array {
+		$seen  = array_fill( 0, $width * $height, false );
+		$stack = array();
+
+		for ( $x = 0; $x < $width; $x++ ) {
+			$stack[] = $x;
+			$stack[] = ( $height - 1 ) * $width + $x;
+		}
+
+		for ( $y = 0; $y < $height; $y++ ) {
+			$stack[] = $y * $width;
+			$stack[] = $y * $width + $width - 1;
+		}
+
+		while ( array() !== $stack ) {
+			$index = (int) array_pop( $stack );
+
+			if ( $seen[ $index ] || $part[ $index ] ) {
+				continue;
+			}
+
+			$seen[ $index ] = true;
+			$x              = $index % $width;
+			$y              = intdiv( $index, $width );
+
+			foreach ( array( array( $x - 1, $y ), array( $x + 1, $y ), array( $x, $y - 1 ), array( $x, $y + 1 ) ) as [ $nx, $ny ] ) {
+				if ( $nx >= 0 && $ny >= 0 && $nx < $width && $ny < $height ) {
+					$stack[] = $ny * $width + $nx;
+				}
+			}
+		}
+
+		return $seen;
+	}
+
+	/**
+	 * The outer boundary of a part (Moore's neighbours, Jacob's stop): its
+	 * edge cells in order.
+	 *
+	 * @phpstan-param list<bool> $part
+	 *
+	 * @param bool[] $part   The part, row by row.
+	 * @param int    $width  Cells across.
+	 * @param int    $height Cells down.
+	 * @return list<array{0: int, 1: int}>
+	 */
+	private static function boundary( array $part, int $width, int $height ): array {
+		$first = array_search( true, $part, true );
+
+		if ( false === $first ) {
+			return array();
+		}
+
+		$start  = array( $first % $width, intdiv( $first, $width ) );
+		$in     = static fn( int $x, int $y ): bool => $x >= 0 && $y >= 0 && $x < $width && $y < $height && $part[ $y * $width + $x ];
+		$points = array( $start );
+		$at     = $start;
+		$dir    = 7;
+		$limit  = 4 * $width * $height + 8;
+
+		for ( $step = 0; $step < $limit; $step++ ) {
+			$from  = 0 === $dir % 2 ? ( $dir + 7 ) % 8 : ( $dir + 6 ) % 8;
+			$moved = false;
+
+			for ( $turn = 0; $turn < 8; $turn++ ) {
+				$try = ( $from + $turn ) % 8;
+				$nx  = $at[0] + self::STEPS[ $try ][0];
+				$ny  = $at[1] + self::STEPS[ $try ][1];
+
+				if ( $in( $nx, $ny ) ) {
+					$at    = array( $nx, $ny );
+					$dir   = $try;
+					$moved = true;
+					break;
+				}
+			}
+
+			if ( ! $moved ) {
+				return $points;
+			}
+
+			$count = count( $points );
+
+			// Back at the second cell having just left the first: round once.
+			if ( $count >= 2 && $at === $points[1] && $points[ $count - 1 ] === $points[0] ) {
+				array_pop( $points );
+
+				return $points;
+			}
+
+			$points[] = $at;
+		}
+
+		return $points;
+	}
+
+	/**
+	 * Cells as shares of the grid, simplified to at most MAX_POINTS points.
+	 *
+	 * @phpstan-param list<array{0: int, 1: int}> $cells
+	 *
+	 * @param array<array{0: int, 1: int}> $cells  Cells in order.
+	 * @param int                          $width  Cells across.
+	 * @param int                          $height Cells down.
+	 * @return list<array{0: float, 1: float}>
+	 */
+	private static function shares( array $cells, int $width, int $height ): array {
+		$points    = array_map( static fn( array $cell ): array => array( (float) $cell[0], (float) $cell[1] ), $cells );
+		$tolerance = self::TOLERANCE * max( $width, $height );
+		$simple    = self::closed( $points, $tolerance );
+
+		$count = count( $simple );
+
+		while ( $count > ModelShapes::MAX_POINTS ) {
+			$tolerance *= 1.5;
+			$simple     = self::closed( $points, $tolerance );
+			$count      = count( $simple );
+		}
+
+		return array_map( static fn( array $point ): array => array( round( ( $point[0] + 0.5 ) / $width, 4 ), round( ( $point[1] + 0.5 ) / $height, 4 ) ), $simple );
+	}
+
+	/**
+	 * A closed line simplified (Douglas and Peucker), cut at its first point
+	 * and the point furthest from it.
+	 *
+	 * @phpstan-param list<array{0: float, 1: float}> $points
+	 *
+	 * @param array<array{0: float, 1: float}> $points    Points.
+	 * @param float                            $tolerance How far it may stray.
+	 * @return list<array{0: float, 1: float}>
+	 */
+	public static function closed( array $points, float $tolerance ): array {
+		$count = count( $points );
+
+		if ( $count <= 3 ) {
+			return $points;
+		}
+
+		$far  = 0;
+		$best = -1.0;
+
+		foreach ( $points as $index => $point ) {
+			$distance = ( $point[0] - $points[0][0] ) ** 2 + ( $point[1] - $points[0][1] ) ** 2;
+
+			if ( $distance > $best ) {
+				$best = $distance;
+				$far  = $index;
+			}
+		}
+
+		$first  = self::open( array_slice( $points, 0, $far + 1 ), $tolerance );
+		$second = self::open( array_merge( array_slice( $points, $far ), array( $points[0] ) ), $tolerance );
+
+		return array_merge( $first, array_slice( $second, 1, -1 ) );
+	}
+
+	/**
+	 * An open line simplified (Douglas and Peucker), its ends kept.
+	 *
+	 * @phpstan-param list<array{0: float, 1: float}> $points
+	 *
+	 * @param array<array{0: float, 1: float}> $points    Points.
+	 * @param float                            $tolerance How far it may stray.
+	 * @return list<array{0: float, 1: float}>
+	 */
+	private static function open( array $points, float $tolerance ): array {
+		$count = count( $points );
+
+		if ( $count <= 2 ) {
+			return $points;
+		}
+
+		$keep               = array_fill( 0, $count, false );
+		$keep[0]            = true;
+		$keep[ $count - 1 ] = true;
+		$stack              = array( array( 0, $count - 1 ) );
+
+		while ( array() !== $stack ) {
+			[ $from, $to ] = array_pop( $stack );
+
+			$far  = -1;
+			$best = $tolerance;
+
+			for ( $index = $from + 1; $index < $to; $index++ ) {
+				$distance = self::distance( $points[ $index ], $points[ $from ], $points[ $to ] );
+
+				if ( $distance > $best ) {
+					$best = $distance;
+					$far  = $index;
+				}
+			}
+
+			if ( $far > 0 ) {
+				$keep[ $far ] = true;
+				$stack[]      = array( $from, $far );
+				$stack[]      = array( $far, $to );
+			}
+		}
+
+		$kept = array();
+
+		foreach ( $points as $index => $point ) {
+			if ( $keep[ $index ] ) {
+				$kept[] = $point;
+			}
+		}
+
+		return $kept;
+	}
+
+	/**
+	 * A point's distance from the line through two others (from the first
+	 * when they are one).
+	 *
+	 * @param array{0: float, 1: float} $point The point.
+	 * @param array{0: float, 1: float} $a     The line's first point.
+	 * @param array{0: float, 1: float} $b     The line's last point.
+	 */
+	private static function distance( array $point, array $a, array $b ): float {
+		$dx     = $b[0] - $a[0];
+		$dy     = $b[1] - $a[1];
+		$length = sqrt( $dx * $dx + $dy * $dy );
+
+		if ( $length < 1e-9 ) {
+			return sqrt( ( $point[0] - $a[0] ) ** 2 + ( $point[1] - $a[1] ) ** 2 );
+		}
+
+		return abs( $dy * $point[0] - $dx * $point[1] + $b[0] * $a[1] - $b[1] * $a[0] ) / $length;
+	}
+}

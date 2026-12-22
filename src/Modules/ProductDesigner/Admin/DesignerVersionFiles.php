@@ -11,6 +11,8 @@ namespace MerchBoard\Modules\ProductDesigner\Admin;
 
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Security\Capabilities;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
@@ -212,11 +214,13 @@ final class DesignerVersionFiles {
 			$view = null === $this->dpi || '' === $size ? null : $this->dpi->view( $row, (string) $parts[1] );
 			$cut  = null !== $view && null !== $this->crop && isset( $view->formats[ $size ] );
 
-			if ( $cut ) {
-				// A format group's file in the shape of the order line's size (ADR-115); the stored file stays.
-				[ $across, $down ] = $view->kept( $size );
+			$frame = null !== $view && $cut ? self::frame_of( $view, $size, $row, $parts[2], $body ) : null;
+			$cut   = null !== $frame;
 
-				$body = $this->crop->cut( $body, (string) $file['mime'], (string) $file['file'], $across, $down );
+			if ( null !== $frame && null !== $this->crop ) {
+				// A format group's file in the shape of the order line's size (ADR-115); phase 84: a phone
+				// model's frame, zoomed and moved as the creator chose. The stored file stays.
+				$body = $this->crop->cut_box( $body, (string) $file['mime'], (string) $file['file'], $frame );
 			}
 
 			// The side's dpi in a print file that has none (made before 2.1.0, or just cut); the stored file stays.
@@ -235,6 +239,44 @@ final class DesignerVersionFiles {
 			),
 			'body'    => $body,
 		);
+	}
+
+	/**
+	 * Where a size is cut from a format side's file: the size's shape in the
+	 * middle (ADR-115) or a phone model's frame (phase 84, with the version's
+	 * zoom and move). Null for a file not drawn in the side's shape (made
+	 * before phase 83's sides of shapes were merged): it is sent as it is.
+	 *
+	 * @param BaseView             $view   The side.
+	 * @param string               $size   The order line's size.
+	 * @param array<string, mixed> $row    The version.
+	 * @param string|null          $design A colour design's id; null for the shared design.
+	 * @param string               $bytes  The stored file.
+	 * @return array{x: float, y: float, width: float, height: float}|null
+	 */
+	private static function frame_of( BaseView $view, string $size, array $row, ?string $design, string $bytes ): ?array {
+		$info = @getimagesizefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file is not cut.
+
+		[ $width, $height ] = $view->print_pixels();
+
+		if ( false === $info || $info[0] < 1 || $info[1] < 1 || abs( ( $info[0] / $info[1] ) / ( $width / $height ) - 1 ) > 0.01 ) {
+			return null;
+		}
+
+		$decoded = json_decode( is_string( $row['design'] ?? null ) ? $row['design'] : '', true );
+		$part    = is_array( $decoded ) ? $decoded : array();
+
+		if ( null !== $design ) {
+			$part = array();
+
+			foreach ( is_array( $decoded['designs'] ?? null ) ? $decoded['designs'] : array() as $item ) {
+				if ( is_array( $item ) && isset( $item['id'] ) && $design === $item['id'] ) {
+					$part = $item;
+				}
+			}
+		}
+
+		return ModelFrames::frame( $view, $size, ModelFrames::adjustment( $part, $view->key, $size ) );
 	}
 
 	/**

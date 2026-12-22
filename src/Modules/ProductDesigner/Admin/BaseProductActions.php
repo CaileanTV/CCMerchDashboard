@@ -24,6 +24,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
@@ -62,8 +64,10 @@ final class BaseProductActions {
 	 * @param DesignerBaseRename|null $names   The product names after the base product's name (phase 72).
 	 * @param ProdigiFulfillment|null $fulfillment Where Prodigi makes a product for Denmark (step 79.3).
 	 * @param PrintifyTemplates|null  $templates Printify's templates of the models (phase 83).
+	 * @param PrintifyShapes|null     $shapes   The measurement of the models' shapes (phase 84).
+	 * @param PrintifyModelSides|null $sides    Merges phase 83's sides of shapes (phase 84).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null ) {
 	}
 
 	/**
@@ -132,7 +136,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -351,6 +355,46 @@ final class BaseProductActions {
 					}
 
 					return BaseProductsPage::edit_url( $id, 'templates_read' );
+				case 'model_shapes':
+					// Phase 84 (ADR-146): approve the chosen models' shapes, or measure them again (all when none is chosen).
+					$sizes = array_values( array_filter( is_array( $input['sizes'] ?? null ) ? $input['sizes'] : array(), 'is_string' ) );
+
+					if ( 'measure' === $text( 'shapes_do' ) ) {
+						if ( null === $this->shapes ) {
+							return BaseProductsPage::edit_url( $id, PrintifyException::NOT_CONFIGURED );
+						}
+
+						return BaseProductsPage::edit_url( $id, $this->shapes->start( $id, array() === $sizes ? null : $sizes, true ) > 0 ? 'shapes_measuring' : 'shapes_nothing' );
+					}
+
+					$approved = $this->bases->approve_model_shapes( $id, 'approve_all' === $text( 'shapes_do' ) ? null : $sizes );
+
+					return BaseProductsPage::edit_url( $id, $approved > 0 ? 'shapes_approved' : 'shapes_nothing' );
+				case 'model_shape':
+					// Phase 84: the administrator's own shape of a model from the editor, or none.
+					$size = sanitize_text_field( $text( 'size' ) );
+
+					if ( '1' === $text( 'shape_remove' ) ) {
+						$this->bases->set_model_shape( $id, $size, null );
+
+						return BaseProductsPage::edit_url( $id, 'shape_removed' );
+					}
+
+					$shape = json_decode( $text( 'shape' ), true );
+
+					$this->bases->set_model_shape( $id, $size, is_array( $shape ) ? $shape : array() );
+
+					return BaseProductsPage::edit_url( $id, 'shape_saved' );
+				case 'model_sides_merge':
+					// Phase 84 (the owner's choice 2026-12-22): phase 83's sides of shapes become one model side per placement.
+					if ( null === $this->sides ) {
+						return BaseProductsPage::edit_url( $id, PrintifyException::NOT_CONFIGURED );
+					}
+
+					$this->sides->merge( $id );
+					$this->shapes?->changed( $id );
+
+					return BaseProductsPage::edit_url( $id, 'sides_merged' );
 				case 'printify_place':
 					// 2.16.4: a producer that makes the products in the EU, away from its address at Printify.
 					return BaseProductsPage::printify_url( PrintifyCatalog::set_place( absint( $text( 'producer' ) ), sanitize_text_field( $text( 'country' ) ) ) ? 'printify_place_saved' : 'printify_place_invalid' );

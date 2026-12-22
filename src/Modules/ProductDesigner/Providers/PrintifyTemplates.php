@@ -13,23 +13,24 @@ use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
-use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
-use Throwable;
 use ZipArchive;
 
 /**
  * Reads the ZIP of templates Printify offers on a product's page (a PNG
- * per model, e.g. a phone case's, at the print file's exact pixels) and
- * stores each as an image the designer draws over the print area. Optional:
- * without templates the designer shows what it always did.
+ * per model, e.g. a phone case's, at the print file's exact pixels). Phase
+ * 83 drew them over the print area, text and all; since phase 84 (ADR-146)
+ * each is traced into the model's shape (source `template`, ShapeTracer)
+ * and the picture itself is not kept. Optional: the measurement of the
+ * provider's photos and the administrator's editor give the others.
  *
  * A file belongs to a size when their names agree (case, "Galaxy" and
  * "+"/"Plus" aside, and without a prefix every file shares, e.g.
  * "ToughCases") and its pixels are those of the size's print area at
  * Printify. Files and sizes without a match are listed for the
- * administrator. Never printed and never in a mockup.
+ * administrator.
  */
 final class PrintifyTemplates {
 
@@ -39,11 +40,6 @@ final class PrintifyTemplates {
 	public const MAX_FILES = 300;
 
 	/**
-	 * The height a template is stored at: enough for the designer's screen.
-	 */
-	public const HEIGHT = 1000;
-
-	/**
 	 * The most pixels on a side of a template.
 	 */
 	private const MAX_SIDE = 6000;
@@ -51,17 +47,13 @@ final class PrintifyTemplates {
 	/**
 	 * Constructor.
 	 *
-	 * @param BaseProductRepository   $bases   Base products.
-	 * @param BaseProductService      $service Base products' changes (audit, rights).
-	 * @param DesignerAssetRepository $assets  Asset records.
-	 * @param DesignerFiles           $files   Private files that take our own files, not only uploads (the 2.19.0 stg test).
-	 * @param PrintifyApi|null        $api     Printify.
+	 * @param BaseProductRepository $bases   Base products.
+	 * @param BaseProductService    $service Base products' changes (audit, rights).
+	 * @param PrintifyApi|null      $api     Printify.
 	 */
 	public function __construct(
 		private BaseProductRepository $bases,
 		private BaseProductService $service,
-		private DesignerAssetRepository $assets,
-		private DesignerFiles $files,
 		private ?PrintifyApi $api = null
 	) {
 	}
@@ -128,7 +120,8 @@ final class PrintifyTemplates {
 	}
 
 	/**
-	 * Removes a base product's templates.
+	 * Forgets what a base product's templates did not match, and the
+	 * pictures phase 83 kept; the shapes traced from them stay.
 	 *
 	 * @param int $id Base product.
 	 * @throws DesignerException When the user may not or it is no Printify base product.
@@ -146,28 +139,20 @@ final class PrintifyTemplates {
 	}
 
 	/**
-	 * What the administrator sees: the sizes with a template, of how many,
-	 * and what did not match; null without templates.
+	 * What the administrator sees of the last ZIP: the files that matched no
+	 * model; null when no ZIP was read.
 	 *
 	 * @param array<string, mixed>|null $provider The base product's provider data.
-	 * @param BaseProduct               $base     Base product.
-	 * @return array{found: int, sizes: int, files: list<string>, missing: list<string>}|null
+	 * @return list<string>|null
 	 */
-	public static function summary( ?array $provider, BaseProduct $base ): ?array {
-		$templates = is_array( $provider['printify_templates'] ?? null ) ? $provider['printify_templates'] : array();
+	public static function unmatched( ?array $provider ): ?array {
+		$misses = is_array( $provider['printify_template_misses'] ?? null ) ? $provider['printify_template_misses'] : array();
 
-		if ( array() === $templates ) {
+		if ( array() === ( $misses['files'] ?? array() ) && array() === ( $misses['sizes'] ?? array() ) ) {
 			return null;
 		}
 
-		$misses = is_array( $provider['printify_template_misses'] ?? null ) ? $provider['printify_template_misses'] : array();
-
-		return array(
-			'found'   => count( array_intersect_key( $templates, array_flip( $base->sizes ) ) ),
-			'sizes'   => count( $base->sizes ),
-			'files'   => array_values( array_filter( is_array( $misses['files'] ?? null ) ? $misses['files'] : array(), 'is_string' ) ),
-			'missing' => array_values( array_diff( $base->sizes, array_keys( $templates ) ) ),
-		);
+		return array_values( array_filter( is_array( $misses['files'] ?? null ) ? $misses['files'] : array(), 'is_string' ) );
 	}
 
 	/**
@@ -265,17 +250,22 @@ final class PrintifyTemplates {
 	}
 
 	/**
-	 * Reads a ZIP of templates into the base product.
+	 * Reads a ZIP of templates into the base product's shapes: a model with
+	 * a manual or approved shape keeps it.
 	 *
 	 * @param BaseProduct $base Base product.
 	 * @param string      $path The ZIP.
-	 * @return int The sizes with a template.
-	 * @throws DesignerException When the ZIP holds nothing to read.
-	 * @throws Throwable When Printify refuses or fails (PrintifyException) or it cannot be stored.
+	 * @return int The shapes stored.
+	 * @throws DesignerException When the ZIP holds nothing to read (also PrintifyException when Printify refuses or fails, DatabaseException when it cannot be stored).
 	 */
 	private function read( BaseProduct $base, string $path ): int {
 		if ( ! class_exists( ZipArchive::class ) || ! function_exists( 'imagecreatefromstring' ) ) {
 			throw new DesignerException( DesignerException::TEMPLATES_UNREADABLE );
+		}
+
+		// About a third of a second per file: a ZIP of 51 phones takes longer than PHP's usual 30 seconds.
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 300 ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- Tracing many templates in one request.
 		}
 
 		$zip = new ZipArchive();
@@ -295,33 +285,30 @@ final class PrintifyTemplates {
 				throw new DesignerException( DesignerException::TEMPLATES_UNMATCHED );
 			}
 
-			$stored = $this->store( $base, $zip, $files, array_values( array_unique( $match['sizes'] ) ) );
+			$traced = $this->traced( $zip, $files, array_values( array_unique( $match['sizes'] ) ) );
 		} finally {
 			$zip->close();
 		}
 
-		$templates = array();
+		$shapes = array();
 
 		foreach ( $match['sizes'] as $size => $name ) {
-			$templates[ $size ] = $stored[ $name ];
+			if ( isset( $traced[ $name ] ) ) {
+				$shapes[ $size ] = $traced[ $name ];
+			}
 		}
 
-		try {
-			$this->service->set_printify_templates(
-				(int) $base->id,
-				$templates,
-				array(
-					'files' => array_slice( $match['files'], 0, self::MAX_FILES ),
-					'sizes' => array_values( array_diff( $base->sizes, array_keys( $templates ) ) ),
-				)
-			);
-		} catch ( Throwable $e ) {
-			$this->forget( array_values( $stored ) );
+		// The pictures phase 83 kept go; what did not match is listed.
+		$this->service->set_printify_templates(
+			(int) $base->id,
+			array(),
+			array(
+				'files' => array_slice( $match['files'], 0, self::MAX_FILES ),
+				'sizes' => array_values( array_diff( $base->sizes, array_keys( $shapes ) ) ),
+			)
+		);
 
-			throw $e;
-		}
-
-		return count( $templates );
+		return $this->service->store_model_shapes( (int) $base->id, $shapes, false );
 	}
 
 	/**
@@ -407,126 +394,37 @@ final class PrintifyTemplates {
 	}
 
 	/**
-	 * Stores the files that belong to a size, each at most HEIGHT pixels
-	 * high; forgets them again when one fails.
+	 * The shapes of the files that belong to a size, by file name; a file
+	 * whose shape cannot be traced is left out.
 	 *
 	 * @phpstan-param list<string> $names
 	 *
-	 * @param BaseProduct                                  $base  Base product.
 	 * @param ZipArchive                                   $zip   The ZIP.
 	 * @param array<string, array{0: int, 1: int, 2: int}> $files Index, width and height by name.
-	 * @param string[]                                     $names The files to store.
-	 * @return array<string, int> Asset by file name.
-	 * @throws DesignerException When a file cannot be read or stored.
-	 * @throws DatabaseException When it cannot be recorded.
+	 * @param string[]                                     $names The files to trace.
+	 * @return array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>
 	 */
-	private function store( BaseProduct $base, ZipArchive $zip, array $files, array $names ): array {
-		$stored = array();
+	private function traced( ZipArchive $zip, array $files, array $names ): array {
+		$traced = array();
 
-		try {
-			foreach ( $names as $name ) {
-				$bytes = $zip->getFromIndex( $files[ $name ][0] );
-				$png   = false === $bytes ? null : self::scaled( $bytes );
+		foreach ( $names as $name ) {
+			$bytes = $zip->getFromIndex( $files[ $name ][0] );
+			$image = false === $bytes ? false : @imagecreatefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A downloaded image; failure is checked.
+			$shape = false === $image ? null : ShapeTracer::trace( ShapeTracer::template_mask( $image ) );
 
-				if ( null === $png ) {
-					throw new DesignerException( DesignerException::TEMPLATES_UNREADABLE );
-				}
-
-				$stored[ $name ] = $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – template ' . $name, $this->stored_png( $png ) );
-			}
-		} catch ( DesignerException | DatabaseException $e ) {
-			$this->forget( array_values( $stored ) );
-
-			throw $e;
-		}
-
-		return $stored;
-	}
-
-	/**
-	 * A template as a PNG at most HEIGHT pixels high; null when GD cannot
-	 * read it.
-	 *
-	 * @param string $bytes The template.
-	 */
-	private static function scaled( string $bytes ): ?string {
-		$image = @imagecreatefromstring( $bytes ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A downloaded image; failure is checked.
-
-		if ( false === $image ) {
-			return null;
-		}
-
-		$factor = min( 1, self::HEIGHT / max( 1, imagesy( $image ) ) );
-		$width  = max( 1, (int) round( imagesx( $image ) * $factor ) );
-		$height = max( 1, (int) round( imagesy( $image ) * $factor ) );
-		$canvas = imagecreatetruecolor( $width, $height );
-
-		if ( false === $canvas ) {
-			return null;
-		}
-
-		// White under the template: the designer multiplies it over the design, so white shows nothing.
-		imagefill( $canvas, 0, 0, (int) imagecolorallocate( $canvas, 255, 255, 255 ) );
-		imagecopyresampled( $canvas, $image, 0, 0, 0, 0, $width, $height, imagesx( $image ), imagesy( $image ) );
-		ob_start();
-		imagepng( $canvas, null, 9 );
-		$png = (string) ob_get_clean();
-
-		return '' === $png ? null : $png;
-	}
-
-	/**
-	 * Stores a PNG as a private file.
-	 *
-	 * @param string $png The PNG.
-	 * @return array{file: string, mime: string, width: int, height: int, bytes: int}
-	 * @throws DesignerException When it cannot be stored.
-	 */
-	private function stored_png( string $png ): array {
-		$path = DesignerFiles::temporary_path( 'merchboard-template' );
-
-		if ( false === file_put_contents( $path, $png ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A temporary file of the template.
-			throw new DesignerException( DesignerException::FILE_MISSING );
-		}
-
-		try {
-			return $this->files->store(
-				array(
-					'name'     => 'template.png',
-					'tmp_name' => $path,
-					'error'    => UPLOAD_ERR_OK,
-					'size'     => strlen( $png ),
-				),
-				true
-			);
-		} finally {
-			if ( is_file( $path ) ) {
-				wp_delete_file( $path );
+			if ( null !== $shape ) {
+				$traced[ $name ] = array(
+					'outline'  => $shape['outline'],
+					'holes'    => $shape['holes'],
+					'safe'     => ModelShapes::SAFE_MM,
+					'source'   => ModelShapes::TEMPLATE,
+					'approved' => false,
+					'at'       => time(),
+				);
 			}
 		}
-	}
 
-	/**
-	 * Deletes assets this run stored; never throws.
-	 *
-	 * @phpstan-param list<int> $ids
-	 *
-	 * @param int[] $ids Assets.
-	 */
-	private function forget( array $ids ): void {
-		foreach ( $ids as $asset_id ) {
-			try {
-				$asset = $this->assets->find( $asset_id );
-
-				if ( null !== $asset && DesignerAssetRepository::LAYER === $asset['kind'] ) {
-					$this->assets->delete( $asset['id'] );
-					$this->files->delete( $asset['file'] );
-				}
-			} catch ( Throwable ) {
-				// Nothing points at it; a leftover does no harm.
-				continue;
-			}
-		}
+		return $traced;
 	}
 
 	/**

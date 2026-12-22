@@ -2241,17 +2241,57 @@ input:disabled + .merchboard-sounds__upload {
 	color: var(--merchboard-text-muted);
 }
 
-// Phase 83 (ADR-145): the provider's template of a model over the print area.
-// Multiplied, so its white shows nothing, its grey (bleed, camera hole)
-// shades the design and its lines stay; never part of a file.
-.merchboard-product-designer__template {
+// Phase 84 (ADR-146): a phone model's frame and shape over the print area;
+// never part of a file.
+.merchboard-product-designer__model {
 	position: absolute;
 	inset: 0;
 	width: 100%;
 	height: 100%;
 	pointer-events: none;
-	mix-blend-mode: multiply;
-	opacity: 0.85;
+	overflow: visible;
+}
+
+.merchboard-product-designer__model-shade {
+	fill: var(--merchboard-trim-shade);
+}
+
+.merchboard-product-designer__model-hole {
+	fill: var(--merchboard-model-hole);
+	stroke: var(--merchboard-trim-edge);
+	stroke-width: 1px;
+}
+
+.merchboard-product-designer__model-edge {
+	fill: none;
+	stroke: var(--merchboard-trim-edge);
+	stroke-width: 1.5px;
+}
+
+.merchboard-product-designer__model-safe {
+	fill: none;
+	stroke: var(--merchboard-trim-line);
+	stroke-width: 1px;
+	stroke-dasharray: 4 3;
+}
+
+.merchboard-product-designer__model-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2) var(--merchboard-space-3);
+	align-items: center;
+	margin-top: var(--merchboard-space-2);
+
+	p {
+		flex-basis: 100%;
+	}
+}
+
+.merchboard-product-designer__model-control {
+	display: inline-flex;
+	gap: var(--merchboard-space-1);
+	align-items: center;
+	font-size: var(--merchboard-text-sm);
 }
 
 // The cutting line (ADR-115): drawn over the canvas, never part of a file.

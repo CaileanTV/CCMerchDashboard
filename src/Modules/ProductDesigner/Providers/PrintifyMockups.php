@@ -12,6 +12,8 @@ namespace MerchBoard\Modules\ProductDesigner\Providers;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
@@ -211,9 +213,12 @@ class PrintifyMockups {
 			$variant = (string) $provider['variants'][ $color ][ $size ];
 		}
 
-		$part = ColorDesigns::part_of( self::design_of( $version ), $color );
+		$design = self::design_of( $version );
+		$part   = ColorDesigns::part_of( $design, $color );
+		$model  = PrintifyModels::variant_sizes( $provider['variants'] )[ $variant ] ?? '';
+		$models = ModelFrames::sides( $base, PrintifyCatalog::SOURCE );
 		// Only the sides of the variant's size: a phone model has the side of its shape (2.18.0).
-		$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, PrintifyModels::variant_sizes( $provider['variants'] )[ $variant ] ?? '' );
+		$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, $model );
 
 		if ( '' === $variant || array() === $sides ) {
 			self::fail( PrintifyException::INVALID );
@@ -238,14 +243,16 @@ class PrintifyMockups {
 			$uploads[] = $this->api->upload_url( 'preview-' . $id . '-' . substr( (string) preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $side ) ), 0, 40 ) . '.png', SignedPrintFiles::url( $id, $side, null, $part ) );
 			// Stored at once: every upload is archived, even if the product is never made.
 			set_transient( self::PREVIEW . $id, array_merge( $state, array( 'uploads' => $uploads ) ), self::PREVIEW_TTL );
+			// Phase 84: a phone model shows its frame of the file.
+			$spot     = self::spot( $models, $design, $part, $side, $model );
 			$places[] = array(
 				'position' => $provider['placements'][ $side ],
 				'images'   => array(
 					array(
 						'id'    => (string) end( $uploads ),
-						'x'     => 0.5,
-						'y'     => 0.5,
-						'scale' => 1,
+						'x'     => $spot['x'],
+						'y'     => $spot['y'],
+						'scale' => $spot['scale'],
 						'angle' => 0,
 					),
 				),
@@ -630,17 +637,26 @@ class PrintifyMockups {
 		$sizes    = PrintifyModels::variant_sizes( $provider['variants'] );
 		$uploaded = array();
 		$placed   = array();
+		$models   = ModelFrames::sides( $base, PrintifyCatalog::SOURCE );
 
 		// Each colour's design has its own print files (ADR-096), so its own print area; each shape of print area too (2.18.0).
 		foreach ( $variants as $variant => $color ) {
 			$part  = ColorDesigns::part_of( $design, $color );
-			$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, $sizes[ (string) $variant ] ?? '' );
+			$size  = $sizes[ (string) $variant ] ?? '';
+			$sides = PrintifyModels::for_size( self::printed( $version, $provider['placements'], $base, $part ), $base, $size );
 
 			if ( array() === $sides ) {
 				continue;
 			}
 
-			$group = $part . "\n" . implode( ',', $sides );
+			// Phase 84 (ADR-146): on a model side each model prints its frame of the one file, so models group by where it goes.
+			$spots = array();
+
+			foreach ( $sides as $side ) {
+				$spots[ $side ] = self::spot( $models, $design, $part, $side, $size );
+			}
+
+			$group = $part . "\n" . implode( ',', $sides ) . "\n" . (string) wp_json_encode( $spots );
 
 			if ( ! isset( $areas[ $group ] ) ) {
 				$places = array();
@@ -661,9 +677,9 @@ class PrintifyMockups {
 						'images'   => array(
 							array(
 								'id'    => $upload,
-								'x'     => 0.5,
-								'y'     => 0.5,
-								'scale' => 1,
+								'x'     => $spots[ $side ]['x'],
+								'y'     => $spots[ $side ]['y'],
+								'scale' => $spots[ $side ]['scale'],
 								'angle' => 0,
 							),
 						),
@@ -1704,6 +1720,30 @@ class PrintifyMockups {
 		}
 
 		return array_values( array_filter( array_map( 'strval', array_keys( $placements ) ), static fn( string $side ): bool => isset( $used[ $side ] ) && ! in_array( $side, $stitched, true ) ) );
+	}
+
+	/**
+	 * Where a side's file goes on a variant's print area: on a model side
+	 * (phase 84, ADR-146) the model's frame with the design's zoom and move,
+	 * elsewhere the whole area.
+	 *
+	 * @param array<string, BaseView> $models The model sides by key.
+	 * @param array<mixed>            $design The version's design.
+	 * @param string                  $part   The colour design's id, or the shared design.
+	 * @param string                  $side   Side key.
+	 * @param string                  $size   The variant's size.
+	 * @return array{x: float, y: float, scale: float}
+	 */
+	private static function spot( array $models, array $design, string $part, string $side, string $size ): array {
+		if ( ! isset( $models[ $side ], $models[ $side ]->formats[ $size ] ) ) {
+			return array(
+				'x'     => 0.5,
+				'y'     => 0.5,
+				'scale' => 1.0,
+			);
+		}
+
+		return ModelFrames::placement( ModelFrames::frame( $models[ $side ], $size, ModelFrames::adjustment( ColorDesigns::part( $design, $part ), $side, $size ) ) );
 	}
 
 	/**

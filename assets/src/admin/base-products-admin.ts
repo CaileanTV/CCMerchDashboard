@@ -12,6 +12,7 @@ import { attachAreaPicker } from './area-picker';
 import { attachBlankImages } from './blank-images';
 import { attachClipartUpload } from './clipart-upload';
 import { attachColorPhotos } from './color-photos';
+import { attachShapeEditor } from './model-shapes';
 import { readScene } from './psd-scene';
 import { attachSilhouette } from './silhouette';
 import { LAYERS, readTemplate, TemplateError } from './psd-template';
@@ -749,3 +750,7 @@ document
 document
 	.querySelectorAll< HTMLElement >( '[data-merchboard-blank-images]' )
 	.forEach( attachBlankImages );
+
+document
+	.querySelectorAll< HTMLFormElement >( 'form[data-merchboard-shape-editor]' )
+	.forEach( attachShapeEditor );

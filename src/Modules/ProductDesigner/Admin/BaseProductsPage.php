@@ -20,6 +20,8 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductService;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
@@ -36,7 +38,9 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
@@ -268,41 +272,127 @@ final class BaseProductsPage {
 	}
 
 	/**
-	 * Printify's templates (phase 83, ADR-145): a link to the ZIP of the
-	 * product's page or the ZIP itself; what matched; removing them.
+	 * The shape of each phone model (phase 84, ADR-146): the list with each
+	 * model's shape and state, approving, measuring again, the editor of
+	 * the administrator's own shape, Printify's ZIP of templates and the
+	 * merge of phase 83's sides of shapes.
 	 *
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $provider Its provider data.
 	 */
-	private static function render_printify_templates( BaseProduct $base, array $provider ): void {
-		$summary = PrintifyTemplates::summary( $provider, $base );
+	private static function render_model_shapes( BaseProduct $base, array $provider ): void {
+		$sides  = ModelFrames::sides( $base, PrintifyCatalog::SOURCE );
+		$merge  = PrintifyModelSides::mergeable( $base, $provider );
+		$shapes = ModelShapes::all( $provider );
+		$notes  = ModelShapes::notes( $provider );
+		$action = '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 
-		echo '<hr><h3 id="merchboard-printify-templates">' . esc_html__( 'Templates of the models', 'merchboard' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'Optional. Printify offers a ZIP of templates on many products\' pages (e.g. a PNG per phone model with the camera hole, the print area and the safe area). With them, creators see the chosen model\'s template over the design; without them, the designer shows what it always did. A file belongs to a model when its name and its pixels match. The templates are never printed.', 'merchboard' ) . '</p>';
+		if ( array() === $sides && array() === $merge ) {
+			return;
+		}
 
-		if ( null !== $summary ) {
-			/* translators: 1: models with a template, 2: models. */
-			echo '<p><strong>' . esc_html( sprintf( __( 'Templates: %1$d of %2$d models.', 'merchboard' ), $summary['found'], $summary['sizes'] ) ) . '</strong></p>';
+		echo '<hr><h3 id="merchboard-model-shapes">' . esc_html__( 'Shapes of the models', 'merchboard' ) . '</h3>';
 
-			if ( array() !== $summary['missing'] ) {
-				echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of models. */ __( 'Models without a template (%d)', 'merchboard' ), count( $summary['missing'] ) ) ) . '</summary><p>' . esc_html( implode( ', ', $summary['missing'] ) ) . '</p></details>';
+		if ( array() !== $merge ) {
+			echo '<p>' . esc_html__( 'This base product was imported with a side per shape of print area. Merge them into one side, where creators design once and check and adjust the design per model. Drafts are moved onto the new side when they are opened; products already in the shop keep their files.', 'merchboard' ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="model_sides_merge">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Merge the sides of shapes', 'merchboard' ) . '</button></p></form>';
+
+			return;
+		}
+
+		echo '<p class="description">' . esc_html__( 'Creators see a model\'s shape (camera hole, edges, safe area) over the design once it is approved; a model without one shows a plain outline. Shapes are measured from the provider\'s photos after an import, traced from a ZIP of templates or drawn here. Your own shapes are never replaced.', 'merchboard' ) . '</p>';
+
+		$running = PrintifyShapes::summary( $base );
+
+		if ( null !== $running ) {
+			/* translators: 1: models measured, 2: models to measure. */
+			$line = sprintf( __( 'Measurement: %1$d of %2$d models.', 'merchboard' ), $running['done'], $running['total'] );
+
+			if ( PrintifyShapes::RUNNING === $running['state'] ) {
+				$line .= ' ' . __( 'Being measured…', 'merchboard' );
+			} elseif ( PrintifyShapes::FAILED === $running['state'] ) {
+				$line .= ' ' . __( 'It stopped; measure again to finish.', 'merchboard' );
 			}
 
-			if ( array() !== $summary['files'] ) {
-				echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of files. */ __( 'Files that matched no model by name and pixels (%d)', 'merchboard' ), count( $summary['files'] ) ) ) . '</summary><p>' . esc_html( implode( ', ', $summary['files'] ) ) . '</p></details>';
+			echo '<p>' . esc_html( $line ) . '</p>';
+		}
+
+		$models = array();
+
+		foreach ( $sides as $view ) {
+			foreach ( $view->formats as $size => $format ) {
+				$models[ (string) $size ] = array(
+					'size'      => (string) $size,
+					'width_mm'  => $format['width_mm'],
+					'height_mm' => $format['height_mm'],
+					'shape'     => $shapes[ (string) $size ] ?? null,
+				);
 			}
 		}
 
-		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="printify_templates"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		$states  = array(
+			'approved'            => __( 'Approved', 'merchboard' ),
+			'unapproved'          => __( 'Awaiting approval', 'merchboard' ),
+			ModelShapes::UNSURE   => __( 'Missing shape (the measurement was unsure)', 'merchboard' ),
+			ModelShapes::NO_FRONT => __( 'Missing shape (no photo from the front)', 'merchboard' ),
+			ModelShapes::FAILED   => __( 'Missing shape (the measurement failed)', 'merchboard' ),
+			'missing'             => __( 'Missing shape', 'merchboard' ),
+		);
+		$sources = array(
+			ModelShapes::MANUAL   => __( 'Your own', 'merchboard' ),
+			ModelShapes::MEASURED => __( 'Measured', 'merchboard' ),
+			ModelShapes::TEMPLATE => __( 'From templates', 'merchboard' ),
+		);
+		$counts  = array_count_values( array_map( static fn( array $model ): string => ModelShapes::state( $model['shape'], $notes[ $model['size'] ] ?? null ), $models ) );
+
+		/* translators: 1: approved shapes, 2: shapes awaiting approval, 3: models without a shape. */
+		echo '<p><strong>' . esc_html( sprintf( __( '%1$d approved, %2$d awaiting approval, %3$d without a shape.', 'merchboard' ), $counts['approved'] ?? 0, $counts['unapproved'] ?? 0, count( $models ) - ( $counts['approved'] ?? 0 ) - ( $counts['unapproved'] ?? 0 ) ) ) . '</strong></p>';
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="model_shapes">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<div style="max-height:32em;overflow:auto"><table class="widefat striped"><thead><tr><td class="check-column"></td><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Shape', 'merchboard' ) . '</th><th>' . esc_html__( 'State', 'merchboard' ) . '</th><th>' . esc_html__( 'Source', 'merchboard' ) . '</th></tr></thead><tbody>';
+
+		foreach ( $models as $model ) {
+			$state = ModelShapes::state( $model['shape'], $notes[ $model['size'] ] ?? null );
+
+			echo '<tr><th scope="row" class="check-column"><input type="checkbox" name="sizes[]" value="' . esc_attr( $model['size'] ) . '" aria-label="' . esc_attr( $model['size'] ) . '"></th>';
+			echo '<td>' . esc_html( $model['size'] ) . '<br><span class="description">' . esc_html( sprintf( '%s × %s mm', SalesAmount::format( (int) round( $model['width_mm'] * 100 ) ), SalesAmount::format( (int) round( $model['height_mm'] * 100 ) ) ) ) . '</span></td>';
+			echo '<td>' . ModelShapes::svg( $model['shape'], $model['width_mm'], $model['height_mm'], 64 ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Our own SVG of numbers.
+			echo '<td>' . esc_html( $states[ $state ] ?? $state ) . '</td>';
+			echo '<td>' . esc_html( null === $model['shape'] ? '–' : ( $sources[ $model['shape']['source'] ] ?? '' ) ) . '</td></tr>';
+		}
+
+		echo '</tbody></table></div>';
+		echo '<p><button type="submit" class="button" name="shapes_do" value="approve">' . esc_html__( 'Approve the chosen', 'merchboard' ) . '</button> ';
+		echo '<button type="submit" class="button button-primary" name="shapes_do" value="approve_all">' . esc_html__( 'Approve all', 'merchboard' ) . '</button> ';
+		echo '<button type="submit" class="button" name="shapes_do" value="measure">' . esc_html__( 'Measure shapes again', 'merchboard' ) . '</button></p>';
+		echo '<p class="description">' . esc_html__( 'Measuring again takes the chosen models, or every model when none is chosen; it replaces measured and traced shapes, never your own. It makes a temporary product at Printify that is deleted again.', 'merchboard' ) . '</p></form>';
+
+		// The editor (base-products-admin.ts) shows the form; without it, the shapes are approved or measured only.
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-merchboard-shape-editor="' . esc_attr( (string) wp_json_encode( array_values( $models ) ) ) . '" hidden>' . $action . '<input type="hidden" name="do" value="model_shape"><input type="hidden" name="shape" value="">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<h4>' . esc_html__( 'Draw a model\'s shape', 'merchboard' ) . '</h4></form>';
+
+		$unmatched = PrintifyTemplates::unmatched( $provider );
+
+		echo '<h4 id="merchboard-printify-templates">' . esc_html__( 'Templates (optional)', 'merchboard' ) . '</h4>';
+		echo '<p class="description">' . esc_html__( 'Printify offers a ZIP of templates on many products\' pages (a PNG per phone model). Each file that matches a model by name and pixels is traced into its shape, to approve as any other. The pictures are not kept.', 'merchboard' ) . '</p>';
+
+		if ( null !== $unmatched && array() !== $unmatched ) {
+			echo '<details><summary>' . esc_html( sprintf( /* translators: %d: number of files. */ __( 'Files that matched no model by name and pixels (%d)', 'merchboard' ), count( $unmatched ) ) ) . '</summary><p>' . esc_html( implode( ', ', $unmatched ) ) . '</p></details>';
+		}
+
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="printify_templates">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<p><label>' . esc_html__( 'Link to the ZIP', 'merchboard' ) . ' <input type="url" name="templates_url" class="regular-text" placeholder="https://images.printify.com/api/catalog/…"></label></p>';
 		/* translators: %s: largest file size, e.g. "25 MB". */
 		echo '<p><label>' . esc_html( sprintf( __( 'Or the ZIP itself (at most %s)', 'merchboard' ), size_format( DesignerFiles::max_bytes() ) ) ) . ' <input type="file" name="templates_zip" accept=".zip,application/zip"></label></p>';
 		echo '<p><button type="submit" class="button">' . esc_html__( 'Read templates', 'merchboard' ) . '</button>';
 
-		if ( null !== $summary ) {
-			echo ' <button type="submit" class="button" name="templates_remove" value="1">' . esc_html__( 'Remove templates', 'merchboard' ) . '</button>';
+		if ( null !== $unmatched ) {
+			echo ' <button type="submit" class="button" name="templates_remove" value="1">' . esc_html__( 'Forget the list of files', 'merchboard' ) . '</button>';
 		}
 
 		echo '</p></form>';
@@ -366,8 +456,14 @@ final class BaseProductsPage {
 
 		return match ( $code ) {
 			'saved'                                 => array( __( 'The base product was saved. A new base price reaches the designer products in the shop in the background.', 'merchboard' ), 'success' ),
-			'templates_read'                        => array( __( 'The templates were read. See below which models got one.', 'merchboard' ), 'success' ),
-			'templates_removed'                     => array( __( 'The templates were removed.', 'merchboard' ), 'success' ),
+			'templates_read'                        => array( __( 'The templates were read. The shapes traced from them await your approval below.', 'merchboard' ), 'success' ),
+			'templates_removed'                     => array( __( 'The list of files without a model was forgotten. The shapes stay.', 'merchboard' ), 'success' ),
+			'shapes_measuring'                      => array( __( 'The shapes are being measured in the background. Reload the page in a few minutes.', 'merchboard' ), 'success' ),
+			'shapes_nothing'                        => array( __( 'There was nothing to approve or measure.', 'merchboard' ), 'warning' ),
+			'shapes_approved'                       => array( __( 'The shapes were approved. Creators see them in the designer.', 'merchboard' ), 'success' ),
+			'shape_saved'                           => array( __( 'Your shape of the model was saved and approved.', 'merchboard' ), 'success' ),
+			'shape_removed'                         => array( __( 'The model\'s shape was removed. Creators see a plain outline until it gets a new one.', 'merchboard' ), 'success' ),
+			'sides_merged'                          => array( __( 'The sides were merged. The shapes of the models are being measured.', 'merchboard' ), 'success' ),
 			'templates_unreadable'                  => array( __( 'The templates could not be read. Give the link of the ZIP from Printify\'s product page or the ZIP itself.', 'merchboard' ), 'error' ),
 			'templates_unmatched'                   => array( __( 'No file of the ZIP matched a model by name and pixels. Nothing was changed.', 'merchboard' ), 'error' ),
 			'price_scheduled'                       => array( __( 'The base product was saved. Prices that go up apply in 14 days, and the creators who design on it were told; everything else applies now.', 'merchboard' ), 'warning' ),
@@ -683,7 +779,7 @@ final class BaseProductsPage {
 		}
 
 		// ADR-118: on a base product with formats (a poster), whether they can share one design.
-		if ( null !== $base && null !== $base->id && array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats ) ) {
+		if ( null !== $base && null !== $base->id && array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats && ! ModelFrames::is_model_side( $view, $base->source ) ) ) {
 			$share = $this->bases->provider( (int) $base->id )['share_formats'] ?? true;
 
 			echo '<tr><th scope="row">' . esc_html__( 'Shared design across formats', 'merchboard' ) . '</th><td><input type="hidden" name="formats_shown" value="1"><label><input type="checkbox" name="share_formats" value="1"' . checked( $share, true, false ) . '> ' . esc_html__( 'Creators can use one design for all formats', 'merchboard' ) . '</label><p class="description">' . esc_html__( 'The design is fitted to each format automatically, per orientation, and a creator can still give a format its own design. Without the tick, each format is designed on its own.', 'merchboard' ) . '</p></td></tr>';
@@ -824,9 +920,9 @@ final class BaseProductsPage {
 			$this->render_product_names( $base, $designs );
 			self::render_extra_choice( $base, $this->decimals );
 
-			// Phase 83 (ADR-145): Printify's templates of each model, drawn over the print area in the designer.
+			// Phase 84 (ADR-146): the shape of each phone model.
 			if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] ) {
-				self::render_printify_templates( $base, $gelato );
+				self::render_model_shapes( $base, $gelato );
 			}
 
 			$this->render_creator_access( $base );

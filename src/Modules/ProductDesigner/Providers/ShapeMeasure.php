@@ -1,0 +1,455 @@
+<?php
+/**
+ * A phone model's shape measured on the provider's straight-on photo (phase 84).
+ *
+ * @package MerchBoard
+ */
+
+declare(strict_types=1);
+
+namespace MerchBoard\Modules\ProductDesigner\Providers;
+
+use GdImage;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Phase 84 (ADR-146), without any AI: a measuring pattern is printed on the
+ * model at the provider (green, a black line every 10 % and magenta lines
+ * through the middle), and the provider's straight-on photo ("front") of it
+ * is read with fixed rules:
+ *
+ * - the magenta line and the black lines in the profiles of a band of the
+ *   photo give where the print area lies and how large it is, per axis
+ *   (least squares; lines that stray are dropped, at most until MIN_LINES
+ *   are left);
+ * - a print area's cell is printed where the photo is green there;
+ * - ShapeTracer turns that mask into the shape.
+ *
+ * A measurement counts only when every check holds (enough lines, little
+ * straying, the same scale across and down, a sound share printed and a
+ * hole in the top half); else the model is "unsure" and keeps its shape.
+ */
+final class ShapeMeasure {
+
+	/**
+	 * The fewest lines found per axis.
+	 */
+	public const MIN_LINES = 5;
+
+	/**
+	 * The most a line may stray from the fit, in photo pixels.
+	 */
+	public const MAX_STRAY = 1.5;
+
+	/**
+	 * The most the scales across and down may differ.
+	 */
+	public const MAX_SKEW = 0.02;
+
+	/**
+	 * The share of the print area that must be printed: at least and at most.
+	 */
+	public const MIN_SHOWN = 0.35;
+
+	public const MAX_SHOWN = 0.8;
+
+	/**
+	 * The cells across a mask.
+	 */
+	public const CELLS = 160;
+
+	/**
+	 * The longest side of a pattern sent to the provider.
+	 */
+	public const PATTERN_PIXELS = 2400;
+
+	/**
+	 * A measuring pattern of a print area's shape as a PNG; null without GD.
+	 *
+	 * @param int $width  The print area's width in pixels.
+	 * @param int $height Its height.
+	 */
+	public static function pattern( int $width, int $height ): ?string {
+		$factor = min( 1.0, self::PATTERN_PIXELS / max( 1, $width, $height ) );
+		$across = max( 20, (int) round( $width * $factor ) );
+		$down   = max( 20, (int) round( $height * $factor ) );
+		$image  = function_exists( 'imagecreate' ) ? imagecreate( $across, $down ) : false;
+
+		if ( false === $image ) {
+			return null;
+		}
+
+		// A palette image: a few colours, a small file.
+		imagecolorallocate( $image, 0, 210, 60 );
+
+		$black   = (int) imagecolorallocate( $image, 0, 0, 0 );
+		$magenta = (int) imagecolorallocate( $image, 230, 0, 200 );
+		$line    = max( 2, (int) round( 0.0028 * max( $across, $down ) ) );
+
+		for ( $tenth = 1; $tenth < 10; $tenth++ ) {
+			$color = 5 === $tenth ? $magenta : $black;
+			$x     = (int) round( $across * $tenth / 10 - $line / 2 );
+			$y     = (int) round( $down * $tenth / 10 - $line / 2 );
+
+			imagefilledrectangle( $image, $x, 0, $x + $line - 1, $down - 1, $color );
+			imagefilledrectangle( $image, 0, $y, $across - 1, $y + $line - 1, $color );
+		}
+
+		ob_start();
+		imagepng( $image, null, 9 );
+
+		$png = (string) ob_get_clean();
+
+		return '' === $png ? null : $png;
+	}
+
+	/**
+	 * Reads a straight-on photo of the pattern on a model.
+	 *
+	 * @param GdImage $photo  The photo.
+	 * @param float   $aspect The model's print area, width by height.
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int}, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null}
+	 */
+	public static function read( GdImage $photo, float $aspect ): array {
+		$width  = imagesx( $photo );
+		$height = imagesy( $photo );
+		$checks = array(
+			'lines_x' => 0,
+			'lines_y' => 0,
+			'stray'   => 0.0,
+			'skew'    => 0.0,
+			'shown'   => 0.0,
+			'holes'   => 0,
+		);
+
+		// Across: the columns of a band below the camera.
+		$dark    = array_fill( 0, $width, 0 );
+		$magenta = array_fill( 0, $width, 0 );
+		$top     = (int) ( $height * 0.5 );
+		$bottom  = (int) ( $height * 0.85 );
+
+		for ( $x = 0; $x < $width; $x++ ) {
+			for ( $y = $top; $y < $bottom; $y += 2 ) {
+				$kind = self::kind( $photo, $x, $y );
+
+				$dark[ $x ]    += 'dark' === $kind ? 1 : 0;
+				$magenta[ $x ] += 'magenta' === $kind ? 1 : 0;
+			}
+		}
+
+		$band   = max( 1, ( $bottom - $top ) / 2 );
+		$across = self::fit( self::peaks( $magenta, $band * 0.6, 8 ), self::peaks( $dark, $band * 0.6, 6 ), self::peaks( $dark, $band * 0.9, 6 ), $width );
+
+		if ( null === $across ) {
+			return self::unsure( $checks );
+		}
+
+		// Down: the rows of a band right of the middle, between the lines.
+		$dark    = array_fill( 0, $height, 0 );
+		$magenta = array_fill( 0, $height, 0 );
+		$left    = max( 0, (int) ( $across['centre'] + 0.3 * $across['step'] ) );
+		$right   = min( $width, (int) ( $across['centre'] + 2.7 * $across['step'] ) );
+
+		for ( $y = 0; $y < $height; $y++ ) {
+			for ( $x = $left; $x < $right; $x++ ) {
+				$kind = self::kind( $photo, $x, $y );
+
+				$dark[ $y ]    += 'dark' === $kind ? 1 : 0;
+				$magenta[ $y ] += 'magenta' === $kind ? 1 : 0;
+			}
+		}
+
+		$band = max( 1, $right - $left );
+		$down = self::fit( self::peaks( $magenta, $band * 0.6, 8 ), self::peaks( $dark, $band * 0.6, 6 ), self::peaks( $dark, $band * 0.9, 6 ), $height );
+
+		if ( null === $down ) {
+			$checks['lines_x'] = $across['lines'];
+
+			return self::unsure( $checks );
+		}
+
+		// The print area's pixels per photo pixel, across and down, must agree: a straight-on photo.
+		$per_x = $aspect / ( 10 * $across['step'] );
+		$per_y = 1 / ( 10 * $down['step'] );
+
+		$checks['lines_x'] = $across['lines'];
+		$checks['lines_y'] = $down['lines'];
+		$checks['stray']   = round( max( $across['stray'], $down['stray'] ), 2 );
+		$checks['skew']    = round( abs( $per_x / $per_y - 1 ), 4 );
+
+		$mask  = self::mask( $photo, $across, $down, $aspect );
+		$shown = substr_count( implode( '', $mask ), '1' ) / max( 1, strlen( implode( '', $mask ) ) );
+		$shape = ShapeTracer::trace( $mask );
+
+		$checks['shown'] = round( $shown, 3 );
+		$checks['holes'] = null === $shape ? 0 : count( array_filter( $shape['holes'], static fn( array $hole ): bool => self::middle( $hole )[1] < 0.5 ) );
+
+		$ok = min( $across['lines'], $down['lines'] ) >= self::MIN_LINES
+			&& $checks['stray'] <= self::MAX_STRAY
+			&& $checks['skew'] <= self::MAX_SKEW
+			&& $shown >= self::MIN_SHOWN && $shown <= self::MAX_SHOWN
+			&& null !== $shape && $checks['holes'] > 0;
+
+		return array(
+			'ok'     => $ok,
+			'reason' => $ok ? '' : ModelShapes::UNSURE,
+			'checks' => $checks,
+			'shape'  => $ok ? $shape : null,
+		);
+	}
+
+	/**
+	 * An unsure measurement.
+	 *
+	 * @param array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int} $checks What was found.
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int}, shape: null}
+	 */
+	private static function unsure( array $checks ): array {
+		return array(
+			'ok'     => false,
+			'reason' => ModelShapes::UNSURE,
+			'checks' => $checks,
+			'shape'  => null,
+		);
+	}
+
+	/**
+	 * A photo pixel's kind: `dark` (a line), `magenta`, `green` (the
+	 * print) or `other`.
+	 *
+	 * @param GdImage $photo The photo.
+	 * @param int     $x     Across.
+	 * @param int     $y     Down.
+	 */
+	private static function kind( GdImage $photo, int $x, int $y ): string {
+		$color = (int) imagecolorat( $photo, $x, $y );
+		$red   = ( $color >> 16 ) & 0xFF;
+		$green = ( $color >> 8 ) & 0xFF;
+		$blue  = $color & 0xFF;
+
+		return match ( true ) {
+			$red + $green + $blue < 240 => 'dark',
+			$red > 140 && $blue > 110 && $green < 120 => 'magenta',
+			$green > $red + 50 && $green > $blue + 50 => 'green',
+			default => 'other',
+		};
+	}
+
+	/**
+	 * The middles of the runs of a profile at least as high as a level and
+	 * at most so wide.
+	 *
+	 * @param array<int, int> $profile Counts by position.
+	 * @param float           $level   The least count.
+	 * @param int             $widest  The widest run.
+	 * @return list<float>
+	 */
+	private static function peaks( array $profile, float $level, int $widest ): array {
+		$peaks = array();
+		$start = null;
+
+		foreach ( $profile as $at => $count ) {
+			if ( $count >= $level ) {
+				$start ??= $at;
+			} elseif ( null !== $start ) {
+				if ( $at - $start <= $widest ) {
+					$peaks[] = ( $start + $at - 1 ) / 2;
+				}
+
+				$start = null;
+			}
+		}
+
+		return $peaks;
+	}
+
+	/**
+	 * The lines of one axis: where the middle is and how far apart the
+	 * tenths are, from the magenta line and the black lines. The spacing is
+	 * the one that explains the most strong lines; lines that stray more
+	 * than MAX_STRAY are dropped while more than MIN_LINES are left.
+	 *
+	 * @phpstan-param list<float> $anchors
+	 * @phpstan-param list<float> $peaks
+	 * @phpstan-param list<float> $strong
+	 *
+	 * @param float[] $anchors The magenta lines.
+	 * @param float[] $peaks   The black lines.
+	 * @param float[] $strong  The black lines across the whole band.
+	 * @param int     $size    The photo's pixels on the axis.
+	 * @return array{centre: float, step: float, lines: int, stray: float}|null
+	 */
+	private static function fit( array $anchors, array $peaks, array $strong, int $size ): ?array {
+		if ( 1 !== count( $anchors ) ) {
+			return null;
+		}
+
+		$anchor = $anchors[0];
+		$best   = null;
+
+		foreach ( $strong as $peak ) {
+			$step = abs( $peak - $anchor );
+
+			if ( $step < 5 || $step > $size / 4 ) {
+				continue;
+			}
+
+			$pairs = self::pairs( $anchor, $step, $peaks );
+
+			if ( null === $best || count( $pairs ) > count( $best ) ) {
+				$best = $pairs;
+			}
+		}
+
+		if ( null === $best || count( $best ) < 3 ) {
+			return null;
+		}
+
+		do {
+			$line  = self::line( $best );
+			$worst = null;
+			$stray = 0.0;
+
+			foreach ( $best as $index => [ $k, $at ] ) {
+				$off = abs( $line[0] + $line[1] * $k - $at );
+
+				if ( $off > $stray ) {
+					$stray = $off;
+					$worst = $index;
+				}
+			}
+
+			$again = $stray > self::MAX_STRAY && count( $best ) > self::MIN_LINES && null !== $worst && 0 !== $best[ $worst ][0];
+
+			if ( $again ) {
+				unset( $best[ $worst ] );
+				$best = array_values( $best );
+			}
+		} while ( $again );
+
+		return array(
+			'centre' => $line[0],
+			'step'   => $line[1],
+			'lines'  => count( $best ),
+			'stray'  => $stray,
+		);
+	}
+
+	/**
+	 * The lines that fit a spacing: the tenth (-5 to 5) and where its line
+	 * is, the magenta one as 0.
+	 *
+	 * @phpstan-param list<float> $peaks
+	 *
+	 * @param float   $anchor The magenta line.
+	 * @param float   $step   The spacing.
+	 * @param float[] $peaks  The black lines.
+	 * @return list<array{0: int, 1: float}>
+	 */
+	private static function pairs( float $anchor, float $step, array $peaks ): array {
+		$pairs = array( array( 0, $anchor ) );
+
+		for ( $k = -5; $k <= 5; $k++ ) {
+			if ( 0 === $k ) {
+				continue;
+			}
+
+			$want  = $anchor + $k * $step;
+			$found = null;
+
+			foreach ( $peaks as $peak ) {
+				if ( abs( $peak - $want ) < 0.2 * $step && ( null === $found || abs( $peak - $want ) < abs( $found - $want ) ) ) {
+					$found = $peak;
+				}
+			}
+
+			if ( null !== $found ) {
+				$pairs[] = array( $k, $found );
+			}
+		}
+
+		return $pairs;
+	}
+
+	/**
+	 * The least squares line through the tenths: where 0 is and the step.
+	 *
+	 * @phpstan-param list<array{0: int, 1: float}> $pairs
+	 *
+	 * @param array<array{0: int, 1: float}> $pairs Tenth and position.
+	 * @return array{0: float, 1: float}
+	 */
+	private static function line( array $pairs ): array {
+		$n   = count( $pairs );
+		$sk  = 0.0;
+		$sp  = 0.0;
+		$skk = 0.0;
+		$skp = 0.0;
+
+		foreach ( $pairs as [ $k, $p ] ) {
+			$sk  += $k;
+			$sp  += $p;
+			$skk += $k * $k;
+			$skp += $k * $p;
+		}
+
+		$under = $n * $skk - $sk * $sk;
+		$slope = abs( $under ) < 1e-9 ? 0.0 : ( $n * $skp - $sk * $sp ) / $under;
+
+		return array( ( $sp - $slope * $sk ) / $n, $slope );
+	}
+
+	/**
+	 * The mask of the print area: a cell is printed when the photo is green
+	 * within 3 pixels of where it lies.
+	 *
+	 * @param GdImage                                                     $photo  The photo.
+	 * @param array{centre: float, step: float, lines: int, stray: float} $across The lines across.
+	 * @param array{centre: float, step: float, lines: int, stray: float} $down   The lines down.
+	 * @param float                                                       $aspect The model's print area, width by height.
+	 * @return list<string>
+	 */
+	private static function mask( GdImage $photo, array $across, array $down, float $aspect ): array {
+		$width   = imagesx( $photo );
+		$height  = imagesy( $photo );
+		$columns = self::CELLS;
+		$rows    = max( 1, (int) round( $columns / max( 0.05, $aspect ) ) );
+		$mask    = array();
+
+		for ( $row = 0; $row < $rows; $row++ ) {
+			$line = '';
+
+			for ( $column = 0; $column < $columns; $column++ ) {
+				$x     = (int) round( $across['centre'] + $across['step'] * ( ( $column + 0.5 ) / $columns * 10 - 5 ) );
+				$y     = (int) round( $down['centre'] + $down['step'] * ( ( $row + 0.5 ) / $rows * 10 - 5 ) );
+				$green = false;
+
+				for ( $dy = -3; $dy <= 3 && ! $green; $dy += 3 ) {
+					for ( $dx = -3; $dx <= 3 && ! $green; $dx += 3 ) {
+						$green = $x + $dx >= 0 && $y + $dy >= 0 && $x + $dx < $width && $y + $dy < $height && 'green' === self::kind( $photo, $x + $dx, $y + $dy );
+					}
+				}
+
+				$line .= $green ? '1' : '0';
+			}
+
+			$mask[] = $line;
+		}
+
+		return $mask;
+	}
+
+	/**
+	 * The middle of a list of points.
+	 *
+	 * @param array<array{0: float, 1: float}> $points Points.
+	 * @return array{0: float, 1: float}
+	 */
+	public static function middle( array $points ): array {
+		$count = max( 1, count( $points ) );
+
+		return array( array_sum( array_column( $points, 0 ) ) / $count, array_sum( array_column( $points, 1 ) ) / $count );
+	}
+}

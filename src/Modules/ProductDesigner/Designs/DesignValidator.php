@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use Closure;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\Clipart;
@@ -134,7 +135,7 @@ final class DesignValidator {
 	 * @param string[]|null $colors   The chosen colours (null: every colour of the base product).
 	 * @param int[]         $kept     The images the stored design already has; never taken from the request.
 	 * @param string[]      $shapes   The shape group of each side (ShapeGroups::of()); a design shared across a group's shapes links to it.
-	 * @return array{version: int, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, stitch?: string, designs?: list<array{id: string, colors: list<string>, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}}>}
+	 * @return array{version: int, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, models?: array<string, array<string, array{zoom: float, x: float, y: float}>>, stitch?: string, designs?: list<array{id: string, colors: list<string>, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, models?: array<string, array<string, array{zoom: float, x: float, y: float}>>}>}
 	 * @throws DesignerException When the design is invalid (DESIGN_INVALID).
 	 */
 	public function validate( mixed $design, BaseProduct $base, array $stitches = array(), ?array $colors = null, array $kept = array(), array $shapes = array() ): array {
@@ -180,7 +181,7 @@ final class DesignValidator {
 	 * @param mixed         $designs Input.
 	 * @param BaseProduct   $base    The base product.
 	 * @param string[]|null $colors  The chosen colours (null: all of the base product).
-	 * @return list<array{id: string, colors: list<string>, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}}>
+	 * @return list<array{id: string, colors: list<string>, sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, models?: array<string, array<string, array{zoom: float, x: float, y: float}>>}>
 	 * @throws DesignerException When a design is refused.
 	 */
 	private function designs( mixed $designs, BaseProduct $base, ?array $colors ): array {
@@ -242,7 +243,7 @@ final class DesignValidator {
 	 *
 	 * @param array<mixed, mixed> $design Input.
 	 * @param BaseProduct         $base   The base product.
-	 * @return array{sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}}
+	 * @return array{sides: array<string, list<array<string, mixed>>>, background?: array<string, string>, threads?: array<string, array<string, string>>, formats?: array{shared: array<string, array{width: int, height: int, objects: list<array<string, mixed>>, background?: string}>, links: array<string, string>, fit: array<string, string>}, models?: array<string, array<string, array{zoom: float, x: float, y: float}>>}
 	 * @throws DesignerException When something is refused.
 	 */
 	private function part( array $design, BaseProduct $base ): array {
@@ -293,6 +294,13 @@ final class DesignValidator {
 
 		if ( null !== $formats ) {
 			$normalized['formats'] = $formats;
+		}
+
+		// Phase 84 (ADR-146): the creator's zoom and frame of each model of a model side.
+		$models = ModelFrames::normalize( $design['models'] ?? null, ModelFrames::sides( $base, $base->source ) );
+
+		if ( array() !== $models ) {
+			$normalized['models'] = $models;
 		}
 
 		return $normalized;

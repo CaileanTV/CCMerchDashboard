@@ -22,6 +22,8 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\Bases\ShapeGroups;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
@@ -403,7 +405,7 @@ final class MeDesignerController extends RestController {
 
 		foreach ( $this->bases->all() as $base ) {
 			// Phase 80 (ADR-142): an active one only while it is open to the creator.
-			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ), array_values( $this->bases->provider( (int) $base->id )['printify_templates'] ?? array() ) ), true ) ) ) {
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1598,12 +1600,16 @@ final class MeDesignerController extends RestController {
 		$stored    = null === $base->id ? null : $this->bases->provider( $base->id );
 		$shapes    = ShapeGroups::of( $base, $stored );
 		$provider  = $previewer instanceof PrintifyMockups ? $stored : null;
+		// Phase 84 (ADR-146): the sides whose sizes are phone models, each model's approved shape, and what merged sides were.
+		$models = ModelFrames::sides( $base, (string) ( $stored['source'] ?? '' ) );
+		$shown  = ModelShapes::shown( $stored );
+		$merged = $stored['merged_sides'] ?? array();
 
 		return array(
 			'id'               => (int) $base->id,
 			'preview'          => null !== $previewer,
-			// Phase 83: whether the finished product can be shown per model (a size); only Printify takes one.
-			'preview_models'   => $previewer instanceof PrintifyMockups && array() !== $shapes,
+			// Phases 83 and 84: whether the finished product can be shown per model (a size); only Printify takes one.
+			'preview_models'   => $previewer instanceof PrintifyMockups && ( array() !== $shapes || array() !== $models ),
 			// Step 57.22: the main image among the provider's photos; Printify only with views for the shop.
 			'preview_choice'   => $previewer instanceof PrintfulMockups || ( $previewer instanceof PrintifyMockups && array() !== ( $provider['printify_photos'] ?? null ) ),
 			'stitches'         => null === $this->mockups ? array() : $this->mockups->stitches( $base ),
@@ -1621,7 +1627,7 @@ final class MeDesignerController extends RestController {
 			'color_label'      => $stored['axes']['color'] ?? '',
 			// ADR-118: whether the formats of a poster can share one design.
 			// Phase 83 (ADR-145): also the shapes of a phone case's models.
-			'share_formats'    => ( array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats ) || array() !== $shapes ) && ( $stored['share_formats'] ?? false ),
+			'share_formats'    => ( array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats && ! isset( $models[ $view->key ] ) ) || array() !== $shapes ) && ( $stored['share_formats'] ?? false ),
 			// Phase 78: the sizes made of each colour key, null when every pair is made; and the most variations.
 			'pairs'            => self::pairs( $base, $stored ),
 			'max_variations'   => DesignerVariations::MAX,
@@ -1640,7 +1646,7 @@ final class MeDesignerController extends RestController {
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
-			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, self::templates( $view, $stored ) ), $base->views ),
+			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown ) : null, $merged[ $view->key ] ?? null ), $base->views ),
 		);
 	}
 
@@ -1702,31 +1708,46 @@ final class MeDesignerController extends RestController {
 	}
 
 	/**
-	 * Printify's templates of a side's sizes (phase 83, ADR-145): every
-	 * template when the side has no sizes of its own.
+	 * A model side's models for the designer (phase 84, ADR-146): each size
+	 * with its print size and its approved shape (null: a plain outline).
 	 *
-	 * @param BaseView                  $view     The side.
-	 * @param array<string, mixed>|null $provider The base product's provider data.
-	 * @return array<string, int>
+	 * @param BaseView                                                                                                                  $view  The model side.
+	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown Approved shapes by size.
+	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null}>
 	 */
-	private static function templates( BaseView $view, ?array $provider ): array {
-		$templates = is_array( $provider['printify_templates'] ?? null ) ? $provider['printify_templates'] : array();
+	private static function models_data( BaseView $view, array $shown ): array {
+		$models = array();
 
-		return array() === $view->sizes ? $templates : array_intersect_key( $templates, array_flip( $view->sizes ) );
+		foreach ( $view->formats as $size => $format ) {
+			// What the model keeps of the print area when it fills its frame ("Fill", ADR-115).
+			[ $across, $down ] = $view->kept( (string) $size );
+
+			$models[] = array(
+				'size'      => (string) $size,
+				'width_mm'  => $format['width_mm'],
+				'height_mm' => $format['height_mm'],
+				'across'    => round( $across, 5 ),
+				'down'      => round( $down, 5 ),
+				'shape'     => $shown[ (string) $size ] ?? null,
+			);
+		}
+
+		return $models;
 	}
 
 	/**
 	 * A side of a base product as the designer draws it (also the admin's
 	 * images without background, ADR-114).
 	 *
-	 * @param BaseProduct        $base    Base product.
-	 * @param BaseView           $view    The side.
-	 * @param array<string, int> $figures The photos under the guides by camera name (ADR-122).
-	 * @param string|null        $shape   The side's shape group (phase 83, ShapeGroups); null for none.
-	 * @param array<string, int> $templates Printify's template of each of the side's sizes (phase 83).
+	 * @param BaseProduct                                                                                                                     $base    Base product.
+	 * @param BaseView                                                                                                                        $view    The side.
+	 * @param array<string, int>                                                                                                              $figures The photos under the guides by camera name (ADR-122).
+	 * @param string|null                                                                                                                     $shape   The side's shape group (phase 83, ShapeGroups); null for none.
+	 * @param list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array<string, mixed>|null}>|null $models A model side's models (phase 84); null for any other side.
+	 * @param array{width: int, height: int, link: string, keys: list<string>, version: int}|null                                             $merged What the merged sides' designs were drawn at (phase 84); null for none.
 	 * @return array<string, mixed>
 	 */
-	public static function view_data( BaseProduct $base, BaseView $view, array $figures = array(), ?string $shape = null, array $templates = array() ): array {
+	public static function view_data( BaseProduct $base, BaseView $view, array $figures = array(), ?string $shape = null, ?array $models = null, ?array $merged = null ): array {
 		[ $print_width, $print_height ] = $view->print_pixels();
 
 		$pack = '' === $view->thread_pack ? null : ThreadPacks::find( $view->thread_pack );
@@ -1745,13 +1766,16 @@ final class MeDesignerController extends RestController {
 			'sizes'        => $view->sizes,
 			// ADR-115: the values the side belongs to, and where each of its sizes is cut.
 			'colors'       => $view->colors,
-			'trims'        => (object) $view->trims(),
+			// Phase 84: a model side draws each model's frame instead of the cuts.
+			'trims'        => (object) ( null === $models ? $view->trims() : array() ),
 			// ADR-118: a format side can share a design with the other formats of its value.
-			'format'       => array() !== $view->formats,
+			'format'       => array() !== $view->formats && null === $models,
 			// Phase 83: the placement whose other shapes can share the side's design.
 			'shape_group'  => $shape,
-			// Phase 83: Printify's template of each size, drawn over the print area as a guide; never printed.
-			'templates'    => (object) $templates,
+			// Phase 84 (ADR-146): a model side's models with their print sizes and shapes; null for any other side.
+			'models'       => $models,
+			// Phase 84: the print size and link the designs of the sides merged into this one had; null for none.
+			'merged'       => $merged,
 			'small'        => $view->small,
 			'scene'        => $view->scene,
 			// ADR-122: where the views of a print around the product face, with their names and photos.

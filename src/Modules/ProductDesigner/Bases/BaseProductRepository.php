@@ -694,10 +694,14 @@ class BaseProductRepository {
 	 * model's photo and every camera its models were seen with
 	 * (`printify_models`, `printify_main`, `printify_cameras`; phase 82), and
 	 * Prodigi's scenes chosen for mockups (`prodigi_scenes`; null for
-	 * Prodigi's default, step 62.4); null for an own base product.
+	 * Prodigi's default, step 62.4), each phone model's shape and why one
+	 * has none, and the sides of shapes merged into a model side with the
+	 * print size and link their designs had (`model_shapes`,
+	 * `model_shape_notes`, `merged_sides`; phase 84); null for an own
+	 * base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, version: int}>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -760,6 +764,10 @@ class BaseProductRepository {
 				'files' => array_values( array_slice( array_filter( $current && is_array( $decoded['printify_template_misses']['files'] ?? null ) ? $decoded['printify_template_misses']['files'] : array(), 'is_string' ), 0, 300 ) ),
 				'sizes' => array_values( array_slice( array_filter( $current && is_array( $decoded['printify_template_misses']['sizes'] ?? null ) ? $decoded['printify_template_misses']['sizes'] : array(), 'is_string' ), 0, 1000 ) ),
 			),
+			// Phase 84 (ADR-146): each model's shape, why a model has none, and the shape sides merged into a model side.
+			'model_shapes'             => ModelShapes::map( $current && is_array( $decoded['model_shapes'] ?? null ) ? $decoded['model_shapes'] : array() ),
+			'model_shape_notes'        => ModelShapes::notes( $current ? $decoded : null ),
+			'merged_sides'             => self::merged( $current && is_array( $decoded['merged_sides'] ?? null ) ? $decoded['merged_sides'] : array() ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
 			'prodigi_scenes'           => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
@@ -1132,6 +1140,81 @@ class BaseProductRepository {
 				'printify_template_misses' => $misses,
 			)
 		);
+	}
+
+	/**
+	 * The shape sides merged into a model side (phase 84): the print size
+	 * and link their designs had, by the model side's key.
+	 *
+	 * @param array<mixed> $value Decoded JSON.
+	 * @return array<string, array{width: int, height: int, link: string, keys: list<string>, version: int}>
+	 */
+	private static function merged( array $value ): array {
+		$merged = array();
+
+		foreach ( $value as $side => $from ) {
+			$width  = is_array( $from ) ? ( $from['width'] ?? null ) : null;
+			$height = is_array( $from ) ? ( $from['height'] ?? null ) : null;
+			$link   = is_array( $from ) ? ( $from['link'] ?? null ) : null;
+			$keys   = is_array( $from ) && is_array( $from['keys'] ?? null ) ? array_values( array_filter( $from['keys'], 'is_string' ) ) : array();
+
+			if ( is_int( $width ) && is_int( $height ) && $width > 0 && $height > 0 && is_string( $link ) && 1 === preg_match( '/^[a-z0-9][a-z0-9-]{0,31}$/', (string) $side ) ) {
+				$merged[ (string) $side ] = array(
+					'width'   => $width,
+					'height'  => $height,
+					'link'    => mb_substr( $link, 0, 80 ),
+					// The merged sides' keys and the base product's version after the merge: older drafts are moved.
+					'keys'    => array_slice( $keys, 0, 60 ),
+					'version' => is_int( $from['version'] ?? null ) ? $from['version'] : 1,
+				);
+			}
+		}
+
+		return $merged;
+	}
+
+	/**
+	 * Changes a base product's shapes of models and the notes of why some
+	 * have none in one compare-and-set (phase 84): a job and the
+	 * administrator never undo each other's sizes.
+	 *
+	 * @phpstan-param callable(array<string, array<string, mixed>>, array<string, string>): (array{0: array<string, array<string, mixed>>, 1: array<string, string>}|null) $change
+	 *
+	 * @param int      $id     Id.
+	 * @param callable $change The new shapes and notes from the stored ones; null for no change.
+	 * @return bool Whether they changed.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function change_model_shapes( int $id, callable $change ): bool {
+		return $this->change_template(
+			$id,
+			static function ( array $decoded ) use ( $change ): ?array {
+				$changed = $change( ModelShapes::map( is_array( $decoded['model_shapes'] ?? null ) ? $decoded['model_shapes'] : array() ), ModelShapes::notes( $decoded ) );
+
+				if ( null === $changed ) {
+					return null;
+				}
+
+				return array_merge(
+					$decoded,
+					array(
+						'model_shapes'      => (object) $changed[0],
+						'model_shape_notes' => (object) $changed[1],
+					)
+				);
+			}
+		);
+	}
+
+	/**
+	 * Stores the shape sides merged into model sides (phase 84).
+	 *
+	 * @param int                                                                                           $id     Id.
+	 * @param array<string, array{width: int, height: int, link: string, keys: list<string>, version: int}> $merged By the model side's key.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_merged_sides( int $id, array $merged ): void {
+		$this->set_template_fields( $id, array( 'merged_sides' => (object) $merged ) );
 	}
 
 	/**

@@ -84,30 +84,40 @@ final class PrintifyTemplatesTest extends TestCase {
 		self::assertSame( array( 'ToughCases iPhone 8', 'ToughCases Nokia 3310' ), $match['files'] );
 	}
 
-	public function test_the_summary_counts_the_sizes_with_a_template(): void {
-		$base = new BaseProduct( 3, BaseProduct::DRAFT, PrintifyCatalog::SOURCE, 'Tough Case', '', 1500000, 'DKK', null, array(), array( 'iPhone 8', 'iPhone 15 Pro', 'Pixel 9' ), array() );
-
-		self::assertNull( PrintifyTemplates::summary( array( 'printify_templates' => array() ), $base ) );
-		self::assertSame(
-			array(
-				'found'   => 1,
-				'sizes'   => 3,
-				'files'   => array( 'ToughCases Nokia 3310' ),
-				'missing' => array( 'iPhone 8', 'Pixel 9' ),
-			),
-			PrintifyTemplates::summary(
+	public function test_the_files_without_a_model_are_listed_until_forgotten(): void {
+		self::assertNull( PrintifyTemplates::unmatched( null ) );
+		self::assertNull(
+			PrintifyTemplates::unmatched(
 				array(
-					'printify_templates'       => array(
-						'iPhone 15 Pro' => 41,
-						'Gone model'    => 42,
-					),
 					'printify_template_misses' => array(
-						'files' => array( 'ToughCases Nokia 3310' ),
+						'files' => array(),
 						'sizes' => array(),
 					),
-				),
-				$base
+				)
 			)
+		);
+		self::assertSame(
+			array( 'ToughCases Nokia 3310' ),
+			PrintifyTemplates::unmatched(
+				array(
+					'printify_template_misses' => array(
+						'files' => array( 'ToughCases Nokia 3310', 7 ),
+						'sizes' => array( 'iPhone 8' ),
+					),
+				)
+			)
+		);
+		self::assertSame(
+			array(),
+			PrintifyTemplates::unmatched(
+				array(
+					'printify_template_misses' => array(
+						'files' => array(),
+						'sizes' => array( 'iPhone 8' ),
+					),
+				)
+			),
+			'Every file matched; some models had none.'
 		);
 	}
 

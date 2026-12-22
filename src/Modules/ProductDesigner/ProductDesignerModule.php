@@ -100,6 +100,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
@@ -266,6 +268,19 @@ final class ProductDesignerModule implements Module {
 				$c->get( PrintifyCatalog::class )
 			)
 		);
+		// Phase 84 (ADR-146): the shape of each model, measured at Printify.
+		$container->set(
+			PrintifyShapes::class,
+			static fn( Container $c ): PrintifyShapes => new PrintifyShapes(
+				$c->get( wpdb::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class ),
+				$c->get( PrintifyApi::class ),
+				$c->get( PrintifyAccount::class ),
+				$c->get( PrintifyCatalog::class )
+			)
+		);
 		$container->set(
 			GelatoMockups::class,
 			static fn( Container $c ): GelatoMockups => new GelatoMockups(
@@ -352,7 +367,7 @@ final class ProductDesignerModule implements Module {
 		// Phase 65: the pictures of the blank products, made by the administrator's browser.
 		$container->set( BlankImages::class, static fn( Container $c ): BlankImages => new BlankImages( $c->get( BaseProductRepository::class ), $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ), $c->get( Transaction::class ) ) );
 		$container->set( BlankImagesActions::class, static fn( Container $c ): BlankImagesActions => new BlankImagesActions( $c->get( BlankImages::class ), $c->get( Logger::class ) ) );
-		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ), new PrintifyTemplates( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( DesignerAssetRepository::class ), self::downloads(), $c->get( PrintifyApi::class ) ) ) );
+		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ), new PrintifyTemplates( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ), $c->get( PrintifyShapes::class ), new PrintifyModelSides( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ) ) );
 		$container->set( DesignerAssetDownload::class, static fn( Container $c ): DesignerAssetDownload => new DesignerAssetDownload( $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ) ) );
 		// The creator's designer: drafts, uploads and `/me/designer` (step 30.8).
 		$container->set( DesignerProductRepository::class, static fn( Container $c ): DesignerProductRepository => new DesignerProductRepository( $c->get( wpdb::class ) ) );
@@ -726,6 +741,26 @@ final class ProductDesignerModule implements Module {
 			10,
 			2
 		);
+
+		// Phase 84 (ADR-146): the shapes of the models without one, measured after an import and when the variants change.
+		add_action(
+			PrintifyShapes::HOOK,
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( PrintifyShapes::class )->run( $base, $token );
+			},
+			10,
+			2
+		);
+
+		foreach ( array( CatalogImport::READY_ACTION, BaseProductService::VARIANTS_CHANGED ) as $models_changed ) {
+			add_action(
+				$models_changed,
+				static function ( mixed $base ) use ( $container ): void {
+					$container->get( PrintifyShapes::class )->changed( $base );
+				},
+				30
+			);
+		}
 
 		foreach ( array( CatalogImport::READY_ACTION, 'merchboard_designer_printify_models_changed', BaseProductService::VARIANTS_CHANGED ) as $models_changed ) {
 			add_action(

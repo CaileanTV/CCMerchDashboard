@@ -14,6 +14,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\WooCommerce\JobQueue;
 
@@ -470,18 +471,9 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		$groups    = self::shape_groups( $rows );
 		$sides     = array();
 
-		// Sizes whose print areas have another shape (a poster upright and lying) get their own sides (the owner's choice 2026-11-02).
-		foreach ( $groups as $members ) {
-			$found = self::sides( $members );
-
-			if ( 1 < count( $groups ) ) {
-				$own   = self::variant_map( $members )[1];
-				$found = array_map( static fn( array $side ): array => array_merge( $side, array( 'name' => mb_substr( $side['name'] . ' ' . implode( ', ', $own ), 0, 60 ), 'sizes' => $own ) ), $found ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			}
-
-			$sides = array_merge( $sides, $found );
-		}
-
+		// Phase 84 (ADR-146): sizes whose print areas have other shapes (e.g. phone models) share one side per
+		// placement, each size a format of it; before, each shape had its own side (the owner's choice 2026-11-02).
+		$sides = 1 < count( $groups ) ? self::model_sides( $rows ) : self::sides( $rows );
 		$sides = array_slice( $sides, 0, self::MAX_SIDES );
 
 		[ $colors, $sizes, $variants ] = self::variant_map( $rows );
@@ -1180,6 +1172,49 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 	}
 
 	/**
+	 * Phase 84 (ADR-146): the sides of a product whose sizes have print areas
+	 * of other shapes: one per placement as large as the largest width and
+	 * height of its sizes, with each size's print size as a format.
+	 *
+	 * @param array<array<mixed>> $rows Variants.
+	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}, sizes: list<string>, formats: array<string, array{width_mm: float, height_mm: float}>}>
+	 */
+	private static function model_sides( array $rows ): array {
+		$pixels = array();
+
+		foreach ( $rows as $row ) {
+			$options = is_array( $row['options'] ?? null ) ? $row['options'] : array();
+			$size    = BaseProduct::size_name( is_string( $options['size'] ?? null ) ? $options['size'] : GelatoCatalog::ONE_SIZE );
+
+			foreach ( is_array( $row['placeholders'] ?? null ) ? $row['placeholders'] : array() as $place ) {
+				if ( '' !== $size && is_array( $place ) && is_string( $place['position'] ?? null ) && is_numeric( $place['width'] ?? null ) && is_numeric( $place['height'] ?? null ) && (int) $place['width'] > 0 && (int) $place['height'] > 0 ) {
+					$pixels[ $place['position'] ][ $size ] ??= array( (int) $place['width'], (int) $place['height'], is_string( $place['decoration_method'] ?? null ) ? $place['decoration_method'] : '' );
+				}
+			}
+		}
+
+		$sides = array();
+
+		foreach ( $pixels as $position => $sizes ) {
+			$model = ModelFrames::formats( array_map( static fn( array $size ): array => array( $size[0], $size[1] ), $sizes ), self::DPI );
+			// Every size of a position has its technique; the first one's is the side's.
+			$side = self::side( (string) $position, $model['width_mm'], $model['height_mm'], reset( $sizes )[2] );
+
+			if ( null !== $side && array() !== $model['formats'] ) {
+				$sides[] = array_merge(
+					$side,
+					array(
+						'sizes'   => array_map( 'strval', array_keys( $model['formats'] ) ),
+						'formats' => $model['formats'],
+					)
+				);
+			}
+		}
+
+		return $sides;
+	}
+
+	/**
 	 * The sides: each position with the smallest print size of the variants.
 	 *
 	 * @param array<array<mixed>> $rows Variants.
@@ -1203,41 +1238,56 @@ class PrintifyCatalog implements CatalogRenderer, CatalogCleanup {
 		$sides = array();
 
 		foreach ( array_slice( $smallest, 0, self::MAX_SIDES, true ) as $position => [ $width, $height, $technique ] ) {
-			$mm_w    = (int) round( $width * 25.4 / self::DPI );
-			$mm_h    = (int) round( $height * 25.4 / self::DPI );
-			$longest = max( $mm_w, $mm_h );
-			$dpi     = $longest > 0 ? max( BaseView::MIN_DPI, min( self::DPI, (int) floor( DesignerFiles::MAX_PIXELS * 25.4 / $longest ) ) ) : BaseView::MIN_DPI;
-			$name    = mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', (string) $position ) ) ) ), 0, 60 );
+			$side = self::side( (string) $position, (int) round( $width * 25.4 / self::DPI ), (int) round( $height * 25.4 / self::DPI ), $technique );
 
-			if ( '' === $name || $mm_w < 1 || $mm_h < 1 || $longest > BaseView::CATALOG_MM ) {
-				continue;
+			if ( null !== $side ) {
+				$sides[] = $side;
 			}
-
-			$sides[] = array(
-				'placement'       => (string) $position,
-				'name'            => $name,
-				'width_mm'        => $mm_w,
-				'height_mm'       => $mm_h,
-				'dpi'             => $dpi,
-				'width'           => (int) round( $mm_w * $dpi / 25.4 ),
-				'height'          => (int) round( $mm_h * $dpi / 25.4 ),
-				'technique'       => sanitize_key( $technique ),
-				'template_width'  => self::TEMPLATE,
-				'template_height' => self::TEMPLATE,
-				'area'            => ImageProbe::fit(
-					array(
-						'x'      => intdiv( self::TEMPLATE - self::AREA, 2 ),
-						'y'      => intdiv( self::TEMPLATE - self::AREA, 2 ),
-						'width'  => self::AREA,
-						'height' => self::AREA,
-					),
-					$mm_w,
-					$mm_h
-				),
-			);
 		}
 
 		return $sides;
+	}
+
+	/**
+	 * A side of a position with a print size; null when it cannot be one.
+	 *
+	 * @param string $position  The provider's position.
+	 * @param int    $mm_w      Print width in mm.
+	 * @param int    $mm_h      Print height in mm.
+	 * @param string $technique The decoration method.
+	 * @return array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}}|null
+	 */
+	private static function side( string $position, int $mm_w, int $mm_h, string $technique ): ?array {
+		$longest = max( $mm_w, $mm_h );
+		$dpi     = $longest > 0 ? max( BaseView::MIN_DPI, min( self::DPI, (int) floor( DesignerFiles::MAX_PIXELS * 25.4 / $longest ) ) ) : BaseView::MIN_DPI;
+		$name    = mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', $position ) ) ) ), 0, 60 );
+
+		if ( '' === $name || $mm_w < 1 || $mm_h < 1 || $longest > BaseView::CATALOG_MM ) {
+			return null;
+		}
+
+		return array(
+			'placement'       => (string) $position,
+			'name'            => $name,
+			'width_mm'        => $mm_w,
+			'height_mm'       => $mm_h,
+			'dpi'             => $dpi,
+			'width'           => (int) round( $mm_w * $dpi / 25.4 ),
+			'height'          => (int) round( $mm_h * $dpi / 25.4 ),
+			'technique'       => sanitize_key( $technique ),
+			'template_width'  => self::TEMPLATE,
+			'template_height' => self::TEMPLATE,
+			'area'            => ImageProbe::fit(
+				array(
+					'x'      => intdiv( self::TEMPLATE - self::AREA, 2 ),
+					'y'      => intdiv( self::TEMPLATE - self::AREA, 2 ),
+					'width'  => self::AREA,
+					'height' => self::AREA,
+				),
+				$mm_w,
+				$mm_h
+			),
+		);
 	}
 
 	/**

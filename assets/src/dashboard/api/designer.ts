@@ -101,10 +101,17 @@ export interface DesignerView {
 	 */
 	readonly shapeGroup: string | null;
 	/**
-	 * Phase 83 (ADR-145): the provider's template of each of the side's sizes
-	 * (a PNG asset id), drawn over the print area as a guide; never printed.
+	 * Phase 84 (ADR-146): a model side's phone models, each with its print
+	 * size, the share of the print area it keeps when it fills its frame and
+	 * its shape; null for any other side.
 	 */
-	readonly templates: Readonly< Record< string, number > >;
+	readonly models: readonly DesignerModel[] | null;
+	/**
+	 * Phase 84: what the designs of the sides merged into this one were
+	 * drawn at, their keys and the base product's version after the merge;
+	 * null for none.
+	 */
+	readonly merged: DesignerMerged | null;
 	/** A small design area: as an extra area it costs `smallSidePrice`. */
 	readonly small: boolean;
 	/**
@@ -112,6 +119,36 @@ export interface DesignerView {
 	 * order along the print area; empty for other sides.
 	 */
 	readonly guides: readonly DesignerGuide[];
+}
+
+/** A phone model of a model side (phase 84). */
+export interface DesignerModel {
+	readonly size: string;
+	readonly widthMm: number;
+	readonly heightMm: number;
+	/** The shares of the print area the model keeps when it fills its frame. */
+	readonly across: number;
+	readonly down: number;
+	/** Its approved shape; null for a plain outline. */
+	readonly shape: DesignerModelShape | null;
+}
+
+/** A model's shape: points as shares of its frame, the safe distance in mm. */
+export interface DesignerModelShape {
+	readonly outline: ReadonlyArray< readonly [ number, number ] >;
+	readonly holes: ReadonlyArray<
+		ReadonlyArray< readonly [ number, number ] >
+	>;
+	readonly safe: number;
+}
+
+/** Sides merged into a model side (phase 84). */
+export interface DesignerMerged {
+	readonly width: number;
+	readonly height: number;
+	readonly link: string;
+	readonly keys: readonly string[];
+	readonly version: number;
 }
 
 /** A view of a print around the product: where it faces and its image. */
@@ -351,6 +388,8 @@ export interface DesignerDraft {
 	readonly price: string | null;
 	/** The mockup the creator chose as the product's image, `<side>:<colour>` (ADR-096). */
 	readonly primaryImage: string | null;
+	/** The base product's version the draft was saved on (phase 84 moves older drafts). */
+	readonly baseVersion?: number;
 	readonly updatedAt: string;
 }
 
@@ -639,7 +678,8 @@ export function parseView( value: unknown ): DesignerView | null {
 			typeof value.shape_group === 'string' && value.shape_group !== ''
 				? value.shape_group
 				: null,
-		templates: parseTemplates( value.templates ),
+		models: parseModels( value.models ),
+		merged: parseMerged( value.merged ),
 		small: value.small === true,
 		guides: parseGuides( value.guides ),
 	};
@@ -720,22 +760,111 @@ function parseBox( value: unknown ): DesignerTrim | null {
 }
 
 /**
- * The provider's templates by size (phase 83): positive whole asset ids.
+ * Points as shares: pairs of numbers near 0..1; null for anything else.
  *
  * @param value Value.
  */
-function parseTemplates( value: unknown ): Record< string, number > {
-	const templates: Record< string, number > = {};
-
-	if ( isRecord( value ) ) {
-		for ( const [ size, id ] of Object.entries( value ) ) {
-			if ( isInt( id, 1 ) ) {
-				templates[ size ] = id;
-			}
-		}
+function parsePoints( value: unknown ): Array< [ number, number ] > | null {
+	if ( ! Array.isArray( value ) || value.length < 3 ) {
+		return null;
 	}
 
-	return templates;
+	const points: Array< [ number, number ] > = [];
+
+	for ( const point of value ) {
+		if (
+			! Array.isArray( point ) ||
+			typeof point[ 0 ] !== 'number' ||
+			typeof point[ 1 ] !== 'number'
+		) {
+			return null;
+		}
+
+		points.push( [ point[ 0 ], point[ 1 ] ] );
+	}
+
+	return points;
+}
+
+/**
+ * A model side's models (phase 84); null for any other side.
+ *
+ * @param value Value.
+ */
+function parseModels( value: unknown ): DesignerModel[] | null {
+	if ( ! Array.isArray( value ) ) {
+		return null;
+	}
+
+	return value.filter( isRecord ).flatMap( ( model ): DesignerModel[] => {
+		const share = ( number: unknown ): number is number =>
+			typeof number === 'number' && number > 0 && number <= 1;
+
+		if (
+			! isString( model.size ) ||
+			typeof model.width_mm !== 'number' ||
+			typeof model.height_mm !== 'number' ||
+			! share( model.across ) ||
+			! share( model.down )
+		) {
+			return [];
+		}
+
+		const shape = isRecord( model.shape ) ? model.shape : null;
+		const outline = shape === null ? null : parsePoints( shape.outline );
+
+		return [
+			{
+				size: model.size,
+				widthMm: model.width_mm,
+				heightMm: model.height_mm,
+				across: model.across,
+				down: model.down,
+				shape:
+					shape === null || outline === null
+						? null
+						: {
+								outline,
+								holes: Array.isArray( shape.holes )
+									? shape.holes.flatMap( ( hole ) => {
+											const points = parsePoints( hole );
+
+											return points === null
+												? []
+												: [ points ];
+										} )
+									: [],
+								safe:
+									typeof shape.safe === 'number'
+										? shape.safe
+										: 3,
+							},
+			},
+		];
+	} );
+}
+
+/**
+ * What the sides merged into a model side were (phase 84); null for none.
+ *
+ * @param value Value.
+ */
+function parseMerged( value: unknown ): DesignerMerged | null {
+	return isRecord( value ) &&
+		isInt( value.width, 1 ) &&
+		isInt( value.height, 1 ) &&
+		isString( value.link ) &&
+		isInt( value.version, 1 )
+		? {
+				width: value.width,
+				height: value.height,
+				link: value.link,
+				keys: Array.isArray( value.keys )
+					? value.keys.filter( isString )
+					: [],
+				version: value.version,
+			}
+		: null;
 }
 
 /**
@@ -1293,6 +1422,9 @@ export function parseProduct( body: unknown ): DesignerProduct | null {
 			primaryImage: isString( draft.primary_image )
 				? draft.primary_image
 				: null,
+			...( isInt( draft.base_version, 1 )
+				? { baseVersion: draft.base_version }
+				: {} ),
 			updatedAt: draft.updated_at,
 		},
 		pending,
