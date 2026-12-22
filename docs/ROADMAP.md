@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 85 – Podbase som kilde til grundprodukter (projektejerens ønske 2026-12-22, version 2.21.0)
 
-**Status:** planlagt 2026-12-22, venter på projektejerens godkendelse. Der skrives ingen kode før. Beslutningerne står som forslag i ADR-147–149.
+**Status:** planen er godkendt af projektejeren 2026-12-22 med én ændring: al mockup- og figurfunktionalitet bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken", 85.4–85.5), i stedet for at admin vælger PSD'er pr. model. Beslutningerne står i ADR-147–149.
 
 **Målet:** Podbase (print on demand i Litauen) bliver en ny kilde til grundprodukter på linje med Printify, Gelato og Prodigi. I første omgang er det telefoncovers. De bygger på fase 84's modelsider, figurer og skabeloner (ADR-146), så vi laver ikke et nyt maskineri. "Se det færdige produkt" og produktbillederne kommer fra Podbases egne scener. Vi tegner aldrig selv mockups. Creators og kunder ser aldrig navnet Podbase: det står kun i wp-admin.
 
@@ -33,7 +33,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 **Afgrænsning:**
 - Kun telefoncovers i 2.21.0: Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear. De andre produkter (krus, plakater, AirPods, MacBook, iPad, skriveunderlag) vises i admin som "Kommer senere" og kan ikke importeres.
 - Ingen ordrer: Dashboardet sender intet til Podbase. Ordren viser printfilen og `PBV-…` i wp-admin, og produktionen er manuel som hos Prodigi. Lumise-addon'et (ccmerch-udbydere 1.15.0) sender ordrer i en senere, separat opgave og læser samme nøgle.
-- Ingen kald til Google: pluginet henter hverken regnearket eller filerne fra Drive-mappen (ADR-016). Admin henter dem selv og vælger dem i wp-admin (se ADR-148).
+- Ingen kald til Google: hverken pluginet eller AI-agenten henter regnearket eller filerne fra Drive-mappen (ADR-016). Projektejeren henter dem og lægger dem i en mappe uden for repoet, og et script i repoet bearbejder dem (se ADR-148).
 - Ingen konto eller nøgle i denne fase. Alt testes med faste svar. Første rigtige kald sker på stg, når projektejeren har en nøgle.
 
 ### Trin
@@ -57,24 +57,26 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - wrap: Tough, MagSafe, Magnetic og Snap får `model_wrap = true`, Clear `false`;
   - grundproduktet får et hvidt ark pr. side, som Prodigi (ADR-084 punkt 4), indtil der er en scene;
   - **ny import:** modeller, der er væk fra kataloget, slås fra (de skjules i butikken og slettes aldrig, som når Prodigis varianter slås fra). Nye modeller kommer til med "Mangler figur". `inStock = false` vises i admin, men slår intet fra.
-- **85.4 Figurer fra Podbases layout-filer (`template`):**
-  - admin vælger layout-PSD'en i wp-admin. **Browseren** læser den med `ag-psd` (som PSD-scenerne i dag). PSD'en sendes aldrig, kun figurerne;
-  - **Tough/Snap:** grupperne matches med modellerne på navn (store og små bogstaver og mellemrum er ligegyldige; stavefejlene "Save area", "CAmera", "Cameera" og "Sasmung" godtages). Vektorstierne laves om fra Bézier til polygoner:
+- **85.4 Podbase-pakken: figurer (`template`):**
+  - projektejeren henter Podbases filer fra Drive-mappen og lægger dem i `CCMerch-Elementor\podbase\filer\` (uden for repoet; filerne committes aldrig);
+  - `bin/podbase-pack.mjs` læser layout-PSD'erne med `ag-psd` (samme læsekode som admins PSD-import) og skriver `src/Modules/ProductDesigner/Providers/podbase-shapes.json`, som committes og følger med plugin'et. Filen nævner ikke udbyderen udadtil (den ligger kun i plugin'ets kode);
+  - **Tough/Snap:** grupperne matches med printmålenes modeller på navn (store og små bogstaver og mellemrum er ligegyldige; stavefejlene "Save area", "CAmera", "Cameera" og "Sasmung" godtages). Vektorstierne laves om fra Bézier til polygoner:
     - `Safe area for text and details` → den sikre zone som sti (`safe_path`, se ADR-148);
     - `Camera` (lag eller gruppe, fx "Ellipse 1") → huller;
     - `Non printable area` med `Screen` og `Gap` (Flip og Fold) → ekstra huller;
     - omridset er hele printfladen (Full file area med wrap).
-  - **Rasterlag** (kameraet på Galaxy S24, S24 Plus, S24 Fe og S24 Ultra, og Clears `Bleed area`): browseren sender lagets alfa som en lille PNG-maske, og serveren sporer den med `ShapeTracer` efter fase 84's regler for runde kameraøer. Masken gemmes ikke;
-  - **Clear:** `Bleed area` spores til omrids og kamerahak. `Print area` (40 px inden for) bliver den sikre zone som sti. `Info`-teksten bruges kun til at kontrollere mm;
-  - modeller uden figur (Z Flip 3, Z Flip 4, A34, Z Flip 7, iPhone 17, Xiaomi 17T og grupper, der ikke kan matches) får `plain` og "Mangler figur" (ADR-146, projektejerens svar 1). Admin kan tegne dem i editoren;
-  - figurerne gemmes som `template`, ikke godkendt. "Godkend alle" fra fase 84 bruges. En `manual` eller godkendt figur overskrives aldrig;
-  - admin ser en rapport: hvor mange der blev læst, sporet og mangler, og hvilke grupper der ikke passede til en model.
-- **85.5 Scener pr. model:**
-  - en modelside får scener pr. model (`model_scenes`, se ADR-149). Admin vælger pr. model en eller flere af Podbases PSD-scener (`<Model>_TOUGH_FS/EX.psd`, `… scene1–3.psd`). Browseren læser dem med den eksisterende PSD-scene-import, og kun atlas og scene gemmes, med hash-navne;
-  - PSD-scene-importen udvides med det, Podbases scener kræver, prøvet mod P0-filerne: smart object `@design`, laget "Color Fill 1" som maske over designet og effektlagene i multiply og screen. Grupperne "phone color" (GOLD, WHITE, PURPLE) giver ikke farvevalg: admin skjuler de farver, der ikke skal med, før filen vælges, og skjulte lag springes over som i dag;
-  - **Clear:** admin vælger `-base`, `-mask` og `-front` PNG'erne for en model. De bliver baggrund, maske og highlight, og designet lægges i maskens kasse (ingen forvrængning, set lige forfra);
+  - **Rasterlag** (kameraet på Galaxy S24, S24 Plus, S24 Fe og S24 Ultra, og Clears `Bleed area`): scriptet gemmer lagets alfa som en lille maske i JSON-filen, og importen sporer den med `ShapeTracer` efter fase 84's regler for runde kameraøer;
+  - **Clear:** `Bleed area` spores til omrids og kamerahak. `Print area` (40 px inden for) bliver den sikre zone som sti. `Info`-teksten kontrollerer mm mod printmålene;
+  - scriptet skriver en rapport: hvor mange modeller der blev læst, skal spores eller mangler, og hvilke grupper der ikke passede til en model;
+  - importen giver hver model sin figur fra pakken som `template`, ikke godkendt. "Godkend alle" fra fase 84 bruges. En `manual` eller godkendt figur overskrives aldrig;
+  - modeller uden figur (Z Flip 3, Z Flip 4, A34, Z Flip 7, iPhone 17, Xiaomi 17T og nye modeller, som pakken ikke kender) får `plain` og "Mangler figur" (ADR-146, projektejerens svar 1). Admin kan tegne dem i editoren. En ny pakke (ny plugin-version) giver de nye modeller figurer ved næste import.
+- **85.5 Podbase-pakken: scener pr. model:**
+  - en modelside får scener pr. model (`model_scenes`, se ADR-149);
+  - samme script bearbejder Podbases scener (`<Model>_TOUGH_FS/EX.psd`, `… scene1–3.psd`) med den eksisterende PSD-scene-kode og laver pr. model scene og atlas (højst 2000 px). Clears `-base`, `-mask` og `-front` PNG'er bliver en scene i samme format: baggrund, designet i maskens kasse og highlight over;
+  - PSD-scene-koden udvides med det, Podbases scener kræver, prøvet mod de rigtige filer: smart object `@design`, laget "Color Fill 1" som maske over designet og effektlagene i multiply og screen. Grupperne "phone color" (GOLD, WHITE, PURPLE) giver ikke farvevalg: scriptet bruger den farve, der er synlig i filen;
   - Podbases flade `scn1–3`-PNG'er til Tough bruges ikke (de er overlag uden maske);
-  - de store filer (30–220 MB) læses i browseren, og kun resultatet (højst 2000 px) sendes. Der er ingen masseimport;
+  - **hvor scenerne ligger:** scenerne fylder for meget til plugin-ZIP'en (i dag ca. 3–4 MB; én scene er flere MB). Scriptet laver derfor en **scenepakke** som en eller flere ZIP-filer på højst 20 MB med neutrale navne. Admin uploader dem én gang på grundproduktet, og importen fordeler scenerne på modellerne ud fra variant-id. Måler scriptet, at alle scener tilsammen er små nok (højst 10 MB), lægges de i plugin'et i stedet;
+  - en model, pakken ikke har en scene til, sælges ikke og vises som "Mangler scene" (projektejerens spørgsmål 3);
   - "Se det færdige produkt" i designeren viser den valgte models scene (fase 83.3's valg "Model"). Efter indsendelse tegner creatorens browser en mockup pr. model med scene, og butikken viser dem som billeder pr. model (som fase 82.4).
 - **85.6 Print og ordrer:**
   - Tough/Snap: printfilen er ét billede af hele siden (ADR-146 punkt 7), og hver ordrelinje får sin models ramme. Wrap: kanten trykkes med;
@@ -82,19 +84,22 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - ordrelinjen viser `PBV-…` og SKU i wp-admin (aldrig for creatoren eller kunden).
 - **85.7 Tests, docs og udgivelse:**
   - unit-tests (PHP) med faste svar: `GET /catalog`, 401, 429, printmål fra CSV-fixturen, import med modelside, wrap og cut-out, slåede fra modeller ved ny import, sporing af en rastermaske og cut-out-masken;
-  - Jest: læsning af vektorstier, navne og stavefejl ud fra små PSD'er, som testen selv skriver med `ag-psd`, kontrolleret mod kasserne i figur-fixturen;
+  - Jest: scriptets læsning af vektorstier, navne og stavefejl ud fra små PSD'er, som testen selv skriver med `ag-psd`, kontrolleret mod kasserne i figur-fixturen, og Clear-lagene som scene;
+  - kørsel af scriptet på de rigtige filer: rapporten og et udvalg af figurer tegnet over Podbases layout-PNG'er, så projektejeren kan se dem;
   - integration (kun CI) af importen;
   - ADR-147–149, feature-dokument, ADMIN, CHANGELOG, PROJECT-STATUS og oversættelser;
   - review, bump til 2.21.0 og testpakke til stg. Tag først efter OK på stg og grøn CI. Intet på produktion uden projektejerens ja.
 
-### Spørgsmål til projektejeren (før kode)
+### Spørgsmål til projektejeren
 
-1. **Første produkter:** forslaget er Tough, MagSafe Tough, Snap, Clear og MagSafe Clear (alle telefoncovers, fordi de deler layout), med scener for de 20 mest solgte modeller: iPhone 13–17 (alle udgaver) og Galaxy S23–S25. Er det rigtigt, og hvilke 20 modeller?
-2. **dpi for Tough/Snap:** 500 dpi som indstilling, indtil Podbase svarer?
-3. **Modeller uden scene:** forslag: en model uden scene (eller Clear-lag) sælges ikke og vises i admin som "Mangler scene". Alternativet er Podbases egne flade billeder, men dem er der ingen af, så det ville kræve, at vi tegner, og det gør vi ikke.
-4. **Clear uden figur:** forslag: en Clear-model uden godkendt figur sælges ikke, fordi printfilen skal klippes efter det præcise omrids. Tough/Snap uden figur sælges med `plain` som i fase 84.
-5. **Printmål uden Google:** forslag: admin henter selv CSV'en fra regnearket og uploader den, så pluginet aldrig kalder Google (ADR-016). Er det i orden?
-6. **Licens:** Podbase har ikke svaret på, om deres scener må bruges på vores egen butik. Må 2.21.0 komme på produktion før svaret, eller skal vi vente?
+Planen er godkendt 2026-12-22. Uden andet svar bruges forslagene i punkt 2–5.
+
+1. **Første produkter og filer:** Tough, MagSafe Tough, Snap, Clear og MagSafe Clear. Figurerne laves for alle modeller i layout-filerne. Scener laves for de modeller, hvis scenefiler projektejeren henter; forslaget er de 20 mest solgte (iPhone 13–17 og Galaxy S23–S25). Scriptet kan først køre på rigtige filer, når de ligger i `CCMerch-Elementor\podbase\filer\`.
+2. **dpi for Tough/Snap:** 500 dpi som indstilling, indtil Podbase svarer.
+3. **Modeller uden scene** sælges ikke og vises som "Mangler scene".
+4. **Clear uden godkendt figur** sælges ikke, fordi printfilen skal klippes efter det præcise omrids. Tough/Snap uden figur sælges med `plain` som i fase 84.
+5. **Printmål uden Google:** admin uploader en ny CSV, og pluginet kalder aldrig Google (ADR-016).
+6. **Licens:** Podbase har ikke svaret på, om deres scener må bruges på vores egen butik. Projektejeren afgør før produktion, om 2.21.0 må komme ud før svaret.
 
 ## Fase 84 – Design og tjek pr. telefonmodel med egne figurer (projektejerens ønske 2026-12-22, version 2.20.0)
 

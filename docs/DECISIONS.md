@@ -385,7 +385,7 @@ Nye dokumenter følger denne regel.
 2026-09-24
 
 ## Status
-Accepteret. **Statusnote 2026-10-18:** godkendte eksterne services efter denne ADR er Twitch (ADR-066) og Google Fonts (ADR-067), begge kun til alert-funktionen (ADR-065). **Statusnote 2026-10-20:** og Kick (ADR-069) og YouTube Data API v3 (ADR-070), kun til alert-chatbotten. **Statusnote 2026-10-28:** og Printful (ADR-081, kun katalog og mockups) og Gelato (ADR-082, katalog og mockups via Gelato-skabeloner), kun til produktdesigneren (ADR-080). **Statusnote 2026-10-31:** og Prodigi (ADR-084, katalog og mockups, kun til produktdesigneren). **Statusnote 2026-11-01:** og Printify (ADR-087), kun læsning af kataloget til grundprodukter. **Statusnote 2026-11-23:** og Printifys midlertidige produkter til fotos og printfelter (ADR-122).
+Accepteret. **Statusnote 2026-10-18:** godkendte eksterne services efter denne ADR er Twitch (ADR-066) og Google Fonts (ADR-067), begge kun til alert-funktionen (ADR-065). **Statusnote 2026-10-20:** og Kick (ADR-069) og YouTube Data API v3 (ADR-070), kun til alert-chatbotten. **Statusnote 2026-10-28:** og Printful (ADR-081, kun katalog og mockups) og Gelato (ADR-082, katalog og mockups via Gelato-skabeloner), kun til produktdesigneren (ADR-080). **Statusnote 2026-10-31:** og Prodigi (ADR-084, katalog og mockups, kun til produktdesigneren). **Statusnote 2026-11-01:** og Printify (ADR-087), kun læsning af kataloget til grundprodukter. **Statusnote 2026-11-23:** og Printifys midlertidige produkter til fotos og printfelter (ADR-122). **Statusnote 2026-12-22:** og Podbase (ADR-147), kun `GET /catalog` til grundprodukter. Podbases regneark og Drive-mappe kaldes aldrig; projektejeren henter filerne selv (ADR-148, ADR-149).
 
 ## Context
 Udviklingsmiljøet kan have connectors til eksterne tjenester (fx Dinero og Google Drive). Hvis de er tilgængelige, er der risiko for, at de bliver brugt som datakilde, lager eller backup, uden at det er en del af projektets arkitektur. Roadmappets "Integrations"-område er bevidst formuleret generisk.
@@ -8618,7 +8618,7 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
 2026-12-22
 
 ## Status
-Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse; der skrives ingen kode før. Godkendes den, får ADR-016 en statusnote om Podbase.
+Accepteret af projektejeren 2026-12-22 (fase 85, version 2.21.0). ADR-016 får en statusnote om Podbase.
 
 ## Context
 Podbase er en print on demand-udbyder i Litauen med telefoncovers, tilbehør, krus og plakater. Projektejeren vil have Podbases produkter ind som grundprodukter. En prøve (P0, 2026-12-22, lavet af en anden session med projektejerens ja) viste:
@@ -8639,7 +8639,7 @@ Projektejeren gav med opgaven lov til at læse P0-mappen (`CCMerch-Elementor\pod
    - auditeres kun som "sat" eller "fjernet" og vises aldrig igen;
    - `podbase_enabled` er slået fra som standard. Intet kald, mens den er fra, eller uden nøgle;
    - "Test forbindelsen" kalder `GET /catalog`.
-5. **Ingen Google.** Pluginet kalder hverken regnearket eller Drive-mappen (ADR-016). Admin henter selv filerne og vælger dem i wp-admin (ADR-148, ADR-149).
+5. **Ingen Google.** Hverken pluginet eller AI-agenten kalder regnearket eller Drive-mappen (ADR-016). Projektejeren henter filerne og lægger dem i `CCMerch-Elementor\podbase\filer\` uden for repoet, og et script bearbejder dem (ADR-148, ADR-149).
 6. **Navnet ses kun i wp-admin.** Titler foreslås uden udbyderens navn, filer gemmes med hash-navne, og intet i creatorens designer, butikken, mockups eller printfiler nævner Podbase.
 7. **Kun telefoncovers i 2.21.0:** Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear. Andre produkter vises i admin som "Kommer senere" og kan ikke importeres.
 8. **Ét grundprodukt pr. Podbase-produkt.** Modellerne er størrelser, og telefoncovers bliver en modelside (ADR-146 punkt 1 og 9).
@@ -8675,7 +8675,7 @@ ADR-016, ADR-084, ADR-087, ADR-146, ADR-148, ADR-149
 2026-12-22
 
 ## Status
-Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse.
+Accepteret af projektejeren 2026-12-22 (fase 85, version 2.21.0), med projektejerens ændring samme dag: figurer og scener bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken").
 
 ## Context
 Podbases API har ingen printområder. Printmålene står i et offentligt regneark (481 varianter med variant-id, SKU, filtype og px). P0 viste:
@@ -8691,14 +8691,14 @@ ADR-146 gemmer den sikre zone som et antal mm, men Podbases sikre zone er en sti
 2. **"Opdatér printmål":** admin uploader en ny CSV-eksport (højst 1 MB, kun CSV, kolonnerne tjekkes). Den gemmes som en option og bruges i stedet for den medfølgende fil. Pluginet henter den aldrig selv (ADR-147 punkt 5).
 3. **Varianter uden printmål** (eller uden variant-id) bruges ikke og listes i admin.
 4. **dpi:** "Cut-out" ved 300 dpi. "Full file area" ved indstillingen `podbase_full_dpi` (standard 500), indtil Podbase har svaret. En ændret dpi gælder ved næste import.
-5. **Figurer læses i browseren.** Admin vælger layout-PSD'en, og browseren læser den med `ag-psd`, som PSD-scenerne i dag. PSD'en sendes aldrig; kun figurerne. Det afviger fra P0-planens "admin uploader PSD'erne": filerne er store, og browseren kan allerede læse dem.
+5. **Figurerne følger med plugin'et (projektejerens ønske 2026-12-22).** `bin/podbase-pack.mjs` læser layout-PSD'erne med `ag-psd` (samme læsekode som admins PSD-import) og skriver `podbase-shapes.json`, som committes. Podbases PSD'er committes aldrig. Importen giver hver model sin figur fra filen.
 6. **Vektorstier uden sporing:** Bézier-kurverne laves om til polygoner (højst `ModelShapes::MAX_POINTS` punkter) og gemmes som brøker af modellens printflade:
    - `Safe area for text and details` → den sikre zone;
    - `Camera` (lag eller gruppe) → huller;
    - `Non printable area` (`Screen`, `Gap`) → ekstra huller;
    - omridset er hele printfladen (Full file area med wrap).
 7. **Navne:** grupperne matches med modellerne, uden hensyn til store og små bogstaver og mellemrum. Stavefejlene "Save area", "CAmera", "Cameera" og "Sasmung" godtages. Grupper, der ikke passer til en model, listes.
-8. **Rasterlag spores på serveren:** for et rasterlag (S24-kameraerne og Clears `Bleed area`) sender browseren lagets alfa som en lille PNG-maske. Serveren sporer den med `ShapeTracer` efter fase 84's regler for runde kameraøer. Masken gemmes ikke. Clears `Print area` bliver den sikre zone; `Info`-teksten bruges kun til at kontrollere mm.
+8. **Rasterlag spores ved import:** for et rasterlag (S24-kameraerne og Clears `Bleed area`) gemmer scriptet lagets alfa som en lille maske i JSON-filen. Importen sporer den med `ShapeTracer` efter fase 84's regler for runde kameraøer. Clears `Print area` bliver den sikre zone; `Info`-teksten bruges kun til at kontrollere mm.
 9. **Den sikre zone som sti:** en figur får det valgfrie felt `safe_path` (en lukket sti som brøker). Har figuren en, bruges den i stedet for `safe` (mm) i designerens tjek, skabelonerne og editoren. Figurer uden `safe_path` er uændrede. Editoren kan fjerne stien og gå tilbage til mm.
 10. **Kilde og godkendelse:** figurerne gemmes som `template` og er ikke godkendt. Fase 84's regler gælder: en `manual` eller godkendt figur overskrives aldrig, og "Godkend alle" bruges. Modeller uden figur får `plain` og "Mangler figur" (ADR-146, projektejerens svar 1).
 
@@ -8706,21 +8706,23 @@ ADR-146 gemmer den sikre zone som et antal mm, men Podbases sikre zone er en sti
 - **At spore layout-PNG'erne:** fravalgt. Vektorstierne er præcise og har ingen tekst.
 - **At gøre den sikre zone om til mm:** fravalgt. Podbases zone er ikke lige langt fra kanten hele vejen rundt.
 - **At uploade PSD'en og læse den på serveren:** fravalgt. Det kræver en PHP-læser til PSD (ADR-004: ingen afhængigheder) og uploads på 78 MB eller mere.
+- **At admin vælger layout-PSD'en i browseren:** planlagt først, fravalgt af projektejeren 2026-12-22. Med pakken skal admin intet gøre, og figurerne er de samme på alle sites.
 
 ## Reason
 Podbases egne linjer giver de rigtige figurer uden måling. Browseren læser allerede PSD'er, og serveren kan allerede spore masker.
 
 ## Security
-- Kun `merchboard_manage_designer` kan uploade printmål og gemme figurer, med nonce.
-- CSV'en og figurerne valideres på serveren (størrelse, kolonner, variant-id'er, punkter inden for printfladen). Masken skal være en PNG på højst printfilens størrelse og læses med GD.
-- PSD'en forlader aldrig admins computer.
+- Kun `merchboard_manage_designer` kan uploade printmål, med nonce.
+- CSV'en valideres på serveren (størrelse, kolonner, variant-id'er). Figurerne fra pakken valideres med `ModelShapes::parse()` som alle andre figurer.
+- Podbases filer ligger kun på projektejerens computer uden for repoet.
 
 ## Migration/data implications
 Ingen skemaændring. `safe_path` er et nyt, valgfrit felt i `model_shapes` (leverandørdata), og ældre figurer er uændrede. Printmålene fra admin gemmes i en option uden autoload.
 
 ## Consequences
 - dpi'en for Tough/Snap kan være forkert, indtil Podbase svarer. Den kan rettes i indstillingen og ved ny import.
-- Store PSD'er (Clear-layoutet er 26523×5090 px) kan være tunge for browseren. Læsningen springer det samlede billede over og læser kun lagene, men det skal prøves på stg.
+- Store PSD'er (Clear-layoutet er 26523×5090 px) læses af scriptet på projektejerens computer, ikke i en browser.
+- Nye modeller fra Podbase kræver, at scriptet køres igen og en ny plugin-version.
 - Seks modeller mangler figur i Podbases fil og skal tegnes af admin eller vente på Podbase.
 
 ## Related
@@ -8732,7 +8734,7 @@ ADR-004, ADR-016, ADR-146, ADR-147, ADR-149
 2026-12-22
 
 ## Status
-Foreslået 2026-12-22 (fase 85, version 2.21.0). Afventer projektejerens godkendelse.
+Accepteret af projektejeren 2026-12-22 (fase 85, version 2.21.0), med projektejerens ændring samme dag: figurer og scener bygges på forhånd ud fra Podbases filer og følger med plugin'et ("Podbase-pakken").
 
 ## Context
 Podbase har intet API til mockups. Deres egne scener ligger i Drive-mappen pr. model:
@@ -8744,27 +8746,28 @@ Dashboardets PSD-scener (`BaseView::SCENE`) hører i dag til en side, ikke til e
 
 ## Decision
 1. **Scener pr. model:** en modelside kan have scener pr. model (`model_scenes` i leverandørdata: pr. størrelse en liste med scene og atlas). En model kan have flere scener (fx FS og EX). Den første er modellens hovedbillede.
-2. **PSD-scener:** admin vælger pr. model Podbases PSD-scene, og browseren læser den med den eksisterende import. Kun scene og atlas (højst 2000 px) gemmes, med hash-navne. Der er ingen masseimport.
+2. **Scenepakken (projektejerens ønske 2026-12-22):** `bin/podbase-pack.mjs` bearbejder Podbases scener med den eksisterende PSD-scene-kode og laver pr. model scene og atlas (højst 2000 px). Scenerne fylder for meget til plugin-ZIP'en, så de samles i en eller flere ZIP-filer på højst 20 MB med neutrale navne. Admin uploader dem én gang på grundproduktet, og importen fordeler dem på modellerne ud fra variant-id og gemmer dem som template-assets med hash-navne. Er alle scener tilsammen højst 10 MB, følger de med plugin'et i stedet.
 3. **Importen udvides** med det, Podbases scener kræver, prøvet mod P0-filerne: smart object `@design`, en maske over designet ("Color Fill 1") og effektlagene. Kan noget ikke tegnes, siger importen det som i dag.
-4. **Telefonens farve** i EX-scenen bliver ikke et valg. Admin skjuler de farver, der ikke skal med, før filen vælges, og skjulte lag springes over som i dag.
-5. **Clear-lag:** admin vælger base, mask og front for en model. De bliver baggrund, maske og highlight, og designet lægges i maskens kasse uden forvrængning.
+4. **Telefonens farve** i EX-scenen bliver ikke et valg. Scriptet bruger den farve, der er synlig i filen, og skjulte lag springes over som i dag.
+5. **Clear-lag:** scriptet laver base, mask og front om til en scene i samme format: baggrund, designet i maskens kasse uden forvrængning og highlight over.
 6. **Flade PNG'er bruges ikke** (de er overlag uden maske).
 7. **Hvor billederne vises:**
    - "Se det færdige produkt" i designeren viser den valgte models scene;
    - efter indsendelse tegner creatorens browser en mockup pr. model med scene, og butikken viser dem som billeder pr. model (som ADR-144);
-   - en model uden scene: se åbent spørgsmål 3 i fase 85 (forslag: den sælges ikke, før den har en scene).
+   - en model uden scene sælges ikke og vises i admin som "Mangler scene".
 8. **Cut-out:** for Clear gøres ordrelinjens printfil gennemsigtig uden for modellens omrids (`PrintFileCrop`), i modellens px fra printmålene. Tough/Snap trykkes rundt om kanten (wrap, ADR-146 punkt 11), og intet klippes.
 
 ## Alternatives considered
 - **At tegne mockups selv ud fra figurerne:** fravalgt af projektejeren (vi tegner aldrig selv).
 - **De flade PNG'er som produktfotos:** fravalgt; de er ikke tomme fotos og har ingen maske.
 - **En scene pr. side som i dag:** fravalgt. Hver model ser forskellig ud, og en fælles scene ville vise den forkerte telefon.
+- **At admin vælger PSD'er pr. model i browseren:** planlagt først, fravalgt af projektejeren 2026-12-22. 40 filer på 30–220 MB pr. grundprodukt er for meget håndarbejde.
 
 ## Reason
 Scenerne er Podbases egne fotos af det rigtige produkt, og browseren kan allerede tegne PSD-scener med smart objects.
 
 ## Security
-- PSD'en og PNG'erne forlader aldrig admins computer; kun atlas og scene uploades, valideret som i dag (`BaseView`: højst 64 trin, højst 2000 px, kendte blandinger).
+- Podbases filer forlader aldrig projektejerens computer. Scenepakken indeholder kun scene og atlas og valideres ved upload som i dag (`BaseView`: højst 64 trin, højst 2000 px, kendte blandinger), plus en grænse på ZIP'ens størrelse og antal filer, og kun PNG og JSON pakkes ud.
 - Filnavne er hashes, og intet nævner udbyderen.
 - Cut-out-masken laves på serveren ud fra den gemte figur, ikke ud fra noget, creatoren sender.
 
@@ -8772,7 +8775,7 @@ Scenerne er Podbases egne fotos af det rigtige produkt, og browseren kan allered
 Ingen skemaændring. `model_scenes` er et nyt felt i leverandørdata. Atlas og scener er template-assets som i dag. Grundprodukter uden `model_scenes` er uændrede.
 
 ## Consequences
-- Admin skal vælge filerne pr. model. Med 20 modeller og to scener er det 40 filer, som admin selv henter fra Drive-mappen.
+- Projektejeren henter Podbases filer én gang, og admin uploader scenepakken én gang pr. site. Nye scener kræver, at scriptet køres igen.
 - Creatorens browser tegner en mockup pr. model ved indsendelse. Med mange modeller tager det længere tid, og det skal prøves på stg.
 - Licensen: Podbase har ikke svaret på, om scenerne må bruges på vores egen butik (fase 85, åbent spørgsmål 6).
 
