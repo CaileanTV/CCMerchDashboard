@@ -44,6 +44,9 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\ShapeMeasure;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\SizeUnits;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiApi;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
@@ -131,8 +134,9 @@ final class BaseProductsPage {
 	 * @param PrintifyCatalog|null    $printify       Printify's catalog.
 	 * @param bool                    $printify_ready Whether a Printify token is stored.
 	 * @param CreatorRepository|null  $creators       The creators, for the access to a base product (phase 80).
+	 * @param PodbaseCatalog|null     $podbase        Podbase's catalog (step 85.3).
 	 */
-	public function __construct( private BaseProductRepository $bases, private DesignerAssetRepository $assets, private int $decimals, private string $currency, private string $plugin_dir = '', private string $plugin_url = '', private bool $printful_ready = false, private bool $gelato_ready = false, private ?CatalogImport $catalog = null, private ?PrintfulCatalog $printful = null, private ?GelatoCatalog $gelato = null, private ?ProdigiCatalog $prodigi = null, private bool $prodigi_ready = false, private ?PrintifyCatalog $printify = null, private bool $printify_ready = false, private ?CreatorRepository $creators = null ) {
+	public function __construct( private BaseProductRepository $bases, private DesignerAssetRepository $assets, private int $decimals, private string $currency, private string $plugin_dir = '', private string $plugin_url = '', private bool $printful_ready = false, private bool $gelato_ready = false, private ?CatalogImport $catalog = null, private ?PrintfulCatalog $printful = null, private ?GelatoCatalog $gelato = null, private ?ProdigiCatalog $prodigi = null, private bool $prodigi_ready = false, private ?PrintifyCatalog $printify = null, private bool $printify_ready = false, private ?CreatorRepository $creators = null, private ?PodbaseCatalog $podbase = null ) {
 	}
 
 	/**
@@ -535,6 +539,13 @@ final class BaseProductsPage {
 			PrintifyException::RATE_LIMITED         => array( __( 'Printify asks us to wait a minute. Please try again shortly.', 'merchboard' ), 'error' ),
 			PrintifyException::INVALID              => array( __( 'The Printify product has no variants or print areas that can be used.', 'merchboard' ), 'error' ),
 			PrintifyException::FAILED               => array( __( 'Printify could not be reached. Please try again later.', 'merchboard' ), 'error' ),
+			PodbaseException::NOT_CONFIGURED        => array( __( 'Podbase is switched off or has no API key.', 'merchboard' ), 'error' ),
+			PodbaseException::UNAUTHORIZED          => array( __( 'Podbase refused the API key. Enter a new one under Settings → Product designer.', 'merchboard' ), 'error' ),
+			PodbaseException::RATE_LIMITED          => array( __( 'Podbase asks us to wait a minute. Please try again shortly.', 'merchboard' ), 'error' ),
+			PodbaseException::INVALID               => array( __( 'The Podbase product has no phone models with a print size, or cannot be imported yet. Check the print sizes under Settings → Product designer.', 'merchboard' ), 'error' ),
+			PodbaseException::FAILED                => array( __( 'Podbase could not be reached. Please try again later.', 'merchboard' ), 'error' ),
+			'podbase_checked'                       => array( __( 'Podbase still has every model of the base product.', 'merchboard' ), 'success' ),
+			'podbase_gone'                          => array( __( 'Podbase no longer has some models. They are switched off, and the products in the shop hide them in the background; they come back when Podbase has them again.', 'merchboard' ), 'warning' ),
 			ProdigiException::NOT_CONFIGURED        => array( __( 'Prodigi is switched off or has no API key.', 'merchboard' ), 'error' ),
 			ProdigiException::UNAUTHORIZED          => array( __( 'Prodigi refused the API key. Enter a new one under Settings → Product designer.', 'merchboard' ), 'error' ),
 			ProdigiException::NOT_FOUND             => array( __( 'Prodigi does not know that product.', 'merchboard' ), 'error' ),
@@ -942,6 +953,7 @@ final class BaseProductsPage {
 
 		if ( null !== $base ) {
 			$this->render_prodigi_regions( $base );
+			self::render_podbase( $base, $gelato );
 			$this->render_catalog_image( $base );
 			$this->render_product_names( $base, $designs );
 			self::render_extra_choice( $base, $this->decimals );
@@ -1819,6 +1831,10 @@ final class BaseProductsPage {
 			$sources[ PrintifyCatalog::SOURCE ] = __( 'From Printify\'s catalog', 'merchboard' );
 		}
 
+		if ( Settings::podbase_enabled() && null !== $this->podbase ) {
+			$sources[ PodbaseCatalog::SOURCE ] = __( 'From Podbase\'s catalog', 'merchboard' );
+		}
+
 		echo '<p><a href="' . esc_url( self::url() ) . '">' . esc_html__( '← All base products', 'merchboard' ) . '</a></p>';
 
 		if ( count( $sources ) > 1 ) {
@@ -1839,6 +1855,8 @@ final class BaseProductsPage {
 			$this->render_prodigi_catalog( $this->prodigi );
 		} elseif ( PrintifyCatalog::SOURCE === $source && null !== $this->printify && isset( $sources[ $source ] ) ) {
 			$this->render_printify_catalog( $this->printify );
+		} elseif ( PodbaseCatalog::SOURCE === $source && null !== $this->podbase && isset( $sources[ $source ] ) ) {
+			$this->render_podbase_catalog( $this->podbase );
 		} else {
 			$this->render_form( null );
 		}
@@ -2479,7 +2497,7 @@ final class BaseProductsPage {
 
 		try {
 			$choice = $renderer->choice( $ref, $group );
-		} catch ( PrintfulException | GelatoException | ProdigiException | PrintifyException $e ) {
+		} catch ( PrintfulException | GelatoException | ProdigiException | PrintifyException | PodbaseException $e ) {
 			$this->provider_error( $e->reason(), $e->call, $e->detail );
 
 			return;
@@ -2661,6 +2679,106 @@ final class BaseProductsPage {
 		echo '</tbody></table>';
 		echo '<p>' . esc_html( $printed ? __( 'The base product is created as a draft at once. Then choose your own photos on each side and draw the print area on them.', 'merchboard' ) : ( $flat ? __( 'The base product is created as a draft at once. Its sewing patterns, if it has any, are fetched in the background. Creators design on the flat parts; the provider makes their mockups when they are sent for approval.', 'merchboard' ) : __( 'The base product is created as a draft at once. The provider then renders its photos without a design and with a marker per side, from which the photos per colour and the print areas are taken, in the background (a few minutes). Check them and activate it.', 'merchboard' ) ) ) . '</p>';
 		echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Create and import', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
+	 * Podbase's catalog (step 85.3, ADR-147): its products, those with phone
+	 * models with a print size first; only phone cases can be imported now.
+	 *
+	 * @param PodbaseCatalog $podbase Podbase's catalog.
+	 */
+	private function render_podbase_catalog( PodbaseCatalog $podbase ): void {
+		if ( ! $podbase->available() ) {
+			echo '<p>' . esc_html__( 'Enter the Podbase API key under Settings → Product designer first.', 'merchboard' ) . '</p>';
+
+			return;
+		}
+
+		// Read-only parameters; nothing is changed by this request.
+		$query  = isset( $_GET['q'] ) ? sanitize_text_field( wp_unslash( $_GET['q'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+		$pick   = isset( $_GET['pick'] ) ? sanitize_text_field( wp_unslash( $_GET['pick'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
+		$search = array(
+			'source' => PodbaseCatalog::SOURCE,
+			'q'      => $query,
+		);
+
+		if ( '' !== $pick ) {
+			$this->render_pick( $podbase, PodbaseCatalog::SOURCE, $pick, 0, $search, self::new_url( $search ) );
+
+			return;
+		}
+
+		try {
+			$products = $podbase->products( $query );
+		} catch ( PodbaseException $e ) {
+			$this->provider_error( $e->reason(), $e->call, $e->detail );
+
+			return;
+		}
+
+		usort( $products, static fn( array $a, array $b ): int => array( ! $a['importable'], $a['title'] ) <=> array( ! $b['importable'], $b['title'] ) );
+
+		echo '<p>' . esc_html__( 'Podbase\'s products. Phone cases can be imported now: each phone model becomes a size, and creators design on a white sheet in the shape of the model. A model without a print size under Settings → Product designer is left out. Other products come later.', 'merchboard' ) . '</p>';
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( DesignerMenu::SLUG ) . '"><input type="hidden" name="tab" value="' . esc_attr( DesignerMenu::BASES ) . '"><input type="hidden" name="view" value="new"><input type="hidden" name="source" value="' . esc_attr( PodbaseCatalog::SOURCE ) . '">';
+		echo '<p><label>' . esc_html__( 'Search', 'merchboard' ) . ' <input type="search" name="q" value="' . esc_attr( $query ) . '" class="regular-text"></label> <button type="submit" class="button">' . esc_html__( 'Show', 'merchboard' ) . '</button></p></form>';
+
+		if ( array() === $products ) {
+			echo '<p>' . esc_html__( 'No products found.', 'merchboard' ) . '</p>';
+
+			return;
+		}
+
+		echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>' . esc_html__( 'Product', 'merchboard' ) . '</th><th>' . esc_html__( 'Models with a print size', 'merchboard' ) . '</th><th></th></tr></thead><tbody>';
+
+		foreach ( $products as $product ) {
+			/* translators: 1: models with a print size, 2: all models. */
+			echo '<tr><td>' . esc_html( $product['title'] ) . '</td><td>' . esc_html( sprintf( __( '%1$d of %2$d', 'merchboard' ), $product['usable'], $product['models'] ) ) . '</td><td>';
+			echo $product['importable'] ? '<a class="button" href="' . esc_url( self::new_url( $search + array( 'pick' => $product['id'] ) ) ) . '">' . esc_html__( 'Choose', 'merchboard' ) . '</a>' : '<span class="description">' . esc_html__( 'Coming later', 'merchboard' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+			echo '</td></tr>';
+		}
+
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * A Podbase base product's models (step 85.3, ADR-147): each model's
+	 * SKU, those Podbase no longer has, and a check against its catalog.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Provider data.
+	 */
+	private static function render_podbase( BaseProduct $base, ?array $provider ): void {
+		if ( null === $provider || PodbaseCatalog::SOURCE !== ( $provider['source'] ?? '' ) ) {
+			return;
+		}
+
+		$podbase = is_array( $provider['podbase'] ?? null ) ? $provider['podbase'] : array();
+		$skus    = is_array( $podbase['skus'] ?? null ) ? $podbase['skus'] : array();
+		$gone    = PodbaseCatalog::off( $provider );
+		$ids     = is_array( $provider['variants'] ?? null ) ? (array) reset( $provider['variants'] ) : array();
+
+		echo '<h2>' . esc_html__( 'Models at Podbase', 'merchboard' ) . '</h2>';
+		echo '<p>' . esc_html( PodbaseSpecs::CUTOUT === ( $podbase['type'] ?? '' ) ? __( 'Cut-out: printed at 300 dpi in the shape of the case, not around its edges.', 'merchboard' ) : __( 'Full file area: printed at the dpi under Settings → Product designer, around the edges of the case.', 'merchboard' ) ) . '</p>';
+		echo '<details><summary>' . esc_html(
+			sprintf(
+				/* translators: 1: models, 2: models Podbase no longer has. */
+				__( '%1$d models, %2$d no longer at Podbase', 'merchboard' ),
+				count( $base->sizes ),
+				count( $gone )
+			)
+		) . '</summary><table class="widefat striped" style="max-width:900px"><thead><tr><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'Variant', 'merchboard' ) . '</th><th>SKU</th><th></th></tr></thead><tbody>';
+
+		foreach ( $base->sizes as $size ) {
+			$id = is_string( $ids[ $size ] ?? null ) ? $ids[ $size ] : '';
+
+			echo '<tr><td>' . esc_html( $size ) . '</td><td><code>' . esc_html( $id ) . '</code></td><td><code>' . esc_html( is_string( $skus[ $size ] ?? null ) ? $skus[ $size ] : '' ) . '</code></td><td>' . ( isset( $gone[ $id ] ) ? esc_html__( 'No longer at Podbase: switched off', 'merchboard' ) : '' ) . '</td></tr>';
+		}
+
+		echo '</tbody></table></details>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '"><input type="hidden" name="do" value="podbase_check">';
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Check against Podbase', 'merchboard' ) . '</button></p>';
+		echo '<p class="description">' . esc_html__( 'Models Podbase no longer has are switched off: creators can no longer choose them, and the products in the shop hide them (never deleted). They come back when Podbase has them again.', 'merchboard' ) . '</p></form>';
 	}
 
 	/**

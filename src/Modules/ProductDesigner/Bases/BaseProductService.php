@@ -22,6 +22,9 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseApi;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
@@ -1473,6 +1476,80 @@ class BaseProductService {
 				);
 			}
 		);
+	}
+
+	/**
+	 * Checks a Podbase base product against Podbase's catalog now (step
+	 * 85.3, ADR-147) and stores the variants it no longer has.
+	 *
+	 * @param int            $id      Base product.
+	 * @param PodbaseCatalog $podbase Podbase's catalog.
+	 * @return list<string> The variants Podbase no longer has.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws PodbaseException When Podbase refuses or fails.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function check_podbase( int $id, PodbaseCatalog $podbase ): array {
+		self::authorize();
+
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider || PodbaseCatalog::SOURCE !== $provider['source'] ) {
+			return array();
+		}
+
+		$gone = $podbase->compare( $provider )['gone'];
+
+		$this->set_podbase_gone( $id, $gone );
+
+		return $gone;
+	}
+
+	/**
+	 * The variants of a Podbase base product that Podbase no longer has, by
+	 * a check of its catalog (step 85.3, ADR-147). They are no longer offered
+	 * to creators, and the products in the shop hide them (never deleted) in
+	 * the background (VARIANTS_CHANGED); when Podbase has them again, they
+	 * come back. A check that leaves no variant is stored too: the base
+	 * product then makes nothing, and the administrator sees why.
+	 *
+	 * @param int   $id   Base product.
+	 * @param mixed $gone Variant ids.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_podbase_gone( int $id, mixed $gone ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$gone     = array_values( array_unique( array_filter( is_array( $gone ) ? $gone : array(), static fn( mixed $one ): bool => is_string( $one ) && 1 === preg_match( PodbaseApi::VARIANT, $one ) ) ) );
+
+		sort( $gone );
+
+		if ( null === $provider || PodbaseCatalog::SOURCE !== $provider['source'] || $provider['podbase_gone'] === $gone ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $gone, $base ): void {
+				$this->bases->set_podbase_gone( $id, $gone );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'podbase_gone' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+
+		// The products in the shop show and hide their variants after the commit.
+		do_action( 'merchboard_designer_base_variants_changed', $id );
 	}
 
 	/**

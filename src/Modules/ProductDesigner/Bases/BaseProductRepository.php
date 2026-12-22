@@ -701,7 +701,7 @@ class BaseProductRepository {
 	 * base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, podbase: array{type: string, sheet: string, skus: array<string, string>}|null, podbase_gone: list<string>, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -770,6 +770,10 @@ class BaseProductRepository {
 			'merged_sides'             => self::merged( $current && is_array( $decoded['merged_sides'] ?? null ) ? $decoded['merged_sides'] : array() ),
 			// Whether the print wraps around the case's edges; null to tell by the product's name and description.
 			'model_wrap'               => $current && is_bool( $decoded['model_wrap'] ?? null ) ? $decoded['model_wrap'] : null,
+			// Step 85.3 (ADR-147): a Podbase product's type, its sheet's product name and each model's SKU (wp-admin only).
+			'podbase'                  => self::podbase( $current ? ( $decoded['podbase'] ?? null ) : null ),
+			// The variants Podbase no longer had at the last check: switched off, never deleted.
+			'podbase_gone'             => self::sku_list( $current && is_array( $decoded['podbase_gone'] ?? null ) ? $decoded['podbase_gone'] : array() ),
 			// Prodigi's scenes the administrator chose (step 62.4); null for Prodigi's default.
 			'prodigi_scenes'           => $current && is_array( $decoded['prodigi_scenes'] ?? null ) ? self::scene_names( $decoded['prodigi_scenes'] ) : null,
 			// The shape of each Prodigi scene (phase 63): a file, or '' for a scene without a backdrop.
@@ -826,6 +830,24 @@ class BaseProductRepository {
 		}
 
 		return $areas;
+	}
+
+	/**
+	 * A Podbase product's data (step 85.3), or null.
+	 *
+	 * @param mixed $value Decoded JSON.
+	 * @return array{type: string, sheet: string, skus: array<string, string>}|null
+	 */
+	private static function podbase( mixed $value ): ?array {
+		if ( ! is_array( $value ) || ! in_array( $value['type'] ?? null, array( 'full', 'cutout' ), true ) ) {
+			return null;
+		}
+
+		return array(
+			'type'  => (string) $value['type'],
+			'sheet' => is_string( $value['sheet'] ?? null ) ? mb_substr( $value['sheet'], 0, 191 ) : '',
+			'skus'  => is_array( $value['skus'] ?? null ) ? self::strings( $value['skus'] ) : array(),
+		);
 	}
 
 	/**
@@ -1412,6 +1434,20 @@ class BaseProductRepository {
 	 */
 	public function set_model_wrap( int $id, ?bool $wrap ): void {
 		$this->set_template_fields( $id, array( 'model_wrap' => $wrap ) );
+	}
+
+	/**
+	 * Stores the variants of a Podbase base product that Podbase no longer
+	 * has (step 85.3, ADR-147).
+	 *
+	 * @phpstan-param list<string> $gone
+	 *
+	 * @param int      $id   Id.
+	 * @param string[] $gone Variant ids.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_podbase_gone( int $id, array $gone ): void {
+		$this->set_template_fields( $id, array( 'podbase_gone' => $gone ) );
 	}
 
 	/**

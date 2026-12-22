@@ -23,6 +23,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
@@ -66,8 +68,9 @@ final class BaseProductActions {
 	 * @param PrintifyTemplates|null  $templates Printify's templates of the models (phase 83).
 	 * @param PrintifyShapes|null     $shapes   The measurement of the models' shapes (phase 84).
 	 * @param PrintifyModelSides|null $sides    Merges phase 83's sides of shapes (phase 84).
+	 * @param PodbaseCatalog|null     $podbase  Podbase's catalog, for the check of its models (step 85.3).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null, private ?PodbaseCatalog $podbase = null ) {
 	}
 
 	/**
@@ -416,6 +419,15 @@ final class BaseProductActions {
 					$this->bases->move_photo( $id, explode( ':', $move )[0], str_ends_with( $move, ':down' ) ? 1 : -1 );
 
 					return BaseProductsPage::edit_url( $id, 'photo_moved' );
+				case 'podbase_check':
+					// Step 85.3 (ADR-147): the models Podbase no longer has are switched off, and back on when it has them again.
+					if ( null === $this->podbase || ! $this->podbase->available() ) {
+						return BaseProductsPage::edit_url( $id, PodbaseException::NOT_CONFIGURED );
+					}
+
+					$gone = $this->bases->check_podbase( $id, $this->podbase );
+
+					return BaseProductsPage::edit_url( $id, array() === $gone ? 'podbase_checked' : 'podbase_gone' );
 				case 'import_retry':
 					$this->catalog?->retry( $id );
 
@@ -475,6 +487,8 @@ final class BaseProductActions {
 			}
 		} catch ( PrintfulException | GelatoException | ProdigiException | PrintifyException $e ) {
 			return BaseProductsPage::url( $e->reason() );
+		} catch ( PodbaseException $e ) {
+			return 'podbase_check' === $do ? BaseProductsPage::edit_url( $id, $e->reason() ) : BaseProductsPage::url( $e->reason() );
 		} catch ( DesignerException $e ) {
 			if ( 'catalog_create' === $do ) {
 				return BaseProductsPage::url( $e->reason() );
