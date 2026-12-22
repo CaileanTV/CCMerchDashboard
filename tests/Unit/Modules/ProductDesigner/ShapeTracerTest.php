@@ -229,6 +229,35 @@ final class ShapeTracerTest extends TestCase {
 		self::assertLessThanOrEqual( ShapeMeasure::MAX_STRAY, $read['checks']['stray'] );
 	}
 
+	public function test_straying_is_weighed_against_the_spacing_of_the_lines(): void {
+		$pattern = imagecreatefromstring( (string) ShapeMeasure::pattern( 300, 540 ) );
+		$photo   = imagecreatetruecolor( 600, 1300 );
+
+		self::assertNotFalse( $pattern );
+		self::assertNotFalse( $photo );
+
+		$grey  = (int) imagecolorallocate( $photo, 200, 200, 200 );
+		$green = (int) imagecolorallocate( $photo, 0, 210, 60 );
+		$black = (int) imagecolorallocate( $photo, 0, 0, 0 );
+
+		imagefill( $photo, 0, 0, $grey );
+		// Twice as tall: the lines down are 108 px apart.
+		imagecopyresized( $photo, $pattern, 150, 100, 0, 0, 300, 1080, 300, 540 );
+		// The line at seven tenths down sits 3 px low (the most for 108 px is 3.2 px).
+		imagefilledrectangle( $photo, 150, 854, 449, 860, $green );
+		imagefilledrectangle( $photo, 150, 857, 449, 860, $black );
+		imagefilledrectangle( $photo, 150, 100, 449, 219, $grey );
+		imagefilledrectangle( $photo, 150, 100, 189, 1179, $grey );
+		imagefilledrectangle( $photo, 410, 100, 449, 1179, $grey );
+		imagefilledrectangle( $photo, 220, 300, 290, 400, (int) imagecolorallocate( $photo, 120, 120, 120 ) );
+
+		$read = ShapeMeasure::read( $photo, 300 / 1080 );
+
+		self::assertTrue( $read['ok'], (string) wp_json_encode( $read['checks'] ) );
+		self::assertSame( 8, $read['checks']['lines_y'], 'The line is kept.' );
+		self::assertGreaterThan( ShapeMeasure::MAX_STRAY, $read['checks']['stray'] );
+	}
+
 	public function test_a_notch_along_an_edge_does_not_round_the_corners(): void {
 		// 100 × 200 cells, corners of radius 10, and a notch 3 deep and 40 long in the left edge (a button).
 		$mask = array();

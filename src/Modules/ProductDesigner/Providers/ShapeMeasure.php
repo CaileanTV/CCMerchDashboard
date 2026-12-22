@@ -44,6 +44,14 @@ final class ShapeMeasure {
 	public const MAX_STRAY = 1.5;
 
 	/**
+	 * Or, when more, this share of the spacing of the lines: down a phone
+	 * the lines are about twice as far apart as across (stg 2026-12-22:
+	 * iPhone 17 Pro strayed 1.6 px of about 100 px). A line given the wrong
+	 * tenth is off by at least a fifth of the spacing.
+	 */
+	public const MAX_STRAY_SHARE = 0.03;
+
+	/**
 	 * The most the scales across and down may differ.
 	 */
 	public const MAX_SKEW = 0.02;
@@ -180,19 +188,20 @@ final class ShapeMeasure {
 	 * @param GdImage $photo     The photo.
 	 * @param float   $aspect    The model's print area, width by height.
 	 * @param float   $most_skew The most the scales may differ (MAX_SKEW, or MAX_SKEW_SIDE for a turned photo).
-	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float}, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null}
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float, most_stray: float}, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null}
 	 */
 	public static function read( GdImage $photo, float $aspect, float $most_skew = self::MAX_SKEW ): array {
 		$width  = imagesx( $photo );
 		$height = imagesy( $photo );
 		$checks = array(
-			'lines_x'   => 0,
-			'lines_y'   => 0,
-			'stray'     => 0.0,
-			'skew'      => 0.0,
-			'shown'     => 0.0,
-			'holes'     => 0,
-			'most_skew' => $most_skew,
+			'lines_x'    => 0,
+			'lines_y'    => 0,
+			'stray'      => 0.0,
+			'skew'       => 0.0,
+			'shown'      => 0.0,
+			'holes'      => 0,
+			'most_skew'  => $most_skew,
+			'most_stray' => self::MAX_STRAY,
 		);
 
 		// Across: the columns of a band below the camera.
@@ -247,8 +256,12 @@ final class ShapeMeasure {
 
 		$checks['lines_x'] = $across['lines'];
 		$checks['lines_y'] = $down['lines'];
-		$checks['stray']   = round( max( $across['stray'], $down['stray'] ), 2 );
-		$checks['skew']    = round( abs( $per_x / $per_y - 1 ), 4 );
+		// The axis that strays most for its spacing is the one shown.
+		$worse = $across['stray'] * $down['most'] >= $down['stray'] * $across['most'] ? $across : $down;
+
+		$checks['stray']      = round( $worse['stray'], 2 );
+		$checks['most_stray'] = round( $worse['most'], 2 );
+		$checks['skew']       = round( abs( $per_x / $per_y - 1 ), 4 );
 
 		$mask  = self::mask( $photo, $across, $down, $aspect );
 		$shown = substr_count( implode( '', $mask ), '1' ) / max( 1, strlen( implode( '', $mask ) ) );
@@ -258,7 +271,7 @@ final class ShapeMeasure {
 		$checks['holes'] = null === $shape ? 0 : count( array_filter( $shape['holes'], static fn( array $hole ): bool => self::middle( $hole )[1] < 0.5 ) );
 
 		$ok = min( $across['lines'], $down['lines'] ) >= self::MIN_LINES
-			&& $checks['stray'] <= self::MAX_STRAY
+			&& $across['stray'] <= $across['most'] && $down['stray'] <= $down['most']
 			&& $checks['skew'] <= $most_skew
 			&& $shown >= self::MIN_SHOWN && $shown <= self::MAX_SHOWN
 			&& null !== $shape && $checks['holes'] > 0;
@@ -274,8 +287,8 @@ final class ShapeMeasure {
 	/**
 	 * An unsure measurement.
 	 *
-	 * @param array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float} $checks What was found.
-	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float}, shape: null}
+	 * @param array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float, most_stray: float} $checks What was found.
+	 * @return array{ok: bool, reason: string, checks: array{lines_x: int, lines_y: int, stray: float, skew: float, shown: float, holes: int, most_skew: float, most_stray: float}, shape: null}
 	 */
 	private static function unsure( array $checks ): array {
 		return array(
@@ -341,7 +354,8 @@ final class ShapeMeasure {
 	 * tenths are, from the magenta line and the black lines. The spacing is
 	 * the one that explains the most strong lines, measured from the magenta
 	 * line or between neighbours; lines (the magenta one too) that stray more
-	 * than MAX_STRAY are dropped while more than MIN_LINES are left.
+	 * than MAX_STRAY (or MAX_STRAY_SHARE of the spacing) are dropped while
+	 * more than MIN_LINES are left.
 	 *
 	 * @phpstan-param list<float> $anchors
 	 * @phpstan-param list<float> $peaks
@@ -351,7 +365,7 @@ final class ShapeMeasure {
 	 * @param float[] $peaks   The black lines.
 	 * @param float[] $strong  The black lines across the whole band.
 	 * @param int     $size    The photo's pixels on the axis.
-	 * @return array{centre: float, step: float, lines: int, stray: float}|null
+	 * @return array{centre: float, step: float, lines: int, stray: float, most: float}|null
 	 */
 	private static function fit( array $anchors, array $peaks, array $strong, int $size ): ?array {
 		if ( 1 !== count( $anchors ) ) {
@@ -401,7 +415,8 @@ final class ShapeMeasure {
 			}
 
 			// The magenta line may go too: it only numbers the lines (stg 2026-12-22, iPhone 17 Pro strayed 2.5 px on it).
-			$again = $stray > self::MAX_STRAY && count( $best ) > self::MIN_LINES && null !== $worst;
+			$most  = max( self::MAX_STRAY, self::MAX_STRAY_SHARE * abs( $line[1] ) );
+			$again = $stray > $most && count( $best ) > self::MIN_LINES && null !== $worst;
 
 			if ( $again ) {
 				unset( $best[ $worst ] );
@@ -414,6 +429,7 @@ final class ShapeMeasure {
 			'step'   => $line[1],
 			'lines'  => count( $best ),
 			'stray'  => $stray,
+			'most'   => $most,
 		);
 	}
 
@@ -485,10 +501,10 @@ final class ShapeMeasure {
 	 * The mask of the print area: a cell is printed when the photo is green
 	 * within 3 pixels of where it lies.
 	 *
-	 * @param GdImage                                                     $photo  The photo.
-	 * @param array{centre: float, step: float, lines: int, stray: float} $across The lines across.
-	 * @param array{centre: float, step: float, lines: int, stray: float} $down   The lines down.
-	 * @param float                                                       $aspect The model's print area, width by height.
+	 * @param GdImage                                                                  $photo  The photo.
+	 * @param array{centre: float, step: float, lines: int, stray: float, most: float} $across The lines across.
+	 * @param array{centre: float, step: float, lines: int, stray: float, most: float} $down   The lines down.
+	 * @param float                                                                    $aspect The model's print area, width by height.
 	 * @return list<string>
 	 */
 	private static function mask( GdImage $photo, array $across, array $down, float $aspect ): array {

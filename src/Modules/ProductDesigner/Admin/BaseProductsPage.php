@@ -365,9 +365,9 @@ final class BaseProductsPage {
 			echo '<td>' . esc_html( $states[ $state ] ?? $state );
 
 			if ( is_array( $why ) && array() !== $why ) {
-				// Which check failed (phase 84): at least 5 lines each way, straying at most 1.5 px, the scales within 2 % (6 % on a turned photo), 35–80 % shown, a hole.
-				/* translators: 1: lines across, 2: lines down, 3: straying in photo pixels, 4: skew in per cent, 5: the most skew in per cent, 6: share shown in per cent, 7: holes. */
-				echo '<br><span class="description">' . esc_html( sprintf( __( 'Lines %1$d across and %2$d down (at least 5), straying %3$s px (at most 1.5), skew %4$s %% (at most %5$s), %6$s %% shown (35–80), %7$d holes (at least 1).', 'merchboard' ), (int) ( $why['lines_x'] ?? 0 ), (int) ( $why['lines_y'] ?? 0 ), number_format_i18n( (float) ( $why['stray'] ?? 0 ), 2 ), number_format_i18n( 100 * (float) ( $why['skew'] ?? 0 ), 1 ), number_format_i18n( 100 * (float) ( $why['most_skew'] ?? ShapeMeasure::MAX_SKEW ), 0 ), number_format_i18n( 100 * (float) ( $why['shown'] ?? 0 ), 0 ), (int) ( $why['holes'] ?? 0 ) ) ) . '</span>';
+				// Which check failed (phase 84): at least 5 lines each way, straying at most 1.5 px or 3 % of the spacing, the scales within 2 % (6 % on a turned photo), 35–80 % shown, a hole.
+				/* translators: 1: lines across, 2: lines down, 3: straying in photo pixels, 4: the most straying, 5: skew in per cent, 6: the most skew in per cent, 7: share shown in per cent, 8: holes. */
+				echo '<br><span class="description">' . esc_html( sprintf( __( 'Lines %1$d across and %2$d down (at least 5), straying %3$s px (at most %4$s), skew %5$s %% (at most %6$s), %7$s %% shown (35–80), %8$d holes (at least 1).', 'merchboard' ), (int) ( $why['lines_x'] ?? 0 ), (int) ( $why['lines_y'] ?? 0 ), number_format_i18n( (float) ( $why['stray'] ?? 0 ), 2 ), number_format_i18n( (float) ( $why['most_stray'] ?? ShapeMeasure::MAX_STRAY ), 1 ), number_format_i18n( 100 * (float) ( $why['skew'] ?? 0 ), 1 ), number_format_i18n( 100 * (float) ( $why['most_skew'] ?? ShapeMeasure::MAX_SKEW ), 0 ), number_format_i18n( 100 * (float) ( $why['shown'] ?? 0 ), 0 ), (int) ( $why['holes'] ?? 0 ) ) ) . '</span>';
 			}
 
 			echo '</td>';
