@@ -1150,6 +1150,23 @@ final class BaseProductsTest extends IntegrationTestCase {
 		self::assertNull( $this->files->path( $file ) );
 	}
 
+	public function test_a_base_product_from_an_unknown_source_is_left_out_and_breaks_no_list(): void {
+		$kept    = $this->service->save( null, self::fields(), array() );
+		$unknown = $this->service->save( null, array_merge( self::fields(), array( 'name' => 'Withdrawn source' ) ), array() );
+		$this->wpdb->update(
+			$this->table( Tables::DESIGNER_BASES ),
+			array(
+				'source' => 'withdrawn',
+				'status' => BaseProduct::RETIRED,
+			),
+			array( 'id' => $unknown )
+		);
+
+		self::assertSame( array( $kept ), array_map( static fn( BaseProduct $base ): ?int => $base->id, $this->bases->all() ) );
+		self::assertNull( $this->bases->find( $unknown ) );
+		self::assertSame( $kept, $this->bases->find( $kept )?->id );
+	}
+
 	/**
 	 * General fields.
 	 *

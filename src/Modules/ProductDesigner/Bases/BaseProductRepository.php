@@ -136,7 +136,7 @@ class BaseProductRepository {
 			throw new DatabaseException( 'Could not read the base products.' );
 		}
 
-		return array_map( self::hydrate( ... ), $rows );
+		return self::hydrate_known( $rows );
 	}
 
 	/**
@@ -158,7 +158,7 @@ class BaseProductRepository {
 			throw new DatabaseException( 'Could not read the base product.' );
 		}
 
-		return is_array( $row ) ? self::hydrate( $row ) : null;
+		return is_array( $row ) && self::known( $row ) ? self::hydrate( $row ) : null;
 	}
 
 	/**
@@ -506,7 +506,7 @@ class BaseProductRepository {
 			throw new DatabaseException( 'Could not read the base products without a weight.' );
 		}
 
-		return array_map( self::hydrate( ... ), $rows );
+		return self::hydrate_known( $rows );
 	}
 
 	/**
@@ -1772,6 +1772,37 @@ class BaseProductRepository {
 		}
 
 		return $units;
+	}
+
+	/**
+	 * Whether a row's source is one this version knows (2.21.1).
+	 *
+	 * A source a withdrawn test version added is left out, so one such row
+	 * (even retired) never makes every list of base products unreadable.
+	 *
+	 * @param array<string, mixed> $row Row.
+	 */
+	private static function known( array $row ): bool {
+		return in_array( $row['source'] ?? null, BaseProduct::SOURCES, true );
+	}
+
+	/**
+	 * The base products of the rows whose source is known.
+	 *
+	 * @param array<mixed> $rows Rows.
+	 * @return list<BaseProduct>
+	 * @throws DatabaseException When a row is invalid.
+	 */
+	private static function hydrate_known( array $rows ): array {
+		$bases = array();
+
+		foreach ( $rows as $row ) {
+			if ( is_array( $row ) && self::known( $row ) ) {
+				$bases[] = self::hydrate( $row );
+			}
+		}
+
+		return $bases;
 	}
 
 	/**
