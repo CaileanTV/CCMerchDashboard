@@ -11,8 +11,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone, 2.22.0; planlagt) |
-| Kommende | Ingen. Nye faser får næste ledige nummer (87) og skrives her under overblikket. Næste beslutning får ADR-151 |
+| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone) og 87 (kopiér designs mellem koblede covers), begge i 2.22.0 |
+| Kommende | Ingen. Nye faser får næste ledige nummer (88) og skrives her under overblikket. Næste beslutning får ADR-152 |
 
 ---
 
@@ -38,6 +38,24 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - ✅ **86.4 Mockups:** Printfuls mockups af en modelside får den første valgte models variant og printfilen skåret til modellens ramme (signeret URL med `size`). Printfilen pr. ordrelinje skæres allerede pr. model (fase 84).
 - ✅ **86.5 Sammenlægning:** knappen "Læg sammen til én side med modeller" lægger et cover importeret før 2.22.0 sammen. Printmålene hentes fra Printful, og den første models skabelonlag slettes.
 - **86.6 Tests, docs og udgivelse:** ✅ tests, ADR-150, docs, oversættelser, review og bump til 2.22.0 (973fa347); testpakke. Tag først efter OK på stg og grøn CI.
+
+## Fase 87 – Kopiér designs mellem koblede covers (projektejerens ønske 2026-12-23, version 2.22.0)
+
+**Status:** bygget 2026-12-23 (ADR-151). Venter på projektejerens test på stg sammen med fase 86.
+
+**Ønsket:** "kopiere designs mellem f.eks. forskellige tough covers, så man ikke skal starte helt forfra".
+
+**Projektejerens valg 2026-12-23:**
+- kun samme slags cover (Tough til Tough, Snap til Snap), gerne på tværs af udbydere;
+- designet fylder det nye cover ("Fyld"), centreret; kanterne kan beskæres lidt;
+- admin vælger, hvilke covers der kobles sammen ("så vi er sikker på det er de rigtige produkter"): en covergruppe pr. grundprodukt;
+- med i 2.22.0.
+
+**Trin:**
+- ✅ **87.1 Covergruppe i admin:** feltet "Covergruppe" under "Koblede covers" på grundprodukter med modelsider (Printify og Printful). Covers med samme navn er koblet; listen viser, hvilke covers designs kan kopieres til og fra. Gemmes i leverandørdata (`cover_group`), ingen migration, og bevares ved en ny import.
+- ✅ **87.2 Kopiér:** fase 74's "Brug på et andet produkt" og "Hent design fra et andet produkt" gælder også koblede covers og andre designs på samme cover. Modelsiden fylder målets modelside med baggrundsfarve og modellernes rammer; farvedesigns følger med.
+- ✅ **87.3 Designeren:** knapperne vises på et cover, der er koblet til et andet åbent cover. Dialogen og beskeden taler om covers, ikke broderi. Creators ser kun et token for gruppen, aldrig admins navn.
+- ✅ **87.4 Tests og docs:** unit- og Jest-tests, ADR-151, API, featuredokument, CHANGELOG og oversættelser.
 
 ---
 

@@ -395,6 +395,13 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 - **"Hent design fra et andet produkt":** i editoren hentes et af creatorens andre broderede designs ind i den åbne kladde, også fra et andet produkt af samme slags. Det erstatter kun de sider, det lander på. Kladden gemmes og åbnes igen.
 - **Gebyret:** samme broderi koster ét digitaliseringsgebyr (se Digitaliseringsgebyr).
 
+## Kopiér designs mellem koblede covers (fase 87, ADR-151, 2026-12-23)
+- **Admin:** på et cover (grundprodukt med modelsider, Printify eller Printful) står "Koblede covers" med feltet "Covergruppe". Covers af samme slags får samme navn, fx "tough", også fra forskellige udbydere. Under feltet står de covers, designs kan kopieres til og fra. Uden gruppe er coveret ikke koblet.
+- **Creatoren:** "Brug på et andet produkt" laver en ny kladde på et koblet cover, og "Hent design fra et andet produkt" henter et design fra samme cover eller et koblet cover ind i kladden.
+  - Designet fylder det nye cover: hele printfeltet skaleres, så det netop dækker, og centreres. Kanterne kan beskæres lidt, så creatoren bør tjekke nogle modeller.
+  - Baggrundsfarve, modellernes rammer (zoom og flyt) og farvedesigns følger med. Farver, størrelser, profit og navn følger med som ved broderi.
+  - Creators ser kun et token for gruppen, aldrig admins navn eller udbyderen.
+
 ## Farvedesigns, produktbillede og "Kopiér design" (fase 34, ADR-096, 2026-11-07)
 
 - **Farvedesigns:** som standard deler alle farver ét design. I farvelisten og over lærredet har hver farve et designvalg: "Fælles design", "Design 2" … eller "+ Nyt design", der starter som en kopi af farvens design. Flere farver kan dele et eget design (højst 8 egne designs). Lærredet redigerer designet for den viste farve, og linjen over lærredet viser, hvilke farver ændringerne gælder.

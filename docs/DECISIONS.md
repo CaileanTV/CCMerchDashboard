@@ -8640,3 +8640,25 @@ Første plan var at spore figurerne og tegne dem selv. Projektejeren valgte det 
 - En Printful-nøgle er nødvendig for skabelonerne. Uden nøgle vises det simple omrids.
 - En model, Printful ingen skabelon har til, står på listen i admin og viser det simple omrids.
 - Fase 84's figurer, måling og egne skabeloner gælder fortsat kun Printify.
+
+# ADR-151: Kopiér designs mellem koblede covers
+
+## Date
+2026-12-23
+
+## Status
+Accepteret af projektejeren 2026-12-23 (fase 87, version 2.22.0). Bygger på ADR-133, ADR-146 og ADR-150.
+
+## Context
+Projektejeren ønskede at kunne kopiere et design mellem fx forskellige Tough-covers, så creatoren ikke skal starte forfra. Fase 74's "Brug på et andet produkt" og "Hent design fra et andet produkt" (ADR-133) flytter kun broderede sider mellem grundprodukter fra samme udbyder. Covers har én modelside pr. placering (ADR-146/150), men printfeltet er ikke lige stort hos udbyderne.
+
+## Decision
+1. **Covergruppe:** admin giver hvert cover (et grundprodukt med modelsider) et gruppenavn under "Koblede covers". Covers med samme navn (uden forskel på store og små bogstaver og mellemrum, højst 40 tegn) er koblet, også på tværs af udbydere. Uden gruppe er et cover ikke koblet. Vi gætter ikke ud fra produktnavnet (projektejerens ønske: "så vi er sikker på det er de rigtige produkter"). Gruppen gemmes i leverandørdata, `cover_group`; ingen migration.
+2. **Hvad følger med:** modelsiden lander på målets modelside med samme nøgle, ellers den første ledige. Objekter, baggrundsfarve og modellernes rammer (zoom og flyt) følger med. Rammer for modeller, målet ikke har, fjernes af tjekket. Farvedesigns flyttes med samme sider. Farver og størrelser, målet har, profit og navn følger med som i fase 74.
+3. **"Fyld":** hele printfeltet skaleres, så det netop dækker målets printfelt, og centreres. Et design ud til kanten bliver ved kanten, og et logo beholder sin plads. Kanterne kan beskæres lidt. Samme cover: intet ændres.
+4. **Hent design:** fra et andet produkt på samme cover (uden gruppe) eller på et koblet cover. Det erstatter coverets side med baggrund og rammer; kladdens farver, modeller og pris bliver.
+5. **Creators:** `GET /me/designer` sender `cover_group` som et token (en hash), aldrig admins navn. Knapperne vises kun, når et andet åbent cover har samme token. Serveren afgør, hvad der er tilladt. Teksterne taler om covers og nævner ingen udbydere.
+
+## Consequences
+- Admin skal sætte gruppen på hvert cover, før kopiering virker.
+- Et design kopieret mellem udbydere bør tjekkes på nogle modeller, fordi kanterne kan beskæres lidt.

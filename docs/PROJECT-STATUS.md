@@ -544,6 +544,12 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Review: 6 fund rettet i 5c20e6d8 (et job afløst af et nyt sletter ikke de viste skabeloner, én fejlende fil stopper ikke resten, kun sidens placering, placeringen fra den første model med skabelon, rammens egen dpi, gamle printfiler sendes hele). To fund afvist: en import opretter altid et nyt grundprodukt, så gamle størrelsesnavne omdøbes aldrig; sammenlægningen sletter den første models skabelonlag, ligesom fase 84 sletter de andre siders lag, og shoppens produkter har deres egne filer. Versions-bump 2.22.0.
 - [ ] Testpakke på stg; CI grøn; tag `v2.22.0` efter projektejerens OK.
 
+### Fase 87 – Kopiér designs mellem koblede covers (version 2.22.0, projektejerens ønske 2026-12-23)
+
+- [x] Projektejerens valg: kun samme slags cover (gerne på tværs af udbydere), "Fyld", admin kobler covers med en covergruppe, med i 2.22.0.
+- [x] 87.1–87.4 bygget (ADR-151): covergruppe i admin, kopiering via fase 74's knapper, tekster om covers, tests og docs.
+- [ ] Testpakke på stg sammen med fase 86; CI grøn; tag `v2.22.0` efter projektejerens OK.
+
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 
 - [x] Koden er den samme som 2.20.0; testpakken 2.21.0 blev aldrig udgivet, og dens indhold er fjernet. Versions-bump 2.21.1, så stg med testpakken 2.21.0 kan opdateres.
