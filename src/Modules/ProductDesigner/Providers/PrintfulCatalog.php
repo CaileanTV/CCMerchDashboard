@@ -1197,6 +1197,12 @@ class PrintfulCatalog implements CatalogRenderer {
 	 * placement, category and view that every variant has; one without such
 	 * a style is left out. Without rows the choice stays as it is.
 	 *
+	 * A style restricted to the variants wins over one without a
+	 * restriction: Printful lists some models' styles without
+	 * `restricted_to_variants` and still refuses them for the others (the
+	 * second stg test, product 686: 8060 has none, 16975 takes only 8064).
+	 * A variant named in any restriction takes only styles restricted to it.
+	 *
 	 * @phpstan-param list<int> $variants
 	 *
 	 * @param array<mixed> $rows     The product's mockup styles by placement.
@@ -1207,6 +1213,8 @@ class PrintfulCatalog implements CatalogRenderer {
 	public static function styles_for( array $rows, array $chosen, array $variants ): array {
 		$known  = array();
 		$usable = array();
+		$open   = array();
+		$listed = array();
 
 		foreach ( $rows as $row ) {
 			$placement = is_array( $row ) && is_scalar( $row['placement'] ?? null ) ? (string) $row['placement'] : '';
@@ -1221,7 +1229,19 @@ class PrintfulCatalog implements CatalogRenderer {
 
 				$known[ (string) $style['id'] ] = $sig;
 
-				if ( ! is_array( $only ) || array() === array_diff( $variants, array_map( 'intval', $only ) ) ) {
+				if ( ! is_array( $only ) ) {
+					$open[ $sig ] ??= (string) $style['id'];
+
+					continue;
+				}
+
+				$only = array_map( 'intval', $only );
+
+				foreach ( $only as $variant ) {
+					$listed[ $variant ] = true;
+				}
+
+				if ( array() === array_diff( $variants, $only ) ) {
 					$usable[ $sig ] ??= (string) $style['id'];
 				}
 			}
@@ -1232,9 +1252,11 @@ class PrintfulCatalog implements CatalogRenderer {
 		}
 
 		$styles = array();
+		$mine   = array() !== array_intersect_key( array_flip( $variants ), $listed );
 
 		foreach ( $chosen as $id ) {
-			$found = $usable[ $known[ (string) $id ] ?? '' ] ?? null;
+			$sig   = $known[ (string) $id ] ?? '';
+			$found = $usable[ $sig ] ?? ( $mine ? null : ( $open[ $sig ] ?? null ) );
 
 			if ( null !== $found && ! in_array( $found, $styles, true ) ) {
 				$styles[] = $found;

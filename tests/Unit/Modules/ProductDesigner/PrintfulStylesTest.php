@@ -43,6 +43,22 @@ final class PrintfulStylesTest extends TestCase {
 		self::assertSame( array( '8060' ), PrintfulCatalog::styles_for( array(), array( '8060' ), array( 16975 ) ), 'Without an answer the choice stays.' );
 	}
 
+	public function test_a_restricted_style_wins_over_one_without_restriction(): void {
+		// Product 686 (the second stg test): the first rows have no restriction, yet 16975 takes only 8064.
+		$rows = array(
+			self::row( array( 8060 => 'Flat' ), array() ),
+			self::row( array( 8064 => 'Flat' ), array( 16975, 16976 ) ),
+		);
+		$rows[0]['mockup_styles'][0]['restricted_to_variants'] = null;
+
+		self::assertSame( array( '8064' ), PrintfulCatalog::styles_for( $rows, array( '8060' ), array( 16975, 16976 ) ) );
+		self::assertSame( array( '8060' ), PrintfulCatalog::styles_for( $rows, array( '8064' ), array( 16999 ) ), 'Without a restricted style for the variant, the open one.' );
+
+		$rows[] = self::row( array( 30158 => 'Flat 2' ), array( 49327 ) );
+
+		self::assertSame( array( '30158' ), PrintfulCatalog::styles_for( $rows, array( '8060', '30158' ), array( 49327 ) ), 'A model with styles of its own never gets an open one.' );
+	}
+
 	public function test_a_style_without_restriction_fits_every_variant(): void {
 		$rows = array(
 			array(
