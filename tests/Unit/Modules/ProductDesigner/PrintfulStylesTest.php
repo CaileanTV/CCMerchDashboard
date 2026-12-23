@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
+use Brain\Monkey;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -74,6 +75,50 @@ final class PrintfulStylesTest extends TestCase {
 		);
 
 		self::assertSame( array( '1' ), PrintfulCatalog::styles_for( $rows, array( '1' ), array( 5, 6 ) ) );
+	}
+
+	public function test_the_photos_to_choose_are_one_per_name_with_the_sizes_that_have_them(): void {
+		Monkey\Functions\when( 'sanitize_text_field' )->returnArg();
+
+		$rows = array(
+			self::row(
+				array(
+					8060 => 'Flat',
+					8112 => 'Halloween',
+				),
+				array()
+			),
+			self::row(
+				array(
+					8064 => 'Flat',
+					8098 => 'Lifestyle',
+				),
+				array( 16975, 16976 )
+			),
+			self::row( array( 8065 => 'Flat' ), array( 16977, 16978 ) ),
+		);
+		$rows[0]['mockup_styles'][0]['restricted_to_variants'] = null;
+		$rows[0]['mockup_styles'][1]['restricted_to_variants'] = null;
+
+		$variants = array(
+			'Glossy' => array(
+				'Galaxy S20 FE' => '16975',
+				'Galaxy S21'    => '16977',
+				'Galaxy S25'    => '16999',
+			),
+			'Matte'  => array(
+				'Galaxy S20 FE' => '16976',
+				'Galaxy S21'    => '16978',
+				'Galaxy S25'    => '17000',
+			),
+		);
+		$choices  = PrintfulCatalog::style_choices( $rows, $variants );
+
+		self::assertSame( array( 'Flat / Front', 'Lifestyle / Front' ), array_column( $choices, 'name' ), 'One per name; seasonal photos are left out.' );
+		self::assertSame( '8064', $choices[0]['id'], 'The id of the first variant\'s own style.' );
+		self::assertSame( array( '8060', '8064', '8065' ), $choices[0]['ids'] );
+		self::assertSame( array( 3, 3 ), array( $choices[0]['sizes'], $choices[0]['total'] ), 'S25 has no styles of its own: the open one.' );
+		self::assertSame( 1, $choices[1]['sizes'], 'Only S20 FE has the lifestyle photo.' );
 	}
 
 	/**

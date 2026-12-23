@@ -620,6 +620,7 @@ final class BaseProductsPage {
 			'catalog_photos_all_started'            => array( __( 'The providers make the photos of the base products that lacked them. It takes a few minutes.', 'merchboard' ), 'success' ),
 			'catalog_image_saved'                   => array( __( 'The catalog image was saved. Creators see it in the catalog instead of the drawn product.', 'merchboard' ), 'success' ),
 			'catalog_image_removed'                 => array( __( 'The catalog image was removed. Creators see the product drawn in its default colour again.', 'merchboard' ), 'success' ),
+			'photos_chosen'                         => array( __( 'The mockups were saved. They are made of designs sent from now on, and the blank product\'s photos are made again.', 'merchboard' ), 'success' ),
 			'photo_moved'                           => array( __( 'The order of the mockups was saved. It is used for designs sent from now on.', 'merchboard' ), 'success' ),
 			'product_names_none'                    => array( __( 'No designer product uses this base product, so there was no name to update.', 'merchboard' ), 'info' ),
 			'product_names_started'                 => array( __( 'The designer products get the base product\'s current name in the background, in the shop too. The creators\' names and additions stay.', 'merchboard' ), 'success' ),
@@ -2758,7 +2759,10 @@ final class BaseProductsPage {
 
 		echo '<p class="description">' . esc_html( $printed ? __( 'At most six sides. Each starts as a white sheet with the smallest print size of the sizes you can choose, which fits them all at 300 dpi.', 'merchboard' ) : ( $flat ? __( 'Each side is a flat part of the sewing pattern. Keep every part you want printed: an unticked part stays white on the product.', 'merchboard' ) : __( 'At most six sides. Each is rendered and measured; a side whose print area cannot be found on the photos is left out.', 'merchboard' ) ) ) . '</p></td></tr>';
 
-		$this->render_photos( $choice['photos'] ?? array() );
+		// Phase 88 (ADR-152): the mockups are chosen on the base product after the import; it starts with the usual ones.
+		if ( array() !== ( $choice['photos'] ?? array() ) ) {
+			echo '<tr><th scope="row">' . esc_html__( 'Mockups', 'merchboard' ) . '</th><td><p class="description">' . esc_html__( 'Chosen on the base product after the import, among the photos Printful can make of it. The import starts with the usual ones: the flat parts, else the front and back.', 'merchboard' ) . '</p></td></tr>';
+		}
 
 		// Step 79.3 (ADR-139): where the variants may be made, from the import list's choice (the settings' by default).
 		if ( ProdigiCatalog::SOURCE === $source ) {
@@ -2810,40 +2814,6 @@ final class BaseProductsPage {
 	}
 
 	/**
-	 * The photos Printful can make of the product's designs, by category.
-	 *
-	 * @param array<array{id: int, category: string, view: string, default: bool}> $photos What the product offers.
-	 */
-	private function render_photos( array $photos ): void {
-		if ( array() === $photos ) {
-			return;
-		}
-
-		$categories = array();
-
-		foreach ( $photos as $photo ) {
-			$categories[ $photo['category'] ][] = $photo;
-		}
-
-		echo '<tr><th scope="row">' . esc_html__( 'Mockups', 'merchboard' ) . '</th><td>';
-
-		foreach ( $categories as $category => $rows ) {
-			$open = array() !== array_filter( array_column( $rows, 'default' ) );
-
-			echo '<details style="margin:0 0 .4em"' . ( $open ? ' open' : '' ) . '><summary>' . esc_html( (string) $category ) . '</summary>';
-
-			foreach ( $rows as $photo ) {
-				echo '<label style="display:inline-block;margin:.2em 1em .2em 0"><input type="checkbox" name="photos[]" value="' . esc_attr( (string) $photo['id'] ) . '"' . checked( $photo['default'], true, false ) . '> ' . esc_html( $photo['view'] ) . '</label>';
-			}
-
-			echo '</details>';
-		}
-
-		/* translators: %d: the most photos of a design. */
-		echo '<p class="description">' . esc_html( sprintf( __( 'The photos Printful makes of each design sent for approval. They become the product\'s images in the shop, in place of the mockups the creator\'s browser made, and each is made per colour. At most %d: more are left out.', 'merchboard' ), CatalogImport::MAX_PHOTOS ) ) . '</p></td></tr>';
-	}
-
-	/**
 	 * A side's mockup PSD: read in the browser only, which fills the hidden
 	 * fields with the scene and its image. The PSD itself is never sent.
 	 *
@@ -2868,31 +2838,80 @@ final class BaseProductsPage {
 	}
 
 	/**
-	 * The order of the photos Printful makes of a design: only the
-	 * administrator sets it, and it can be changed at any time.
+	 * Phase 88 (ADR-152): the photos Printful makes of each design, chosen on
+	 * the base product among those Printful offers for it (one per name, with
+	 * how many sizes have it), and their order. Both can be changed at any
+	 * time; designs already sent keep theirs.
 	 *
 	 * @param BaseProduct $base Base product.
 	 * @throws DatabaseException When its photos cannot be read.
 	 */
 	private function render_photo_order( BaseProduct $base ): void {
 		$provider = $this->bases->provider( (int) $base->id );
-		$photos   = $provider['photos'] ?? array();
+
+		if ( null === $provider || PrintfulCatalog::SOURCE !== $provider['source'] ) {
+			return;
+		}
+
+		$photos  = $provider['photos'];
+		$choices = array();
+		$failed  = false;
+
+		try {
+			$choices = null === $this->printful ? array() : $this->printful->photo_choices( (int) $provider['ref'], $provider['variants'] );
+		} catch ( PrintfulException ) {
+			$failed = true;
+		}
+
+		$names  = array();
+		$action = '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+
+		echo '<h2 id="merchboard-printful-photos">' . esc_html__( 'Mockups', 'merchboard' ) . '</h2>';
+
+		if ( array() !== $choices ) {
+			echo '<p class="description">' . esc_html( sprintf( /* translators: %d: the most photos of a design. */ __( 'The photos Printful can make of this product, read from Printful. The ticked ones are made of each design sent for approval and become its images in the shop, each per colour; the blank product\'s photos are made again. On a phone case each model gets the photo of the same name. At most %d.', 'merchboard' ), CatalogImport::MAX_PHOTOS ) ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="photos_choose">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<ul>';
+
+			foreach ( $choices as $choice ) {
+				// A photo chosen before keeps its id (and its place in the order).
+				$stored = array_values( array_intersect( $photos, $choice['ids'] ) );
+				$value  = $stored[0] ?? $choice['id'];
+				$label  = $choice['name'];
+
+				foreach ( $choice['ids'] as $style ) {
+					$names[ $style ] = $label;
+				}
+
+				if ( $choice['total'] > 1 && $choice['sizes'] < $choice['total'] ) {
+					/* translators: 1: sizes with the photo, 2: sizes. */
+					$label .= ' – ' . sprintf( __( 'on %1$d of %2$d sizes', 'merchboard' ), $choice['sizes'], $choice['total'] );
+				}
+
+				echo '<li><input type="hidden" name="offered[]" value="' . esc_attr( $value ) . '"><label><input type="checkbox" name="photos[]" value="' . esc_attr( $value ) . '"' . checked( array() !== $stored, true, false ) . '> ' . esc_html( $label ) . '</label></li>';
+			}
+
+			echo '</ul><p><button type="submit" class="button button-primary">' . esc_html__( 'Save mockups', 'merchboard' ) . '</button></p></form>';
+		} elseif ( $failed ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Printful did not answer, so the photos it can make cannot be shown right now. The chosen ones below are still made. Reload the page to try again.', 'merchboard' ) . '</p></div>';
+		}
 
 		if ( 2 > count( $photos ) ) {
 			return;
 		}
 
-		try {
-			$names = null === $this->printful ? array() : $this->printful->style_names( (int) ( $provider['ref'] ?? 0 ) );
-		} catch ( PrintfulException ) {
-			$names = array();
+		if ( array() === $names ) {
+			try {
+				$names = null === $this->printful ? array() : $this->printful->style_names( (int) $provider['ref'] );
+			} catch ( PrintfulException ) {
+				$names = array();
+			}
 		}
 
-		echo '<h2>' . esc_html__( 'Order of the mockups', 'merchboard' ) . '</h2>';
+		echo '<h3>' . esc_html__( 'Order of the mockups', 'merchboard' ) . '</h3>';
 		echo '<p class="description">' . esc_html__( 'The order of the photos in the shop. The first is the main image. Designs already sent keep theirs.', 'merchboard' ) . '</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="photo_move">';
-		echo '<input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="photo_move">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
 		wp_nonce_field( BaseProductActions::ACTION );
 		echo '<ol>';
 

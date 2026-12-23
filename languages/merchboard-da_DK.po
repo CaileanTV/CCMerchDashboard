@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-23T22:06:17+00:00\n"
+"PO-Revision-Date: 2026-12-23T22:46:49+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -1574,7 +1574,7 @@ msgstr "produkterne i én mapping"
 #: src/Modules/Admin/OverviewPage.php:136
 #: src/Modules/Alerts/Admin/OrderLogTab.php:206
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3450
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3469
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:218
 #: build/dashboard.js:127
 #: build/dashboard.js:128
@@ -1974,7 +1974,7 @@ msgstr "Slået fra som standard. Mens den er slået fra, svarer API'en 503, inte
 #: src/Modules/News/Admin/NewsAdminPage.php:288
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:318
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:507
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2452
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2453
 #: src/Modules/ProductDesigner/Admin/DesignerFeesSection.php:96
 #: build/dashboard.js:10
 #: build/dashboard.js:77
@@ -2016,7 +2016,7 @@ msgid "inactive"
 msgstr "inaktiv"
 
 #: src/Modules/Alerts/Admin/AlertApiTab.php:163
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1210
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1211
 msgid "Save access"
 msgstr "Gem adgang"
 
@@ -2024,7 +2024,7 @@ msgstr "Gem adgang"
 #: src/Modules/Alerts/Admin/AlertApiTab.php:202
 #: src/Modules/Creators/Admin/CategoryProposalsPage.php:368
 #: src/Modules/Creators/Admin/CategoryProposalsPage.php:406
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:790
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:791
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:335
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:388
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:664
@@ -2250,7 +2250,7 @@ msgstr "Biblioteket er fuldt. Fjern et billede først."
 #: src/Modules/Alerts/Admin/ChatbotAdminTab.php:90
 #: src/Modules/Alerts/Admin/ChatbotAdminTab.php:105
 #: src/Modules/News/Admin/NewsAdminPage.php:160
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:708
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:709
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:97
 msgid "A technical error occurred. Nothing was changed."
 msgstr "Der opstod en teknisk fejl. Intet blev ændret."
@@ -2358,11 +2358,11 @@ msgstr "Biblioteket er tomt. Creators kan kun bruge deres egne lyde."
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:384
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:413
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:431
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:901
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1734
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3204
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3352
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:902
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1735
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3223
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3371
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:199
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:130
@@ -2412,10 +2412,10 @@ msgstr[1] "%d sekunder"
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:124
 #: src/Modules/Creators/Admin/CategoryProposalsPage.php:386
 #: src/Modules/Dashboard/Branding/BrandingSettings.php:271
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1763
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1789
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2860
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3240
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1764
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1790
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2830
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3259
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:223
 #: build/base-products-admin.js:32
@@ -2467,7 +2467,7 @@ msgid "Image"
 msgstr "Billede"
 
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:384
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:916
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:917
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:212
 #: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:447
 #: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:817
@@ -3540,9 +3540,9 @@ msgstr "Font"
 
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:120
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:170
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2024
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2173
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2367
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2025
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2174
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2368
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:200
 msgid "Category"
 msgstr "Kategori"
@@ -3564,10 +3564,10 @@ msgid "Search fonts"
 msgstr "Søg efter fonte"
 
 #: src/Modules/Alerts/Admin/FontsSettingsSection.php:152
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1599
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2023
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2172
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2366
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2024
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2173
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2367
 msgid "Search"
 msgstr "Søg"
 
@@ -3633,7 +3633,7 @@ msgstr "Seneste 24 timer"
 
 #: src/Modules/Alerts/Admin/OrderLogTab.php:179
 #: src/Modules/Creators/Admin/CreatorsListTable.php:139
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1601
 msgid "All"
 msgstr "Alle"
 
@@ -4520,9 +4520,9 @@ msgstr "Vinder"
 #: src/Modules/News/Admin/NewsAdminPage.php:223
 #: src/Modules/News/Admin/NewsAdminPage.php:334
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:208
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1616
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3056
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1617
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3075
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:132
 #: src/Modules/ProductDesigner/Admin/DesignerFeesSection.php:122
@@ -4965,7 +4965,7 @@ msgid "None yet."
 msgstr "Intet endnu."
 
 #: src/Modules/Creators/Admin/AgreementSettingsSection.php:197
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
 msgid "Version"
 msgstr "Version"
 
@@ -5474,7 +5474,7 @@ msgid "Edit"
 msgstr "Redigér"
 
 #: src/Modules/Creators/Admin/CreatorsListTable.php:236
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1907
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1908
 msgid "Activate"
 msgstr "Aktivér"
 
@@ -5602,7 +5602,7 @@ msgid "Decline"
 msgstr "Afvis"
 
 #: src/Modules/Creators/Admin/GoLivePage.php:246
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2945
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2964
 #: src/Modules/ProductDesigner/Admin/DesignsPage.php:223
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:244
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:264
@@ -6285,7 +6285,7 @@ msgid "Withdrawn"
 msgstr "Trukket tilbage"
 
 #: src/Modules/News/Admin/NewsAdminPage.php:417
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3452
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3471
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:88
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:133
 #: build/dashboard.js:120
@@ -7536,8 +7536,8 @@ msgid "Your payout as a gift card is ready. For your security, the code is only 
 msgstr "Din udbetaling som gavekort er klar. Af hensyn til din sikkerhed vises koden kun i dit dashboard."
 
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:455
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1114
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1121
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1115
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1122
 #: build/dashboard.js:128
 msgid "Value"
 msgstr "Værdi"
@@ -8532,7 +8532,7 @@ msgid "To the administrator"
 msgstr "Til administratoren"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductActions.php:130
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:718
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:719
 #: src/Modules/ProductDesigner/Admin/BlankImagesActions.php:126
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsActions.php:80
 #: src/Modules/ProductDesigner/Admin/DesignerAssetDownload.php:101
@@ -8972,351 +8972,355 @@ msgid "The catalog image was removed. Creators see the product drawn in its defa
 msgstr "Katalogbilledet er fjernet. Creators ser igen produktet tegnet i dets standardfarve."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:623
+msgid "The mockups were saved. They are made of designs sent from now on, and the blank product's photos are made again."
+msgstr "Mockups er gemt. De laves af designs, der sendes fra nu af, og billederne af det blanke produkt laves igen."
+
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:624
 msgid "The order of the mockups was saved. It is used for designs sent from now on."
 msgstr "Mockuppernes rækkefølge er gemt. Den bruges til designs, der sendes fra nu af."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:624
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:625
 msgid "No designer product uses this base product, so there was no name to update."
 msgstr "Intet designerprodukt bruger dette basisprodukt, så der var intet navn at opdatere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:625
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:626
 msgid "The designer products get the base product's current name in the background, in the shop too. The creators' names and additions stay."
 msgstr "Designerprodukterne får basisproduktets nuværende navn i baggrunden, også i butikken. Creatorernes navne og tilføjelser bliver."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:626
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:627
 msgid "The product names cannot be updated: the background jobs of WooCommerce are not available."
 msgstr "Produktnavnene kan ikke opdateres: WooCommerces baggrundsjob er ikke tilgængelige."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:627
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:628
 msgid "The bleed was fetched from Gelato. Creators see where each size can be cut off."
 msgstr "Bleed er hentet fra Gelato. Creators ser, hvor hver størrelse kan blive skåret."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:628
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:629
 msgid "The base product is active: creators can design on it."
 msgstr "Grundproduktet er aktivt: creators kan designe på det."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:629
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:630
 msgid "The base product is a draft again: creators cannot start new designs on it. Products in the shop are not affected."
 msgstr "Grundproduktet er en kladde igen: creators kan ikke starte nye designs på det. Produkter i butikken påvirkes ikke."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:630
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:631
 msgid "The base product was deleted."
 msgstr "Grundproduktet er slettet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:631
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:632
 msgid "The base product was created as a draft. Its photos and print areas are imported in the background; this takes a few minutes."
 msgstr "Grundproduktet er oprettet som kladde. Fotos og printområder importeres i baggrunden; det tager et par minutter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:632
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:633
 msgid "Tick at least one colour, one size and one side."
 msgstr "Sæt flueben ved mindst én farve, én størrelse og én side."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:633
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:634
 msgid "The base product is being imported. Wait until the import is done."
 msgstr "Grundproduktet importeres. Vent til importen er færdig."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:634
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:635
 msgid "Printful is switched off or has no API token."
 msgstr "Printful er slået fra eller har ingen API-token."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:635
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:636
 #: src/Modules/ProductDesigner/DesignerNotifications.php:592
 msgid "Printful refused the API token. Enter a new one under Settings → Product designer."
 msgstr "Printful afviste API-token'en. Indtast en ny under Settings → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:636
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:637
 msgid "Printful does not know that product."
 msgstr "Printful kender ikke det produkt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:637
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:638
 msgid "Printful asks us to wait a minute. Please try again shortly."
 msgstr "Printful beder os vente et minut. Prøv igen om lidt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:638
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:639
 msgid "The Printful product has no variants or print files that can be used."
 msgstr "Printful-produktet har ingen varianter eller printfiler, der kan bruges."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:639
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:640
 msgid "Printful could not be reached. Please try again later."
 msgstr "Printful kunne ikke nås. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:640
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:641
 msgid "No variant of this product is in stock in Europe, so it cannot be offered."
 msgstr "Ingen varianter af dette produkt er på lager i Europa, så det kan ikke tilbydes."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:641
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:642
 msgid "Knitted products cannot be designed yet."
 msgstr "Strikkede produkter kan ikke designes endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:642
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:643
 #: src/Modules/ProductDesigner/DesignerNotifications.php:596
 msgid "An all-over product can only be imported through Printful's newest API, which failed. Please try again later."
 msgstr "Et all-over-produkt kan kun importeres via Printfuls nyeste API, som fejlede. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:643
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:644
 msgid "Gelato is switched off or has no API key or store id."
 msgstr "Gelato er slået fra eller mangler API-nøgle eller butiks-id."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:644
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:645
 #: src/Modules/ProductDesigner/DesignerNotifications.php:600
 msgid "Gelato refused the API key. Enter a new one under Settings → Product designer."
 msgstr "Gelato afviste API-nøglen. Indtast en ny under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:645
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:646
 msgid "Gelato does not know that template id."
 msgstr "Gelato kender ikke det skabelon-id."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:646
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:647
 msgid "Gelato asks us to wait a minute. Please try again shortly."
 msgstr "Gelato beder os vente et øjeblik. Prøv igen om lidt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:647
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:648
 msgid "The Gelato template has no usable variants or image placeholders."
 msgstr "Gelato-skabelonen har ingen brugbare varianter eller billedfelter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:648
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:649
 msgid "Several print areas of the Gelato template have an image with the same name, so only one of them could get the design. In Gelato, give each print area an image file with its own name (e.g. front.png, back.png) and import again."
 msgstr "Flere trykområder i Gelato-skabelonen har et billede med samme navn, så kun ét af dem kunne få designet. Giv i Gelato hvert trykområde en billedfil med sit eget navn (f.eks. front.png, back.png), og importér igen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:649
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:650
 msgid "Gelato could not be reached. Please try again later."
 msgstr "Gelato kunne ikke nås. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:650
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:651
 msgid "Printify is switched off or has no access token."
 msgstr "Printify er slået fra eller har intet access token."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:651
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:652
 #: src/Modules/ProductDesigner/DesignerNotifications.php:613
 msgid "Printify refused the access token. Enter a new one under Settings → Product designer."
 msgstr "Printify afviste tokenet. Indtast et nyt under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:652
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:653
 msgid "Printify does not know that product or producer."
 msgstr "Printify kender ikke det produkt eller den producent."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:653
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:654
 msgid "Printify asks us to wait a minute. Please try again shortly."
 msgstr "Printify beder os vente et minut. Prøv igen om lidt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:654
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:655
 msgid "The Printify product has no variants or print areas that can be used."
 msgstr "Printify-produktet har ingen varianter eller printområder, der kan bruges."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:655
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:656
 msgid "Printify could not be reached. Please try again later."
 msgstr "Printify kunne ikke nås. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:656
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:657
 msgid "Prodigi is switched off or has no API key."
 msgstr "Prodigi er slået fra eller mangler en API-nøgle."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:657
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:658
 #: src/Modules/ProductDesigner/DesignerNotifications.php:606
 msgid "Prodigi refused the API key. Enter a new one under Settings → Product designer."
 msgstr "Prodigi afviste API-nøglen. Indtast en ny under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:658
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:659
 msgid "Prodigi does not know that product."
 msgstr "Prodigi kender ikke det produkt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:659
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:660
 msgid "Prodigi asks us to wait a minute. Please try again shortly."
 msgstr "Prodigi beder os vente et minut. Prøv igen om lidt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:660
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:661
 msgid "The Prodigi product has no SKUs or print areas that can be used."
 msgstr "Prodigi-produktet har ingen SKU'er eller printflader, der kan bruges."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:661
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:662
 msgid "Prodigi could not be reached. Please try again later."
 msgstr "Prodigi kunne ikke nås. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:662
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:663
 msgid "Prodigi's catalogue lists no SKUs for this product, so it cannot be made. Ask Prodigi whether it can still be ordered."
 msgstr "Prodigis katalog har ingen SKU'er for dette produkt, så det kan ikke laves. Spørg Prodigi, om det stadig kan bestilles."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:663
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:664
 msgid "No variant of this Prodigi product has mockups by the mockup list, so it cannot be a base product. If Prodigi added variants, run the mockup list again."
 msgstr "Ingen variant af dette Prodigi-produkt har mockups ifølge mockup-listen, så det kan ikke blive et grundprodukt. Hvis Prodigi har tilføjet varianter, så kør mockup-listen igen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:664
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:665
 msgid "None of the ticked variants is made in the chosen production locations. Choose more locations, \"Prefer the chosen\", or other variants."
 msgstr "Ingen af de afkrydsede varianter laves på de valgte produktionssteder. Vælg flere steder, \"Foretræk de valgte\" eller andre varianter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:665
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:666
 msgid "Choose at least one production location. Nothing was saved."
 msgstr "Vælg mindst ét produktionssted. Intet blev gemt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:666
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1598
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:667
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1599
 msgid "Keep at least one variant in use. Nothing was saved."
 msgstr "Behold mindst én variant i brug. Intet blev gemt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:667
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:668
 msgid "The access for creators was saved."
 msgstr "Adgangen for creators er gemt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:668
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:669
 msgid "The extra choice was saved. Surcharges that go up apply in 14 days, and the creators who design on it were told; everything else applies now."
 msgstr "Det ekstra valg er gemt. Tillæg, der stiger, gælder om 14 dage, og de creators, der designer på det, har fået besked; alt andet gælder nu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:669
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:670
 msgid "The extra choice was saved. Products in the shop get their variations and prices in the background."
 msgstr "Det ekstra valg er gemt. Produkterne i butikken får deres variationer og priser i baggrunden."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:670
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:671
 msgid "The extra choice was not saved: a product in the shop would get more variants than one product can have. Limit the sizes of the values."
 msgstr "Det ekstra valg blev ikke gemt: et produkt i butikken ville få flere varianter, end ét produkt kan have. Begræns værdiernes størrelser."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:671
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:672
 msgid "Check the extra choice: it needs a name and 2–10 values with different names, prices of at least 0, and at least one size for each value after the first."
 msgstr "Tjek det ekstra valg: det skal have et navn og 2–10 værdier med forskellige navne, priser på mindst 0 og mindst én størrelse for hver værdi efter den første."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:672
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:673
 msgid "The producer's country was saved. The EU filter uses it at once."
 msgstr "Producentens land blev gemt. EU-filteret bruger det med det samme."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:673
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:674
 msgid "Choose a producer and a country in the EU."
 msgstr "Vælg en producent og et land i EU."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:674
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:675
 msgid "The production locations were saved. Products in the shop show or hide their variants in the background."
 msgstr "Produktionsstederne er gemt. Produkterne i butikken viser eller skjuler deres varianter i baggrunden."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:675
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:676
 msgid "The variants in use were saved. Products in the shop show or hide them in the background."
 msgstr "Varianterne i brug er gemt. Produkterne i butikken viser eller skjuler dem i baggrunden."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:676
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:677
 msgid "Prodigi's quotes for a customer in Denmark are shown under Production location. No order was made."
 msgstr "Prodigis pristilbud til en kunde i Danmark vises under Produktionssted. Der blev ikke afgivet nogen ordre."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:677
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:678
 msgid "The base product is retired. Its products are being taken out of the shop, and the creators are told."
 msgstr "Grundproduktet er pensioneret. Dets produkter tages ud af butikken, og creatorne får besked."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:678
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:679
 msgid "Tick the confirmation to retire the base product."
 msgstr "Sæt flueben i bekræftelsen for at pensionere grundproduktet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:679
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:680
 msgid "The base product is retired and cannot be changed."
 msgstr "Grundproduktet er pensioneret og kan ikke ændres."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:680
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:681
 msgid "The clipart was added."
 msgstr "Klipartet er tilføjet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:681
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:682
 msgid "The products of the clipart were saved."
 msgstr "Klipartets produkter er gemt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:682
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:683
 msgid "The upload was larger than the server takes. Make the PSD smaller, or ask your host to raise post_max_size."
 msgstr "Uploaden var større, end serveren tager imod. Gør PSD'en mindre, eller bed din udbyder om at hæve post_max_size."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:683
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:684
 msgid "The clipart was removed. Designs that use it keep it, and new designs cannot choose it."
 msgstr "Klipartet er fjernet. Design, der bruger det, beholder det, og nye design kan ikke vælge det."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:684
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:685
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:88
 msgid "Enter a name of at most 191 characters."
 msgstr "Angiv et navn på højst 191 tegn."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:685
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:686
 msgid "Enter a base price above 0 with at most the store's decimals."
 msgstr "Angiv en grundpris over 0 med højst butikkens antal decimaler."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:686
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:687
 msgid "Enter a price for extra design areas of at least 0 with at most the store's decimals."
 msgstr "Angiv en pris for ekstra designområder på mindst 0 med højst butikkens antal decimaler."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:687
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:688
 msgid "The category is not a product category."
 msgstr "Kategorien er ikke en produktkategori."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:688
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:689
 msgid "A product tag no longer exists. Choose the tags again."
 msgstr "Et produkttag findes ikke længere. Vælg tags igen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:689
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:690
 msgid "Enter a weight in kg between 0.001 and 100, such as 0.35, or leave it empty."
 msgstr "Angiv en vægt i kg mellem 0,001 og 100, f.eks. 0,35, eller lad feltet stå tomt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:690
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:691
 msgid "Enter one colour per line: a name and a colour code such as #1a2b3c. Names must differ."
 msgstr "Angiv én farve pr. linje: et navn og en farvekode som #1a2b3c. Navnene skal være forskellige."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:691
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:692
 msgid "Sizes must differ and have at most 60 characters."
 msgstr "Størrelserne skal være forskellige og have højst 60 tegn."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:692
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:693
 msgid "Check the sides: each needs a unique name, a background or colour mask, a print area inside the template and a print size of 1–5000 mm at 72–600 dpi that gives a print file of at most 12000 pixels on the longest edge and 64 megapixels in all."
 msgstr "Tjek siderne: hver skal have et unikt navn, en baggrund eller farvemaske, et trykområde inden for skabelonen og en trykstørrelse på 1–5000 mm ved 72–600 dpi, der giver en printfil på højst 12000 pixels på den længste kant og 64 megapixels i alt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:693
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:694
 msgid "All layers of a side must have the same size in pixels."
 msgstr "Alle lag på en side skal have samme størrelse i pixels."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:694
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:695
 msgid "An active base product needs at least one colour, one size and one side."
 msgstr "Et aktivt grundprodukt skal have mindst én farve, én størrelse og én side."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:695
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:696
 msgid "Choose all creators, no creators or the chosen creators."
 msgstr "Vælg alle creators, ingen creators eller de udvalgte creators."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:696
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:744
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:697
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:745
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:87
 #: src/Modules/ProductDesigner/DesignerNotifications.php:586
 msgid "The base product no longer exists."
 msgstr "Grundproduktet findes ikke længere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:697
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:698
 msgid "The base product has designs and cannot be deleted."
 msgstr "Grundproduktet har designs og kan ikke slettes."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:698
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:699
 msgid "The embroidery pack does not exist."
 msgstr "Broderipakken findes ikke."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:699
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:700
 msgid "Enter a name of at most 100 characters for the clipart."
 msgstr "Angiv et navn på højst 100 tegn til klipartet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:700
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:701
 #: build/base-products-admin.js:7
 msgid "Choose the base products, or all of them."
 msgstr "Vælg grundprodukterne, eller dem alle."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:701
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:702
 msgid "The clipart could not be read. Read the PSD again and save once more."
 msgstr "Klipartet kunne ikke læses. Indlæs PSD'en igen, og gem en gang til."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:702
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:703
 msgid "The clipart no longer exists."
 msgstr "Klipartet findes ikke længere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:703
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:704
 msgid "The file could not be uploaded. Please try again."
 msgstr "Filen kunne ikke uploades. Prøv igen."
 
 #. translators: %s: largest file size, e.g. "25 MB".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:705
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:706
 #, php-format
 msgid "The image is too large: at most %s and 8000 × 8000 pixels."
 msgstr "Billedet er for stort: højst %s og 8000 × 8000 pixels."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:706
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:707
 msgid "Use PNG, JPG or WebP images; template layers must be PNG."
 msgstr "Brug PNG-, JPG- eller WebP-billeder; skabelonlag skal være PNG."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:707
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:708
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:69
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:154
 #: src/Modules/ProductDesigner/Admin/DesignerStitchedPage.php:121
@@ -9324,61 +9328,61 @@ msgstr "Brug PNG-, JPG- eller WebP-billeder; skabelonlag skal være PNG."
 msgid "You are not allowed to manage the product designer."
 msgstr "Du har ikke adgang til at administrere produktdesigneren."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:732
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:733
 msgid "New base product"
 msgstr "Nyt grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:752
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:753
 #: src/Modules/ProductDesigner/Admin/DesignsPage.php:176
 msgid "The product designer's data could not be read. Please try again later."
 msgstr "Produktdesignerens data kunne ikke læses. Prøv igen senere."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:762
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:763
 msgid "The products creators design on. The base price incl. VAT is what the company always keeps outside its own campaigns; the creator's profit comes on top. A base product is a draft until it is activated."
 msgstr "De produkter, creators designer på. Grundprisen inkl. moms er det, virksomheden altid beholder uden for sine egne kampagner; creatorens fortjeneste lægges oveni. Et grundprodukt er en kladde, indtil det aktiveres."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:767
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:768
 msgid "No base products yet."
 msgstr "Ingen grundprodukter endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
 #: build/dashboard.js:91
 #: build/dashboard.js:115
 msgid "Base price"
 msgstr "Grundpris"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1043
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2694
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3356
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1044
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2695
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3375
 #: build/dashboard.js:91
 #: build/dashboard.js:118
 msgid "Colours"
 msgstr "Farver"
 
 #. translators: %s: currency code.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1044
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1114
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2700
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1045
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1115
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2701
 #: build/dashboard.js:91
 #: build/dashboard.js:118
 msgid "Sizes"
 msgstr "Størrelser"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
 #: build/dashboard.js:120
 msgid "Weight"
 msgstr "Tykkelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1047
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2718
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1048
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2719
 #: build/dashboard.js:110
 msgid "Sides"
 msgstr "Sider"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:772
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:773
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:158
 #: build/alerts-global-admin.js:8
 #: build/alerts-global-admin.js:24
@@ -9390,87 +9394,87 @@ msgstr "Sider"
 msgid "Designs"
 msgstr "Designs"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:800
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:801
 msgid "Photos from the providers"
 msgstr "Billeder fra udbyderne"
 
 #. translators: %d: number of base products.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:803
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:804
 #, php-format
 msgid "%d imported base product lacks the provider's photos of the blank product."
 msgid_plural "%d imported base products lack the provider's photos of the blank product."
 msgstr[0] "%d importeret grundprodukt mangler udbyderens billeder af det blanke produkt."
 msgstr[1] "%d importerede grundprodukter mangler udbyderens billeder af det blanke produkt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:806
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:807
 msgid "Fetch the photos for all"
 msgstr "Hent billederne til alle"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:819
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1682
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:820
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1683
 msgid "Pictures in the catalog"
 msgstr "Billeder i kataloget"
 
 #. translators: %d: number of base products.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:822
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:823
 #, php-format
 msgid "%d base product lacks pictures of the blank product for the creators' catalog."
 msgid_plural "%d base products lack pictures of the blank product for the creators' catalog."
 msgstr[0] "%d grundprodukt mangler billeder af det blanke produkt til creatorernes katalog."
 msgstr[1] "%d grundprodukter mangler billeder af det blanke produkt til creatorernes katalog."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:823
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:824
 msgid "Make the missing pictures"
 msgstr "Lav de manglende billeder"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:823
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:824
 msgid "Keep this page open until it is done."
 msgstr "Hold siden åben, til det er færdigt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:839
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1950
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:840
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1951
 msgid "← All base products"
 msgstr "← Alle grundprodukter"
 
 #. translators: 1: status, 2: version, 3: number of designs.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:843
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:844
 #, php-format
 msgid "Status: %1$s · Version %2$d · %3$d designs"
 msgstr "Status: %1$s · Version %2$d · %3$d designs"
 
 #. translators: 1: date, 2: what goes up.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:855
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:856
 #, php-format
 msgid "The planned price increase from %1$s has not been set yet: %2$s. It is set at the next check; \"Change the price now\" sets it at once."
 msgstr "Den planlagte prisstigning fra %1$s er ikke sat endnu: %2$s. Den sættes ved næste tjek; \"Ændre pris nu\" sætter den med det samme."
 
 #. translators: 1: date, 2: what goes up.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:861
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:862
 #, php-format
 msgid "A price increase is planned from %1$s: %2$s. Creators were told; the prices below apply until then."
 msgstr "En prisstigning er planlagt fra %1$s: %2$s. Creators har fået besked; priserne nedenfor gælder indtil da."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:869
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:870
 msgid "Set the new prices now? Products in the shop follow at once."
 msgstr "Sæt de nye priser nu? Produkterne i butikken følger med med det samme."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:870
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:871
 msgid "Creators were promised 14 days' notice of a price increase. Set the new prices now anyway? Products in the shop follow at once, and the creators are told."
 msgstr "Creators er lovet 14 dages varsel før en prisstigning. Vil du alligevel sætte de nye priser nu? Produkterne i butikken følger med med det samme, og creators får besked."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:874
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:875
 msgid "Change the price now"
 msgstr "Ændre pris nu"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:880
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:881
 msgid "Cancel the planned price increase"
 msgstr "Annullér den planlagte prisstigning"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:890
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:891
 msgid "Creators have designs on this base product. A new base price or template raises the version; the designer products are repriced in a later step, and sales already registered keep their amounts."
 msgstr "Creators har designs på dette grundprodukt. En ny grundpris eller skabelon hæver versionen; designer-produkterne genprisses i et senere trin, og allerede registrerede salg beholder deres beløb."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:902
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:903
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:148
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:160
 #: build/dashboard.js:124
@@ -9478,43 +9482,43 @@ msgstr "Creators har designs på dette grundprodukt. En ny grundpris eller skabe
 msgid "Description"
 msgstr "Beskrivelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:903
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:904
 msgid "Note in the designer"
 msgstr "Notis i designeren"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:903
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:904
 msgid "Shown to creators while they design this product. Leave it empty to show nothing."
 msgstr "Vises for creators, mens de designer dette produkt. Lad feltet stå tomt for ikke at vise noget."
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:905
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2786
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:906
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2790
 #, php-format
 msgid "Base price incl. VAT (%s)"
 msgstr "Grundpris inkl. moms (%s)"
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:905
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:906
 msgid "What the company keeps per unit outside its own campaigns, with one design area included. Creators add their profit on top."
 msgstr "Det, virksomheden beholder pr. stk. uden for sine egne kampagner, med ét designområde inkluderet. Creators lægger deres fortjeneste oveni."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:906
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:907
 msgid "Background colour (AOP)"
 msgstr "Baggrundsfarve (AOP)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:906
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:907
 msgid "Creators can give the design a background colour"
 msgstr "Creators kan give designet en baggrundsfarve"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:906
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:907
 msgid "For all-over products such as jerseys: the colour fills the whole print area of each side under the design, also in the print file. A side with only a colour is printed but costs nothing extra. Embroidered sides have no background."
 msgstr "Til all-over-produkter som jerseys: farven fylder hele printområdet på hver side under designet, også i printfilen. En side med kun farve printes, men koster ikke ekstra. Broderede sider har ingen baggrund."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:909
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:910
 msgid "Preselected in the shop"
 msgstr "Forudvalgt i butikken"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:910
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:911
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:195
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:211
@@ -9529,396 +9533,396 @@ msgstr "Forudvalgt i butikken"
 msgid "Colour"
 msgstr "Farve"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:910
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:911
 msgid "The colour of the main image"
 msgstr "Farven på hovedbilledet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:916
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:917
 msgid "None (the customer chooses)"
 msgstr "Ingen (kunden vælger)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:922
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:923
 msgid "The variant a creator's product shows first. Without a fixed colour it is the colour of the creator's main image; a product with one size always shows it. A colour or size the creator did not choose is not preselected."
 msgstr "Den variant, en creators produkt viser først. Uden en fast farve er det farven på creatorens hovedbillede; et produkt med kun én størrelse viser altid den. En farve eller størrelse, som creatoren ikke har valgt, bliver ikke forudvalgt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:929
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:930
 msgid "Shared design across formats"
 msgstr "Fælles design på tværs af formater"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:929
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:930
 msgid "Creators can use one design for all formats"
 msgstr "Creators kan bruge ét design til alle formater"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:929
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:930
 msgid "The design is fitted to each format automatically, per orientation, and a creator can still give a format its own design. Without the tick, each format is designed on its own."
 msgstr "Designet tilpasses automatisk til hvert format, pr. retning, og creatoren kan stadig give et format sit eget design. Uden flueben designes hvert format for sig."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:934
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:935
 msgid "Shared design across shapes"
 msgstr "Fælles design på tværs af former"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:934
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:935
 msgid "Creators design once for every shape of print area"
 msgstr "Creators designer én gang til alle former af printfelt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:934
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:935
 msgid "The sizes have print areas of other shapes (e.g. phone models). The design fills each shape automatically, centred, and a creator can still give a shape its own design. Without the tick, each shape is designed on its own."
 msgstr "Størrelserne har printfelter i forskellige former (fx telefonmodeller). Designet fylder hver form automatisk, centreret, og en creator kan stadig give en form sit eget design. Uden fluebenet designes hver form for sig."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:943
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:944
 msgid "Mockups from Gelato"
 msgstr "Mockups fra Gelato"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:948
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:949
 msgid "Environment or extra photo"
 msgstr "Miljø eller ekstra billede"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:949
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:950
 msgid "The flat poster"
 msgstr "Den flade plakat"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:949
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:950
 msgid "Photo of the side"
 msgstr "Billede af siden"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:954
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:955
 msgid "Ticked photos are made with each design and shown in the shop. Unticked, the side keeps the image drawn by the designer and the environment is left out. Change the scenes in the Gelato template and import again to get others."
 msgstr "Billeder med flueben laves med hvert design og vises i shoppen. Uden flueben beholder siden billedet, designeren tegner, og miljøet udelades. Vælg andre scener i Gelato-skabelonen, og importér igen for at få andre billeder."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:963
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:964
 msgid "Mockups from Prodigi"
 msgstr "Mockups fra Prodigi"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:966
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:967
 msgid "Prodigi makes no mockups of this product: the designer's images are used."
 msgstr "Prodigi laver ingen mockups af dette produkt: designerens billeder bruges."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:977
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:978
 msgid "Prodigi makes the ticked scenes of each design that is sent in, and they are shown in the shop. The first ticked scene replaces the image drawn by the designer; the others are added after it. A scene Prodigi has no photo of for a variant is left out and not asked for again. With none ticked, the designer's images are used. Applies to designs sent in from now on."
 msgstr "Prodigi laver de afkrydsede scener af hvert indsendt design, og de vises i shoppen. Den første afkrydsede scene erstatter billedet, designeren har tegnet; de andre tilføjes efter det. En scene, Prodigi ikke har et foto af for en variant, udelades og spørges ikke om igen. Uden afkrydsning bruges designerens billeder. Gælder designs, der sendes ind fra nu af."
 
 #. translators: %d: number of stored shapes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1001
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1002
 #, php-format
 msgid "%d shape without background stored."
 msgid_plural "%d shapes without background stored."
 msgstr[0] "%d form uden baggrund gemt."
 msgstr[1] "%d former uden baggrund gemt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1007
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1008
 msgid "Make the shapes again"
 msgstr "Lav formerne forfra"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1010
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1011
 msgid "Prodigi's photos are stored without their background, cut by a fixed shape per size and scene, so the design never changes what is cut. The shapes are made with the first design sent in. Make them again if Prodigi changes a scene. A scene without background (the close-up) is kept as it is."
 msgstr "Prodigis fotos gemmes uden baggrund. De klippes ud efter en fast form pr. størrelse og scene, så designet aldrig ændrer, hvad der skæres væk. Formerne laves med det første design, der sendes ind. Lav dem forfra, hvis Prodigi ændrer en scene. En scene uden baggrund (tæt på) beholdes, som den er."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1015
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1016
 msgid "Mockups from Printify"
 msgstr "Mockups fra Printify"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1023
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1024
 msgid "Printify makes the ticked views of each design that is sent in, in every chosen colour, and they are shown in the shop. The view of a side replaces the image drawn by the designer; the others are added after it. Applies to designs sent in from now on."
 msgstr "Printify laver de afkrydsede visninger af hvert design, der sendes ind, i alle valgte farver, og de vises i butikken. En sides egen visning erstatter billedet fra designeren, og de andre lægges efter det. Gælder designs, der sendes ind fra nu af."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1031
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1032
 msgid "Price per size"
 msgstr "Pris pr. størrelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1031
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1032
 msgid "Different base prices per size"
 msgstr "Forskellig grundpris pr. størrelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1033
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1034
 msgid "Without the tick, every size has the base price above. With it, a size left empty has that price too. A creator's percent is taken of each size's price; a fixed profit is the same for every size."
 msgstr "Uden flueben har alle størrelser grundprisen ovenfor. Med flueben har en størrelse uden pris også den. En creators procent regnes af hver størrelses pris, mens et fast beløb er det samme for alle størrelser."
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1035
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1036
 #, php-format
 msgid "Price per extra large design area incl. VAT (%s)"
 msgstr "Pris pr. ekstra stort designområde inkl. moms (%s)"
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1035
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1036
 msgid "What the company keeps for each further large design area. The most expensive area used is included in the base price. 0 means extra areas cost nothing."
 msgstr "Det, virksomheden beholder for hvert yderligere stort designområde. Det dyreste område, der bruges, er med i grundprisen. 0 betyder, at ekstra områder ikke koster noget."
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1037
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1038
 #, php-format
 msgid "Price per extra small design area incl. VAT (%s)"
 msgstr "Pris pr. ekstra lille designområde inkl. moms (%s)"
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1037
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1038
 msgid "The same for each further small design area, e.g. a sleeve or the neck. Each side is large or small under Sides."
 msgstr "Det samme for hvert yderligere lille designområde, fx et ærme eller nakken. Hver side er stor eller lille under Sider."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1040
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1041
 msgid "Weight (kg)"
 msgstr "Vægt (kg)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1040
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1041
 msgid "The shipping weight of one product, e.g. 0.35. Left empty, it is taken from the weight rules under Settings when one fits."
 msgstr "Forsendelsesvægten for ét produkt, f.eks. 0,35. Står feltet tomt, tages vægten fra vægtreglerne under Indstillinger, når en regel passer."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1040
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1041
 msgid "The shipping weight of one product, e.g. 0.35. Every designer product of this base product gets it on the product and each variant; products in the shop get a change in the background. Empty removes it."
 msgstr "Forsendelsesvægten for ét produkt, f.eks. 0,35. Alle designerprodukter af dette basisprodukt får den på produktet og hver variant; produkter i butikken ændres i baggrunden. Tomt fjerner den."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1041
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1042
 msgid "Default category"
 msgstr "Standardkategori"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1041
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1042
 msgid "Used for a creator without their own product category."
 msgstr "Bruges til en creator uden egen produktkategori."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1042
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3403
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1043
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3422
 msgid "Product tags"
 msgstr "Produkttags"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1042
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1043
 msgid "Every designer product of this base product gets the ticked WooCommerce product tags, e.g. for features on the product page. Products in the shop get a change in the background; tags set by hand in WooCommerce stay. Creators do not see them."
 msgstr "Alle designerprodukter fra dette grundprodukt får de afkrydsede WooCommerce-produkttags, fx til funktioner på produktsiden. Produkter i butikken får en ændring i baggrunden; tags sat i hånden i WooCommerce bliver. Creators ser dem ikke."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1043
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1044
 msgid "One per line: a name and a colour code, e.g. \"Black #111111\"."
 msgstr "Én pr. linje: et navn og en farvekode, fx \"Sort #111111\"."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1044
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1045
 msgid "Separated by commas, e.g. \"S, M, L, XL\". Creators and customers see them in this order."
 msgstr "Adskilt med komma, fx \"S, M, L, XL\". Creators og kunder ser dem i denne rækkefølge."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1048
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1049
 msgid "Each side has a mockup template of PNG layers of the same size: the background, the colour mask (tinted in the product colour), the shading and the highlight, and optionally a cutout, where the product lies in front of the design. The print area is where the design is placed on the template (in pixels) and its real size when printed (millimetres at a resolution in dpi)."
 msgstr "Hver side har en mockup-skabelon af PNG-lag i samme størrelse: baggrunden, farvemasken (farvet i produktfarven), skyggen og highlight og eventuelt en udskæring, hvor produktet ligger foran designet. Printområdet er, hvor designet placeres på skabelonen (i pixels), og dets rigtige størrelse ved tryk (millimeter ved en opløsning i dpi)."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1058
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1059
 msgid "Create base product"
 msgstr "Opret grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1058
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1059
 msgid "Save base product"
 msgstr "Gem grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1105
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2712
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1106
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2713
 msgid "Extra choice"
 msgstr "Ekstra valg"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1106
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1107
 msgid "A third choice beside colour and size on the product page, e.g. \"Screen protector\" with \"Without\" and \"With\". Each value adds its price to the base price of the variant, and the creator's profit is worked out as usual. The first value is the standard and exists in every size; the others can be limited to some sizes."
 msgstr "Et tredje valg ud over farve og størrelse på produktsiden, fx \"Skærmbeskyttelse\" med \"Uden\" og \"Med\". Hver værdi lægger sin pris til variantens grundpris, og creatorens profit beregnes som altid. Den første værdi er standarden og findes i alle størrelser; de andre kan begrænses til nogle størrelser."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1110
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1111
 msgid "Name of the choice"
 msgstr "Valgets navn"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1110
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1111
 #: src/Modules/ProductDesigner/Providers/PrintifyCatalog.php:1401
 msgid "Screen protector"
 msgstr "Skærmbeskyttelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1111
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1112
 msgid "Who chooses the values"
 msgstr "Hvem vælger værdierne"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1112
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1113
 msgid "The creator chooses which values a product offers"
 msgstr "Creatoren vælger, hvilke værdier et produkt har"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1113
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1114
 msgid "Every product offers all values"
 msgstr "Alle produkter har alle værdier"
 
 #. translators: %s: currency code.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1114
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1115
 #, php-format
 msgid "Adds to the base price (%s)"
 msgstr "Tillæg til grundprisen (%s)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1121
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1122
 #: src/Modules/ProductDesigner/Providers/CatalogImport.php:524
 msgid "Without"
 msgstr "Uden"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1121
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1122
 #: src/Modules/ProductDesigner/Providers/CatalogImport.php:528
 msgid "With"
 msgstr "Med"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1123
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1124
 msgid "Adds to the base price"
 msgstr "Tillæg til grundprisen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1126
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1127
 msgid "Every size (the standard)"
 msgstr "Alle størrelser (standarden)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1128
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1129
 msgid "Every size"
 msgstr "Alle størrelser"
 
 #. translators: %d: number of ticked sizes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1129
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1130
 #, php-format
 msgid "Only these sizes (%d ticked)"
 msgstr "Kun disse størrelser (%d valgt)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1142
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1143
 msgid "A value without a name is left out. Ticked sizes win over \"Every size\". Save to get a further empty row. The products in the shop get the new variations and prices in the background."
 msgstr "En værdi uden navn udelades. Afkrydsede størrelser går forud for \"Alle størrelser\". Gem for at få en tom række mere. Produkterne i butikken får de nye variationer og priser i baggrunden."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1143
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1144
 msgid "Save extra choice"
 msgstr "Gem ekstra valg"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1146
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1147
 msgid "Remove the extra choice"
 msgstr "Fjern det ekstra valg"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1169
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1170
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:390
 #: src/Modules/WooCommerce/Admin/ProductListCreators.php:155
 msgid "All creators"
 msgstr "Alle creators"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1170
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1171
 msgid "No creators (hidden)"
 msgstr "Ingen creators (skjult)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1171
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1172
 msgid "Chosen creators"
 msgstr "Udvalgte creators"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1174
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1178
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1175
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1179
 msgid "Access for creators"
 msgstr "Adgang for creators"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1185
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1186
 msgid "Only who may start new designs on it. What creators already made on it stays: their drafts can still be finished and sent, and their products stay in the shop."
 msgstr "Gælder kun, hvem der må starte nye designs på det. Det, creators allerede har lavet på det, bliver: deres kladder kan stadig gøres færdige og sendes, og deres produkter bliver i butikken."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1188
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1189
 msgid "There are no creators yet."
 msgstr "Der er ingen creators endnu."
 
 #. translators: 1: chosen creators, 2: all creators.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1191
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1192
 #, php-format
 msgid "Chosen creators (%1$d of %2$d), used with \"Chosen creators\":"
 msgstr "Udvalgte creators (%1$d af %2$d), bruges med \"Udvalgte creators\":"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1192
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1193
 msgid "Search creators"
 msgstr "Søg i creators"
 
 #. translators: %s: creator name.
 #. translators: %s: creator display name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1198
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1199
 #: src/Modules/WooCommerce/Admin/ProductListCreators.php:161
 #, php-format
 msgid "%s (inactive)"
 msgstr "%s (inaktiv)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1226
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1323
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1227
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1324
 msgid "Photos from the provider"
 msgstr "Billeder fra udbyderen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1227
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1228
 msgid "The finished product as the provider photographs it (the mockups, a poster's environment photos, a mouse mat's scenes) in every colour, without a design. Creators see them first in the catalog; a colour without photos shows the drawn pictures. Prodigi can only photograph the start colour, and a colour with other sides than the start colour keeps the drawn pictures."
 msgstr "Det færdige produkt, som leverandøren fotograferer det (mockups, en plakats miljøfotos, en musemåttes scener), i hver farve og uden design. Creatorerne ser dem først i kataloget; en farve uden fotos viser de tegnede billeder. Prodigi kan kun fotografere startfarven, og en farve med andre sider end startfarven beholder de tegnede billeder."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1238
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1239
 msgid "Sheet for the photos"
 msgstr "Ark til billederne"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1239
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1284
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1240
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1494
 #: build/dashboard.js:96
 #: build/dashboard.js:118
 msgid "White"
 msgstr "Hvid"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1240
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1241
 msgid "Transparent"
 msgstr "Gennemsigtigt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1244
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1245
 msgid "Fetch the photos from the provider"
 msgstr "Hent billederne fra udbyderen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1247
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1248
 msgid "White shows the blank product as it is printed; transparent lets the product show through, but Prodigi draws it black on some products (a notebook)."
 msgstr "Hvidt viser det blanke produkt, som det bliver trykt. Gennemsigtigt lader produktet skinne igennem, men Prodigi tegner det sort på nogle produkter (en notesbog)."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1257
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1258
 msgid "Test with a visible sheet"
 msgstr "Test med synligt ark"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1257
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1258
 msgid "Asks Prodigi for the same mockups of a coloured sheet instead of the white one, to see whether Prodigi finishes them. The test photos are never kept and are deleted at Prodigi."
 msgstr "Beder Prodigi om de samme mockups af et farvet ark i stedet for det valgte ark for at se, om Prodigi gør dem færdige. Testbillederne gemmes aldrig og slettes hos Prodigi."
 
 #. translators: %s: Prodigi's SKUs.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1264
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1265
 #, php-format
 msgid "Prodigi never finished a mockup of %s. These SKUs are passed over for the photos and the creators' mockups; a colour whose every SKU hung borrows the same size of another colour."
 msgstr "Prodigi gjorde aldrig en mockup færdig af %s. De SKU'er springes over til billederne og creatorernes mockups. En farve, hvor alle SKU'er hang, låner samme størrelse fra en anden farve."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1288
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1289
 msgid "The provider is making the photos."
 msgstr "Leverandøren laver billederne."
 
 #. translators: 1: date and time, 2: this try, 3: all tries.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1290
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1291
 #, php-format
 msgid "The provider had no photos yet. They are asked for again at %1$s (try %2$d of %3$d)."
 msgstr "Leverandøren havde endnu ingen billeder. Der spørges igen %1$s (forsøg %2$d af %3$d)."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1292
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1293
 msgid "The provider has no photos of this variant. The drawn pictures are shown."
 msgstr "Leverandøren har ingen billeder af denne variant. De tegnede billeder vises."
 
 #. translators: %s: the scenes Prodigi finished.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1294
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1295
 #, php-format
 msgid "Test with a visible sheet: Prodigi finished %s. The test photos were not kept, and the drawn pictures are shown."
 msgstr "Test med synligt ark: Prodigi gjorde %s færdig. Testbillederne blev ikke gemt, og de tegnede billeder vises."
 
 #. translators: %s: reason code and the provider's last answer.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1297
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1298
 #, php-format
 msgid "The provider refused the photos (%s). The drawn pictures are shown until they are made."
 msgstr "Leverandøren afviste billederne (%s). De tegnede billeder vises, indtil de er lavet."
 
 #. translators: 1: colours with photos, 2: all colours.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1300
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1301
 #, php-format
 msgid "%1$d of %2$d colour has photos from the provider in the catalog."
 msgid_plural "%1$d of %2$d colours have photos from the provider in the catalog."
 msgstr[0] "%1$d af %2$d farve har fotos fra leverandøren i kataloget."
 msgstr[1] "%1$d af %2$d farver har fotos fra leverandøren i kataloget."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1301
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1302
 msgid "No photos from the provider yet: the drawn pictures are shown."
 msgstr "Ingen billeder fra udbyderen endnu: de tegnede billeder vises."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1305
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1306
 msgid "The colours or the choice of photos changed since: fetch them again."
 msgstr "Farverne eller valget af fotos er ændret siden: hent dem igen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1317
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1318
 msgid "less than a minute left"
 msgstr "under et minut tilbage"
 
 #. translators: %d: minutes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1319
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1320
 #, php-format
 msgid "about %d minute left"
 msgid_plural "about %d minutes left"
@@ -9926,306 +9930,306 @@ msgstr[0] "ca. %d minut tilbage"
 msgstr[1] "ca. %d minutter tilbage"
 
 #. translators: 1: percent done, 2: time left, 3: steps taken, 4: the most steps (the poll budget).
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1321
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1322
 #, php-format
 msgid "%1$d %% · %2$s (step %3$d of at most %4$d)"
 msgstr "%1$d %% · %2$s (trin %3$d af højst %4$d)"
 
 #. translators: %d: how many times the same answer came.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1344
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1345
 #, php-format
 msgid "(%d times)"
 msgstr "(%d gange)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1347
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1348
 msgid "What the provider answered (diagnosis)"
 msgstr "Hvad leverandøren svarede (diagnose)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1486
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1513
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2192
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2768
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1487
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1514
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2193
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2772
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:72
 msgid "Production location"
 msgstr "Produktionssted"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1489
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1490
 msgid "This base product was imported before the production locations were known, so all its variants can be used. Import it again to choose where they are made."
 msgstr "Dette grundprodukt blev importeret, før produktionsstederne var kendt, så alle dets varianter kan bruges. Importér det igen for at vælge, hvor de laves."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1492
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1493
 msgid "This base product has its own choice."
 msgstr "Dette grundprodukt har sit eget valg."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1492
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1493
 msgid "This base product follows the default under Settings → Product designer until you save a choice here."
 msgstr "Dette grundprodukt følger standarden under Indstillinger → Produktdesigner, indtil du gemmer et valg her."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1497
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1498
 msgid "Variants made only outside the chosen locations are no longer offered to creators, and the products in the shop hide them in the background (they are never deleted). Chosen again, they come back. Your own choices of SKUs below stay."
 msgstr "Varianter, der kun laves uden for de valgte steder, tilbydes ikke længere creatorer, og produkterne i butikken skjuler dem i baggrunden (de slettes aldrig). Vælges stederne igen, kommer de tilbage. Dine egne SKU-valg nedenfor bliver stående."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1498
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1499
 msgid "Save production location"
 msgstr "Gem produktionssted"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1508
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1509
 msgid "Check production location for DK"
 msgstr "Tjek produktionssted for DK"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1508
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1509
 msgid "Asks Prodigi for a price quote (no order) of one variant per production location, delivered to Denmark, and shows where Prodigi would make it."
 msgstr "Beder Prodigi om et pristilbud (ingen ordre) på én variant pr. produktionssted, leveret til Danmark, og viser, hvor Prodigi ville lave den."
 
 #. translators: %s: date and time.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1512
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1513
 #, php-format
 msgid "Checked %s:"
 msgstr "Tjekket %s:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1513
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1514
 msgid "Made in (country)"
 msgstr "Laves i (land)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1513
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1514
 msgid "Lab"
 msgstr "Laboratorium"
 
 #. translators: %s: where the variant is made, e.g. "EU, GB".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1516
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1612
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1628
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1517
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1613
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1629
 msgid "Not known"
 msgstr "Ukendt"
 
 #. translators: %s: Prodigi's reason.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1520
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1521
 #, php-format
 msgid "Prodigi refused the quote: %s"
 msgstr "Prodigi afviste pristilbuddet: %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1544
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1545
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1601
 msgid "In use"
 msgstr "I brug"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1545
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1546
 msgid "Switched off by the production location"
 msgstr "Slået fra af produktionsstedet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1546
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1547
 msgid "Switched off by hand"
 msgstr "Slået fra manuelt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1547
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1548
 msgid "Switched on by hand"
 msgstr "Slået til manuelt"
 
 #. translators: 1: SKUs in use, 2: all SKUs, 3: variants in use, 4: all variants.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1584
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1585
 #, php-format
 msgid "%1$d of %2$d SKUs in use (%3$d of %4$d variants)"
 msgstr "%1$d af %2$d SKU'er i brug (%3$d af %4$d varianter)"
 
 #. translators: 1: SKUs switched off by the production location, 2: SKUs switched off by hand.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1588
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1589
 #, php-format
 msgid "Switched off: %1$d by the production location and %2$d by hand. Filter the table below on \"Switched off\" to see them."
 msgstr "Slået fra: %1$d af produktionsstedet og %2$d manuelt. Filtrér tabellen nedenfor på \"Slået fra\" for at se dem."
 
 #. translators: %d: number of SKUs.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1593
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1594
 #, php-format
 msgid "Variants: the %d SKU, where it is made and whether it is used"
 msgid_plural "Variants: the %d SKUs, where they are made and whether they are used"
 msgstr[0] "Varianter: %d SKU, hvor den laves, og om den bruges"
 msgstr[1] "Varianter: de %d SKU'er, hvor de laves, og om de bruges"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1594
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1595
 msgid "Untick an SKU to stop using it, or tick one the production location switched off to use it anyway. Your own choices stay when the production location changes. Variants no longer used are not offered to creators, and the products in the shop hide them in the background (they are never deleted)."
 msgstr "Fjern fluebenet ved en SKU for at holde op med at bruge den, eller sæt flueben ved en, produktionsstedet har slået fra, for at bruge den alligevel. Dine egne valg bliver stående, når produktionsstedet ændres. Varianter, der ikke længere bruges, tilbydes ikke creatorer, og produkterne i butikken skjuler dem i baggrunden (de slettes aldrig)."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1599
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
 msgid "SKU, colour or size"
 msgstr "SKU, farve eller størrelse"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2042
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2179
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2380
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1601
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2043
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2180
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2381
 #: build/dashboard.js:110
 #: build/dashboard.js:165
 msgid "Show"
 msgstr "Vis"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1600
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1601
 msgid "Switched off"
 msgstr "Slået fra"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1606
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1616
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1607
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1617
 msgid "Made in"
 msgstr "Laves i"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1606
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1607
 msgid "Anywhere"
 msgstr "Alle steder"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1616
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1617
 #: templates/community/extension-legal.php:65
 msgid "Use"
 msgstr "Brug"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1616
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1617
 msgid "Variants"
 msgstr "Varianter"
 
 #. translators: %d: more variants.
 #. translators: %d: number of further producers.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1622
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2485
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1623
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2486
 #, php-format
 msgid "+%d more"
 msgstr "+%d flere"
 
 #. translators: %s: SKU.
 #. translators: %s: design name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1626
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1627
 #: build/dashboard.js:100
 #, js-format,php-format
 msgid "Use %s"
 msgstr "Brug %s"
 
 #. translators: %s: where the variant is made, e.g. "EU, GB".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1628
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1629
 #, php-format
 msgid "Made in: %s"
 msgstr "Laves i: %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1632
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1633
 #: build/dashboard.js:3
 msgid "Show more"
 msgstr "Vis flere"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1634
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1635
 msgid "Save variants"
 msgstr "Gem varianter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1635
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1636
 msgid "Follow the production location again"
 msgstr "Følg produktionsstedet igen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1651
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1652
 msgid "Product names"
 msgstr "Produktnavne"
 
 #. translators: %s: the base product's name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1653
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1654
 #, php-format
 msgid "A designer product is named after the creator, the base product and the creator's own addition. Renaming the base product does not rename the products made before. This gives them all \"%s\" in place of the earlier name, in the shop too; the creator's name and addition stay. A name another product already has, or one without a name of this base product, is left as it is."
 msgstr "Et designerprodukt er navngivet efter creatoren, basisproduktet og creatorens egen tilføjelse. Når basisproduktet omdøbes, omdøbes de produkter, der allerede er lavet, ikke. Dette giver dem alle \"%s\" i stedet for det tidligere navn, også i butikken; creatorens navn og tilføjelse bliver. Et navn, som et andet produkt allerede har, eller et uden et navn på dette basisprodukt, bliver stående."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1654
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1655
 msgid "Rename every designer product of this base product after its current name, also in the shop?"
 msgstr "Omdøb alle designerprodukter af dette basisprodukt efter dets nuværende navn, også i butikken?"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1657
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1658
 msgid "Update product names"
 msgstr "Opdater produktnavne"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1683
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1684
 msgid "Creators see the blank product on every side in every colour before they start a design. Your browser draws the pictures once, as the designer draws the product, when the base product is saved; creators only load the finished pictures."
 msgstr "Creators ser det blanke produkt på alle sider i alle farver, før de begynder et design. Din browser tegner billederne én gang, som designeren tegner produktet, når grundproduktet gemmes; creators henter kun de færdige billeder."
 
 #. translators: 1: pictures made, 2: pictures needed.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1686
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1687
 #, php-format
 msgid "%1$d of %2$d pictures are made."
 msgstr "%1$d af %2$d billeder er lavet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1687
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1688
 msgid "Make all pictures again"
 msgstr "Lav alle billeder igen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1691
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1692
 msgid "Catalog image"
 msgstr "Katalogbillede"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1692
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1693
 msgid "What creators see of this product in their catalog before they start a design. Without an own image the product is drawn automatically from its sides in the default colour."
 msgstr "Det, creators ser af produktet i deres katalog, før de begynder et design. Uden eget billede tegnes produktet automatisk ud fra dets sider i standardfarven."
 
 #. translators: %d: the longest side in pixels.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1702
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1703
 #, php-format
 msgid "PNG or JPEG, at most %d pixels on each side"
 msgstr "PNG eller JPEG, højst %d pixels på hver led"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1703
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1704
 msgid "Replace catalog image"
 msgstr "Udskift katalogbillede"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1703
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1704
 msgid "Upload catalog image"
 msgstr "Upload katalogbillede"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1710
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1711
 msgid "Remove catalog image"
 msgstr "Fjern katalogbillede"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1732
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1733
 msgid "New side"
 msgstr "Ny side"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1737
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1738
 msgid "Leave empty to add no side."
 msgstr "Lad feltet stå tomt for ikke at tilføje en side."
 
 #. translators: 1: width in px, 2: height in px.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1740
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1741
 #, php-format
 msgid "Template %1$d × %2$d px"
 msgstr "Skabelon %1$d × %2$d px"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1747
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1748
 msgid "Import from PSD"
 msgstr "Importér fra PSD"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1748
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1749
 msgid "Layers mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (optional) and mb_print_area. The PSD stays on your computer; only the PNG layers are uploaded when you save."
 msgstr "Lagene mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (valgfrit) og mb_print_area. PSD'en bliver på din computer; kun PNG-lagene uploades, når du gemmer."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1750
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1751
 msgid "Colour photos"
 msgstr "Farvefotos"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1751
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1752
 msgid "Choose all the PNG photos of this side at once. A file named after a colour, e.g. \"Black.png\", becomes that colour's background, and a new colour is added to the list. Check the small pictures: exactly these are uploaded when you save."
 msgstr "Vælg alle sidens PNG-fotos på én gang. En fil, der hedder det samme som en farve, fx \"Sort.png\", bliver farvens baggrund, og en ny farve kommer på listen. Tjek de små billeder: det er præcis dem, der uploades, når du gemmer."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1769
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1770
 msgid "Where this PNG is opaque, the product is shown in front of the design, e.g. the strings of a hoodie (a mask.png). It has the size of the other layers. The print file is not changed, and designs waiting for approval stay valid."
 msgstr "Hvor denne PNG er uigennemsigtig, vises produktet foran designet, fx snorene på en hoodie (en mask.png). Den har samme størrelse som de andre lag. Printfilen ændres ikke, og designs, der venter på godkendelse, forbliver gyldige."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1773
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1774
 msgid "The product's outline: where this PNG is opaque, the product images without background keep the product; everything else becomes transparent. Without it the colour mask is used. Sides with colour photos only need it. It has the size of the other layers."
 msgstr "Produktets omrids: hvor denne PNG er dækkende, beholder produktbillederne uden baggrund produktet; alt andet bliver gennemsigtigt. Uden den bruges farvemasken. Sider med kun farvefotos skal have den. Den har samme størrelse som de andre lag."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1774
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1775
 msgid "Make it from the background"
 msgstr "Lav den ud fra baggrunden"
 
 #. translators: %s: colour name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1785
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1786
 #, php-format
 msgid "Background in %s"
 msgstr "Baggrund i %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1800
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1801
 msgid "Print area in the template (px):"
 msgstr "Printområde i skabelonen (px):"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1805
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1806
 #: build/alerts-global-admin.js:16
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:16
@@ -10236,7 +10240,7 @@ msgstr "Printområde i skabelonen (px):"
 msgid "Width"
 msgstr "Bredde"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1806
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1807
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:18
 #: build/base-products-admin.js:32
@@ -10244,262 +10248,262 @@ msgstr "Bredde"
 msgid "Height"
 msgstr "Højde"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1820
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1821
 msgid "Print size:"
 msgstr "Printstørrelse:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1821
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1822
 msgid "Width (mm)"
 msgstr "Bredde (mm)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1822
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1823
 msgid "Height (mm)"
 msgstr "Højde (mm)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1823
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1824
 msgid "Resolution (dpi)"
 msgstr "Opløsning (dpi)"
 
 #. translators: 1: width in px, 2: height in px.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1828
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1829
 #, php-format
 msgid "Print file: %1$d × %2$d px"
 msgstr "Printfil: %1$d × %2$d px"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1833
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1834
 msgid "Without bleed"
 msgstr "Uden bleed"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1833
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1834
 msgid "Prodigi names no bleed for its print areas: the design field is the print area itself."
 msgstr "Prodigi oplyser ingen bleed for sine trykområder: designfeltet er selve trykområdet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1836
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2736
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1837
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2737
 msgid "Embroidery pack"
 msgstr "Broderipakke"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1837
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1838
 msgid "On an embroidered side, the design keeps to the threads of the pack."
 msgstr "På en broderet side holder designet sig til pakkens tråde."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1842
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1843
 msgid "Design area:"
 msgstr "Designområde:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1843
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1844
 #: build/dashboard.js:74
 msgid "Large"
 msgstr "Stort"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1844
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1845
 #: build/dashboard.js:74
 msgid "Small"
 msgstr "Lille"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1845
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1846
 msgid "As an extra design area, the side costs the base product's price for a large or a small area. The most expensive area used is included in the base price."
 msgstr "Som ekstra designområde koster siden grundproduktets pris for et stort eller et lille område. Det dyreste område, der bruges, er med i grundprisen."
 
 #. translators: %s: sizes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1852
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1853
 #, php-format
 msgid "Only for these sizes: %s"
 msgstr "Kun til disse størrelser: %s"
 
 #. translators: %s: views with where they face, e.g. "Back 0 %, Front 50 %".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1860
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1861
 #, php-format
 msgid "Guides for creators (the print goes around the product): %s"
 msgstr "Hjælpelinjer for creators (printet går rundt om varen): %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1864
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1865
 msgid "Remove this side"
 msgstr "Fjern denne side"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1878
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1879
 msgid "No embroidery"
 msgstr "Intet broderi"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1899
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1900
 msgid "This base product is retired: its products are out of the shop, and it cannot be changed or activated again."
 msgstr "Dette grundprodukt er pensioneret: dets produkter er ude af butikken, og det kan ikke ændres eller aktiveres igen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1905
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1906
 msgid "Back to draft"
 msgstr "Tilbage til kladde"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1905
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1906
 msgid "Creators can no longer start designs on it. Products in the shop are not affected."
 msgstr "Creators kan ikke længere starte designs på det. Produkter i butikken påvirkes ikke."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1907
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1908
 msgid "Creators can design on it."
 msgstr "Creators kan designe på det."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1911
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1912
 msgid "Delete base product"
 msgstr "Slet grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1913
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1914
 msgid "Retire"
 msgstr "Pensionér"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1914
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1915
 msgid "Retiring takes every product of this base product out of the shop (they become drafts and stay for the order history), rejects the designs waiting for approval and tells the creators. It cannot be undone."
 msgstr "Pensionering tager alle produkter af dette grundprodukt ud af butikken (de bliver kladder og bevares til ordrehistorikken), afviser de designs, der venter på godkendelse, og giver creatorne besked. Det kan ikke fortrydes."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1915
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1916
 msgid "Yes, retire this base product for good."
 msgstr "Ja, pensionér dette grundprodukt for altid."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1916
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1917
 msgid "Retire base product"
 msgstr "Pensionér grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1932
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1933
 msgid "Own base product"
 msgstr "Eget grundprodukt"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1935
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1936
 msgid "From Printful's catalog"
 msgstr "Fra Printfuls katalog"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1939
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1940
 msgid "From a Gelato template"
 msgstr "Fra en Gelato-skabelon"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1943
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1944
 msgid "From Prodigi's catalogue"
 msgstr "Fra Prodigis katalog"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1947
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1948
 msgid "From Printify's catalog"
 msgstr "Fra Printifys katalog"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1982
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1983
 msgid "Enter the Printful API token under Settings → Product designer first."
 msgstr "Indtast først Printful-API-token'en under Settings → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2021
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2022
 msgid "Pick the product. Only products sold in Europe that can be sent to Denmark are listed. Printful renders it without a design in every colour you tick; those photos are what creators design on, and the print areas are measured on them. All-over products are designed on their flat sewing pattern instead."
 msgstr "Vælg produktet. Kun produkter, der sælges i Europa og kan sendes til Danmark, vises. Printful laver billeder af produktet uden design i hver farve, du vælger. Det er dem, creators designer på, og printområderne måles på dem. All-over-produkter designes i stedet på deres flade snitmønster."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2024
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2033
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2173
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2367
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2373
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2025
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2034
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2174
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2368
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2374
 msgid "— All —"
 msgstr "— Alle —"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2033
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2034
 msgid "Technique"
 msgstr "Teknik"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2045
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2046
 msgid "Printful's newest API does not answer right now, so the list is not limited to Europe. A product you pick is still checked."
 msgstr "Printfuls nyeste API svarer ikke lige nu, så listen er ikke begrænset til Europa. Et produkt, du vælger, bliver stadig tjekket."
 
 #. translators: %d: number of products.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2049
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2181
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2385
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2050
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2182
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2386
 #, php-format
 msgid "%d product."
 msgid_plural "%d products."
 msgstr[0] "%d produkt."
 msgstr[1] "%d produkter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2052
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2184
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2392
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2053
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2185
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2393
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:319
 msgid "No products found."
 msgstr "Ingen produkter fundet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2086
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2087
 msgid "Direct-to-garment print"
 msgstr "Direkte tryk på tekstil (DTG)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2087
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2088
 msgid "Embroidery"
 msgstr "Broderi"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2088
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2089
 msgid "All-over print (cut and sewn)"
 msgstr "All-over-tryk (skåret og syet)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2089
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2090
 msgid "Sublimation"
 msgstr "Sublimering"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2090
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2091
 msgid "Print on film (DTF)"
 msgstr "Tryk på film (DTF)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2091
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2092
 msgid "Digital print"
 msgstr "Digitalt tryk"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2092
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2093
 msgid "UV print"
 msgstr "UV-tryk"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2093
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2094
 msgid "Knitwear"
 msgstr "Strik"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2113
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2114
 msgid "← Previous"
 msgstr "← Forrige"
 
 #. translators: 1: page, 2: pages.
 #. translators: 1: page number, 2: number of pages.
 #. translators: 1: current page number, 2: number of pages.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2117
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2118
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1116
 #: build/dashboard.js:25
 #, js-format,php-format
 msgid "Page %1$d of %2$d"
 msgstr "Side %1$d af %2$d"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2120
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2121
 msgid "Next →"
 msgstr "Næste →"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2135
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2136
 msgid "Enter the Prodigi API key under Settings → Product designer first."
 msgstr "Indtast først Prodigi-API-nøglen under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2170
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2171
 msgid "Prodigi's products with mockups: search or pick a category, then pick the product. Only the variants the mockup list gives mockups can be used; products without any are not shown. Creators design on a white sheet in the shape of the print area, and Prodigi makes the mockups. The product's page shows its colours, sizes and print areas before you import it."
 msgstr "Prodigis produkter med mockups: søg eller vælg en kategori, og vælg derefter produktet. Kun de varianter, mockup-listen giver mockups, kan bruges; produkter uden nogen vises ikke. Creatorer designer på et hvidt ark i trykområdets form, og Prodigi laver mockups. Produktets side viser farver, størrelser og trykområder, før du importerer det."
 
 #. translators: 1: variants that can be used, 2: all variants. Kept as written: the list's script fills in the numbers.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2195
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2196
 #, php-format
 msgid "%1$d of %2$d variants can be used"
 msgstr "%1$d af %2$d varianter kan bruges"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2211
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2212
 msgid "No product on this page has variants made in the chosen production locations."
 msgstr "Intet produkt på denne side har varianter, der laves på de valgte produktionssteder."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2225
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2226
 msgid "No mockups by the mockup list"
 msgstr "Ingen mockups ifølge mockup-listen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2226
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2227
 msgid "New variant at the provider – run the mockup list again"
 msgstr "Ny variant hos leverandøren – kør mockup-listen igen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2227
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2228
 msgid "No print area at the provider"
 msgstr "Intet trykområde hos leverandøren"
 
 #. translators: %d: number of variants.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2246
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2247
 #, php-format
 msgid "%d variant of this base product gets no mockups: its side keeps the designer's image."
 msgid_plural "%d variants of this base product get no mockups: their sides keep the designer's images."
@@ -10507,7 +10511,7 @@ msgstr[0] "%d variant af dette grundprodukt får ingen mockups: dens side behold
 msgstr[1] "%d varianter af dette grundprodukt får ingen mockups: deres sider beholder designerens billeder."
 
 #. translators: %d: number of variants.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2248
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2249
 #, php-format
 msgid "%d variant cannot be used and is left out:"
 msgid_plural "%d variants cannot be used and are left out:"
@@ -10516,217 +10520,217 @@ msgstr[1] "%d varianter kan ikke bruges og er udeladt:"
 
 #. translators: 1: a side, 2: width in mm, 3: height in mm.
 #. translators: 1: side name, 2: width in mm, 3: height in mm.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2274
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2730
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2776
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2275
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2731
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2780
 #, php-format
 msgid "%1$s (%2$d × %3$d mm)"
 msgstr "%1$s (%2$d × %3$d mm)"
 
 #. translators: 1: a side with its print size, 2: the most sides.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2279
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2280
 #, php-format
 msgid "%1$s is left out: a base product from Prodigi has at most %2$d sides."
 msgstr "%1$s er udeladt: et grundprodukt fra Prodigi har højst %2$d sider."
 
 #. translators: 1: a side with its print size, 2: the largest print size in mm.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2281
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2282
 #, php-format
 msgid "%1$s is left out: it is larger than %2$d mm, or its print file would be too large."
 msgstr "%1$s er udeladt: det er større end %2$d mm, eller dets printfil ville blive for stor."
 
 #. translators: 1: a group of sizes, 2: the most sides.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2283
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2284
 #, php-format
 msgid "%1$s is left out: a base product has at most %2$d sides."
 msgstr "%1$s er udeladt: et grundprodukt har højst %2$d sider."
 
 #. translators: %d: the most SKUs read.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2285
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2286
 #, php-format
 msgid "Prodigi lists more than %d SKUs of this product: only those were read, so variants may be missing."
 msgstr "Prodigi har mere end %d SKU'er af dette produkt: kun de første blev læst, så der kan mangle varianter."
 
 #. translators: %s: sizes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2291
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2292
 #: src/Modules/ProductDesigner/Admin/DesignsPage.php:259
 #, php-format
 msgid "Sizes: %s"
 msgstr "Størrelser: %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2299
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2300
 msgid "The import left this out:"
 msgstr "Importen udelod dette:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2316
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2317
 msgid "Enter the Printify access token under Settings → Product designer first."
 msgstr "Indtast først Printifys access token under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2364
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2365
 msgid "Pick a product, then its producer. The import brings the colours, sizes and print areas. You add your own photos afterwards and draw the print area on them."
 msgstr "Vælg et produkt og derefter producenten. Importen henter farver, størrelser og printområder. Bagefter lægger du dine egne fotos på og tegner printområdet på dem."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2373
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2440
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2374
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2441
 msgid "Producer"
 msgstr "Producent"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2379
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2380
 msgid "Only producers in the EU"
 msgstr "Kun producenter i EU"
 
 #. translators: %d: number of products.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2385
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2386
 msgid "A producer is in the EU by the address Printify shows for it, or by the country chosen under \"Producers that make the products in the EU\"."
 msgstr "En producent er i EU efter den adresse, Printify viser for den, eller efter landet valgt under \"Producenter, der laver produkterne i EU\"."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2388
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2389
 msgid "The producers are being read in the background. Reload the page in a minute to see all of them on the products."
 msgstr "Producenterne hentes i baggrunden. Genindlæs siden om et minut for at se dem alle på produkterne."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2427
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2428
 msgid "Producers that make the products in the EU"
 msgstr "Producenter, der laver produkterne i EU"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2428
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2429
 msgid "Printify shows one address per producer, which is not always where it makes the products: a producer can have its address in the US and make phone cases in Italy. The country chosen here is used by the EU filter and shown at the producer."
 msgstr "Printify viser én adresse pr. producent, og den er ikke altid der, hvor produkterne laves: en producent kan have adresse i USA og lave telefoncovers i Italien. Landet valgt her bruges af EU-filteret og vises ved producenten."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2434
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2435
 msgid "Use Printify's address again"
 msgstr "Brug Printifys adresse igen"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2440
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2446
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2441
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2447
 msgid "— Choose —"
 msgstr "— Vælg —"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2446
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2447
 msgid "Makes the products in"
 msgstr "Laver produkterne i"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2494
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2495
 msgid "← Back"
 msgstr "← Tilbage"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2514
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2515
 msgid "T-shirts"
 msgstr "T-shirts"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2515
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2516
 msgid "Hoodies"
 msgstr "Hættetrøjer"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2516
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2517
 msgid "Sweatshirts"
 msgstr "Sweatshirts"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2517
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2518
 msgid "Other clothing and shoes"
 msgstr "Andet tøj og sko"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2518
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2519
 msgid "Caps and hats"
 msgstr "Kasketter og huer"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2519
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2520
 msgid "Mugs and bottles"
 msgstr "Krus og flasker"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2520
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2521
 msgid "Bags"
 msgstr "Tasker"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2521
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2522
 msgid "Posters and wall art"
 msgstr "Plakater og vægkunst"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2522
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2523
 msgid "Phone and tech"
 msgstr "Mobil og tech"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2523
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2524
 msgid "Home and kitchen"
 msgstr "Hjem og køkken"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2524
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2525
 msgid "Stickers and paper"
 msgstr "Klistermærker og papir"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2525
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2526
 msgid "Jewellery and accessories"
 msgstr "Smykker og accessories"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2526
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2527
 msgid "Pets"
 msgstr "Kæledyr"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2527
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2528
 msgid "Other"
 msgstr "Andet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2549
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2550
 msgid "No producer makes this product."
 msgstr "Ingen producent laver dette produkt."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2554
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2555
 msgid "Choose the producer. Colours, sizes and print areas differ between them. The ones in the EU are listed first; the place is the address Printify shows for the producer."
 msgstr "Vælg producenten. Farver, størrelser og printområder er forskellige fra producent til producent. Dem i EU står først, og stedet er den adresse, Printify viser for producenten."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2571
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2572
 msgid "Enter the Gelato API key and store id under Settings → Product designer first."
 msgstr "Indtast først Gelatos API-nøgle og butiks-id under Indstillinger → Produktdesigner."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2585
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2586
 msgid "Gelato renders products only from a template. Make one template in the Gelato dashboard of the product you want, with the colours and sizes creators may choose, one named image layer per side and at least one mockup: Gelato makes the photos from the mockups in the template. Any design in it is never shown: we replace it with an empty file and later with the creators' print files. The template id is in the template's address at Gelato."
 msgstr "Gelato renderer kun produkter ud fra en skabelon. Lav én skabelon i Gelato-dashboardet af det produkt, du vil tilbyde, med de farver og størrelser, creators må vælge, ét navngivet billedlag pr. side og mindst én mockup: Gelato laver fotoene ud fra mockups i skabelonen. Et eventuelt design i den vises aldrig: vi erstatter det med en tom fil og senere med creatorernes printfiler. Skabelonens id står i dens adresse hos Gelato."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2587
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2588
 msgid "Gelato template id"
 msgstr "Gelato-skabelon-id"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2587
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2588
 msgid "Fetch"
 msgstr "Hent"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2630
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2631
 msgid "Show the sizes in inches"
 msgstr "Vis størrelserne i tommer"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2630
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2631
 msgid "Show the sizes in centimetres"
 msgstr "Vis størrelserne i cm"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2631
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2632
 msgid "Two sizes would get the same name in whole centimetres, so they stay in inches."
 msgstr "To størrelser ville få samme navn i hele cm, så de bliver i tommer."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2631
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2632
 msgid "The sizes are shown in whole centimetres."
 msgstr "Størrelserne vises i hele cm."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2631
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2632
 msgid "The sizes are shown in inches."
 msgstr "Størrelserne vises i tommer."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2647
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2648
 msgid "The print size depends on the size. A base product holds one print size: make one base product per size you want to offer."
 msgstr "Printmålet afhænger af størrelsen. Et grundprodukt har ét printmål, så lav ét grundprodukt pr. størrelse, du vil tilbyde."
 
 #. translators: %d: how many variants of the template repeat another's values.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2655
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2656
 #, php-format
 msgid "%d variant has the same values as another and is left out. Check the template in Gelato."
 msgid_plural "%d variants have the same values as others and are left out. Check the template in Gelato."
 msgstr[0] "%d variant har de samme værdier som en anden og er udeladt. Tjek skabelonen i Gelato."
 msgstr[1] "%d varianter har de samme værdier som andre og er udeladt. Tjek skabelonen i Gelato."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2659
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2660
 msgid "The sizes of each value are grouped by the shape of their print area (at most 3 % apart). Each group is a side of its own with its own photo, so creators make one design per group, and every size is offered. The print file has the largest size of its group and is cut to the shape of each size."
 msgstr "Størrelserne for hver værdi samles i grupper efter printfladens form (højst 3 % forskel). Hver gruppe er sin egen side med sit eget foto, så creators laver ét design pr. gruppe, og alle størrelser kommer med. Printfilen har gruppens største størrelse og beskæres til hver størrelses form."
 
 #. translators: 1: variants left out, 2: the most sides of a base product.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2664
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2665
 #, php-format
 msgid "%1$d variant is left out: its print area would be side number %2$d or more, or it is too large to print."
 msgid_plural "%1$d variants are left out: their print areas would be side number %2$d or more, or they are too large to print."
@@ -10734,125 +10738,144 @@ msgstr[0] "%1$d variant udelades: dens trykområde ville blive side nummer %2$d 
 msgstr[1] "%1$d varianter udelades: deres trykområder ville blive side nummer %2$d eller højere, eller de er for store til at trykke."
 
 #. translators: 1: values of the first axis, 2: sizes, 3: sides, 4: variants that exist.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2686
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2687
 #, php-format
 msgid "In all: %1$d values, %2$d sizes, %3$d sides and %4$d variants that can be made."
 msgstr "I alt: %1$d værdier, %2$d størrelser, %3$d sider og %4$d varianter, der kan laves."
 
 #. translators: 1: name of the choice, e.g. Screen protector, 2: number of sizes that have it.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2714
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2715
 #, php-format
 msgid "Make \"%1$s\" (Without/With) a choice of its own on the product page instead of sizes: %2$d size has it."
 msgid_plural "Make \"%1$s\" (Without/With) a choice of its own on the product page instead of sizes: %2$d sizes have it."
 msgstr[0] "Gør \"%1$s\" (Uden/Med) til et eget valg på produktsiden i stedet for størrelser: %2$d størrelse har det."
 msgstr[1] "Gør \"%1$s\" (Uden/Med) til et eget valg på produktsiden i stedet for størrelser: %2$d størrelser har det."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2715
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2716
 msgid "The sizes named \"… with …\" are then left out of the list above. Set the price of \"With\" on the base product afterwards. Without the tick they stay sizes of their own."
 msgstr "Størrelserne, der hedder \"… with …\", udelades så fra listen ovenfor. Sæt prisen på \"Med\" på grundproduktet bagefter. Uden fluebenet forbliver de egne størrelser."
 
 #. translators: 1: side name, 2: width in mm, 3: height in mm, 4: the sizes of the side.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2747
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2748
 #, php-format
 msgid "%1$s (%2$d × %3$d mm): %4$s"
 msgstr "%1$s (%2$d × %3$d mm): %4$s"
 
 #. translators: 1: sides of the product, 2: the most sides of a base product.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2756
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2757
 #, php-format
 msgid "The product has %1$d sides with its groups of sizes, and a base product holds %2$d. Only the first ones of the ticked placements are imported: untick a placement you do not need."
 msgstr "Produktet har %1$d sider med sine størrelsesgrupper, og et grundprodukt kan have %2$d. Kun de første af de valgte placeringer importeres: fjern fluebenet ved en placering, du ikke skal bruge."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2759
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2760
 msgid "At most six sides. Each starts as a white sheet with the smallest print size of the sizes you can choose, which fits them all at 300 dpi."
 msgstr "Højst seks sider. Hver side starter som et hvidt ark med det mindste printmål blandt størrelserne, som passer til dem alle ved 300 dpi."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2759
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2760
 msgid "Each side is a flat part of the sewing pattern. Keep every part you want printed: an unticked part stays white on the product."
 msgstr "Hver side er en flad del af syemønsteret. Behold alle de dele, der skal have tryk. En del uden flueben bliver hvid på produktet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2759
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2760
 msgid "At most six sides. Each is rendered and measured; a side whose print area cannot be found on the photos is left out."
 msgstr "Højst seks sider. Hver side renderes og måles; en side, hvis printområde ikke kan findes på fotoene, udelades."
 
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2764
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2869
+msgid "Mockups"
+msgstr "Mockups"
+
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2764
+msgid "Chosen on the base product after the import, among the photos Printful can make of it. The import starts with the usual ones: the flat parts, else the front and back."
+msgstr "Vælges på grundproduktet efter importen blandt de billeder, Printful kan lave af det. Importen starter med de sædvanlige: de flade dele, ellers for- og bagside."
+
 #. translators: %s: the template's image layers with their sizes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2781
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2785
 #, php-format
 msgid "Image layers in the template: %s"
 msgstr "Billedlag i skabelonen: %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2782
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2786
 msgid "Check in Gelato that each image layer fills the whole print area. Creators can only design on this size, and we cannot check it ourselves, because Gelato does not tell us the largest area. If you change the template, make a new import."
 msgstr "Tjek hos Gelato, at hvert billedlag fylder hele printområdet. Creators kan kun designe på denne størrelse, og vi kan ikke selv tjekke det, fordi Gelato ikke oplyser det største område. Ændrer du skabelonen, skal du lave en ny import."
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2788
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2792
 #, php-format
 msgid "Price per extra design area incl. VAT (%s)"
 msgstr "Pris pr. ekstra designområde inkl. moms (%s)"
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2788
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2792
 msgid "What the company keeps for each part after the first. An all-over design usually covers every part: 0 means they cost nothing extra."
 msgstr "Det, virksomheden beholder for hver del efter den første. Et all-over-design dækker som regel alle dele. 0 betyder, at de ikke koster ekstra."
 
 #. translators: %s: currency code, e.g. "DKK".
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2788
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2792
 msgid "What the company keeps for each design area after the first. 0 means extra areas cost nothing."
 msgstr "Det, virksomheden beholder for hvert designområde ud over det første. 0 betyder, at ekstra områder ikke koster noget."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2790
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2794
 msgid "The base product is created as a draft at once. Then choose your own photos on each side and draw the print area on them."
 msgstr "Grundproduktet oprettes straks som kladde. Vælg derefter dine egne fotos på hver side, og tegn printområdet på dem."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2790
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2794
 msgid "The base product is created as a draft at once. Its sewing patterns, if it has any, are fetched in the background. Creators design on the flat parts; the provider makes their mockups when they are sent for approval."
 msgstr "Grundproduktet oprettes straks som kladde. Eventuelle syemønstre hentes i baggrunden. Creators designer på de flade dele, og leverandøren laver mockups, når designet sendes til godkendelse."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2790
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2794
 msgid "The base product is created as a draft at once. The provider then renders its photos without a design and with a marker per side, from which the photos per colour and the print areas are taken, in the background (a few minutes). Check them and activate it."
 msgstr "Grundproduktet oprettes straks som kladde. Leverandøren renderer derefter fotos uden design og med en markør pr. side, hvorfra fotos pr. farve og printområderne tages, i baggrunden (et par minutter). Tjek dem og aktivér det."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2791
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2795
 msgid "Create and import"
 msgstr "Opret og importér"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2828
-msgid "Mockups"
-msgstr "Mockups"
-
-#. translators: %d: the most photos of a design.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2843
-#, php-format
-msgid "The photos Printful makes of each design sent for approval. They become the product's images in the shop, in place of the mockups the creator's browser made, and each is made per colour. At most %d: more are left out."
-msgstr "De billeder, Printful laver af hvert design, der sendes til godkendelse. De bliver produktets billeder i butikken i stedet for de mockups, creatorens browser lavede, og hvert billede laves pr. farve. Højst %d: resten udelades."
-
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2856
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2826
 msgid "Mockup PSD"
 msgstr "Mockup-PSD"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2859
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2829
 msgid "Imported."
 msgstr "Importeret."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2866
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2836
 msgid "Let creators see this mockup while they design (\"See the finished product\")"
 msgstr "Lad creators se denne mockup, mens de designer (\"Se det færdige produkt\")"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2867
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2837
 msgid "For a product whose mockup wraps the design, like a mug. Smart objects with \"design\" in their name take the print file: \"højre\" shows its right end, \"venstre\" its left end. Each design then gets this mockup instead of the one drawn on the template."
 msgstr "Til et produkt, hvor mockuppen bøjer designet, fx en kop. Smart objects med \"design\" i navnet får printfilen: \"højre\" viser den højre ende, \"venstre\" den venstre. Hvert design får så denne mockup i stedet for den, der tegnes på skabelonen."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2891
+#. translators: %d: the most photos of a design.
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2872
+#, php-format
+msgid "The photos Printful can make of this product, read from Printful. The ticked ones are made of each design sent for approval and become its images in the shop, each per colour; the blank product's photos are made again. On a phone case each model gets the photo of the same name. At most %d."
+msgstr "De billeder, Printful kan lave af dette produkt, hentet fra Printful. De afkrydsede laves af hvert design, der sendes til godkendelse, og bliver dets billeder i butikken, hver pr. farve; billederne af det blanke produkt laves igen. På et telefoncover får hver model billedet med samme navn. Højst %d."
+
+#. translators: 1: sizes with the photo, 2: sizes.
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2889
+#, php-format
+msgid "on %1$d of %2$d sizes"
+msgstr "på %1$d af %2$d størrelser"
+
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2895
+msgid "Save mockups"
+msgstr "Gem mockups"
+
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2897
+msgid "Printful did not answer, so the photos it can make cannot be shown right now. The chosen ones below are still made. Reload the page to try again."
+msgstr "Printful svarede ikke, så de billeder, det kan lave, kan ikke vises lige nu. De valgte nedenfor laves stadig. Genindlæs siden for at prøve igen."
+
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2912
 msgid "Order of the mockups"
 msgstr "Mockuppernes rækkefølge"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2892
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2913
 msgid "The order of the photos in the shop. The first is the main image. Designs already sent keep theirs."
 msgstr "Billedernes rækkefølge i butikken. Det første er hovedbilledet. Designs, der allerede er sendt, beholder deres."
 
 #. translators: %s: the photo's id.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2901
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2920
 #, php-format
 msgid "Mockup %s"
 msgstr "Mockup %s"
@@ -10861,7 +10884,7 @@ msgstr "Mockup %s"
 #. translators: %s: name of a side.
 #. translators: %s: a size.
 #. translators: %s: colour name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2905
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2924
 #: build/base-products-admin.js:20
 #: build/base-products-admin.js:27
 #: build/dashboard.js:110
@@ -10873,7 +10896,7 @@ msgstr "Flyt %s op"
 #. translators: %s: name of a side.
 #. translators: %s: a size.
 #. translators: %s: colour name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2907
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2926
 #: build/base-products-admin.js:22
 #: build/base-products-admin.js:28
 #: build/dashboard.js:110
@@ -10882,184 +10905,184 @@ msgid "Move %s down"
 msgstr "Flyt %s ned"
 
 #. translators: %s: Printful or Gelato.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2932
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2951
 #, php-format
 msgid "The photos and print areas are being imported from %s in the background. The status below updates by itself; the base product cannot be activated meanwhile."
 msgstr "Fotos og printområder importeres fra %s i baggrunden. Status herunder opdateres af sig selv; grundproduktet kan ikke aktiveres imens."
 
 #. translators: 1: Printful or Gelato, 2: reason.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2935
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2954
 #, php-format
 msgid "The import from %1$s failed: %2$s"
 msgstr "Importen fra %1$s fejlede: %2$s"
 
 #. translators: %s: Printful or Gelato.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2948
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2967
 #, php-format
 msgid "Imported from %s: colours, sizes and print sizes. Add your own photos on each side, draw the print area on them, and check everything before you activate the base product."
 msgstr "Importeret fra %s: farver, størrelser og printmål. Læg dine egne fotos på hver side, tegn printområdet på dem, og tjek det hele, før du aktiverer grundproduktet."
 
 #. translators: %s: Printful or Gelato.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2948
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2967
 #, php-format
 msgid "Imported from %s: the flat parts with their print areas. Check them before you activate the base product."
 msgstr "Importeret fra %s: de flade dele med deres printområder. Tjek dem, før du aktiverer grundproduktet."
 
 #. translators: %s: Printful or Gelato.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2948
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2967
 #, php-format
 msgid "Imported from %s: one photo per colour and a measured print area per side. Check each print area before you activate the base product."
 msgstr "Importeret fra %s: ét foto pr. farve og et målt printområde pr. side. Tjek hvert printområde, før du aktiverer grundproduktet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2952
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2971
 msgid "Photos and print areas come from Printify by themselves when a Printify shop for photos is chosen under Settings → Product designer, and the print areas of the sizes have one shape. Delete this base product and import it again to get them."
 msgstr "Fotos og printfelter kommer automatisk fra Printify, når der er valgt en Printify-butik til fotos under Indstillinger → Produktdesigner, og størrelsernes printfelter har samme form. Slet dette grundprodukt og importér det igen for at få dem."
 
 #. translators: 1: names of sides, 2: Printful or Gelato.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2957
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2976
 #, php-format
 msgid "Left out because %2$s's photos do not show them: %1$s."
 msgstr "Udeladt, fordi %2$ss fotos ikke viser dem: %1$s."
 
 #. translators: %d: how many sizes of the sides have a bleed.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2971
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2990
 msgid "Fetch the bleed from Gelato"
 msgstr "Hent bleed fra Gelato"
 
 #. translators: %d: how many sizes of the sides have a bleed.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2971
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2990
 #, php-format
 msgid "%d size of the sides has a bleed. Creators see a red line where the print can be cut off."
 msgid_plural "%d sizes of the sides have a bleed. Creators see a red line where the print can be cut off."
 msgstr[0] "%d størrelse på siderne har bleed. Creators ser en rød linje, hvor printet kan blive skåret."
 msgstr[1] "%d størrelser på siderne har bleed. Creators ser en rød linje, hvor printet kan blive skåret."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2984
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3003
 msgid "Show the provider's answer"
 msgstr "Vis leverandørens svar"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2998
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3017
 msgid "The provider's answer (no keys)"
 msgstr "Leverandørens svar (uden nøgler)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3038
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3057
 msgid "The provider renders the product"
 msgstr "Leverandøren renderer produktet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3039
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3058
 msgid "The print areas are measured"
 msgstr "Printområderne måles"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3040
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3059
 msgid "The photos are downloaded"
 msgstr "Fotoene hentes"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3041
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3060
 msgid "The sides are saved"
 msgstr "Siderne gemmes"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3056
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3075
 msgid "Render"
 msgstr "Rendering"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3056
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3075
 msgid "The provider says"
 msgstr "Leverandøren siger"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3056
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3075
 msgid "Picture"
 msgstr "Billede"
 
 #. translators: %d: minutes.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3071
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3090
 #, php-format
 msgid "The background job has not run for %d minutes. Check that WP-Cron or Action Scheduler runs on this site."
 msgstr "Baggrundsjobbet har ikke kørt i %d minutter. Tjek, at WP-Cron eller Action Scheduler kører på sitet."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3075
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3094
 msgid "Start the import over"
 msgstr "Start importen forfra"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3091
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3110
 msgid "Product with markers"
 msgstr "Produkt med markører"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3091
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3110
 msgid "Blank product"
 msgstr "Tomt produkt"
 
 #. translators: %d: number of a side, from 1.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3100
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3119
 #, php-format
 msgid "Product with the marker of side %d"
 msgstr "Produkt med markøren på side %d"
 
 #. translators: 1: looks so far, 2: most looks.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3108
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3127
 #: build/dashboard.js:63
 msgid "Ready"
 msgstr "Klar"
 
 #. translators: 1: looks so far, 2: most looks.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3108
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3127
 #, php-format
 msgid "Waiting (look %1$d of %2$d)"
 msgstr "Venter (kig %1$d af %2$d)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3153
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3172
 msgid "hidden from creators"
 msgstr "skjult for creators"
 
 #. translators: %d: number of chosen creators.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3157
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3176
 #, php-format
 msgid "%d chosen creator"
 msgid_plural "%d chosen creators"
 msgstr[0] "%d udvalgt creator"
 msgstr[1] "%d udvalgte creators"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3167
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3186
 msgid "importing…"
 msgstr "importerer…"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3168
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3187
 msgid "import failed"
 msgstr "import fejlet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3199
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3218
 msgid "Image for all products"
 msgstr "Billede til alle produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3200
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3219
 msgid "Images every creator can use in the designer. PNG, JPG or WebP; use PNG for transparency."
 msgstr "Billeder, som alle creators kan bruge i designeren. PNG, JPG eller WebP; brug PNG til gennemsigtighed."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3206
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3363
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3225
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3382
 msgid "Add clipart"
 msgstr "Tilføj klipart"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3214
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3233
 #: src/Modules/ProductDesigner/Admin/DesignerMenu.php:192
 #: build/dashboard.js:110
 msgid "Cliparts"
 msgstr "Kliparts"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3219
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3238
 #: build/dashboard.js:110
 msgid "No cliparts yet."
 msgstr "Ingen kliparts endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3275
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3294
 msgid "All products"
 msgstr "Alle produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3275
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3294
 msgid "No current products"
 msgstr "Ingen nuværende produkter"
 
 #. translators: %d: number of parts the creator colours.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3277
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3296
 #: src/Modules/ProductDesigner/Admin/DesignsPage.php:372
 #, php-format
 msgid "%d part"
@@ -11067,57 +11090,57 @@ msgid_plural "%d parts"
 msgstr[0] "%d del"
 msgstr[1] "%d dele"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3281
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3300
 msgid "Palette"
 msgstr "Palet"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3285
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3304
 msgid "Locked"
 msgstr "Låst"
 
 #. translators: %s: clipart name.
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3302
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3321
 #, php-format
 msgid "Products of %s"
 msgstr "Produkter for %s"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3307
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3326
 msgid "Save products"
 msgstr "Gem produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3346
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3365
 msgid "Clipart with parts from a PSD"
 msgstr "Klipart med dele fra en PSD"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3347
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3366
 msgid "Layers whose name begins with \"farvet lag\" become parts the creator colours; the rest of the name is the part's name. Their stroke and the other layers never change. The PSD stays on your computer: only the clipart is saved, and nothing of it can be changed later except its products."
 msgstr "Lag, hvis navn begynder med \"farvet lag\", bliver dele, som creatoren farver; resten af navnet er delens navn. Deres streg og de øvrige lag ændres aldrig. PSD'en bliver på din computer: kun klipartet gemmes, og intet ved det kan ændres senere ud over dets produkter."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3353
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3372
 msgid "PSD file"
 msgstr "PSD-fil"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3357
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3376
 msgid "Any colour"
 msgstr "Alle farver"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3358
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3377
 msgid "Only these colours, also for gradients:"
 msgstr "Kun disse farver, også til gradienter:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3359
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3378
 msgid "Colours as #rrggbb. The file's own colours are always included. Embroidered sides use their threads instead."
 msgstr "Farver som #rrggbb. Filens egne farver er altid med. Broderede sider bruger i stedet deres tråde."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3360
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3379
 msgid "Locked: the clipart fills the print area from top to bottom in the middle, and the creator can only move it sideways"
 msgstr "Låst: klipartet fylder printområdet fra top til bund i midten, og creatoren kan kun flytte det til siderne"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3362
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3381
 msgid "Save even though the clipart differs from the PSD"
 msgstr "Gem, selv om klipartet afviger fra PSD'en"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3374
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3393
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:181
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:400
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:124
@@ -11125,27 +11148,27 @@ msgstr "Gem, selv om klipartet afviger fra PSD'en"
 msgid "Products"
 msgstr "Produkter"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3375
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3394
 msgid "All base products, also new ones"
 msgstr "Alle grundprodukter, også nye"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3376
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3395
 msgid "Only these base products:"
 msgstr "Kun disse grundprodukter:"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3400
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3419
 msgid "There are no product tags in WooCommerce yet."
 msgstr "Der er ingen produkttags i WooCommerce endnu."
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3425
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3444
 msgid "— None —"
 msgstr "— Ingen —"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3451
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3470
 msgid "Retired"
 msgstr "Udgået"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3463
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3482
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:18
 #: build/dashboard.js:47
@@ -11153,23 +11176,23 @@ msgstr "Udgået"
 msgid "Background"
 msgstr "Baggrund"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3464
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3483
 msgid "Colour mask"
 msgstr "Farvemaske"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3465
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3484
 msgid "Shading"
 msgstr "Skygge"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3466
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3485
 msgid "Cutout (e.g. strings on a hoodie)"
 msgstr "Udskæring (fx snore på en hoodie)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3467
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3486
 msgid "Silhouette (images without background)"
 msgstr "Silhuet (billeder uden baggrund)"
 
-#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3468
+#: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3487
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:45
@@ -12333,7 +12356,7 @@ msgid "Choose all"
 msgstr "Vælg alle"
 
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:83
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1286
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1496
 #: build/dashboard.js:118
 msgid "Clear"
 msgstr "Klar"
@@ -13164,7 +13187,7 @@ msgstr "Forside"
 msgid "Side %d"
 msgstr "Side %d"
 
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1285
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1495
 #: build/dashboard.js:96
 #: build/dashboard.js:118
 msgid "Black"

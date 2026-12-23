@@ -1267,6 +1267,110 @@ class PrintfulCatalog implements CatalogRenderer {
 	}
 
 	/**
+	 * Phase 88 (ADR-152): the photos Printful can make of a base product, one
+	 * per name (placement, category and view) in Printful's order, for the
+	 * administrator's choice on the base product. Seasonal photos are left
+	 * out. Each has the id the base product keeps (the one of its first
+	 * variant where there is one; styles_for() finds each model's own) and
+	 * how many of its sizes have it, by the rules of styles_for().
+	 *
+	 * @param array<mixed>                         $rows     The product's mockup styles by placement.
+	 * @param array<string, array<string, string>> $variants The base product's variant by colour and size.
+	 * @return list<array{id: string, ids: list<string>, name: string, sizes: int, total: int}>
+	 */
+	public static function style_choices( array $rows, array $variants ): array {
+		$size_of = array();
+
+		foreach ( $variants as $by_size ) {
+			foreach ( $by_size as $size => $variant ) {
+				$size_of[ (int) $variant ] ??= (string) $size;
+			}
+		}
+
+		$first      = (int) array_key_first( $size_of );
+		$placements = array();
+		$found      = array();
+		$listed     = array();
+
+		foreach ( $rows as $row ) {
+			$placement = is_array( $row ) && is_scalar( $row['placement'] ?? null ) ? (string) $row['placement'] : '';
+
+			foreach ( is_array( $row ) && is_array( $row['mockup_styles'] ?? null ) ? $row['mockup_styles'] : array() as $style ) {
+				$category = is_array( $style ) ? (string) ( $style['category_name'] ?? '' ) : '';
+
+				if ( ! is_array( $style ) || ! is_numeric( $style['id'] ?? null ) || 1 === preg_match( self::SEASONAL, $category ) ) {
+					continue;
+				}
+
+				$sig  = $placement . '|' . $category . '|' . (string) ( $style['view_name'] ?? '' );
+				$only = is_array( $style['restricted_to_variants'] ?? null ) ? array_map( 'intval', $style['restricted_to_variants'] ) : null;
+
+				$placements[ $placement ] = true;
+				$found[ $sig ]          ??= array(
+					'ids'       => array(),
+					'open'      => '',
+					'mine'      => '',
+					'variants'  => array(),
+					'name'      => sanitize_text_field( $category . ' / ' . (string) ( $style['view_name'] ?? '' ) ),
+					'placement' => $placement,
+				);
+
+				$found[ $sig ]['ids'][] = (string) $style['id'];
+
+				if ( null === $only ) {
+					$found[ $sig ]['open'] = '' === $found[ $sig ]['open'] ? (string) $style['id'] : $found[ $sig ]['open'];
+
+					continue;
+				}
+
+				foreach ( $only as $variant ) {
+					$listed[ $variant ]                    = true;
+					$found[ $sig ]['variants'][ $variant ] = true;
+				}
+
+				if ( '' === $found[ $sig ]['mine'] && in_array( $first, $only, true ) ) {
+					$found[ $sig ]['mine'] = (string) $style['id'];
+				}
+			}
+		}
+
+		$total   = count( array_unique( $size_of ) );
+		$choices = array();
+
+		foreach ( $found as $style ) {
+			$sizes = array();
+
+			foreach ( $size_of as $variant => $size ) {
+				if ( isset( $style['variants'][ $variant ] ) || ( '' !== $style['open'] && ! isset( $listed[ $variant ] ) ) ) {
+					$sizes[ $size ] = true;
+				}
+			}
+
+			$choices[] = array(
+				'id'    => '' !== $style['mine'] ? $style['mine'] : ( '' !== $style['open'] ? $style['open'] : $style['ids'][0] ),
+				'ids'   => $style['ids'],
+				'name'  => 1 < count( $placements ) ? $style['name'] . ' (' . $style['placement'] . ')' : $style['name'],
+				'sizes' => array() === $size_of ? 0 : count( $sizes ),
+				'total' => $total,
+			);
+		}
+
+		return $choices;
+	}
+
+	/**
+	 * The photos Printful can make of a base product (style_choices()).
+	 *
+	 * @param int                                  $id       Printful product.
+	 * @param array<string, array<string, string>> $variants The base product's variant by colour and size.
+	 * @return list<array{id: string, ids: list<string>, name: string, sizes: int, total: int}>
+	 * @throws PrintfulException When Printful refuses or fails.
+	 */
+	public function photo_choices( int $id, array $variants ): array {
+		return self::style_choices( self::style_rows( $this->api, $id ), $variants );
+	}
+
+	/**
 	 * A product's rows of mockup styles, kept a day.
 	 *
 	 * @param PrintfulApi $api Printful.

@@ -21,6 +21,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignTransfer;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
@@ -437,6 +438,57 @@ class BaseProductService {
 		if ( $active ) {
 			do_action( 'merchboard_designer_base_activated', $id );
 		}
+	}
+
+	/**
+	 * Phase 88 (ADR-152): the photos Printful makes of each design, chosen on
+	 * the base product among those Printful offers for it. Those kept stay in
+	 * their order, new ones come last; at most CatalogImport::MAX_PHOTOS.
+	 * Designs already sent keep theirs; the blank product's photos are made
+	 * again (their fingerprint has the photos).
+	 *
+	 * @phpstan-param list<string> $chosen
+	 * @phpstan-param list<string> $offered
+	 *
+	 * @param int      $id      Base product.
+	 * @param string[] $chosen  The ticked photos (mockup styles).
+	 * @param string[] $offered The photos Printful offers (PrintfulCatalog::style_choices()).
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function choose_photos( int $id, array $chosen, array $offered ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+
+		if ( null === $provider ) {
+			return;
+		}
+
+		$chosen = array_values( array_intersect( $offered, $chosen ) );
+		$kept   = array_values( array_intersect( $provider['photos'], $chosen ) );
+		$photos = array_slice( array_values( array_unique( array_merge( $kept, $chosen ) ) ), 0, CatalogImport::MAX_PHOTOS );
+
+		if ( $photos === $provider['photos'] ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $base, $photos ): void {
+				$this->bases->set_photos( $id, $photos );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'photos' ),
+					)
+				);
+			}
+		);
 	}
 
 	/**

@@ -140,7 +140,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'printful_sides_merge', 'printful_guides', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photos_choose', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'printful_sides_merge', 'printful_guides', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -432,6 +432,15 @@ final class BaseProductActions {
 				case 'printify_place':
 					// 2.16.4: a producer that makes the products in the EU, away from its address at Printify.
 					return BaseProductsPage::printify_url( PrintifyCatalog::set_place( absint( $text( 'producer' ) ), sanitize_text_field( $text( 'country' ) ) ) ? 'printify_place_saved' : 'printify_place_invalid' );
+				case 'photos_choose':
+					// Phase 88 (ADR-152): the photos chosen on the base product among those Printful offers for it.
+					$ids     = static fn( mixed $given ): array => is_array( $given ) ? array_values( array_filter( array_map( 'strval', array_filter( $given, 'is_scalar' ) ), 'ctype_digit' ) ) : array();
+					$offered = $ids( $input['offered'] ?? null );
+					$chosen  = $ids( $input['photos'] ?? null );
+
+					$this->bases->choose_photos( $id, $chosen, $offered );
+
+					return BaseProductsPage::edit_url( $id, 'photos_chosen' );
 				case 'photo_move':
 					$move = $text( 'move' );
 
