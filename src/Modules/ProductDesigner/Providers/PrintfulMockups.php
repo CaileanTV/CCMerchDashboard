@@ -419,6 +419,11 @@ class PrintfulMockups {
 			self::fail( PrintfulException::INVALID );
 		}
 
+		// The stg test of 2.22.0: a phone case's chosen photos as the styles of this model's variant.
+		if ( '' !== $model && array() !== $provider['photos'] ) {
+			$provider['photos'] = PrintfulCatalog::styles_for( $this->style_rows( $product ), $provider['photos'], array_map( 'intval', array_keys( $variants ) ) );
+		}
+
 		set_transient(
 			self::PREVIEW . $id,
 			array(
@@ -612,6 +617,11 @@ class PrintfulMockups {
 			return;
 		}
 
+		// The stg test of 2.22.0: a phone case's chosen photos as the styles of this model's variants.
+		if ( '' !== $model && array() !== $provider['photos'] ) {
+			$provider['photos'] = PrintfulCatalog::styles_for( $this->style_rows( $product ), $provider['photos'], array_map( 'intval', array_keys( $variants ) ) );
+		}
+
 		$api = 2;
 
 		try {
@@ -640,6 +650,26 @@ class PrintfulMockups {
 				),
 			)
 		);
+	}
+
+	/**
+	 * A product's rows of mockup styles; none when Printful does not answer
+	 * (the chosen styles are then sent as they are).
+	 *
+	 * @param int $product Printful product.
+	 * @return array<mixed>
+	 * @throws PrintfulException When Printful is rate limited.
+	 */
+	private function style_rows( int $product ): array {
+		try {
+			return PrintfulCatalog::style_rows( $this->api, $product );
+		} catch ( PrintfulException $e ) {
+			if ( PrintfulException::RATE_LIMITED === $e->reason() ) {
+				throw $e;
+			}
+
+			return array();
+		}
 	}
 
 	/**

@@ -115,6 +115,12 @@ class PrintfulCatalog implements CatalogRenderer {
 	public const STYLE_NAMES = 'merchboard_printful_styles_';
 
 	/**
+	 * Transient prefix of a product's rows of mockup styles (the stg test of
+	 * 2.22.0): each phone model has styles of its own.
+	 */
+	public const STYLE_ROWS = 'merchboard_printful_style_rows_';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param PrintfulApi $api Printful.
@@ -1180,6 +1186,84 @@ class PrintfulCatalog implements CatalogRenderer {
 		}
 
 		return $styles;
+	}
+
+	/**
+	 * The administrator's mockup styles as the variants have them (the stg
+	 * test of 2.22.0, Tough Case for Samsung): on a phone case each model has
+	 * its own style ids for the same photos ("Flat / Front", "Lifestyle /
+	 * Right" …), each restricted to its variants, and Printful refuses
+	 * another model's. A chosen style becomes the style of the same
+	 * placement, category and view that every variant has; one without such
+	 * a style is left out. Without rows the choice stays as it is.
+	 *
+	 * @phpstan-param list<int> $variants
+	 *
+	 * @param array<mixed> $rows     The product's mockup styles by placement.
+	 * @param string[]     $chosen   The chosen style ids, first the main image.
+	 * @param int[]        $variants The variants of the task.
+	 * @return list<string>
+	 */
+	public static function styles_for( array $rows, array $chosen, array $variants ): array {
+		$known  = array();
+		$usable = array();
+
+		foreach ( $rows as $row ) {
+			$placement = is_array( $row ) && is_scalar( $row['placement'] ?? null ) ? (string) $row['placement'] : '';
+
+			foreach ( is_array( $row ) && is_array( $row['mockup_styles'] ?? null ) ? $row['mockup_styles'] : array() as $style ) {
+				if ( ! is_array( $style ) || ! is_numeric( $style['id'] ?? null ) ) {
+					continue;
+				}
+
+				$sig  = $placement . '|' . (string) ( $style['category_name'] ?? '' ) . '|' . (string) ( $style['view_name'] ?? '' );
+				$only = $style['restricted_to_variants'] ?? null;
+
+				$known[ (string) $style['id'] ] = $sig;
+
+				if ( ! is_array( $only ) || array() === array_diff( $variants, array_map( 'intval', $only ) ) ) {
+					$usable[ $sig ] ??= (string) $style['id'];
+				}
+			}
+		}
+
+		if ( array() === $known ) {
+			return array_values( array_map( 'strval', $chosen ) );
+		}
+
+		$styles = array();
+
+		foreach ( $chosen as $id ) {
+			$found = $usable[ $known[ (string) $id ] ?? '' ] ?? null;
+
+			if ( null !== $found && ! in_array( $found, $styles, true ) ) {
+				$styles[] = $found;
+			}
+		}
+
+		return $styles;
+	}
+
+	/**
+	 * A product's rows of mockup styles, kept a day.
+	 *
+	 * @param PrintfulApi $api Printful.
+	 * @param int         $id  Printful product.
+	 * @return array<mixed>
+	 * @throws PrintfulException When Printful refuses or fails.
+	 */
+	public static function style_rows( PrintfulApi $api, int $id ): array {
+		$rows = get_transient( self::STYLE_ROWS . $id );
+
+		if ( is_array( $rows ) ) {
+			return $rows;
+		}
+
+		$rows = $api->mockup_styles( $id, self::REGION );
+
+		set_transient( self::STYLE_ROWS . $id, $rows, DAY_IN_SECONDS );
+
+		return $rows;
 	}
 
 	/**

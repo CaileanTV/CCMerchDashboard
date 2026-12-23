@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
@@ -884,9 +885,14 @@ final class CatalogPhotos {
 
 		switch ( $base->source ) {
 			case PrintfulCatalog::SOURCE:
+				$variants = array_map( 'intval', array_values( $colors ) );
+				// The stg test of 2.22.0: a phone case's chosen photos as the styles of the variants photographed.
+				$styles = $this->printful_styles( $base, $provider, $variants );
+
 				return array(
-					'key'    => $this->api( $this->printful )->create_mockup_task( self::printful_task( $provider, array_map( 'intval', array_values( $colors ) ), $sides ) ),
+					'key'    => $this->api( $this->printful )->create_mockup_task( self::printful_task( array_merge( $provider, array( 'photos' => $styles ) ), $variants, $sides ) ),
 					'colors' => $colors,
+					'styles' => $styles,
 				);
 			case GelatoCatalog::SOURCE:
 				// A poster's format sides each have their own variant: the first one's largest size (as the preview).
@@ -1025,7 +1031,7 @@ final class CatalogPhotos {
 
 		switch ( $base->source ) {
 			case PrintfulCatalog::SOURCE:
-				return array( $task, $this->printful_photos( $provider, (string) ( $task['key'] ?? '' ), $colors ) );
+				return array( $task, $this->printful_photos( is_array( $task['styles'] ?? null ) ? array_merge( $provider, array( 'photos' => $task['styles'] ) ) : $provider, (string) ( $task['key'] ?? '' ), $colors ) );
 			case GelatoCatalog::SOURCE:
 				return array( $task, $this->gelato_photos( $provider, $colors, $task ) );
 			case ProdigiCatalog::SOURCE:
@@ -1035,6 +1041,39 @@ final class CatalogPhotos {
 		}
 
 		return array( $task, array() );
+	}
+
+	/**
+	 * The administrator's mockup styles for Printful's variants: on a phone
+	 * case (model sides) the styles of the same photos that the variants have
+	 * (PrintfulCatalog::styles_for()); elsewhere as chosen.
+	 *
+	 * @phpstan-param list<int> $variants
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 * @param int[]                $variants The variants photographed.
+	 * @return list<string>
+	 * @throws PrintfulException When Printful is rate limited.
+	 */
+	private function printful_styles( BaseProduct $base, array $provider, array $variants ): array {
+		$photos = array_values( array_map( 'strval', is_array( $provider['photos'] ?? null ) ? $provider['photos'] : array() ) );
+
+		if ( array() === $photos || array() === ModelFrames::sides( $base, $base->source ) ) {
+			return $photos;
+		}
+
+		try {
+			$rows = PrintfulCatalog::style_rows( $this->api( $this->printful ), (int) ( $provider['ref'] ?? 0 ) );
+		} catch ( PrintfulException $e ) {
+			if ( PrintfulException::RATE_LIMITED === $e->reason() ) {
+				throw $e;
+			}
+
+			return $photos;
+		}
+
+		return PrintfulCatalog::styles_for( $rows, $photos, $variants );
 	}
 
 	/**
