@@ -550,6 +550,12 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 87.1–87.4 bygget (ADR-151): covergruppe i admin, kopiering via fase 74's knapper, tekster om covers, tests og docs.
 - [ ] Testpakke på stg sammen med fase 86; CI grøn; tag `v2.22.0` efter projektejerens OK.
 
+### Fase 88 – Printful-mockups vælges på grundproduktet (version 2.22.0, projektejerens ønske 2026-12-23)
+
+- [x] Stg-fund: Tough Case for Samsung afvist ("style_ids … not available for catalog variant"). Id vælges ud fra navnet (d71be180, a3364663), afprøvet på Printfuls rigtige svar for produkt 686.
+- [x] 88.2–88.3 bygget (ADR-152): valg af mockups på grundproduktet, tests og docs.
+- [ ] Testpakke på stg sammen med fase 86 og 87; CI grøn; tag `v2.22.0` efter projektejerens OK.
+
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 
 - [x] Koden er den samme som 2.20.0; testpakken 2.21.0 blev aldrig udgivet, og dens indhold er fjernet. Versions-bump 2.21.1, så stg med testpakken 2.21.0 kan opdateres.

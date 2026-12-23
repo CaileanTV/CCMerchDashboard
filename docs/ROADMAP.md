@@ -11,8 +11,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone) og 87 (kopiér designs mellem koblede covers), begge i 2.22.0 |
-| Kommende | Ingen. Nye faser får næste ledige nummer (88) og skrives her under overblikket. Næste beslutning får ADR-152 |
+| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers) og 88 (Printful-mockups vælges på grundproduktet), alle i 2.22.0 |
+| Kommende | Ingen. Nye faser får næste ledige nummer (89) og skrives her under overblikket. Næste beslutning får ADR-153 |
 
 ---
 
@@ -56,6 +56,17 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - ✅ **87.2 Kopiér:** fase 74's "Brug på et andet produkt" og "Hent design fra et andet produkt" gælder også koblede covers og andre designs på samme cover. Modelsiden fylder målets modelside med baggrundsfarve og modellernes rammer; farvedesigns følger med.
 - ✅ **87.3 Designeren:** knapperne vises på et cover, der er koblet til et andet åbent cover. Dialogen og beskeden taler om covers, ikke broderi. Creators ser kun et token for gruppen, aldrig admins navn.
 - ✅ **87.4 Tests og docs:** unit- og Jest-tests, ADR-151, API, featuredokument, CHANGELOG og oversættelser.
+
+## Fase 88 – Printful-mockups vælges på grundproduktet (projektejerens ønske 2026-12-23, version 2.22.0)
+
+**Status:** bygget 2026-12-23 (ADR-152). Venter på projektejerens test på stg sammen med fase 86 og 87.
+
+**Baggrund (stg-test af 2.22.0):** billederne af Tough Case for Samsung fejlede, fordi hver model har sine egne id'er for de samme mockups. Projektejerens ønsker: "flyttet mockup på printful produkter ind på produktet, så vi henter præcis hvilke mockups vi kan lave for det specifikke produkt" og "automatisk at vælge det rigtige ID kun ud fra navnet".
+
+**Trin:**
+- ✅ **88.1 Id ud fra navnet:** hver valgt mockup sendes som den stil med samme placering, kategori og vinkel, som opgavens varianter har (billeder af det blanke produkt, designs' mockups og "Se det færdige produkt"). Stile uden begrænsning bruges kun af modeller uden egne (d71be180, a3364663).
+- ✅ **88.2 Valg på grundproduktet:** sektionen "Mockups" læser Printfuls mockups for produktet (gemt et døgn) og viser hvert navn én gang med "på X af Y størrelser". Admin krydser af og gemmer når som helst; rækkefølgen sættes under. Importformularen viser ikke længere listen; importen starter med standardvalget.
+- ✅ **88.3 Tests og docs:** unit-tests på Printfuls rigtige opbygning, ADR-152, ADMIN, CHANGELOG og oversættelser.
 
 ---
 

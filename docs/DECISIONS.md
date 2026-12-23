@@ -8662,3 +8662,23 @@ Projektejeren ønskede at kunne kopiere et design mellem fx forskellige Tough-co
 ## Consequences
 - Admin skal sætte gruppen på hvert cover, før kopiering virker.
 - Et design kopieret mellem udbydere bør tjekkes på nogle modeller, fordi kanterne kan beskæres lidt.
+
+# ADR-152: Printful-mockups vælges på grundproduktet, id ud fra navnet
+
+## Date
+2026-12-23
+
+## Status
+Accepteret af projektejeren 2026-12-23 (fase 88, version 2.22.0).
+
+## Context
+På stg fejlede billederne af Tough Case for Samsung (Printful-produkt 686): "style_ids 8060 are not available for catalog variant 16975". Printfuls mockup-stile har samme navne for hver model ("Flat / Front", "Lifestyle / Front" …), men hver model har sine egne id'er, begrænset til modellens varianter (`restricted_to_variants`). Nogle modellers stile står uden begrænsning, men afvises alligevel for de andre. Mockups blev valgt én gang ved importen og kunne ikke ændres bagefter.
+
+## Decision
+1. **Id ud fra navnet:** grundproduktet gemmer ét id pr. valgt mockup. Når en opgave sendes, bruges for hvert valgt id stilen med samme placering, kategori og vinkel, som alle opgavens varianter har (`PrintfulCatalog::styles_for()`). En stil begrænset til varianterne går forud for en uden begrænsning, og en variant, der står i en begrænsning, får kun stile begrænset til den. En mockup, modellen ikke har, udelades. Det gælder billeder af det blanke produkt, designs' mockups og "Se det færdige produkt".
+2. **Valg på grundproduktet:** sektionen "Mockups" læser Printfuls mockup-stile for produktet (GET, gemt et døgn) og viser hvert navn én gang, i Printfuls rækkefølge og uden sæsonbilleder, med hvor mange af grundproduktets størrelser der har det. Admin vælger når som helst, højst 8. Valgte beholder deres plads i rækkefølgen, og nye kommer sidst. Rækkefølgen sættes under listen som før.
+3. **Importen** viser ikke længere listen og starter med standardvalget (de flade dele, ellers for- og bagside).
+4. Designs, der allerede er sendt, beholder deres billeder. Billederne af det blanke produkt laves igen, fordi valget indgår i deres fingeraftryk.
+
+## Consequences
+- Svarer Printful ikke, vises valget ikke, men de valgte mockups laves stadig.
