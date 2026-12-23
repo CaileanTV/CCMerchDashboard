@@ -28,6 +28,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -489,6 +490,11 @@ class BaseProductService {
 				);
 			}
 		);
+
+		// Phase 89 (ADR-153): each phone model's catalog photo shows the main photo.
+		if ( ( $photos[0] ?? null ) !== ( $provider['photos'][0] ?? null ) ) {
+			do_action( 'merchboard_designer_printful_models_changed', $id );
+		}
 	}
 
 	/**
@@ -529,6 +535,11 @@ class BaseProductService {
 				);
 			}
 		);
+
+		// Phase 89 (ADR-153): a new main photo, so each phone model's catalog photo again.
+		if ( 0 === $index || 0 === $index + $step ) {
+			do_action( 'merchboard_designer_printful_models_changed', $id );
+		}
 	}
 
 	/**
@@ -1959,9 +1970,10 @@ class BaseProductService {
 		);
 
 		// Phase 65: the administrator's catalog image and the pictures of the blank product go with it.
-		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulGuides::assets( $base ) ) );
+		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulModelPhotos::assets( $base ), PrintfulGuides::assets( $base ) ) );
 		// Phase 82: the photos per model went with them.
 		PrintifyModelPhotos::remove( $id );
+		PrintfulModelPhotos::remove( $id );
 		PrintfulGuides::remove( $id );
 
 		// Phase 63: the shapes of Prodigi's scenes go with it.

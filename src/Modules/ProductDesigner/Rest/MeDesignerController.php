@@ -51,6 +51,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
@@ -406,7 +407,7 @@ final class MeDesignerController extends RestController {
 
 		foreach ( $this->bases->all() as $base ) {
 			// Phase 80 (ADR-142): an active one only while it is open to the creator.
-			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulGuides::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulModelPhotos::assets( $base ), PrintfulGuides::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1645,7 +1646,7 @@ final class MeDesignerController extends RestController {
 			// The provider's photos of the blank product per colour and the start colour (phases 65 and 70), else null.
 			'provider_photos'  => CatalogPhotos::shown( $base ),
 			// Phase 82 (ADR-144): each model's photo of the blank product, per colour.
-			'model_photos'     => PrintifyModelPhotos::shown( $base ),
+			'model_photos'     => PrintifyModelPhotos::shown( $base ) ?? PrintfulModelPhotos::shown( $base ),
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,

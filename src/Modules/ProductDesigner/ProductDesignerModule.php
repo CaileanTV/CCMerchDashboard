@@ -103,6 +103,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
@@ -269,6 +270,19 @@ final class ProductDesignerModule implements Module {
 				$c->get( PrintifyApi::class ),
 				$c->get( PrintifyAccount::class ),
 				$c->get( PrintifyCatalog::class )
+			)
+		);
+		// Phase 89 (ADR-153): the catalog's photos per phone model of a Printful base product.
+		$container->set(
+			PrintfulModelPhotos::class,
+			static fn( Container $c ): PrintfulModelPhotos => new PrintfulModelPhotos(
+				$c->get( wpdb::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( DesignerAssetRepository::class ),
+				self::downloads(),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class ),
+				$c->get( PrintfulApi::class )
 			)
 		);
 		// Phase 86 (ADR-150): Printful's own template of each phone model.
@@ -796,6 +810,26 @@ final class ProductDesignerModule implements Module {
 					$container->get( PrintfulGuides::class )->changed( $base );
 				},
 				40
+			);
+		}
+
+		// Phase 89 (ADR-153): Printful's photo of each phone model, made again when the import, the main photo or the variants change.
+		add_action(
+			PrintfulModelPhotos::HOOK,
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( PrintfulModelPhotos::class )->run( $base, $token );
+			},
+			10,
+			2
+		);
+
+		foreach ( array( CatalogImport::READY_ACTION, PrintfulModelPhotos::CHANGED, BaseProductService::VARIANTS_CHANGED ) as $models_changed ) {
+			add_action(
+				$models_changed,
+				static function ( mixed $base ) use ( $container ): void {
+					$container->get( PrintfulModelPhotos::class )->changed( $base );
+				},
+				20
 			);
 		}
 

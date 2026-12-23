@@ -39,6 +39,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
@@ -2880,6 +2881,14 @@ final class BaseProductsPage {
 		$action = '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 
 		echo '<h2 id="merchboard-printful-photos">' . esc_html__( 'Mockups', 'merchboard' ) . '</h2>';
+
+		// Phase 89 (ADR-153): a phone case's photo of each model, in the catalog and as its variations' image in the shop.
+		$made = PrintfulModelPhotos::summary( $base );
+
+		if ( null !== $made ) {
+			/* translators: 1: models with a photo, 2: models. */
+			echo '<p>' . esc_html( sprintf( __( 'Catalog photos per model: %1$d of %2$d models.', 'merchboard' ), $made['done'], $made['total'] ) ) . ( PrintfulModelPhotos::RUNNING === $made['state'] ? ' ' . esc_html__( 'Being made…', 'merchboard' ) : '' ) . ' <span class="description">' . esc_html__( 'Each phone model gets its own photo of the main mockup (the first in the order): in the catalog, and in the shop as the image of its variations.', 'merchboard' ) . '</span></p>';
+		}
 
 		if ( array() !== $choices ) {
 			echo '<p class="description">' . esc_html( sprintf( /* translators: %d: the most photos of a design. */ __( 'The photos Printful can make of this product, read from Printful. The ticked ones are made of each design sent for approval and become its images in the shop, each per colour; the blank product\'s photos are made again. On a phone case each model gets the photo of the same name. At most %d.', 'merchboard' ), CatalogImport::MAX_PHOTOS ) ) . '</p>';

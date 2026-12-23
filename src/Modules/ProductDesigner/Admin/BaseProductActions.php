@@ -233,6 +233,9 @@ final class BaseProductActions {
 						$this->bases->set_prodigi_sheet( $id, $text( 'prodigi_sheet' ) );
 					}
 
+					// Phase 89 (ADR-153): a Printful phone case's photo of each model again too.
+					do_action( 'merchboard_designer_printful_models_changed', $id );
+
 					// Phase 65: the provider's photos of the blank product in the start colour.
 					return BaseProductsPage::edit_url( $id, true === $this->photos?->start( $id ) ? 'catalog_photos_started' : 'catalog_photos_unavailable' );
 				case 'catalog_photos_test':

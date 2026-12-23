@@ -21,6 +21,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\GelatoStitchedPreviews;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
@@ -328,6 +329,7 @@ final class Uninstaller {
 		delete_option( PrintifyCatalog::PLACES );
 		PrintifyModelPhotos::remove_all( $this->wpdb );
 		PrintfulGuides::remove_all( $this->wpdb );
+		PrintfulModelPhotos::remove_all( $this->wpdb );
 		PrintifyShapes::remove_all( $this->wpdb );
 		delete_transient( KickWebhookVerifier::KEY_TRANSIENT );
 		delete_transient( AlertFonts::CATALOG_KEY );

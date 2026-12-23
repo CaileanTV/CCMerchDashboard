@@ -115,6 +115,48 @@ final class PrintifyModels {
 	}
 
 	/**
+	 * The photos creators see (PrintifyModelPhotos, and Printful's since
+	 * phase 89), per colour the base product has, each model with its size
+	 * (and value of the third choice) in the base product's order; null
+	 * without any.
+	 *
+	 * @param BaseProduct        $base   Base product.
+	 * @param array<string, int> $photos Asset by id().
+	 * @return array<string, list<array{key: string, label: string, id: int}>>|null
+	 */
+	public static function shown( BaseProduct $base, array $photos ): ?array {
+		$shown = array();
+
+		foreach ( array_column( $base->colors, 'key' ) as $color ) {
+			foreach ( $base->sizes as $size ) {
+				foreach ( null === $base->extra ? array( '' ) : $base->extra->in_size( $size ) as $value ) {
+					$key   = null === $base->extra ? $size : $base->extra->price_key( $size, $value );
+					$asset = $photos[ self::id( (string) $color, $key ) ] ?? null;
+
+					if ( null === $asset ) {
+						continue;
+					}
+
+					$label = $size;
+
+					// A value of the third choice other than the standard, e.g. "iPhone 15 – Screen protector: With".
+					if ( $key !== $size && null !== $base->extra ) {
+						$label .= ' – ' . $base->extra->name . ': ' . (string) ( $base->extra->value( $value )['name'] ?? $value );
+					}
+
+					$shown[ (string) $color ][] = array(
+						'key'   => $key,
+						'label' => $label,
+						'id'    => $asset,
+					);
+				}
+			}
+		}
+
+		return array() === $shown ? null : $shown;
+	}
+
+	/**
 	 * Entries as stored (a job's state), checked.
 	 *
 	 * @param mixed $value Stored list.

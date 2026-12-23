@@ -14,6 +14,7 @@ use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
 use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
@@ -93,6 +94,17 @@ class PrintfulMockups {
 	public const PREVIEW = 'merchboard_designer_preview_';
 
 	/**
+	 * Phase 89 (ADR-153): the side of a task of one phone model's photo,
+	 * followed by the size's index in the base product ("model:3").
+	 */
+	private const MODEL = 'model:';
+
+	/**
+	 * Phase 89: the most tasks of models at Printful at once.
+	 */
+	private const MODELS_AT_ONCE = 3;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param wpdb                      $wpdb     Database (the named lock).
@@ -148,6 +160,11 @@ class PrintfulMockups {
 							$this->tasks->create( $id, 'printful', $side . $suffix, '{}' );
 						}
 					}
+				}
+
+				// Phase 89 (ADR-153): each other phone model's own photo, its variations' image in the shop.
+				foreach ( $this->model_tasks( $version, $sides, $provider ) as $task ) {
+					$this->tasks->create( $id, 'printful', $task . $suffix, '{}' );
 				}
 			}
 
@@ -216,6 +233,65 @@ class PrintfulMockups {
 		}
 
 		return $tasks;
+	}
+
+	/**
+	 * Phase 89 (ADR-153): a task per chosen phone model other than the one
+	 * the colours' photos show (model_size()), when a used side is a model
+	 * side that has the model.
+	 *
+	 * @phpstan-param list<string> $used
+	 *
+	 * @param array<string, mixed>                     $version  Version.
+	 * @param string[]                                 $used     The sides with a print file.
+	 * @param array{placements: array<string, string>} $provider The base product's provider data.
+	 * @return list<string>
+	 * @throws DatabaseException When the base product cannot be read.
+	 */
+	private function model_tasks( array $version, array $used, array $provider ): array {
+		$used = array_values( array_intersect( $used, array_keys( $provider['placements'] ) ) );
+		$base = array() === $used ? null : $this->bases->find( (int) $version['base_id'] );
+
+		if ( null === $base ) {
+			return array();
+		}
+
+		$lead   = self::model_size( $base, $version );
+		$chosen = json_decode( (string) $version['sizes'], true );
+		$chosen = is_array( $chosen ) ? array_map( 'strval', array_filter( $chosen, 'is_scalar' ) ) : array();
+		$tasks  = array();
+
+		foreach ( $base->sizes as $index => $size ) {
+			if ( '' === $lead || $size === $lead || ! in_array( $size, $chosen, true ) ) {
+				continue;
+			}
+
+			foreach ( ModelFrames::sides( $base, $base->source ) as $view ) {
+				if ( in_array( $view->key, $used, true ) && isset( $view->formats[ $size ] ) ) {
+					$tasks[] = self::MODEL . $index;
+					break;
+				}
+			}
+		}
+
+		return $tasks;
+	}
+
+	/**
+	 * The phone model of a task of one model's photo (phase 89); null for
+	 * any other task.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @param string      $side The task's side (without its design).
+	 */
+	private static function task_model( BaseProduct $base, string $side ): ?string {
+		if ( ! str_starts_with( $side, self::MODEL ) ) {
+			return null;
+		}
+
+		$index = substr( $side, strlen( self::MODEL ) );
+
+		return ctype_digit( $index ) ? ( $base->sizes[ (int) $index ] ?? null ) : null;
 	}
 
 	/**
@@ -559,12 +635,33 @@ class PrintfulMockups {
 		}
 
 		$product = (int) $provider['ref'];
+		$all     = $this->tasks->for_version( $id );
+		// Phase 89: the models' photos come after the colours' photos, a few at a time (Printful's rate limits).
+		$colors_open = false;
+		$models_open = 0;
 
-		foreach ( $this->tasks->for_version( $id ) as $task ) {
-			if ( ProviderTaskRepository::QUEUED === $task['status'] ) {
-				$this->create( $id, $product, $version, $base, $provider, $task );
+		foreach ( $all as $task ) {
+			$open = in_array( $task['status'], array( ProviderTaskRepository::QUEUED, ProviderTaskRepository::PENDING ), true );
+
+			if ( null === self::task_model( $base, self::split_task( (string) $task['side'] )[0] ) ) {
+				$colors_open = $colors_open || $open;
 			} elseif ( ProviderTaskRepository::PENDING === $task['status'] ) {
-				$this->poll( $id, $task );
+				++$models_open;
+			}
+		}
+
+		foreach ( $all as $task ) {
+			$model = self::task_model( $base, self::split_task( (string) $task['side'] )[0] );
+
+			if ( ProviderTaskRepository::QUEUED === $task['status'] ) {
+				if ( null === $model ) {
+					$this->create( $id, $product, $version, $base, $provider, $task );
+				} elseif ( ! $colors_open && $models_open < self::MODELS_AT_ONCE ) {
+					$this->create_model( $id, $product, $version, $base, $provider, $task, $model );
+					++$models_open;
+				}
+			} elseif ( ProviderTaskRepository::PENDING === $task['status'] ) {
+				$this->poll( $id, $task, $model );
 			}
 		}
 
@@ -648,6 +745,101 @@ class PrintfulMockups {
 						'placements' => array_column( $sides, 'placement', 'key' ),
 					)
 				),
+			)
+		);
+	}
+
+	/**
+	 * Phase 89 (ADR-153): the task of one phone model's photo: the model's
+	 * variant of each colour of the task's design, every used side of the
+	 * model in its frame, and the base product's first photo (its main
+	 * image) as the model's own style. A task Printful refuses ends without
+	 * the model's photo: the colours' photos are its variations' image.
+	 *
+	 * @phpstan-param array{placements: array<string, string>, variants: array<string, array<string, string>>, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>} $provider
+	 *
+	 * @param int                  $id       Version.
+	 * @param int                  $product  Printful product.
+	 * @param array<string, mixed> $version  Version.
+	 * @param BaseProduct          $base     Base product.
+	 * @param array                $provider The base product's provider data.
+	 * @param array<string, mixed> $task     Task row.
+	 * @param string               $model    The phone model (a size).
+	 * @throws PrintfulException When Printful is rate limited or the catalog cannot be read.
+	 */
+	private function create_model( int $id, int $product, array $version, BaseProduct $base, array $provider, array $task, string $model ): void {
+		$provider['options'] = self::with_stitch( $provider, $version );
+
+		$part     = self::split_task( (string) $task['side'] )[1];
+		$variants = $this->variants( $product, $version, $base, $provider['variants'], array( $model ), self::colors_of( $version, $part ) );
+		$sizes    = array_column( array_map( static fn( BaseView $view ): array => array( $view->key, $view->sizes ), $base->views ), 1, 0 );
+		$sides    = array_values(
+			array_filter(
+				$this->task_sides( $id, self::TASK_SIDE, $version, $base, $provider, $part, $model ),
+				static fn( array $side ): bool => array() === ( $sizes[ $side['key'] ] ?? array() ) || in_array( $model, $sizes[ $side['key'] ], true )
+			)
+		);
+
+		if ( array() === $variants || array() === $sides ) {
+			$this->models_done( $id, $task, 'no_variant' );
+
+			return;
+		}
+
+		$main               = array_slice( $provider['photos'], 0, 1 );
+		$provider['photos'] = array() === $main ? array() : PrintfulCatalog::styles_for( $this->style_rows( $product ), $main, array_map( 'intval', array_keys( $variants ) ) );
+
+		try {
+			$key = $this->api->create_mockup_task( self::task_v2( $product, array_keys( $variants ), $sides, $provider ) );
+		} catch ( PrintfulException $e ) {
+			if ( PrintfulException::RATE_LIMITED === $e->reason() ) {
+				throw $e;
+			}
+
+			$this->models_done( $id, $task, $e->reason() );
+
+			return;
+		}
+
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'status'   => ProviderTaskRepository::PENDING,
+				'task_key' => $key,
+				'result'   => (string) wp_json_encode(
+					array(
+						'api'      => 2,
+						'variants' => $variants,
+						'photos'   => $provider['photos'],
+					)
+				),
+			)
+		);
+	}
+
+	/**
+	 * Phase 89: a model's photo is done without being made (refused, failed
+	 * or timed out); the version's mockups are ready without it.
+	 *
+	 * @param int                  $id     Version.
+	 * @param array<string, mixed> $task   Task row.
+	 * @param string               $reason Why.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	private function models_done( int $id, array $task, string $reason ): void {
+		$this->tasks->update(
+			(int) $task['id'],
+			array(
+				'status' => ProviderTaskRepository::DONE,
+				'error'  => 'models: ' . mb_substr( $reason, 0, 60 ),
+			)
+		);
+		$this->logger->warning(
+			'Printful made the colours\' photos of a design, but not a model\'s photo.',
+			array(
+				'version_id' => $id,
+				'task'       => (string) $task['side'],
+				'reason'     => $reason,
 			)
 		);
 	}
@@ -889,18 +1081,25 @@ class PrintfulMockups {
 	/**
 	 * Polls a task and stores its mockups when it is done.
 	 *
-	 * @param int                  $id   Version.
-	 * @param array<string, mixed> $task Task row.
+	 * @param int                  $id    Version.
+	 * @param array<string, mixed> $task  Task row.
+	 * @param string|null          $model The phone model of a task of one model's photo (phase 89).
 	 * @throws PrintfulException When Printful refuses or fails.
 	 * @throws DatabaseException When it cannot be stored.
 	 * @throws DesignerException When a mockup is not a valid image.
 	 */
-	private function poll( int $id, array $task ): void {
+	private function poll( int $id, array $task, ?string $model = null ): void {
 		$attempts = (int) $task['attempts'] + 1;
 		$map      = json_decode( (string) $task['result'], true );
 		$map      = is_array( $map ) ? $map : array();
 		$answer   = 2 === ( $map['api'] ?? 1 ) ? self::answer_v2( $this->api->mockup_task( (string) $task['task_key'] ) ) : $this->api->task( (string) $task['task_key'] );
 		$status   = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
+
+		if ( null !== $model ) {
+			$this->poll_model( $id, $task, $model, $answer, $map, $attempts );
+
+			return;
+		}
 
 		if ( 'failed' === $status || ( is_string( $answer['error'] ?? null ) && '' !== $answer['error'] ) ) {
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'attempts' => $attempts, 'error' => is_string( $answer['error'] ?? null ) ? $answer['error'] : 'failed' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
@@ -920,12 +1119,126 @@ class PrintfulMockups {
 	}
 
 	/**
+	 * Phase 89 (ADR-153): a model's task once Printful answers: each
+	 * colour's photo of the model goes to the version's files (`models`, by
+	 * colour and size), the shop's image of the model's variations.
+	 *
+	 * @param int                  $id       Version.
+	 * @param array<string, mixed> $task     Task row.
+	 * @param string               $model    The phone model (a size).
+	 * @param array<string, mixed> $answer   Printful's answer (answer_v2()).
+	 * @param array<string, mixed> $map      What the task stored.
+	 * @param int                  $attempts This poll's number.
+	 * @throws PrintfulException When a photo cannot be downloaded.
+	 * @throws DatabaseException When it cannot be stored.
+	 * @throws DesignerException When a photo is not a valid image.
+	 */
+	private function poll_model( int $id, array $task, string $model, array $answer, array $map, int $attempts ): void {
+		$status = is_string( $answer['status'] ?? null ) ? $answer['status'] : '';
+
+		if ( 'failed' === $status || ( is_string( $answer['error'] ?? null ) && '' !== $answer['error'] ) ) {
+			$this->models_done( $id, $task, is_string( $answer['error'] ?? null ) && '' !== $answer['error'] ? $answer['error'] : 'failed' );
+
+			return;
+		}
+
+		if ( 'completed' !== $status ) {
+			if ( self::MAX_POLLS <= $attempts ) {
+				$this->models_done( $id, $task, 'timeout' );
+			} else {
+				$this->tasks->update( (int) $task['id'], array( 'attempts' => $attempts ) );
+			}
+
+			return;
+		}
+
+		$stored = array();
+		$done   = false;
+
+		try {
+			foreach ( self::model_urls( is_array( $answer['mockups'] ?? null ) ? $answer['mockups'] : array(), $map ) as $color => $url ) {
+				$stored[ $color ] = $this->download( $url );
+			}
+
+			$done = true;
+		} finally {
+			// Files stored before a failure are never referenced: delete them.
+			if ( ! $done ) {
+				foreach ( array_filter( array_column( $stored, 'file' ), 'is_string' ) as $name ) {
+					$this->files->delete( $name );
+				}
+			}
+		}
+
+		$version  = $this->products->version( $id );
+		$files    = SubmissionFiles::decode( is_string( $version['files'] ?? null ) ? $version['files'] : null );
+		$replaced = array();
+
+		foreach ( $stored as $color => $file ) {
+			$replaced[]                          = $files['models'][ $color ][ $model ]['file'] ?? null;
+			$files['models'][ $color ][ $model ] = $file;
+		}
+
+		if ( array() !== $stored && ! $this->products->set_pending_files( $id, (string) wp_json_encode( $files ) ) ) {
+			// Decided meanwhile: nothing is kept.
+			$replaced = array_column( $stored, 'file' );
+		}
+
+		foreach ( array_filter( $replaced, 'is_string' ) as $name ) {
+			$this->files->delete( $name );
+		}
+
+		$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE, 'attempts' => $attempts ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+	}
+
+	/**
+	 * Phase 89: each colour's photo of a model's task: the one of the
+	 * model's main style, else Printful's first.
+	 *
+	 * @param array<mixed>         $mockups Printful's mockups (answer_v2()).
+	 * @param array<string, mixed> $map     What the task stored (`variants`, `photos`).
+	 * @return array<string, string> URL by colour key.
+	 */
+	public static function model_urls( array $mockups, array $map ): array {
+		$colors = is_array( $map['variants'] ?? null ) ? $map['variants'] : array();
+		$styles = is_array( $map['photos'] ?? null ) ? array_map( 'strval', $map['photos'] ) : array();
+		$first  = array();
+		$styled = array();
+
+		foreach ( $mockups as $mockup ) {
+			$url = is_array( $mockup ) && is_string( $mockup['mockup_url'] ?? null ) ? $mockup['mockup_url'] : '';
+
+			if ( '' === $url ) {
+				continue;
+			}
+
+			$style = is_scalar( $mockup['style_id'] ?? null ) ? (string) $mockup['style_id'] : '';
+
+			foreach ( is_array( $mockup['variant_ids'] ?? null ) ? $mockup['variant_ids'] : array() as $variant ) {
+				$color = $colors[ (string) $variant ] ?? null;
+
+				if ( ! is_string( $color ) ) {
+					continue;
+				}
+
+				$first[ $color ] ??= $url;
+
+				if ( '' !== $style && in_array( $style, $styles, true ) ) {
+					$styled[ $color ] ??= $url;
+				}
+			}
+		}
+
+		return $styled + $first;
+	}
+
+	/**
 	 * A v2 task in v1's shape: one mockup per photo with its variant.
 	 *
 	 * @param array<mixed> $task v2 task.
 	 * @return array<string, mixed>
 	 */
-	private static function answer_v2( array $task ): array {
+	public static function answer_v2( array $task ): array {
 		$mockups = array();
 
 		foreach ( is_array( $task['catalog_variant_mockups'] ?? null ) ? $task['catalog_variant_mockups'] : array() as $row ) {

@@ -270,37 +270,7 @@ final class PrintifyModelPhotos {
 			return null;
 		}
 
-		$photos = self::ids( $state['photos'] ?? null ) + self::ids( $state['previous'] ?? null );
-		$colors = array_column( $base->colors, 'key' );
-		$shown  = array();
-
-		foreach ( $colors as $color ) {
-			foreach ( $base->sizes as $size ) {
-				foreach ( null === $base->extra ? array( '' ) : $base->extra->in_size( $size ) as $value ) {
-					$key   = null === $base->extra ? $size : $base->extra->price_key( $size, $value );
-					$asset = $photos[ PrintifyModels::id( (string) $color, $key ) ] ?? null;
-
-					if ( null === $asset ) {
-						continue;
-					}
-
-					$label = $size;
-
-					// A value of the third choice other than the standard, e.g. "iPhone 15 – Screen protector: With".
-					if ( $key !== $size && null !== $base->extra ) {
-						$label .= ' – ' . $base->extra->name . ': ' . (string) ( $base->extra->value( $value )['name'] ?? $value );
-					}
-
-					$shown[ (string) $color ][] = array(
-						'key'   => $key,
-						'label' => $label,
-						'id'    => $asset,
-					);
-				}
-			}
-		}
-
-		return array() === $shown ? null : $shown;
+		return PrintifyModels::shown( $base, self::ids( $state['photos'] ?? null ) + self::ids( $state['previous'] ?? null ) );
 	}
 
 	/**

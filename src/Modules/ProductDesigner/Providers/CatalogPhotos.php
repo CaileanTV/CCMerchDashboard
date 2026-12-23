@@ -1100,7 +1100,7 @@ final class CatalogPhotos {
 	 * @param BaseView[]           $sides    Sides.
 	 * @return array<string, mixed>
 	 */
-	private static function printful_task( array $provider, array $variants, array $sides ): array {
+	public static function printful_task( array $provider, array $variants, array $sides ): array {
 		$model  = self::size_of( $provider, (string) ( $variants[0] ?? '' ) );
 		$task   = array(
 			'source'              => 'catalog',
