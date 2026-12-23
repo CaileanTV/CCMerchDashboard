@@ -294,17 +294,22 @@ final class CatalogPhotos {
 	 * asset with their labels, and the start colour (the card shows its
 	 * first photo); null without photos.
 	 *
-	 * @param BaseProduct $base Base product.
-	 * @return array{start: string, colors: array<string, list<array{id: int, label: string}>>}|null
+	 * @param BaseProduct $base   Base product.
+	 * @param bool        $styles Whether each photo also has its Printful style (`style`, '' for none): only for the administrator.
+	 * @return array{start: string, colors: array<string, list<array{id: int, label: string, style?: string}>>}|null
 	 */
-	public static function shown( BaseProduct $base ): ?array {
+	public static function shown( BaseProduct $base, bool $styles = false ): ?array {
 		$keys   = array_column( $base->colors, 'key' );
 		$colors = array();
 
 		foreach ( self::by_color( $base->provider_photos ) as $color => $photos ) {
 			if ( in_array( $color, $keys, true ) ) {
 				$colors[ $color ] = array_map(
-					static fn( array $photo ): array => array(
+					static fn( array $photo ): array => $styles ? array(
+						'id'    => $photo['asset'],
+						'label' => $photo['label'],
+						'style' => $photo['style'] ?? '',
+					) : array(
 						'id'    => $photo['asset'],
 						'label' => $photo['label'],
 					),
@@ -352,7 +357,7 @@ final class CatalogPhotos {
 	 * list in its `color`) is read as that colour's photos.
 	 *
 	 * @param array<string, mixed> $state State.
-	 * @return array<string, list<array{asset: int, label: string}>>
+	 * @return array<string, list<array{asset: int, label: string, style?: string}>>
 	 */
 	public static function by_color( array $state ): array {
 		$photos = is_array( $state['photos'] ?? null ) ? $state['photos'] : array();
@@ -369,10 +374,17 @@ final class CatalogPhotos {
 
 			foreach ( is_array( $list ) ? $list : array() as $photo ) {
 				if ( is_array( $photo ) && is_int( $photo['asset'] ?? null ) && $photo['asset'] > 0 ) {
-					$kept[] = array(
+					$entry = array(
 						'asset' => $photo['asset'],
 						'label' => is_string( $photo['label'] ?? null ) ? $photo['label'] : '',
 					);
+
+					// The stg test of 2.22.0: a Printful photo's style, shown by name to the administrator only.
+					if ( is_string( $photo['style'] ?? null ) && '' !== $photo['style'] ) {
+						$entry['style'] = $photo['style'];
+					}
+
+					$kept[] = $entry;
 				}
 			}
 
@@ -771,6 +783,7 @@ final class CatalogPhotos {
 				if ( is_array( $photo ) && is_string( $photo['url'] ?? null ) ) {
 					$photos[ (string) $color ][] = array(
 						'label' => is_string( $photo['label'] ?? null ) ? $photo['label'] : '',
+						'style' => is_string( $photo['style'] ?? null ) ? $photo['style'] : '',
 						'bytes' => $this->fetch( $base->source, $photo['url'] ),
 					);
 				}
@@ -1183,14 +1196,25 @@ final class CatalogPhotos {
 				// Printful adds styles nobody asked for (a real answer, 2026-10-31).
 				if ( '' !== $url && ( array() === $styles || in_array( $style, $styles, true ) ) ) {
 					$urls[ $color ] ??= array();
-					$urls[ $color ][ array() === $styles ? count( $urls[ $color ] ) : (int) array_search( $style, $styles, true ) ] ??= $url;
+					$urls[ $color ][ array() === $styles ? count( $urls[ $color ] ) : (int) array_search( $style, $styles, true ) ] ??= array(
+						'url'   => $url,
+						'style' => $style,
+					);
 				}
 			}
 		}
 
 		foreach ( $urls as $color => $list ) {
 			ksort( $list );
-			$results[ $color ] = self::listed( array_values( $list ) );
+			// The stg test of 2.22.0: the photo's style, so the administrator sees its name under it (never creators).
+			$results[ $color ] = array_map(
+				static fn( array $photo ): array => array(
+					'label' => '',
+					'url'   => $photo['url'],
+					'style' => $photo['style'],
+				),
+				array_slice( array_values( $list ), 0, self::MAX_PHOTOS )
+			);
 		}
 
 		return $results;
@@ -1643,10 +1667,10 @@ final class CatalogPhotos {
 	 * keeps the ones before. The colours leave `pending`; with none left the
 	 * photos are ready, or failed (`no_photos`) when no colour has any.
 	 *
-	 * @param int                                                      $id     Base product.
-	 * @param int                                                      $token  The job's token.
-	 * @param BaseProduct                                              $base   Base product.
-	 * @param array<string, list<array{label: string, bytes: string}>> $photos Photos per colour.
+	 * @param int                                                                      $id     Base product.
+	 * @param int                                                                      $token  The job's token.
+	 * @param BaseProduct                                                              $base   Base product.
+	 * @param array<string, list<array{label: string, style?: string, bytes: string}>> $photos Photos per colour.
 	 * @return array{done: bool, task: array<string, mixed>}|null Null when the job was started again or ended meanwhile.
 	 * @throws DatabaseException When they cannot be stored.
 	 * @throws DesignerException When a photo is refused.
@@ -1664,6 +1688,7 @@ final class CatalogPhotos {
 					if ( null !== $file ) {
 						$stored[ $color ][] = array(
 							'label' => $photo['label'],
+							'style' => $photo['style'] ?? '',
 							'file'  => $file,
 						);
 					}
@@ -1694,9 +1719,14 @@ final class CatalogPhotos {
 						$kept[ $color ] = array();
 
 						foreach ( $list as $photo ) {
-							$kept[ $color ][] = array(
-								'asset' => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – catalog photo', $photo['file'] ),
-								'label' => $photo['label'],
+							$kept[ $color ][] = array_filter(
+								array(
+									'asset' => $this->assets->insert( DesignerAssetRepository::LAYER, $base->name . ' – catalog photo', $photo['file'] ),
+									'label' => $photo['label'],
+									'style' => $photo['style'],
+								),
+								static fn( mixed $value, string $key ): bool => 'style' !== $key || '' !== $value,
+								ARRAY_FILTER_USE_BOTH
 							);
 						}
 					}
