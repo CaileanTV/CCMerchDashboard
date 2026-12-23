@@ -1647,7 +1647,7 @@ final class MeDesignerController extends RestController {
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
-			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ), PrintfulGuides::shown( $base ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
+			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ), PrintfulGuides::shown( $base, $view->key ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
 		);
 	}
 

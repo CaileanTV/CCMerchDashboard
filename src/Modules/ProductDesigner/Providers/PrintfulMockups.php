@@ -682,10 +682,11 @@ class PrintfulMockups {
 	 * @return list<array{key: string, placement: string, technique: string, url: string, width: int, height: int, width_mm: int, height_mm: int}>
 	 */
 	private function task_sides( int $id, string $side, array $version, BaseProduct $base, array $provider, string $part = ColorDesigns::SHARED, string $model = '' ): array {
-		$used  = array_map( 'strval', array_keys( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) )[ $part ] ?? array() ) );
-		$sides = array();
-		$group = self::grouped( $side ) ? (int) substr( $side, strlen( self::TASK_SIDE ) + 1 ) : -1;
-		$sizes = $group >= 0 ? ( self::size_groups( $base )[ $group ] ?? array() ) : array();
+		$prints = SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) )[ $part ] ?? array();
+		$used   = array_map( 'strval', array_keys( $prints ) );
+		$sides  = array();
+		$group  = self::grouped( $side ) ? (int) substr( $side, strlen( self::TASK_SIDE ) + 1 ) : -1;
+		$sizes  = $group >= 0 ? ( self::size_groups( $base )[ $group ] ?? array() ) : array();
 
 		foreach ( $base->views as $view ) {
 			// A group's task takes its own sides, and the first group also the sides on every size.
@@ -697,19 +698,31 @@ class PrintfulMockups {
 
 			[ $width, $height ] = $view->print_pixels();
 
-			$cut = '' !== $model && isset( $view->formats[ $model ] ) && ModelFrames::is_model_side( $view, $base->source );
+			$model_side = '' !== $model && isset( $view->formats[ $model ] ) && ModelFrames::is_model_side( $view, $base->source );
+			$file_w     = (int) ( $prints[ $view->key ]['width'] ?? 0 );
+			$file_h     = (int) ( $prints[ $view->key ]['height'] ?? 0 );
+			// A file drawn before the sides were merged is not in the side's shape: it is sent whole (SignedPrintFiles).
+			$whole = $model_side && $file_w > 0 && $file_h > 0 && abs( ( $file_w / $file_h ) / ( $width / max( 1, $height ) ) - 1 ) > 0.01;
 			// Phase 86 (ADR-150): a model side gives the variant its model's frame, in the model's print size.
-			$frame = $cut ? DesignerVersionFiles::frame_in( $view, $model, $version, ColorDesigns::SHARED === $part ? null : $part ) : null;
+			$frame = $model_side && ! $whole ? DesignerVersionFiles::frame_in( $view, $model, $version, ColorDesigns::SHARED === $part ? null : $part ) : null;
+
+			if ( null !== $frame ) {
+				$width  = max( 1, (int) round( $frame['width'] * $width ) );
+				$height = max( 1, (int) round( $frame['height'] * $height ) );
+			} elseif ( $whole ) {
+				$width  = $file_w;
+				$height = $file_h;
+			}
 
 			$sides[] = array(
 				'key'       => $view->key,
 				'placement' => $provider['placements'][ $view->key ],
 				'technique' => $provider['techniques'][ $view->key ] ?? 'dtg',
-				'url'       => SignedPrintFiles::url( $id, $view->key, null, $part, $cut ? $model : '' ),
-				'width'     => null === $frame ? $width : max( 1, (int) round( $frame['width'] * $width ) ),
-				'height'    => null === $frame ? $height : max( 1, (int) round( $frame['height'] * $height ) ),
-				'width_mm'  => $cut ? (int) round( $view->formats[ $model ]['width_mm'] ) : $view->width_mm,
-				'height_mm' => $cut ? (int) round( $view->formats[ $model ]['height_mm'] ) : $view->height_mm,
+				'url'       => SignedPrintFiles::url( $id, $view->key, null, $part, $model_side ? $model : '' ),
+				'width'     => $width,
+				'height'    => $height,
+				'width_mm'  => $model_side ? (int) round( $view->formats[ $model ]['width_mm'] ) : $view->width_mm,
+				'height_mm' => $model_side ? (int) round( $view->formats[ $model ]['height_mm'] ) : $view->height_mm,
 			);
 		}
 

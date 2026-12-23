@@ -166,6 +166,7 @@ final class PrintfulGuides {
 			array(
 				'state'     => self::RUNNING,
 				'job'       => $token,
+				'side'      => (string) array_key_first( ModelFrames::sides( $base, PrintfulCatalog::SOURCE ) ),
 				'entries'   => $entries,
 				'total'     => count( $entries ),
 				'templates' => null,
@@ -182,18 +183,21 @@ final class PrintfulGuides {
 	}
 
 	/**
-	 * The models of a base product's model sides, each with its variants
-	 * (every colour's).
+	 * The models of a base product's first model side (Printful's phone
+	 * cases have one placement), each with its variants (every colour's)
+	 * and the side's placement.
 	 *
 	 * @param BaseProduct          $base     Base product.
 	 * @param array<string, mixed> $provider Provider data.
-	 * @return list<array{size: string, variants: list<int>}>
+	 * @return list<array{size: string, variants: list<int>, placement: string}>
 	 */
 	public static function entries( BaseProduct $base, array $provider ): array {
 		$variants = is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array();
 		$entries  = array();
 
-		foreach ( ModelFrames::sides( $base, PrintfulCatalog::SOURCE ) as $view ) {
+		foreach ( array_slice( ModelFrames::sides( $base, PrintfulCatalog::SOURCE ), 0, 1 ) as $view ) {
+			$placement = is_array( $provider['placements'] ?? null ) && is_string( $provider['placements'][ $view->key ] ?? null ) ? $provider['placements'][ $view->key ] : '';
+
 			foreach ( array_keys( $view->formats ) as $size ) {
 				$size = (string) $size;
 				$ids  = array();
@@ -208,8 +212,9 @@ final class PrintfulGuides {
 
 				if ( array() !== $ids && ! isset( $entries[ $size ] ) ) {
 					$entries[ $size ] = array(
-						'size'     => $size,
-						'variants' => $ids,
+						'size'      => $size,
+						'variants'  => $ids,
+						'placement' => $placement,
 					);
 				}
 			}
@@ -272,10 +277,15 @@ final class PrintfulGuides {
 	 * edges are striped. The job's new ones, else those before.
 	 *
 	 * @param BaseProduct $base Base product.
+	 * @param string      $side A side's key: only the templates of the side they were fetched for; '' for any.
 	 * @return array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}>
 	 */
-	public static function shown( BaseProduct $base ): array {
+	public static function shown( BaseProduct $base, string $side = '' ): array {
 		$state = null === $base->id ? array() : self::state( $base->id );
+
+		if ( '' !== $side && is_string( $state['side'] ?? null ) && '' !== $state['side'] && $side !== $state['side'] ) {
+			return array();
+		}
 
 		return self::guides_of( $state['guides'] ?? null ) + self::guides_of( $state['previous'] ?? null );
 	}
@@ -540,7 +550,7 @@ final class PrintfulGuides {
 		try {
 			foreach ( array_splice( $entries, 0, self::PER_RUN ) as $entry ) {
 				$size  = is_array( $entry ) ? (string) ( $entry['size'] ?? '' ) : '';
-				$guide = '' === $size ? null : $this->fetch( $base, $state['templates'], array_map( 'intval', is_array( $entry['variants'] ?? null ) ? $entry['variants'] : array() ) );
+				$guide = '' === $size ? null : $this->fetch( $base, $state['templates'], array_map( 'intval', is_array( $entry['variants'] ?? null ) ? $entry['variants'] : array() ), (string) ( $entry['placement'] ?? '' ) );
 
 				if ( null === $guide ) {
 					$missing[] = $size;
@@ -570,21 +580,34 @@ final class PrintfulGuides {
 	}
 
 	/**
-	 * A model's template: the first one of its variants that is an overlay.
+	 * A model's template: the first one of its variants (on the side's
+	 * placement) that is an overlay. A template Printful refuses to send is
+	 * passed over, so one missing file never stops the other models.
 	 *
 	 * @param BaseProduct  $base      Base product.
 	 * @param array<mixed> $templates The product's templates.
 	 * @param int[]        $variants  The model's variants.
+	 * @param string       $placement The side's placement; '' for any.
 	 * @return array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}|null
-	 * @throws DesignerException When it cannot be stored (also PrintfulException when Printful refuses or fails, DatabaseException when it cannot be stored).
+	 * @throws PrintfulException When Printful is not set up, refuses the key or asks to wait.
+	 * @throws DesignerException When it cannot be stored (also DatabaseException).
 	 */
-	private function fetch( BaseProduct $base, array $templates, array $variants ): ?array {
+	private function fetch( BaseProduct $base, array $templates, array $variants, string $placement = '' ): ?array {
 		foreach ( $templates as $row ) {
-			if ( ! is_array( $row ) || array() === array_intersect( $variants, is_array( $row['ids'] ?? null ) ? $row['ids'] : array() ) ) {
+			if ( ! is_array( $row ) || array() === array_intersect( $variants, is_array( $row['ids'] ?? null ) ? $row['ids'] : array() ) || ( '' !== $placement && '' !== ( $row['placement'] ?? '' ) && $placement !== $row['placement'] ) ) {
 				continue;
 			}
 
-			$bytes = $this->api()->download( (string) $row['url'] );
+			try {
+				$bytes = $this->api()->download( (string) $row['url'] );
+			} catch ( PrintfulException $e ) {
+				if ( in_array( $e->reason(), array( PrintfulException::RATE_LIMITED, PrintfulException::NOT_CONFIGURED, PrintfulException::UNAUTHORIZED ), true ) ) {
+					throw $e;
+				}
+
+				continue;
+			}
+
 			$image = function_exists( 'imagecreatefromstring' ) ? @imagecreatefromstring( $bytes ) : false; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A provider's image; failure is checked.
 			$guide = false === $image ? null : self::guide( $image, $row );
 
@@ -639,7 +662,7 @@ final class PrintfulGuides {
 	 * Printful's file host, https) and the print area.
 	 *
 	 * @param array<mixed> $rows Printful's templates.
-	 * @return list<array{ids: list<int>, url: string, template_width: int, print_area_left: int, print_area_top: int, print_area_width: int, print_area_height: int}>
+	 * @return list<array{ids: list<int>, url: string, placement: string, template_width: int, print_area_left: int, print_area_top: int, print_area_width: int, print_area_height: int}>
 	 */
 	public static function templates( array $rows ): array {
 		$kept = array();
@@ -654,6 +677,7 @@ final class PrintfulGuides {
 			$kept[] = array(
 				'ids'               => array_values( array_map( 'intval', $row['catalog_variant_ids'] ) ),
 				'url'               => $url,
+				'placement'         => is_string( $row['placement'] ?? null ) ? $row['placement'] : '',
 				'template_width'    => (int) ( $row['template_width'] ?? 0 ),
 				'print_area_left'   => (int) ( $row['print_area_left'] ?? 0 ),
 				'print_area_top'    => (int) ( $row['print_area_top'] ?? 0 ),
@@ -673,8 +697,11 @@ final class PrintfulGuides {
 	 * @param array<string, mixed> $state State.
 	 */
 	private function finish( int $id, int $token, array $state ): void {
-		if ( (int) ( self::state( $id )['job'] ?? 0 ) !== $token ) {
-			$this->forget( array_column( self::guides_of( $state['guides'] ?? null ), 'asset' ) );
+		$stored = self::state( $id );
+
+		if ( (int) ( $stored['job'] ?? 0 ) !== $token ) {
+			// Started again meanwhile: what the new job shows as before stays.
+			$this->forget( array_diff( array_column( self::guides_of( $state['guides'] ?? null ), 'asset' ), array_column( self::guides_of( $stored['guides'] ?? null ), 'asset' ), array_column( self::guides_of( $stored['previous'] ?? null ), 'asset' ) ) );
 
 			return;
 		}

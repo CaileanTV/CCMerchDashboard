@@ -185,7 +185,9 @@ class SignedPrintFiles {
 
 	/**
 	 * A phone model's frame of a model side's file, zoomed and moved as the
-	 * creator chose; null when the side has no such model or cannot be cut.
+	 * creator chose, with the frame's own dpi; a file drawn before the sides
+	 * were merged (not in the side's shape) is sent whole, as for an order
+	 * line (DesignerVersionFiles). Null when the side has no such model.
 	 *
 	 * @param string               $bytes  The stored file.
 	 * @param string               $mime   Its type.
@@ -204,8 +206,14 @@ class SignedPrintFiles {
 		}
 
 		$frame = DesignerVersionFiles::frame_of( $view, $size, $row, ColorDesigns::SHARED === $design ? null : $design, $bytes, true );
+		$mm    = $view->formats[ $size ]['width_mm'];
 
-		return null === $frame ? null : $this->crop->cut_box( $bytes, $mime, $name, $frame );
+		if ( null === $frame ) {
+			return $bytes;
+		}
+
+		// A zoomed frame has fewer pixels for the same model, so fewer dots per inch than the side.
+		return PrintFileDpi::with_dpi( $this->crop->cut_box( $bytes, $mime, $name, $frame ), $mime, (int) max( 1, round( $frame['width'] * $view->print_pixels()[0] * 25.4 / max( 1.0, $mm ) ) ) );
 	}
 
 	/**

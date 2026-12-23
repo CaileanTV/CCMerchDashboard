@@ -968,7 +968,8 @@ class PrintfulCatalog implements CatalogRenderer {
 	/**
 	 * Step 86.1 (ADR-150): a phone case's sides. One per placement, as large
 	 * as the largest print size of its models, with each model's print size
-	 * as a format. The sheet keeps the shape of the first model's template,
+	 * as a format. The sheet keeps the shape of the first model's template
+	 * that has the placement,
 	 * so there is room around the print area for the labels of each model's
 	 * own template; the first model's picture is not used (`sheet_only`).
 	 *
@@ -993,8 +994,15 @@ class PrintfulCatalog implements CatalogRenderer {
 			}
 		}
 
-		$lead  = $groups[0][0];
-		$found = self::with_templates( self::sides_v2( $lead, $styles, $technique, true ), $templates, (int) ( $lead['id'] ?? 0 ) );
+		// Each placement from the first group whose model has it and a template for it.
+		$found = array();
+
+		foreach ( $groups as $members ) {
+			foreach ( self::with_templates( self::sides_v2( $members[0], $styles, $technique, true ), $templates, (int) ( $members[0]['id'] ?? 0 ) ) as $side ) {
+				$found[ $side['placement'] ] ??= $side;
+			}
+		}
+
 		$sides = array();
 
 		foreach ( $found as $side ) {

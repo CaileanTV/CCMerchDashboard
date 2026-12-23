@@ -245,7 +245,8 @@ final class PrintfulGuidesTest extends TestCase {
 
 	public function test_each_model_of_a_model_side_is_fetched_with_every_colours_variant(): void {
 		$provider = array(
-			'variants' => array(
+			'placements' => array( 'default' => 'default' ),
+			'variants'   => array(
 				'glossy' => array(
 					'iPhone 15'     => '101',
 					'iPhone 15 Pro' => '102',
@@ -257,12 +258,14 @@ final class PrintfulGuidesTest extends TestCase {
 		self::assertSame(
 			array(
 				array(
-					'size'     => 'iPhone 15',
-					'variants' => array( 101, 201 ),
+					'size'      => 'iPhone 15',
+					'variants'  => array( 101, 201 ),
+					'placement' => 'default',
 				),
 				array(
-					'size'     => 'iPhone 15 Pro',
-					'variants' => array( 102 ),
+					'size'      => 'iPhone 15 Pro',
+					'variants'  => array( 102 ),
+					'placement' => 'default',
 				),
 			),
 			PrintfulGuides::entries( self::base( self::view( true ) ), $provider )
