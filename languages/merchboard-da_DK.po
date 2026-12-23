@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-23T21:30:20+00:00\n"
+"PO-Revision-Date: 2026-12-23T21:56:46+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -9808,7 +9808,7 @@ msgid "Sheet for the photos"
 msgstr "Ark til billederne"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1173
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1276
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1284
 #: build/dashboard.js:96
 #: build/dashboard.js:116
 msgid "White"
@@ -12302,7 +12302,7 @@ msgid "Choose all"
 msgstr "Vælg alle"
 
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:83
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1278
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1286
 #: build/dashboard.js:116
 msgid "Clear"
 msgstr "Klar"
@@ -13133,7 +13133,7 @@ msgstr "Forside"
 msgid "Side %d"
 msgstr "Side %d"
 
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1277
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1285
 #: build/dashboard.js:96
 #: build/dashboard.js:116
 msgid "Black"
@@ -23215,12 +23215,12 @@ msgid "Everything outside the red line can be cut off."
 msgstr "Alt uden for den røde linje kan blive skåret af."
 
 #: build/dashboard.js:112
-msgid "Drag, scale and rotate the elements on the product. The dashed frame is the print area."
-msgstr "Træk, skalér og rotér elementerne på produktet. Den stiplede ramme er printområdet."
+msgid "Drag, scale and rotate the elements on the product."
+msgstr "Træk, skalér og rotér elementerne på produktet."
 
 #: build/dashboard.js:112
-msgid "This is the flat part before it is sewn. Fill it to the edges, for what falls outside the solid line is cut away. The labels on the pattern are in English: keep text and logos inside \"Safe Print Area\" (the dashed line), \"Folding line\" is where the part is folded, \"Collar\" is the collar, and \"Placement on product\" shows where the part sits. See how it looks with \"See the finished product\"."
-msgstr "Dette er den flade del, før den bliver syet. Fyld den helt ud til kanten, for det, der falder uden for den hele streg, skæres væk. Teksterne på mønsteret er på engelsk: Hold tekst og logoer inden for \"Safe Print Area\" (sikkert printområde, den stiplede streg). \"Folding line\" er foldelinjen, \"Collar\" er kraven, og \"Placement on product\" viser, hvor delen sidder. Se resultatet med \"Se det færdige produkt\"."
+msgid "See how it looks with \"See the finished product\"."
+msgstr "Se resultatet med \"Se det færdige produkt\"."
 
 #. translators: 1: print width in px, 2: print height in px, 3: resolution in dpi.
 #: build/dashboard.js:113
