@@ -1088,13 +1088,19 @@ final class CatalogPhotos {
 	 * @return array<string, mixed>
 	 */
 	private static function printful_task( array $provider, array $variants, array $sides ): array {
+		$model  = self::size_of( $provider, (string) ( $variants[0] ?? '' ) );
 		$task   = array(
 			'source'              => 'catalog',
 			'catalog_product_id'  => (int) ( $provider['ref'] ?? 0 ),
 			'catalog_variant_ids' => $variants,
 			'placements'          => array_map(
-				static function ( BaseView $view ) use ( $provider ): array {
-					[ $width, $height ] = $view->print_pixels();
+				static function ( BaseView $view ) use ( $provider, $model ): array {
+					// The stg test of 2.22.0: a model side is as large as its largest model; the model photographed has its own print size.
+					$format = ModelFrames::is_model_side( $view, PrintfulCatalog::SOURCE ) ? ( $view->formats[ $model ] ?? null ) : null;
+					$wide   = null === $format ? $view->width_mm : (int) round( $format['width_mm'] );
+					$high   = null === $format ? $view->height_mm : (int) round( $format['height_mm'] );
+
+					[ $width, $height ] = null === $format ? $view->print_pixels() : array( max( 1, (int) round( $format['width_mm'] * $view->dpi / 25.4 ) ), max( 1, (int) round( $format['height_mm'] * $view->dpi / 25.4 ) ) );
 
 					return array(
 						'placement' => (string) ( $provider['placements'][ $view->key ] ?? '' ),
@@ -1103,7 +1109,7 @@ final class CatalogPhotos {
 							array(
 								'type'     => 'file',
 								'url'      => BlankPrintFiles::url( $width, $height ),
-								'position' => PrintfulMockups::position( $view->width_mm, $view->height_mm, $width, $height ),
+								'position' => PrintfulMockups::position( $wide, $high, $width, $height ),
 							),
 						),
 					);
@@ -2122,6 +2128,25 @@ final class CatalogPhotos {
 			PrintifyCatalog::SOURCE => null !== $this->printify && $this->printify->available() && null !== $this->account && '' !== $this->account->shop(),
 			default => false,
 		};
+	}
+
+	/**
+	 * The size of one of Printful's variants of a base product; '' when it is
+	 * not one of them.
+	 *
+	 * @param array<string, mixed> $provider Provider data.
+	 * @param string               $variant  The variant.
+	 */
+	private static function size_of( array $provider, string $variant ): string {
+		foreach ( is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array() as $sizes ) {
+			foreach ( is_array( $sizes ) ? $sizes : array() as $size => $id ) {
+				if ( is_scalar( $id ) && (string) $id === $variant ) {
+					return (string) $size;
+				}
+			}
+		}
+
+		return '';
 	}
 
 	/**
