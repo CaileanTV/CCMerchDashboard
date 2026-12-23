@@ -1,6 +1,7 @@
 <?php
 /**
- * An embroidered design moved to another base product (phase 74).
+ * An embroidered design moved to another base product (phase 74), and a
+ * phone cover's design to a linked cover (phase 87).
  *
  * @package MerchBoard
  */
@@ -11,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Fees\EmbroiderySignature;
 
 defined( 'ABSPATH' ) || exit;
@@ -33,29 +35,90 @@ defined( 'ABSPATH' ) || exit;
  * - The threads of a side go with it when both sides have the same thread
  *   pack. Backgrounds, poster formats and printed sides never move; the
  *   stitch colour only when the target has it.
+ *
+ * ADR-151 (phase 87): a phone cover's design on another cover the
+ * administrator linked to it, e.g. one Tough case to another, also of
+ * another provider.
+ *
+ * - Only covers (base products with model sides, ModelFrames) in the same
+ *   cover group, a name the administrator gives each cover: covers().
+ * - A model side goes to the target's model side with the same key, else to
+ *   its first free one, with its background colour and its models' frames
+ *   (those of models the target does not have are dropped by the check).
+ * - The side's whole print area fills the target's (fill()): scaled as
+ *   little as covers it, centred; the edges may be cut a little.
  */
 final class DesignTransfer {
 
 	/**
-	 * Whether a design can move from one base product to another.
+	 * The longest cover group name (phase 87).
+	 */
+	public const MAX_GROUP = 40;
+
+	/**
+	 * Whether a design can move from one base product to another: its
+	 * embroidery (phase 74) or, between linked covers, the cover's design
+	 * (phase 87).
+	 *
+	 * @param BaseProduct $from       The design's base product.
+	 * @param BaseProduct $to         The target.
+	 * @param string      $from_group The design's base product's cover group; '' for none.
+	 * @param string      $to_group   The target's cover group.
+	 */
+	public static function allowed( BaseProduct $from, BaseProduct $to, string $from_group = '', string $to_group = '' ): bool {
+		return self::stitched( $from, $to ) || self::covers( $from, $to, $from_group, $to_group );
+	}
+
+	/**
+	 * Whether two base products are covers in the same cover group (phase
+	 * 87, ADR-151): a cover's design can go to the other.
+	 *
+	 * @param BaseProduct $from       The design's base product.
+	 * @param BaseProduct $to         The target.
+	 * @param string      $from_group The design's base product's cover group; '' for none.
+	 * @param string      $to_group   The target's cover group.
+	 */
+	public static function covers( BaseProduct $from, BaseProduct $to, string $from_group, string $to_group ): bool {
+		$group = self::group( $from_group );
+
+		return $from->id !== $to->id && '' !== $group && self::group( $to_group ) === $group && array() !== ModelFrames::sides( $from, $from->source ) && array() !== ModelFrames::sides( $to, $to->source );
+	}
+
+	/**
+	 * A cover group name as stored and compared (phase 87): trimmed, single
+	 * spaces, lower case, at most MAX_GROUP characters; '' for none.
+	 *
+	 * @param string $name The administrator's name.
+	 */
+	public static function group( string $name ): string {
+		$name = preg_replace( '/\s+/u', ' ', $name );
+
+		return mb_substr( mb_strtolower( trim( is_string( $name ) ? $name : '' ) ), 0, self::MAX_GROUP );
+	}
+
+	/**
+	 * Whether an embroidered design can move (phase 74): another base product
+	 * of the same provider, both with embroidered sides.
 	 *
 	 * @param BaseProduct $from The design's base product.
 	 * @param BaseProduct $to   The target.
 	 */
-	public static function allowed( BaseProduct $from, BaseProduct $to ): bool {
+	private static function stitched( BaseProduct $from, BaseProduct $to ): bool {
 		return $from->id !== $to->id && 'own' !== $from->source && $from->source === $to->source && array() !== self::embroidered( $from ) && array() !== self::embroidered( $to );
 	}
 
 	/**
 	 * Whether a design can come into a draft (phase 74, "Get the design from
 	 * another product"): from another base product as allowed(), or from
-	 * another product on the same embroidered base product.
+	 * another product on the same embroidered base product or cover.
 	 *
-	 * @param BaseProduct $from The design's base product.
-	 * @param BaseProduct $to   The draft's base product.
+	 * @param BaseProduct $from       The design's base product.
+	 * @param BaseProduct $to         The draft's base product.
+	 * @param string      $from_group The design's base product's cover group; '' for none.
+	 * @param string      $to_group   The draft's cover group.
 	 */
-	public static function importable( BaseProduct $from, BaseProduct $to ): bool {
-		return ( $from->id === $to->id && array() !== self::embroidered( $to ) ) || self::allowed( $from, $to );
+	public static function importable( BaseProduct $from, BaseProduct $to, string $from_group = '', string $to_group = '' ): bool {
+		return ( $from->id === $to->id && ( array() !== self::embroidered( $to ) || array() !== ModelFrames::sides( $to, $to->source ) ) ) || self::allowed( $from, $to, $from_group, $to_group );
 	}
 
 	/**
@@ -65,32 +128,27 @@ final class DesignTransfer {
 	 * @param BaseProduct  $from     Its base product.
 	 * @param BaseProduct  $to       The target.
 	 * @param string[]     $stitches The target's stitch colours.
+	 * @param bool         $covers   Whether the cover's model sides move too (phase 87): covers() or the same cover.
 	 * @return array{design: array<string, mixed>, moved: array<string, string>, dropped: list<string>, smaller: list<string>}
 	 */
-	public static function move( array $design, BaseProduct $from, BaseProduct $to, array $stitches = array() ): array {
+	public static function move( array $design, BaseProduct $from, BaseProduct $to, array $stitches = array(), bool $covers = false ): array {
+		$used    = self::used( $design );
 		$sources = self::embroidered( $from );
 		$targets = self::embroidered( $to );
-		$used    = self::used( $design );
-		$map     = array();
-		$dropped = array();
+		$map     = self::pairs( $sources, $targets, $used );
+		$models  = array();
 
-		// The same side first (a beanie's front on a cap's front), then the free ones in order.
-		foreach ( array( true, false ) as $same ) {
-			foreach ( array_keys( $sources ) as $key ) {
-				if ( isset( $map[ $key ] ) || ! in_array( $key, $used, true ) ) {
-					continue;
-				}
-
-				$free   = array_diff( array_keys( $targets ), $map );
-				$to_key = $same ? ( in_array( $key, $free, true ) ? $key : null ) : ( array_values( $free )[0] ?? null );
-
-				if ( null !== $to_key ) {
-					$map[ $key ] = $to_key;
-				}
-			}
+		if ( $covers ) {
+			// Keys are kept as they are (`+`): a side's key may be a number.
+			$sources = $sources + ModelFrames::sides( $from, $from->source );
+			$targets = $targets + ModelFrames::sides( $to, $to->source );
+			$models  = self::pairs( ModelFrames::sides( $from, $from->source ), ModelFrames::sides( $to, $to->source ), $used );
+			$map     = $map + $models;
 		}
 
-		// Printed sides never come along (the dialog says so); an embroidered one without room is named.
+		$dropped = array();
+
+		// Other printed sides never come along (the dialog says so); a side that could move but found no room is named.
 		foreach ( $used as $key ) {
 			if ( isset( $sources[ $key ] ) && ! isset( $map[ $key ] ) ) {
 				$dropped[] = self::name( $from, $key );
@@ -98,11 +156,31 @@ final class DesignTransfer {
 		}
 
 		$smaller = array();
-		$part    = static function ( array $source ) use ( $map, $sources, $targets, &$smaller ): array {
+		$part    = static function ( array $source ) use ( $map, $models, $sources, $targets, &$smaller ): array {
 			$moved = array( 'sides' => array() );
 
 			foreach ( $map as $from_key => $to_key ) {
-				$objects = is_array( $source['sides'][ $from_key ] ?? null ) ? $source['sides'][ $from_key ] : array();
+				$objects    = is_array( $source['sides'][ $from_key ] ?? null ) ? $source['sides'][ $from_key ] : array();
+				$background = $source['background'][ $from_key ] ?? null;
+
+				if ( isset( $models[ $from_key ] ) ) {
+					// Phase 87 (ADR-151): a cover's side fills the other cover, with its background and its models' frames.
+					if ( array() === $objects && ! is_string( $background ) ) {
+						continue;
+					}
+
+					$moved['sides'][ $to_key ] = self::fill( $objects, $sources[ $from_key ], $targets[ $to_key ] );
+
+					if ( is_string( $background ) ) {
+						$moved['background'][ $to_key ] = $background;
+					}
+
+					if ( is_array( $source['models'][ $from_key ] ?? null ) ) {
+						$moved['models'][ $to_key ] = $source['models'][ $from_key ];
+					}
+
+					continue;
+				}
 
 				if ( array() === $objects ) {
 					continue;
@@ -176,6 +254,29 @@ final class DesignTransfer {
 	}
 
 	/**
+	 * Whether a design has anything on a model side of its cover (phase 87):
+	 * shown objects or a background colour, in any of its parts.
+	 *
+	 * @param array<mixed> $design The stored design.
+	 * @param BaseProduct  $base   Its base product.
+	 */
+	public static function has_cover( array $design, BaseProduct $base ): bool {
+		$sides = ModelFrames::sides( $base, $base->source );
+
+		foreach ( array_merge( array( $design ), is_array( $design['designs'] ?? null ) ? array_filter( $design['designs'], 'is_array' ) : array() ) as $part ) {
+			foreach ( array_keys( $sides ) as $key ) {
+				$objects = $part['sides'][ $key ] ?? null;
+
+				if ( is_string( $part['background'][ $key ] ?? null ) || ( is_array( $objects ) && array() !== self::shown( $objects ) ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * A moved design into a draft's own (phase 74, "Get the design from
 	 * another product"): the sides it lands on are replaced, with exactly the
 	 * threads that came along (none: the pack's own), and the stitch colour
@@ -200,6 +301,26 @@ final class DesignTransfer {
 				$threads[ $key ] = $moved['threads'][ $key ];
 			} else {
 				unset( $threads[ $key ] );
+			}
+		}
+
+		// Phase 87: a cover's side brings its background and its models' frames; the draft's own of that side go
+		// (an embroidered side has neither).
+		foreach ( array( 'background', 'models' ) as $field ) {
+			$values = is_array( $merged[ $field ] ?? null ) ? $merged[ $field ] : array();
+
+			foreach ( array_keys( is_array( $moved['sides'] ?? null ) ? $moved['sides'] : array() ) as $key ) {
+				if ( isset( $moved[ $field ][ $key ] ) ) {
+					$values[ $key ] = $moved[ $field ][ $key ];
+				} else {
+					unset( $values[ $key ] );
+				}
+			}
+
+			unset( $merged[ $field ] );
+
+			if ( array() !== $values ) {
+				$merged[ $field ] = $values;
 			}
 		}
 
@@ -276,6 +397,70 @@ final class DesignTransfer {
 	}
 
 	/**
+	 * A cover side's objects on another cover's side (phase 87, ADR-151):
+	 * the whole print area fills the target's, scaled as little as covers
+	 * it and centred, so a design to the edges stays to the edges and a logo
+	 * keeps its place. On a side of the same size nothing changes.
+	 *
+	 * @param array<mixed> $objects The side's objects.
+	 * @param BaseView     $from    Its side.
+	 * @param BaseView     $to      The target side.
+	 * @return list<array<mixed>>
+	 */
+	public static function fill( array $objects, BaseView $from, BaseView $to ): array {
+		$objects            = array_values( array_filter( $objects, 'is_array' ) );
+		[ $width, $height ] = $from->print_pixels();
+		[ $wide, $high ]    = $to->print_pixels();
+
+		if ( $width < 1 || $height < 1 || ( $width === $wide && $height === $high ) ) {
+			return $objects;
+		}
+
+		$factor = max( $wide / $width, $high / $height );
+
+		foreach ( $objects as $at => $item ) {
+			$objects[ $at ]['x']      = round( $wide / 2 + ( self::number( $item, 'x' ) - $width / 2 ) * $factor, 4 );
+			$objects[ $at ]['y']      = round( $high / 2 + ( self::number( $item, 'y' ) - $height / 2 ) * $factor, 4 );
+			$objects[ $at ]['scaleX'] = round( self::number( $item, 'scaleX', 1.0 ) * $factor, 4 );
+			$objects[ $at ]['scaleY'] = round( self::number( $item, 'scaleY', 1.0 ) * $factor, 4 );
+		}
+
+		return $objects;
+	}
+
+	/**
+	 * Which used side goes where: the same key first (a beanie's front on a
+	 * cap's front), then the free ones in order.
+	 *
+	 * @phpstan-param list<string> $used
+	 *
+	 * @param array<string, BaseView> $sources The sides that can move.
+	 * @param array<string, BaseView> $targets The sides they can land on.
+	 * @param string[]                $used    The design's used sides.
+	 * @return array<string, string>
+	 */
+	private static function pairs( array $sources, array $targets, array $used ): array {
+		$map = array();
+
+		foreach ( array( true, false ) as $same ) {
+			foreach ( array_keys( $sources ) as $key ) {
+				if ( isset( $map[ $key ] ) || ! in_array( $key, $used, true ) ) {
+					continue;
+				}
+
+				$free   = array_diff( array_keys( $targets ), $map );
+				$to_key = $same ? ( in_array( $key, $free, true ) ? $key : null ) : ( array_values( $free )[0] ?? null );
+
+				if ( null !== $to_key ) {
+					$map[ $key ] = $to_key;
+				}
+			}
+		}
+
+		return $map;
+	}
+
+	/**
 	 * The objects that show.
 	 *
 	 * @param array<mixed> $objects Objects.
@@ -314,7 +499,8 @@ final class DesignTransfer {
 
 		foreach ( array_merge( array( $design ), is_array( $design['designs'] ?? null ) ? array_filter( $design['designs'], 'is_array' ) : array() ) as $part ) {
 			foreach ( is_array( $part['sides'] ?? null ) ? $part['sides'] : array() as $key => $objects ) {
-				if ( is_array( $objects ) && array() !== $objects && ! in_array( (string) $key, $keys, true ) ) {
+				// A side with only a background colour is used too (a cover, phase 87).
+				if ( ( ( is_array( $objects ) && array() !== $objects ) || is_string( $part['background'][ $key ] ?? null ) ) && ! in_array( (string) $key, $keys, true ) ) {
 					$keys[] = (string) $key;
 				}
 			}

@@ -389,6 +389,11 @@ final class BaseProductActions {
 					$this->bases->set_model_shape( $id, $size, is_array( $shape ) ? $shape : array() );
 
 					return BaseProductsPage::edit_url( $id, 'shape_saved' );
+				case 'cover_group':
+					// Phase 87 (ADR-151): covers with the same group name can take each other's designs.
+					$this->bases->set_cover_group( $id, sanitize_text_field( $text( 'cover_group' ) ) );
+
+					return BaseProductsPage::edit_url( $id, 'cover_group_saved' );
 				case 'model_wrap':
 					// Phase 84 (the owner's note 2026-12-22): some cases print around their edges.
 					$this->bases->set_model_wrap(

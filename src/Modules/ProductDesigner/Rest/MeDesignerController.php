@@ -1630,6 +1630,8 @@ final class MeDesignerController extends RestController {
 			// Phase 83 (ADR-145): also the shapes of a phone case's models.
 			'share_formats'    => ( array() !== array_filter( $base->views, static fn( BaseView $view ): bool => array() !== $view->formats && ! isset( $models[ $view->key ] ) ) || array() !== $shapes ) && ( $stored['share_formats'] ?? false ),
 			// Phase 78: the sizes made of each colour key, null when every pair is made; and the most variations.
+			// Phase 87 (ADR-151): which covers a design can be copied between, as a token (not the administrator's name).
+			'cover_group'      => '' === ( $stored['cover_group'] ?? '' ) || array() === $models ? '' : substr( md5( $stored['cover_group'] ), 0, 12 ),
 			'pairs'            => self::pairs( $base, $stored ),
 			'max_variations'   => DesignerVariations::MAX,
 			// Phase 81 (ADR-143): the third choice, e.g. a screen protector; null for none.

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import type { DesignerBase, DesignerMoved } from '../api/designer';
 import {
 	canMove,
+	isLinkedCover,
 	MoveDesign,
 	movedNotice,
 } from '../sections/designer/MoveDesign';
@@ -123,5 +124,65 @@ describe( 'Use on another product', () => {
 			'/merchboard/v1/me/designer/products/7/move',
 			'/merchboard/v1/me/designer/products/7/import',
 		] );
+	} );
+
+	it( 'is offered between covers the administrator linked (phase 87)', () => {
+		const cover = ( id: number, group: string, open = true ) =>
+			( {
+				...base( id, false ),
+				coverGroup: group,
+				open,
+			} ) as DesignerBase;
+
+		expect( canMove( [ cover( 1, 'a1' ), cover( 2, 'a1' ) ], 1 ) ).toBe(
+			true
+		);
+		expect(
+			isLinkedCover( [ cover( 1, 'a1' ), cover( 2, 'b2' ) ], 1 )
+		).toBe( false );
+		expect( isLinkedCover( [ cover( 1, '' ), cover( 2, '' ) ], 1 ) ).toBe(
+			false
+		);
+		expect(
+			isLinkedCover( [ cover( 1, 'a1' ), cover( 2, 'a1', false ) ], 1 )
+		).toBe( false );
+		expect( canMove( [ cover( 1, 'a1' ), base( 2, true ) ], 1 ) ).toBe(
+			false
+		);
+	} );
+
+	it( 'tells about a cover that it fills the other one', async () => {
+		const notice = movedNotice( moved( [], [] ), 'to', true );
+
+		expect( notice.tone ).toBe( 'success' );
+		expect( notice.text ).toContain( 'is on the new cover and fills it' );
+		expect(
+			movedNotice( moved( [ 'Back' ], [] ), 'from', true ).text
+		).toContain( 'Not on this cover: Back.' );
+
+		mockApi( {
+			'GET /merchboard/v1/me/designer/products/7/import': () =>
+				response( 200, { products: [] } ),
+		} );
+
+		rendered = render(
+			<MoveDesign
+				id={ 7 }
+				title="Tough"
+				direction="from"
+				cover
+				onMoved={ () => undefined }
+				onClose={ () => undefined }
+			/>
+		);
+		await flush();
+
+		const text = document.querySelector( '[role="dialog"]' )?.textContent;
+
+		expect( text ).toContain( 'scaled to fill it' );
+		expect( text ).toContain(
+			'You have no other design on this cover or a linked one yet.'
+		);
+		expect( text ).not.toContain( 'embroidery' );
 	} );
 } );

@@ -2,7 +2,8 @@
  * Phase 74 (ADR-133): an embroidered design, e.g. the text on a beanie, on
  * another product with the same kind of embroidery, e.g. a cap. It keeps its
  * size in millimetres, so the embroidery is the same and costs no new
- * digitization fee. Both ways:
+ * digitization fee. Phase 87 (ADR-151): a cover's design on another cover the
+ * administrator linked to it, filling it. Both ways:
  *
  * - "Use on another product": a new draft on the product chosen.
  * - "Get the design from another product": another of the creator's
@@ -32,6 +33,8 @@ export interface MoveDesignProps {
 	readonly id: number;
 	readonly title: string;
 	readonly direction: MoveDirection;
+	/** Whether the design is a cover's (phase 87); else embroidery. */
+	readonly cover?: boolean;
 	/** Called with the product to open: the new draft, or this one. */
 	readonly onMoved: ( moved: DesignerMoved ) => void;
 	readonly onClose: () => void;
@@ -44,9 +47,35 @@ interface Choice {
 }
 
 /**
+ * Whether a design's base product is a cover linked to another offered
+ * cover (phase 87).
+ *
+ * @param bases  The offered base products.
+ * @param baseId The design's base product.
+ */
+export function isLinkedCover(
+	bases: readonly DesignerBase[],
+	baseId: number
+): boolean {
+	const group = bases.find( ( base ) => base.id === baseId )?.coverGroup;
+
+	return (
+		group !== undefined &&
+		group !== '' &&
+		bases.some(
+			( base ) =>
+				base.id !== baseId &&
+				base.open !== false &&
+				base.coverGroup === group
+		)
+	);
+}
+
+/**
  * Whether a design's base product has embroidered sides, and another offered
- * product has too: only then can a design go between them. The server
- * decides which ones (the same provider).
+ * product has too, or it is a cover linked to another (phase 87): only then
+ * can a design go between them. The server decides which ones (the same
+ * provider for embroidery).
  *
  * @param bases  The offered base products.
  * @param baseId The design's base product.
@@ -55,6 +84,10 @@ export function canMove(
 	bases: readonly DesignerBase[],
 	baseId: number
 ): boolean {
+	if ( isLinkedCover( bases, baseId ) ) {
+		return true;
+	}
+
 	// Phase 80: a target must be open to the creator; the design's own product may be closed.
 	const stitched = bases.filter(
 		( base ) =>
@@ -72,11 +105,38 @@ export function canMove(
  *
  * @param moved     The product and what did not come along as it was.
  * @param direction Which way the design went.
+ * @param cover     Whether it was a cover's design (phase 87).
  */
 export function movedNotice(
 	moved: DesignerMoved,
-	direction: MoveDirection = 'to'
+	direction: MoveDirection = 'to',
+	cover = false
 ): { tone: 'success' | 'info'; text: string } {
+	if ( cover ) {
+		const text =
+			direction === 'to'
+				? __(
+						'The design is on the new cover and fills it. Check the edges on a few models and send it for approval.',
+						'merchboard'
+					)
+				: __(
+						'The design is here and fills the cover. Check the edges on a few models and save.',
+						'merchboard'
+					);
+
+		return moved.dropped.length > 0
+			? {
+					tone: 'info',
+					text: sprintf(
+						/* translators: 1: what was done, 2: side names, e.g. "Back". */
+						__( '%1$s Not on this cover: %2$s.', 'merchboard' ),
+						text,
+						moved.dropped.join( ', ' )
+					),
+				}
+			: { tone: 'success', text };
+	}
+
 	const parts: string[] = [
 		direction === 'to'
 			? __(
@@ -162,6 +222,58 @@ async function choices(
 }
 
 /**
+ * What the dialog says when there is nothing to choose.
+ *
+ * @param direction Which way.
+ * @param cover     Whether it is a cover's design (phase 87).
+ */
+function emptyText( direction: MoveDirection, cover: boolean ): string {
+	if ( cover ) {
+		return direction === 'to'
+			? __(
+					'There is no other cover linked to this one yet.',
+					'merchboard'
+				)
+			: __(
+					'You have no other design on this cover or a linked one yet.',
+					'merchboard'
+				);
+	}
+
+	return direction === 'to'
+		? __(
+				'There is no other product with the same embroidery yet.',
+				'merchboard'
+			)
+		: __(
+				'You have no other design with the same embroidery yet.',
+				'merchboard'
+			);
+}
+
+/**
+ * What the dialog says about a cover's design (phase 87).
+ *
+ * @param direction Which way.
+ * @param title     The design's title.
+ */
+function coverIntro( direction: MoveDirection, title: string ): string {
+	return direction === 'to'
+		? sprintf(
+				/* translators: %s: design title. */
+				__(
+					'"%s" becomes a new draft on the cover you choose. The design is scaled to fill the new cover, so the edges may be cut a little; check it before you send it for approval.',
+					'merchboard'
+				),
+				title
+			)
+		: __(
+				'The design you choose comes onto this cover, scaled to fill it, so the edges may be cut a little. It replaces what is on the cover now; your colours, models and price stay.',
+				'merchboard'
+			);
+}
+
+/**
  * The dialog.
  *
  * @param props           Props.
@@ -173,6 +285,7 @@ async function choices(
  */
 export function MoveDesign( props: MoveDesignProps ) {
 	const { id, direction, onMoved } = props;
+	const cover = props.cover === true;
 	const [ options, setOptions ] = useState< Choice[] | null >( null );
 	const [ failed, setFailed ] = useState( false );
 	const [ busy, setBusy ] = useState< number | null >( null );
@@ -220,19 +333,7 @@ export function MoveDesign( props: MoveDesignProps ) {
 			<Skeleton label={ __( 'Loading the products…', 'merchboard' ) } />
 		);
 	} else if ( options !== null && options.length === 0 ) {
-		body = (
-			<p>
-				{ direction === 'to'
-					? __(
-							'There is no other product with the same embroidery yet.',
-							'merchboard'
-						)
-					: __(
-							'You have no other design with the same embroidery yet.',
-							'merchboard'
-						) }
-			</p>
-		);
+		body = <p>{ emptyText( direction, cover ) }</p>;
 	} else {
 		body = (
 			<ul className="merchboard-product-designer__move-targets">
@@ -262,7 +363,8 @@ export function MoveDesign( props: MoveDesignProps ) {
 			onClose={ props.onClose }
 		>
 			<p>
-				{ direction === 'to'
+				{ cover ? coverIntro( direction, props.title ) : null }
+				{ ! cover && direction === 'to'
 					? sprintf(
 							/* translators: %s: design title. */
 							__(
@@ -271,10 +373,13 @@ export function MoveDesign( props: MoveDesignProps ) {
 							),
 							props.title
 						)
-					: __(
+					: null }
+				{ ! cover && direction === 'from'
+					? __(
 							'The embroidery of the design you choose comes onto this product in the same size in millimetres, so an embroidery you have paid for before costs no new fee. It replaces what is on the sides it lands on; your other sides and colour designs stay.',
 							'merchboard'
-						) }
+						)
+					: null }
 			</p>
 			{ failed ? (
 				<Alert tone="danger">

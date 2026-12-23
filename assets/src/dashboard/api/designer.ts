@@ -250,6 +250,11 @@ export interface DesignerBase {
 	/** Whether a poster's formats can share one design (ADR-118). */
 	readonly shareFormats: boolean;
 	/**
+	 * Phase 87 (ADR-151): a token shared by the covers a design can be copied
+	 * between; empty or absent for none.
+	 */
+	readonly coverGroup?: string;
+	/**
 	 * The sizes made of each colour key (phase 78); null when every colour is
 	 * made in every size.
 	 */
@@ -1267,6 +1272,9 @@ function parseBase( value: unknown ): DesignerBase | null {
 					? value.color_label
 					: '',
 				shareFormats: value.share_formats === true,
+				coverGroup: isString( value.cover_group )
+					? value.cover_group
+					: '',
 				pairs: parsePairs( value.pairs ),
 				maxVariations: isInt( value.max_variations, 1 )
 					? value.max_variations

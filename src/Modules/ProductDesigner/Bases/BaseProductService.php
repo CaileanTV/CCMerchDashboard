@@ -18,6 +18,7 @@ use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignTransfer;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
@@ -1435,6 +1436,45 @@ class BaseProductService {
 						'base_name'      => $base->name,
 						'version'        => $base->version,
 						'changed_fields' => array( 'share_formats' ),
+						'status'         => $base->status,
+					)
+				);
+			}
+		);
+	}
+
+	/**
+	 * A cover's group (phase 87, ADR-151): covers with the same group name
+	 * can take each other's designs. Nothing a design was made on changes:
+	 * no new version.
+	 *
+	 * @param int    $id    Base product.
+	 * @param string $group The group name; '' for none.
+	 * @throws DesignerException When the user may not or the base product is unknown.
+	 * @throws DatabaseException When it cannot be stored.
+	 */
+	public function set_cover_group( int $id, string $group ): void {
+		self::authorize();
+
+		$base     = $this->existing( $id );
+		$provider = $this->bases->provider( $id );
+		$group    = DesignTransfer::group( $group );
+
+		if ( null === $provider || $provider['cover_group'] === $group ) {
+			return;
+		}
+
+		$this->transaction->run(
+			function () use ( $id, $group, $base ): void {
+				$this->bases->set_cover_group( $id, $group );
+				$this->audit->record(
+					AuditAction::DesignerBaseChanged,
+					null,
+					array(
+						'base_id'        => $id,
+						'base_name'      => $base->name,
+						'version'        => $base->version,
+						'changed_fields' => array( 'cover_group' ),
 						'status'         => $base->status,
 					)
 				);

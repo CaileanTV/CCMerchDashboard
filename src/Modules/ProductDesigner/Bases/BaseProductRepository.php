@@ -12,6 +12,7 @@ namespace MerchBoard\Modules\ProductDesigner\Bases;
 use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Tables;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignTransfer;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\WooCommerce\Sales\SalesAmount;
@@ -701,7 +702,7 @@ class BaseProductRepository {
 	 * base product.
 	 *
 	 * @param int $id Id.
-	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
+	 * @return array{source: string, ref: string, placements: array<string, string>, variants: array<string, array<string, string>>, slots: array<string, string>, flat: bool, photos: list<string>, stitches: list<string>, techniques: array<string, string>, options: array<mixed>, axes: array<string, string>, uids: array<string, array<string, string>>, scenes: array<string, list<int>>, share_formats: bool, cover_group: string, gelato_thumbs: array<string, int>, gelato_photos: list<int>|null, printify_thumbs: array<string, int>, printify_photos: list<string>|null, printify_drawings: array<string, int>, printify_models: bool, printify_main: list<string>, printify_cameras: list<string>, printify_templates: array<string, int>, printify_template_misses: array{files: list<string>, sizes: list<string>}, model_shapes: array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}>, model_shape_notes: array<string, string>, merged_sides: array<string, array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}>, model_wrap: bool|null, prodigi_scenes: list<string>|null, prodigi_masks: array<string, string>, prodigi_available: list<string>|null, prodigi_refused: list<string>, prodigi_removed: array<string, string>, prodigi_warnings: list<array{code: string, name: string, width_mm: int, height_mm: int, sizes: list<string>}>, sku_regions: array<string, list<string>>, prodigi_regions: list<string>, prodigi_region_mode: string, prodigi_sku_on: list<string>, prodigi_sku_off: list<string>, prodigi_hung: list<string>, prodigi_sheet: string, prodigi_areas: array<string, string>, prodigi_fulfillment: array{at: int, rows: list<array{place: string, sku: string, country: string, lab: string, error: string}>}|null}|null
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	public function provider( int $id ): ?array {
@@ -749,6 +750,8 @@ class BaseProductRepository {
 			'uids'                     => self::nested( $current && is_array( $decoded['uids'] ?? null ) ? $decoded['uids'] : array() ),
 			'scenes'                   => self::positions( $current && is_array( $decoded['scenes'] ?? null ) ? $decoded['scenes'] : array() ),
 			'share_formats'            => ! ( $current && false === ( $decoded['share_formats'] ?? true ) ),
+			// Phase 87 (ADR-151): the covers whose designs can go between them share a group name; '' for none.
+			'cover_group'              => $current && is_string( $decoded['cover_group'] ?? null ) ? DesignTransfer::group( $decoded['cover_group'] ) : '',
 			'gelato_thumbs'            => array_filter( array_map( static fn( mixed $id ): int => is_int( $id ) ? $id : 0, $current && is_array( $decoded['gelato_thumbs'] ?? null ) ? $decoded['gelato_thumbs'] : array() ) ),
 			'gelato_photos'            => $current && is_array( $decoded['gelato_photos'] ?? null ) ? array_values( array_unique( array_filter( $decoded['gelato_photos'], static fn( mixed $n ): bool => is_int( $n ) && $n >= 0 && $n < 100 ) ) ) : null,
 			'printify_thumbs'          => self::camera_thumbs( $current && is_array( $decoded['printify_thumbs'] ?? null ) ? $decoded['printify_thumbs'] : array() ),
@@ -1400,6 +1403,18 @@ class BaseProductRepository {
 	 */
 	public function set_share_formats( int $id, bool $on ): void {
 		$this->set_template_field( $id, 'share_formats', $on );
+	}
+
+	/**
+	 * Stores a cover's group (phase 87, ADR-151): covers with the same group
+	 * name can take each other's designs; '' for none.
+	 *
+	 * @param int    $id    Id.
+	 * @param string $group The group name.
+	 * @throws DatabaseException When it cannot be read or stored.
+	 */
+	public function set_cover_group( int $id, string $group ): void {
+		$this->set_template_fields( $id, array( 'cover_group' => DesignTransfer::group( $group ) ) );
 	}
 
 	/**

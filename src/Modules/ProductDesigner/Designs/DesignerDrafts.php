@@ -243,13 +243,15 @@ class DesignerDrafts {
 		$from    = $this->bases->find( (int) $row['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
 		$base    = $this->active_base( $target, $creator );
 
-		if ( ! DesignTransfer::allowed( $from, $base ) ) {
+		$groups = array( $this->cover_group( $from ), $this->cover_group( $base ) );
+
+		if ( ! DesignTransfer::allowed( $from, $base, ...$groups ) ) {
 			self::refuse( DesignerException::DESIGN_TRANSFER );
 		}
 
 		$stored   = json_decode( (string) $version['design'], true );
 		$stitches = $this->bases->provider( (int) $base->id )['stitches'] ?? array();
-		$moved    = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches );
+		$moved    = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches, DesignTransfer::covers( $from, $base, ...$groups ) );
 
 		if ( array() === $moved['moved'] ) {
 			self::refuse( DesignerException::DESIGN_TRANSFER );
@@ -323,13 +325,16 @@ class DesignerDrafts {
 		$version = $this->products->newest( $source ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 		$from    = $this->bases->find( (int) $other['base_id'] ) ?? self::refuse( DesignerException::BASE_UNKNOWN );
 
-		if ( $source === $product || ! DesignTransfer::importable( $from, $base ) ) {
+		$groups = array( $this->cover_group( $from ), $this->cover_group( $base ) );
+
+		if ( $source === $product || ! DesignTransfer::importable( $from, $base, ...$groups ) ) {
 			self::refuse( DesignerException::DESIGN_TRANSFER );
 		}
 
 		$stored   = json_decode( (string) $version['design'], true );
 		$stitches = $this->bases->provider( (int) $base->id )['stitches'] ?? array();
-		$moved    = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches );
+		// Phase 87: a cover's design from another product on the same cover or a linked one.
+		$moved = DesignTransfer::move( is_array( $stored ) ? $stored : array(), $from, $base, $stitches, $from->id === $base->id || DesignTransfer::covers( $from, $base, ...$groups ) );
 
 		if ( array() === $moved['moved'] ) {
 			self::refuse( DesignerException::DESIGN_TRANSFER );
@@ -395,10 +400,13 @@ class DesignerDrafts {
 				$bases[ $base_id ] = $this->bases->find( $base_id );
 			}
 
-			$design = null === $bases[ $base_id ] || ! DesignTransfer::importable( $bases[ $base_id ], $base ) ? null : json_decode( (string) ( $this->products->version( (int) $other['version_id'] )['design'] ?? '' ), true );
+			$from   = $bases[ $base_id ];
+			$groups = null === $from ? array( '', '' ) : array( $this->cover_group( $from ), $this->cover_group( $base ) );
+			$design = null === $from || ! DesignTransfer::importable( $from, $base, ...$groups ) ? null : json_decode( (string) ( $this->products->version( (int) $other['version_id'] )['design'] ?? '' ), true );
+			// Only a design with embroidery to bring, or a cover's design from the same or a linked cover (phase 87).
+			$cover = null !== $from && ( $from->id === $base->id || DesignTransfer::covers( $from, $base, ...$groups ) );
 
-			// Only a design with embroidery to bring.
-			if ( null !== $bases[ $base_id ] && is_array( $design ) && DesignTransfer::has_embroidery( $design, $bases[ $base_id ] ) ) {
+			if ( null !== $from && is_array( $design ) && ( DesignTransfer::has_embroidery( $design, $from ) || ( $cover && DesignTransfer::has_cover( $design, $from ) ) ) ) {
 				$sources[] = array(
 					'id'    => $id,
 					'title' => (string) $other['title'],
@@ -429,7 +437,21 @@ class DesignerDrafts {
 		// Phase 80 (ADR-142): only base products open to the creator.
 		$open = $this->bases->open_to( $creator->id );
 
-		return array_values( array_filter( $this->bases->all(), static fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) && DesignTransfer::allowed( $from, $base ) ) );
+		$group = $this->cover_group( $from );
+
+		return array_values( array_filter( $this->bases->all(), fn( BaseProduct $base ): bool => BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) && DesignTransfer::allowed( $from, $base, $group, $this->cover_group( $base ) ) ) );
+	}
+
+	/**
+	 * A base product's cover group (phase 87, ADR-151): the name the
+	 * administrator gave the covers whose designs can go between them; ''
+	 * for none.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	private function cover_group( BaseProduct $base ): string {
+		return null === $base->id ? '' : DesignTransfer::group( $this->bases->provider( $base->id )['cover_group'] ?? '' );
 	}
 
 	/**

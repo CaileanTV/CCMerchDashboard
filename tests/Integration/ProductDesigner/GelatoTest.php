@@ -415,6 +415,7 @@ final class GelatoTest extends IntegrationTestCase {
 				),
 				'scenes'                   => array(),
 				'share_formats'            => true,
+				'cover_group'              => '',
 				// One thumbnail of the one image each render gives (ADR-119).
 				'gelato_thumbs'            => array_slice( $this->bases->provider( $id )['gelato_thumbs'] ?? array(), 0, 1, true ),
 				'gelato_photos'            => null,

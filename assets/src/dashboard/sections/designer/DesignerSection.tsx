@@ -29,7 +29,7 @@ import { ConfirmDelete } from './ConfirmDelete';
 import { DeletedDesigns } from './DeletedDesigns';
 import { DesignerEditor } from './DesignerEditor';
 import type { EditorNotice } from './DesignerEditor';
-import { MoveDesign, movedNotice } from './MoveDesign';
+import { isLinkedCover, MoveDesign, movedNotice } from './MoveDesign';
 import { MyDesigns } from './MyDesigns';
 import { ProductWishes } from './ProductWishes';
 
@@ -49,6 +49,8 @@ export function DesignerSection() {
 	const [ moving, setMoving ] = useState< {
 		readonly id: number;
 		readonly title: string;
+		/** Phase 87: a cover's design. */
+		readonly cover: boolean;
 	} | null >( null );
 	const [ editorNotice, setEditorNotice ] = useState< EditorNotice | null >(
 		null
@@ -373,6 +375,10 @@ export function DesignerSection() {
 									setMoving( {
 										id: product.id,
 										title: product.title,
+										cover: isLinkedCover(
+											overview.bases,
+											product.baseId
+										),
 									} )
 								}
 								onDelete={ ( product ) =>
@@ -428,11 +434,14 @@ export function DesignerSection() {
 					id={ moving.id }
 					title={ moving.title }
 					direction="to"
+					cover={ moving.cover }
 					onClose={ () => setMoving( null ) }
 					onMoved={ ( moved ) => {
 						setMoving( null );
 						setStartColor( null );
-						setEditorNotice( movedNotice( moved ) );
+						setEditorNotice(
+							movedNotice( moved, 'to', moving.cover )
+						);
 						setOpen( moved.product );
 						load();
 					} }

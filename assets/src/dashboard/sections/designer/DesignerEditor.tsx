@@ -131,7 +131,7 @@ import {
 	NEW_DESIGN,
 } from './ColorDesigns';
 import { ImagePicker } from './ImagePicker';
-import { canMove, MoveDesign, movedNotice } from './MoveDesign';
+import { canMove, isLinkedCover, MoveDesign, movedNotice } from './MoveDesign';
 import type { MoveDirection } from './MoveDesign';
 import { SubmitDialog } from './SubmitDialog';
 import { storedChoiceColor } from './ProviderImages';
@@ -2122,9 +2122,17 @@ function Editor( props: EditorProps ) {
 					id={ product.id }
 					title={ fullName }
 					direction={ moving }
+					cover={ isLinkedCover( overview.bases, base.id ) }
 					onClose={ () => setMoving( null ) }
 					onMoved={ ( moved ) =>
-						onProduct( moved.product, movedNotice( moved, moving ) )
+						onProduct(
+							moved.product,
+							movedNotice(
+								moved,
+								moving,
+								isLinkedCover( overview.bases, base.id )
+							)
+						)
 					}
 				/>
 			) }

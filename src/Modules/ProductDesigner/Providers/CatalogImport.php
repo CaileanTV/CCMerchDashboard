@@ -1591,6 +1591,8 @@ class CatalogImport {
 					'uids'                     => $provider['uids'] ?? array(),
 					'scenes'                   => array_filter( $scenes ),
 					'share_formats'            => $provider['share_formats'] ?? true,
+					// Phase 87: the administrator's cover group stays.
+					'cover_group'              => $provider['cover_group'] ?? '',
 					'gelato_thumbs'            => $printify ? array() : $thumbs,
 					// A choice made before stays for the images there still are; none made is every image.
 					'gelato_photos'            => $printify || null === $photos ? null : array_values( array_intersect( $photos, array_map( 'intval', array_keys( $thumbs ) ) ) ),

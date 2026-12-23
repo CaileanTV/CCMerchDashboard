@@ -294,6 +294,7 @@ final class PrintfulTest extends IntegrationTestCase {
 				'uids'                     => array(),
 				'scenes'                   => array(),
 				'share_formats'            => true,
+				'cover_group'              => '',
 				'gelato_thumbs'            => array(),
 				'gelato_photos'            => null,
 				'printify_thumbs'          => array(),

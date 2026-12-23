@@ -27,6 +27,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\WeightRules;
 use MerchBoard\Modules\ProductDesigner\Bases\BlankImages;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignTransfer;
 use MerchBoard\Modules\ProductDesigner\Files\Clipart;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
@@ -272,6 +273,65 @@ final class BaseProductsPage {
 		}
 
 		echo '<p class="description">' . esc_html__( 'Each model shows the first camera of the list it has; a model with none of them shows Printify\'s own main photo. A value of the extra choice (e.g. with a screen protector) with none of them shows the photo of the same model without it, never its packaging. The list of cameras grows once the catalog photos per model are made. Applies to designs sent in from now on.', 'merchboard' ) . '</p></td></tr>';
+	}
+
+	/**
+	 * The cover group (phase 87, ADR-151): covers with the same group name
+	 * can take each other's designs. Shown on a base product with model
+	 * sides, with the other covers in its group.
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 * @throws DatabaseException When the base products cannot be read.
+	 */
+	private function render_cover_group( BaseProduct $base, array $provider ): void {
+		if ( array() === ModelFrames::sides( $base, $base->source ) ) {
+			return;
+		}
+
+		$group  = (string) ( $provider['cover_group'] ?? '' );
+		$groups = array();
+		$linked = array();
+
+		foreach ( $this->bases->all() as $other ) {
+			if ( $other->id === $base->id || BaseProduct::RETIRED === $other->status || array() === ModelFrames::sides( $other, $other->source ) ) {
+				continue;
+			}
+
+			$name = (string) ( $this->bases->provider( (int) $other->id )['cover_group'] ?? '' );
+
+			if ( '' !== $name ) {
+				$groups[ $name ] = true;
+			}
+
+			if ( '' !== $group && $name === $group ) {
+				$linked[] = $other->name . ' (' . $other->source . ')';
+			}
+		}
+
+		$action = '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+
+		echo '<hr><h3 id="merchboard-cover-group">' . esc_html__( 'Linked covers', 'merchboard' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Give the covers of the same kind the same group name, e.g. "tough". Creators can then copy a design from one of them to another with "Use on another product" and "Get the design from another product", also between providers. The design fills each cover; covers without a group are never linked.', 'merchboard' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="cover_group">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><label>' . esc_html__( 'Cover group', 'merchboard' ) . ' <input type="text" name="cover_group" value="' . esc_attr( $group ) . '" maxlength="' . esc_attr( (string) DesignTransfer::MAX_GROUP ) . '" list="merchboard-cover-groups"></label> <button type="submit" class="button">' . esc_html__( 'Save', 'merchboard' ) . '</button></p>';
+		echo '<datalist id="merchboard-cover-groups">';
+
+		foreach ( array_keys( $groups ) as $name ) {
+			echo '<option value="' . esc_attr( (string) $name ) . '"></option>';
+		}
+
+		echo '</datalist></form>';
+
+		if ( '' === $group ) {
+			echo '<p class="description">' . esc_html__( 'No group: designs on this cover cannot be copied to other covers.', 'merchboard' ) . '</p>';
+		} elseif ( array() === $linked ) {
+			echo '<p class="description">' . esc_html__( 'No other cover has this group yet.', 'merchboard' ) . '</p>';
+		} else {
+			/* translators: %s: base product names. */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Designs can be copied to and from: %s', 'merchboard' ), implode( ', ', $linked ) ) ) . '</p>';
+		}
 	}
 
 	/**
@@ -541,6 +601,7 @@ final class BaseProductsPage {
 			'shapes_measuring'                      => array( __( 'The shapes are being measured in the background. Reload the page in a few minutes.', 'merchboard' ), 'success' ),
 			'shapes_nothing'                        => array( __( 'There was nothing to approve or measure.', 'merchboard' ), 'warning' ),
 			'shapes_approved'                       => array( __( 'The shapes were approved. Creators see them in the designer.', 'merchboard' ), 'success' ),
+			'cover_group_saved'                     => array( __( 'Saved. Creators can copy a design between the covers in the same group.', 'merchboard' ), 'success' ),
 			'wrap_saved'                            => array( __( 'Saved. Creators see the edge of the models as you chose.', 'merchboard' ), 'success' ),
 			'shape_saved'                           => array( __( 'Your shape of the model was saved and approved.', 'merchboard' ), 'success' ),
 			'shape_removed'                         => array( __( 'The model\'s shape was removed. Creators see a plain outline until it gets a new one.', 'merchboard' ), 'success' ),
@@ -1011,6 +1072,11 @@ final class BaseProductsPage {
 			// Phase 86 (ADR-150): Printful's template of each phone model.
 			if ( null !== $gelato && PrintfulCatalog::SOURCE === $gelato['source'] ) {
 				self::render_printful_guides( $base, $gelato );
+			}
+
+			// Phase 87 (ADR-151): the covers creators can copy a design between.
+			if ( null !== $gelato ) {
+				$this->render_cover_group( $base, $gelato );
 			}
 
 			$this->render_creator_access( $base );

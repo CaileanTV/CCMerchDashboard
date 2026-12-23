@@ -39,6 +39,103 @@ final class DesignTransferTest extends TestCase {
 		self::assertFalse( DesignTransfer::importable( self::tee(), self::tee() ), 'Only embroidery.' );
 	}
 
+	public function test_linked_covers_of_any_provider_take_each_others_design(): void {
+		$printify = self::cover( 4, 'printify', 70, 140 );
+		$printful = self::cover( 5, 'printful', 80, 150 );
+
+		self::assertTrue( DesignTransfer::allowed( $printify, $printful, 'tough', 'Tough' ), 'The same group, also between providers.' );
+		self::assertTrue( DesignTransfer::covers( $printify, $printful, 'tough', ' TOUGH ' ) );
+		self::assertFalse( DesignTransfer::allowed( $printify, $printful, 'tough', 'snap' ), 'Another group.' );
+		self::assertFalse( DesignTransfer::allowed( $printify, $printful ), 'Covers without a group are never linked.' );
+		self::assertFalse( DesignTransfer::allowed( $printify, $printify, 'tough', 'tough' ), 'Not onto itself.' );
+		self::assertFalse( DesignTransfer::allowed( $printify, self::tee(), 'tough', 'tough' ), 'Only covers (model sides).' );
+		self::assertTrue( DesignTransfer::importable( $printify, $printify ), 'Another design on the same cover, without a group.' );
+		self::assertTrue( DesignTransfer::importable( $printify, $printful, 'tough', 'tough' ) );
+		self::assertSame( 'tough case', DesignTransfer::group( "  Tough \t  Case " ) );
+		self::assertSame( DesignTransfer::MAX_GROUP, mb_strlen( DesignTransfer::group( str_repeat( 'æ', 60 ) ) ) );
+	}
+
+	public function test_a_cover_design_fills_the_other_cover_with_its_background_and_frames(): void {
+		$frame  = array(
+			'zoom' => 1.2,
+			'x'    => 0.5,
+			'y'    => 0.4,
+		);
+		$design = array(
+			'version'    => 1,
+			'sides'      => array( 'front' => array( self::text( 'LOGO', 413.5, 827 ) ) ),
+			'background' => array( 'front' => '#112233' ),
+			'models'     => array( 'front' => array( 'iPhone 15' => $frame ) ),
+		);
+
+		$moved = DesignTransfer::move( $design, self::cover( 4, 'printify', 70, 140 ), self::cover( 5, 'printful', 80, 150 ), array(), true );
+		$logo  = $moved['design']['sides']['front'][0] ?? array();
+
+		self::assertSame( array( 'front' => 'front' ), $moved['moved'] );
+		self::assertSame( array(), $moved['smaller'], 'Filling is no "smaller" embroidery.' );
+		// 827 × 1654 px to 945 × 1772 px: the width decides, 945 / 827.
+		self::assertEqualsWithDelta( 945 / 827, $logo['scaleX'] ?? 0, 0.0001, 'Scaled as little as covers the cover.' );
+		self::assertEqualsWithDelta( 472.5, $logo['x'] ?? 0, 0.01, 'The middle stays the middle.' );
+		self::assertEqualsWithDelta( 886, $logo['y'] ?? 0, 0.01 );
+		self::assertSame( '#112233', $moved['design']['background']['front'] ?? null );
+		self::assertSame( $frame, $moved['design']['models']['front']['iPhone 15'] ?? null, 'The models\' frames come along; the check drops those the cover lacks.' );
+
+		self::assertSame( array(), DesignTransfer::move( $design, self::cover( 4, 'printify', 70, 140 ), self::cover( 5, 'printful', 80, 150 ) )['moved'], 'Not unless the covers are linked.' );
+
+		$same = DesignTransfer::move( $design, self::cover( 4, 'printify', 70, 140 ), self::cover( 4, 'printify', 70, 140 ), array(), true );
+
+		self::assertSame( $design['sides'], $same['design']['sides'], 'The same cover: nothing changes.' );
+
+		$only = DesignTransfer::move(
+			array(
+				'sides'      => array( 'front' => array() ),
+				'background' => array( 'front' => '#ffffff' ),
+			),
+			self::cover( 4, 'printify', 70, 140 ),
+			self::cover( 5, 'printful', 80, 150 ),
+			array(),
+			true
+		);
+
+		self::assertSame( '#ffffff', $only['design']['background']['front'] ?? null, 'A cover with only a background colour moves too.' );
+	}
+
+	public function test_a_cover_design_into_a_draft_replaces_its_background_and_frames(): void {
+		$cover   = self::cover( 4, 'printify', 70, 140 );
+		$current = array(
+			'version'    => 1,
+			'sides'      => array( 'front' => array( self::text( 'OLD', 1, 1 ) ) ),
+			'background' => array( 'front' => '#000000' ),
+			'models'     => array(
+				'front' => array(
+					'iPhone 15' => array(
+						'zoom' => 2.0,
+						'x'    => 0.5,
+						'y'    => 0.5,
+					),
+				),
+			),
+		);
+		$moved   = DesignTransfer::move( array( 'sides' => array( 'front' => array( self::text( 'NEW', 400, 800 ) ) ) ), $cover, $cover, array(), true )['design'];
+		$merged  = DesignTransfer::merge( $current, $moved );
+
+		self::assertSame( 'NEW', $merged['sides']['front'][0]['text'] ?? null );
+		self::assertArrayNotHasKey( 'background', $merged, 'The other design had no background colour.' );
+		self::assertArrayNotHasKey( 'models', $merged, 'Nor frames of its own.' );
+		self::assertTrue( DesignTransfer::has_cover( $current, $cover ) );
+		self::assertTrue(
+			DesignTransfer::has_cover(
+				array(
+					'sides'      => array(),
+					'background' => array( 'front' => '#ffffff' ),
+				),
+				$cover
+			)
+		);
+		self::assertFalse( DesignTransfer::has_cover( array( 'sides' => array( 'front' => array( array_merge( self::text( 'A', 1, 1 ), array( 'hidden' => true ) ) ) ) ), $cover ) );
+		self::assertFalse( DesignTransfer::has_cover( $current, self::tee() ), 'A tee is no cover.' );
+	}
+
 	public function test_a_beanie_front_lands_on_the_cap_front_in_the_same_millimetres_and_is_the_same_embroidery(): void {
 		$design = array(
 			'version' => 1,
@@ -343,6 +440,48 @@ final class DesignTransferTest extends TestCase {
 	/**
 	 * A printed T-shirt of the same provider.
 	 */
+	/**
+	 * A phone cover: one model side (phase 84/86).
+	 *
+	 * @param int    $id        Id.
+	 * @param string $source    Provider.
+	 * @param int    $width_mm  Print width.
+	 * @param int    $height_mm Print height.
+	 */
+	private static function cover( int $id, string $source, int $width_mm, int $height_mm ): BaseProduct {
+		$area = array(
+			'x'      => 0,
+			'y'      => 0,
+			'width'  => 10,
+			'height' => 10,
+		);
+		$view = new BaseView(
+			'front',
+			'Front',
+			1000,
+			1000,
+			array( 'background' => 1 ),
+			$area,
+			$width_mm,
+			$height_mm,
+			300,
+			'',
+			false,
+			null,
+			array(),
+			false,
+			array(),
+			array(
+				'iPhone 15' => array(
+					'width_mm'  => (float) $width_mm,
+					'height_mm' => (float) $height_mm,
+				),
+			)
+		);
+
+		return self::product( $id, $source, 'Tough Case', array( $view ) );
+	}
+
 	private static function tee(): BaseProduct {
 		return self::product( 3, 'gelato', 'Tee', array( self::view( 'front', 'Front', 300, 400, 150, '' ) ) );
 	}
