@@ -659,7 +659,7 @@ Siden 2.22.0 (fase 86, ADR-150) er Printfuls telefoncovers også modelsider, og 
 
 Admin (`admin-post.php?action=merchboard_model_template&base=<id>&size=<model>&format=png|svg&_wpnonce=…`): en models skabelon som vedhæftet fil. Uden `size` sendes en ZIP med alle modellers PNG og SVG. Kræver `merchboard_manage_designer` og en nonce bundet til grundproduktet.
 
-Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu.
+Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu. Siden 2.22.0 har Printful-covers med en modelside også `model_photos` (fase 89, ADR-153), i samme form.
 
 Offentlig (ingen login), kun til Printful: `GET /merchboard/v1/designer-blank/{w}x{h}?expires=…&signature=…` giver et helt gennemsigtigt PNG i den størrelse (`no-store`, `nosniff`). Signaturen har sit eget HMAC-domæne og gælder højst 1 time. Ellers svarer ruten 404.
 

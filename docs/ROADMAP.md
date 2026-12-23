@@ -11,8 +11,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers) og 88 (Printful-mockups vælges på grundproduktet), alle i 2.22.0 |
-| Kommende | Ingen. Nye faser får næste ledige nummer (89) og skrives her under overblikket. Næste beslutning får ADR-153 |
+| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
+| Kommende | Ingen. Nye faser får næste ledige nummer (90) og skrives her under overblikket. Næste beslutning får ADR-154 |
 
 ---
 
@@ -67,6 +67,17 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - ✅ **88.1 Id ud fra navnet:** hver valgt mockup sendes som den stil med samme placering, kategori og vinkel, som opgavens varianter har (billeder af det blanke produkt, designs' mockups og "Se det færdige produkt"). Stile uden begrænsning bruges kun af modeller uden egne (d71be180, a3364663).
 - ✅ **88.2 Valg på grundproduktet:** sektionen "Mockups" læser Printfuls mockups for produktet (gemt et døgn) og viser hvert navn én gang med "på X af Y størrelser". Admin krydser af og gemmer når som helst; rækkefølgen sættes under. Importformularen viser ikke længere listen; importen starter med standardvalget.
 - ✅ **88.3 Tests og docs:** unit-tests på Printfuls rigtige opbygning, ADR-152, ADMIN, CHANGELOG og oversættelser.
+
+## Fase 89 – Printful-billeder pr. telefonmodel (projektejerens ønske 2026-12-24, version 2.22.0)
+
+**Status:** bygget 2026-12-24 (ADR-153). Venter på projektejerens test på stg sammen med fase 86–88.
+
+**Baggrund (stg-test af 2.22.0):** "det ligner lidt at den på covers kun laver mockup til en "størrelse" og ikke til samtlige forskellige varianter". Mockups af et Printful-cover blev kun lavet af den første valgte model (ADR-150), og billederne af det blanke produkt af én variant pr. farve. Projektejerens valg: "Som Printify" (ADR-144) og "Med i 2.22.0".
+
+**Trin:**
+- ✅ **89.1 Butikken:** et design på et Printful-cover får en ekstra opgave pr. valgt model ud over den første. Den viser modellens variant af hver farve med printfilen i modellens ramme og hovedmockuppen (den første i rækkefølgen) med modellens egen stil-id. Billedet bliver modellens variationers billede; produktbillede og galleri er uændrede. Højst 3 opgaver ad gangen, og først når farvernes billeder er lavet. En model, Printful afviser, får farvens billede som før.
+- ✅ **89.2 Kataloget:** jobbet `PrintfulModelPhotos` laver et blankt billede af hver model og farve, én model ad gangen, og creatorens katalog får "Se en model". Det startes, når importen er færdig, når hovedmockuppen eller varianterne ændres, og med "Hent billederne fra udbyderen". Admin ser "Katalogbilleder pr. model: X af Y modeller" under "Mockups".
+- ✅ **89.3 Tests og docs:** unit-tests, ADR-153, API, featuredokument, ADMIN, CHANGELOG og oversættelser.
 
 ---
 

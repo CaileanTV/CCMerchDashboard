@@ -571,6 +571,7 @@ Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
 - **Designeren:** skabelonen vises over modellens ramme (kanten skraveret, det sikre printområde stiplet, kamerahullet gråt) med vores egne labels "Sikkert printområde" for enden af den stiplede linje og "Kant på cover" ved det skraverede felt. Der er ingen ✓/⚠-tjek. Skabelonen kommer aldrig i print- eller mockupfiler. En model uden skabelon får det simple omrids fra fase 84.
 - **Mockups:** Printful får den første valgte models variant og printfilen skåret til modellens ramme med creatorens zoom og flyt.
 - **Gamle covers:** et cover importeret før 2.22.0 lægges sammen med knappen "Læg sammen til én side med modeller". Kladder flyttes, når de åbnes, og produkter i shoppen beholder deres filer.
+- **Billeder pr. model (fase 89, ADR-153):** hver valgt model får sin egen mockup af hovedmockuppen som billede af sine variationer i butikken. Den første model viser farvens billeder. Jobbet `PrintfulModelPhotos` laver hver models blanke billede til "Se en model" i kataloget. En model, Printful afviser, viser farvens billede.
 
 ## Gelatos miljøbilleder på plakater (fase 53, ADR-117, 2026-11-21)
 

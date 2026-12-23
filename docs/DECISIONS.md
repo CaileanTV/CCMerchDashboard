@@ -8682,3 +8682,25 @@ På stg fejlede billederne af Tough Case for Samsung (Printful-produkt 686): "st
 
 ## Consequences
 - Svarer Printful ikke, vises valget ikke, men de valgte mockups laves stadig.
+
+# ADR-153: Printful-billeder pr. telefonmodel
+
+## Date
+2026-12-24
+
+## Status
+Accepteret af projektejeren 2026-12-24 (fase 89, version 2.22.0).
+
+## Context
+På stg viste et Printful-cover samme telefon for alle modeller. Designs' mockups blev kun lavet af den første valgte model (ADR-150), og billederne af det blanke produkt af én variant pr. farve. Printify har billeder pr. model siden fase 82 (ADR-144). Projektejeren valgte samme løsning til Printful ("Som Printify") og at tage den med i 2.22.0.
+
+## Decision
+1. **Gælder automatisk** Printful-grundprodukter med en modelside (ADR-150). Der er ingen kontakt, fordi modellerne altid er forskellige telefoner.
+2. **Butikken:** ved indsendelse får hver valgt model ud over den første sin egen mockup-opgave, med modellens variant af hver farve, printfilen i modellens ramme og hovedmockuppen (den første i rækkefølgen) med modellens stil-id (ADR-152). Billedet gemmes i versionens filer (`models`, pr. farve og model) og bliver modellens variationers billede. Produktbillede og galleri er uændrede, og den første model viser farvens billede. Opgaverne starter, når farvernes billeder er lavet, højst 3 ad gangen. Afviser Printful en model, eller tager det for lang tid, får dens variationer farvens billede, og designet kan stadig godkendes.
+3. **Kataloget:** jobbet `PrintfulModelPhotos` laver hver models blanke billede i hver farve, én model ad gangen, med den hvide fil i modellens printstørrelse og hovedmockuppen som modellens stil. Det startes, når importen er færdig, når hovedmockuppen eller varianterne ændres, og med "Hent billederne fra udbyderen". Billederne fra før vises, indtil de nye er lavet. En model, Printful afviser, springes over. Creatorens katalog viser dem i "Se en model" som Printifys (`model_photos`).
+4. Billederne pr. model klippes ikke fri, som hos Printify (ADR-144).
+
+## Consequences
+- Godkendelsen af et design venter længere, fordi hver model er en opgave hos Printful.
+- Designs sendt før 2.22.0 får først billeder pr. model, når deres mockups laves igen.
+- Admin ser "Katalogbilleder pr. model: X af Y modeller" under "Mockups".

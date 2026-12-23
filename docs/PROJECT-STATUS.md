@@ -556,6 +556,12 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 88.2–88.3 bygget (ADR-152): valg af mockups på grundproduktet, tests og docs.
 - [ ] Testpakke på stg sammen med fase 86 og 87; CI grøn; tag `v2.22.0` efter projektejerens OK.
 
+### Fase 89 – Printful-billeder pr. telefonmodel (version 2.22.0, projektejerens ønske 2026-12-24)
+
+- [x] Stg-fund: mockups af Printful-covers blev kun lavet af én model.
+- [x] 89.1–89.3 bygget (ADR-153): billede pr. model i butikken og kataloget, tests og docs.
+- [ ] Testpakke på stg sammen med fase 86–88; CI grøn; tag `v2.22.0` efter projektejerens OK.
+
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 
 - [x] Koden er den samme som 2.20.0; testpakken 2.21.0 blev aldrig udgivet, og dens indhold er fjernet. Versions-bump 2.21.1, så stg med testpakken 2.21.0 kan opdateres.
