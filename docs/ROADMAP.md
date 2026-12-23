@@ -11,8 +11,31 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | Status | Faser |
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
-| I gang | Ingen |
-| Kommende | Ingen. Nye faser får næste ledige nummer (86) og skrives her under overblikket. Næste beslutning får ADR-150 |
+| I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone, 2.22.0; planlagt) |
+| Kommende | Ingen. Nye faser får næste ledige nummer (87) og skrives her under overblikket. Næste beslutning får ADR-151 |
+
+---
+
+## Fase 86 – Printfuls telefoncovers pr. model med kant og sikker zone (projektejerens ønske 2026-12-23, version 2.22.0)
+
+**Status:** planlagt 2026-12-23. 86.2 venter på, at projektejeren lægger en Printful-nøgle i miljøvariablen `PRINTFUL_TOKEN` (kun GET).
+
+**Problemet (stg-test 2026-12-23):** Printfuls covers, fx Tough Case for iPhone, bliver importeret med én side pr. form af printfeltet, og hver side viser Printfuls skabelon for den første model i formen. Skyggerne passer derfor ikke til den valgte model. Navnet på siden har en lang liste af modeller, og Printfuls tekst står på billedet.
+
+**Projektejerens valg 2026-12-23:**
+- alle Printfuls covers: Tough, Snap, Clear og MagSafe til iPhone og Samsung;
+- samme løsning som Printify i fase 84 (ADR-146): én side med alle modeller, ramme pr. model, zoom og flyt, ✓/⚠ pr. model;
+- vi tegner selv kanten ("Edges of case", skraveret), den sikre zone ("Safe print area", stiplet) og kamerahullet pr. model, præcis som Printfuls skabelon viser dem, med vores egne labels "Kant på cover" og "Sikkert printområde". Ingen udbydernavne;
+- ingen stor kasse med alle modelnumre: en dropdown skifter mellem modellernes overlay;
+- covers, der allerede er importeret, flettes til én modelside med knappen fra fase 84, og kladder flyttes med.
+
+**Trin:**
+- **86.1 Import:** Printfuls covers (størrelser, der er telefonmodeller, som `PrintifyCatalog::phones()`) får én modelside pr. placering med hver models printmål som format. `ModelFrames::is_model_side` gælder også Printful. Printfuls skabelon gemmes ikke som lag på modelsiden.
+- **86.2 Figurer fra Printfuls skabelon:** et job læser hver models egen skabelon (`mockup-templates`, rollen `template`) og sporer kanten, den sikre zone og kamerahullet i printfeltets mål. Er sporingen usikker, vises hvorfor, og admin retter eller tegner under "Figurer pr. model". Kræver at se rigtige skabeloner først.
+- **86.3 Overlay:** kanten skraveres, den sikre zone stiples, og begge får en label. Dropdownen "Model" skifter overlay og ramme. Gælder også Printifys modelsider.
+- **86.4 Print og mockups:** printfilen pr. model skæres til modellens ramme (som i fase 84), og designernes mockups hos Printful sendes til modellens egen variant.
+- **86.5 Fletning:** knappen "Saml formsider til én modelside" virker også på Printful-grundprodukter.
+- **86.6 Tests, docs og udgivelse:** tests, ADR-150, docs, oversættelser, review, bump til 2.22.0 og testpakke. Tag først efter OK på stg og grøn CI.
 
 ---
 
