@@ -9,6 +9,7 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 Opdatering uden nye funktioner. Ingen databaseændringer. Afløser testpakken 2.21.0, som ikke blev udgivet.
 
 - **Ændret:** samme funktioner som 2.20.0. Det, der kun var med i testpakken 2.21.0, er fjernet igen. Versionen er højere end 2.21.0, så en side med testpakken kan opdateres direkte.
+- **Rettet (testen på stg):** grundprodukter fra en kilde, som kun testpakken 2.21.0 kendte, gjorde listen over grundprodukter ulæselig ("Produktdesignerens data kunne ikke læses"), også når de var pensioneret. Nu springes de over.
 
 ## [2.20.0] - 2026-12-22
 
