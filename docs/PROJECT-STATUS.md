@@ -541,7 +541,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Plan i ROADMAP.md; Printfuls skabeloner læst med GET (projektejerens nøgle i `PRINTFUL_TOKEN`, kun GET).
 - [x] Projektejerens valg 2026-12-23: vi tegner ikke selv, Printfuls egen skabelon pr. model, labels ved stregerne, ingen tjek, dropdown i stedet for en liste.
 - [x] 86.1–86.5 bygget (ADR-150): modelside ved import, jobbet `PrintfulGuides`, overlay med labels, mockups pr. model og sammenlægning af gamle covers.
-- [ ] Review, bump til 2.22.0 og testpakke; stg-test af projektejeren; CI grøn; tag `v2.22.0` efter projektejerens OK.
+- [x] Review: 6 fund rettet i 5c20e6d8 (et job afløst af et nyt sletter ikke de viste skabeloner, én fejlende fil stopper ikke resten, kun sidens placering, placeringen fra den første model med skabelon, rammens egen dpi, gamle printfiler sendes hele). To fund afvist: en import opretter altid et nyt grundprodukt, så gamle størrelsesnavne omdøbes aldrig; sammenlægningen sletter den første models skabelonlag, ligesom fase 84 sletter de andre siders lag, og shoppens produkter har deres egne filer. Versions-bump 2.22.0.
+- [ ] Testpakke på stg; CI grøn; tag `v2.22.0` efter projektejerens OK.
 
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 
