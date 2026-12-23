@@ -192,7 +192,6 @@ class CatalogImport {
 	 * @param GelatoCatalog|null    $gelato     Gelato.
 	 * @param ProdigiCatalog|null   $prodigi    Prodigi.
 	 * @param PrintifyCatalog|null  $printify   Printify's catalog.
-	 * @param PodbaseCatalog|null   $podbase    Podbase's catalog.
 	 */
 	public function __construct(
 		private wpdb $wpdb,
@@ -206,8 +205,7 @@ class CatalogImport {
 		private ?PrintfulCatalog $printful = null,
 		private ?GelatoCatalog $gelato = null,
 		private ?ProdigiCatalog $prodigi = null,
-		private ?PrintifyCatalog $printify = null,
-		private ?PodbaseCatalog $podbase = null
+		private ?PrintifyCatalog $printify = null
 	) {
 	}
 
@@ -222,7 +220,6 @@ class CatalogImport {
 			GelatoCatalog::SOURCE   => $this->gelato,
 			ProdigiCatalog::SOURCE  => $this->prodigi,
 			PrintifyCatalog::SOURCE => $this->printify,
-			PodbaseCatalog::SOURCE  => $this->podbase,
 			default                 => null,
 		};
 	}
@@ -243,7 +240,6 @@ class CatalogImport {
 	 * @throws GelatoException When Gelato refuses or fails.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 * @throws PrintifyException When Printify refuses or fails.
-	 * @throws PodbaseException When Podbase refuses or fails.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	public function create( string $source, string $ref, array $picked ): int {
@@ -426,11 +422,6 @@ class CatalogImport {
 				$template['prodigi_regions']     = $regions['regions'];
 				$template['prodigi_region_mode'] = $regions['mode'];
 			}
-		}
-
-		// Step 85.3 (ADR-147): a Podbase phone case's type, wrap and each ticked model's SKU.
-		if ( PodbaseCatalog::SOURCE === $source && isset( $choice['type'], $choice['wrap'], $choice['sheet'], $choice['skus'] ) ) {
-			$template = array_merge( $template, PodbaseCatalog::provider_data( $choice, $sizes ) );
 		}
 
 		$this->bases->set_provider( $id, $source, $ref, self::json( $template ) );
@@ -1450,10 +1441,8 @@ class CatalogImport {
 		$scenes   = array();
 		$provider = $this->bases->provider( $id );
 		$printify = PrintifyCatalog::SOURCE === ( $data['source'] ?? '' );
-		// Step 85.3: a Podbase phone case is a model side too (ADR-146); its shapes come from the Podbase pack.
-		$models = $printify || PodbaseCatalog::SOURCE === ( $data['source'] ?? '' );
-		$photos = $provider['gelato_photos'] ?? null;
-		$names  = $provider['printify_photos'] ?? null;
+		$photos   = $provider['gelato_photos'] ?? null;
+		$names    = $provider['printify_photos'] ?? null;
 
 		if ( true === ( $data['flat'] ?? false ) ) {
 			foreach ( $sides as $side ) {
@@ -1610,13 +1599,10 @@ class CatalogImport {
 					'printify_template_misses' => $printify ? ( $provider['printify_template_misses'] ?? array() ) : array(),
 					// Phase 84 (ADR-146): the models' shapes, why some have none and the merged sides outlive an import that
 					// runs again, read again: the measuring job may have stored shapes during the import.
-					'model_shapes'             => $models ? (object) ( $this->bases->provider( $id )['model_shapes'] ?? array() ) : (object) array(),
-					'model_shape_notes'        => $models ? (object) ( $this->bases->provider( $id )['model_shape_notes'] ?? array() ) : (object) array(),
-					'merged_sides'             => $models ? (object) ( $provider['merged_sides'] ?? array() ) : (object) array(),
-					'model_wrap'               => $models ? ( $provider['model_wrap'] ?? null ) : null,
-					// Step 85.3 (ADR-147): Podbase's type and SKUs, and the variants it no longer has.
-					'podbase'                  => $provider['podbase'] ?? null,
-					'podbase_gone'             => $provider['podbase_gone'] ?? array(),
+					'model_shapes'             => $printify ? (object) ( $this->bases->provider( $id )['model_shapes'] ?? array() ) : (object) array(),
+					'model_shape_notes'        => $printify ? (object) ( $this->bases->provider( $id )['model_shape_notes'] ?? array() ) : (object) array(),
+					'merged_sides'             => $printify ? (object) ( $provider['merged_sides'] ?? array() ) : (object) array(),
+					'model_wrap'               => $printify ? ( $provider['model_wrap'] ?? null ) : null,
 					'prodigi_scenes'           => $provider['prodigi_scenes'] ?? null,
 					// The shapes of Prodigi's scenes stay (phase 63), read again: a task may have kept one during the import.
 					'prodigi_masks'            => $this->bases->provider( $id )['prodigi_masks'] ?? array(),
@@ -1656,11 +1642,6 @@ class CatalogImport {
 				)
 			)
 		);
-
-		// Step 85.4 (ADR-148): a Podbase product's models get their shapes from the pack (traced when it was made).
-		if ( PodbaseCatalog::SOURCE === ( $data['source'] ?? '' ) ) {
-			PodbaseShapes::apply( $this->bases, $id );
-		}
 
 		do_action( self::READY_ACTION, $id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- The constant is prefixed.
 	}
@@ -2131,7 +2112,6 @@ class CatalogImport {
 	 * @throws GelatoException For Gelato.
 	 * @throws ProdigiException For Prodigi.
 	 * @throws PrintifyException For Printify.
-	 * @throws PodbaseException For Podbase.
 	 * @throws PrintfulException For Printful.
 	 */
 	private static function unavailable( string $source ): never {
@@ -2145,10 +2125,6 @@ class CatalogImport {
 
 		if ( PrintifyCatalog::SOURCE === $source ) {
 			throw new PrintifyException( PrintifyException::NOT_CONFIGURED );
-		}
-
-		if ( PodbaseCatalog::SOURCE === $source ) {
-			throw new PodbaseException( PodbaseException::NOT_CONFIGURED );
 		}
 
 		throw new PrintfulException( PrintfulException::NOT_CONFIGURED );

@@ -608,62 +608,6 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( 404, $this->call( 'GET', $route )->get_status(), 'Another creator.' );
 	}
 
-	public function test_the_atlas_of_a_podbase_model_scene_is_seen_like_a_layer(): void {
-		wp_set_current_user( 1 );
-		$files  = new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test upload move.
-		$bases  = new BaseProductRepository( $this->wpdb );
-		$assets = new DesignerAssetRepository( $this->wpdb );
-		$atlas  = $assets->insert( DesignerAssetRepository::LAYER, 'atlas', $files->store( AlertImagesTest::upload( AlertImagesTest::png( 1200, 2400 ), 'atlas.png' ) ) );
-		$image  = static fn( int $y ): array => array(
-			'type'    => 'image',
-			'rect'    => array(
-				'x'      => 0,
-				'y'      => $y,
-				'width'  => 1200,
-				'height' => 1200,
-			),
-			'left'    => 0,
-			'top'     => 0,
-			'blend'   => 'normal',
-			'opacity' => 1,
-		);
-		$scene  = array(
-			'asset'    => $atlas,
-			'scene'    => array(
-				'width'  => 1200,
-				'height' => 1200,
-				'steps'  => array(
-					$image( 0 ),
-					array(
-						'type'   => 'design',
-						'end'    => 'end',
-						'width'  => 2005,
-						'height' => 3404,
-						'quad'   => array( 300, 100, 900, 100, 900, 1100, 300, 1100 ),
-						'mesh'   => array_fill( 0, 32, 0.5 ),
-						'mask'   => null,
-					),
-					$image( 1200 ),
-				),
-			),
-			'name'     => 'FS',
-			'rank'     => 0,
-			'fallback' => false,
-		);
-
-		$bases->set_provider( $this->base, 'podbase', 'PB-TOUGH', (string) wp_json_encode( array( 'placements' => array() ) ) );
-		$bases->set_model_scenes( $this->base, array( 'M' => array( $scene ) ) );
-
-		// Step 85.5: the creator's browser draws each model's mockup from its scene's atlas.
-		$route = '/merchboard/v1/me/designer/assets/' . $atlas;
-		wp_set_current_user( $this->user );
-		self::assertSame( array( 200, 'image/png' ), array( $this->call( 'GET', $route )->get_status(), $this->call( 'GET', $route )->get_headers()['Content-Type'] ?? null ) );
-
-		// Without the scene it is no one's.
-		$bases->set_model_scenes( $this->base, array() );
-		self::assertSame( 404, $this->call( 'GET', $route )->get_status() );
-	}
-
 	public function test_the_catalog_shows_the_start_colour_and_the_administrator_s_image_like_a_layer(): void {
 		wp_set_current_user( 1 );
 		$files   = new DesignerFiles( static fn( string $from, string $to ): bool => rename( $from, $to ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- Test upload move.

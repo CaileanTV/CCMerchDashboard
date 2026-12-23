@@ -93,8 +93,6 @@ final class ModelFramesTest extends TestCase {
 
 	public function test_a_model_side_is_a_printify_side_with_formats(): void {
 		self::assertTrue( ModelFrames::is_model_side( self::side(), 'printify' ) );
-		// Step 85.3: Podbase's phone cases are model sides too.
-		self::assertTrue( ModelFrames::is_model_side( self::side(), 'podbase' ) );
 		self::assertFalse( ModelFrames::is_model_side( self::side(), 'gelato' ), 'A poster\'s formats keep their own cut.' );
 		self::assertSame( array( 'front' ), array_keys( ModelFrames::sides( self::base(), 'printify' ) ) );
 	}

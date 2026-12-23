@@ -11,7 +11,6 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 
@@ -22,8 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * size the provider makes. Prodigi does not make every colour in every size
  * (a classic frame's 464 combinations have 10 784 pairs, not 67 744), so its
  * base products only offer the pairs of their SKU map; the other providers
- * make every pair. Step 85.3 (ADR-147): a Podbase model Podbase no longer
- * has is left out. Step 79.3 (ADR-139): a pair whose SKU is made only
+ * make every pair. Step 79.3 (ADR-139): a pair whose SKU is made only
  * outside the base product's chosen places is left out too. A design may
  * have at most MAX variations, which are
  * written in portions (WooCommerceDesignerWriter::BATCH).
@@ -45,16 +43,14 @@ final class DesignerVariations {
 	 */
 	public static function pairs( BaseProduct $base, ?array $provider ): ?array {
 		$map = $provider['variants'] ?? null;
-		// Step 85.3 (ADR-147): a Podbase variant Podbase no longer has is no pair (hidden in the shop, never deleted).
-		$gone = PodbaseCatalog::SOURCE === $base->source ? PodbaseCatalog::off( $provider ) : array();
 
-		if ( ( ProdigiCatalog::SOURCE !== $base->source && array() === $gone ) || ! is_array( $map ) || array() === $map ) {
+		if ( ProdigiCatalog::SOURCE !== $base->source || ! is_array( $map ) || array() === $map ) {
 			return null;
 		}
 
 		$pairs = array();
 		// Step 79.3 (ADR-139): an SKU made only outside the chosen places is no pair (hidden in the shop, never deleted).
-		$off = ProdigiCatalog::SOURCE === $base->source ? ProdigiRegions::off( $provider ) : $gone;
+		$off = ProdigiRegions::off( $provider );
 
 		foreach ( $base->colors as $color ) {
 			$sizes = $map[ $color['key'] ] ?? array();

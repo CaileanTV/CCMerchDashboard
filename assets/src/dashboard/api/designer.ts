@@ -133,27 +133,15 @@ export interface DesignerModel {
 	readonly shape: DesignerModelShape | null;
 	/** Whether the print wraps around the case's edges: outside the outline is printed on the edge. */
 	readonly wrap?: boolean;
-	/** Step 85.5: the model's scenes, the front first; none without a scene pack. */
-	readonly scenes?: readonly DesignerModelScene[];
 }
 
-/** A model's scene (step 85.5): drawn here from the model's part of the print. */
-export type DesignerModelScene = Scene & {
-	readonly asset: number;
-	readonly name: string;
-};
-
-/**
- * A model's shape: points as shares of its frame, the safe distance in mm,
- * or the provider's safe area as a path (step 85.4).
- */
+/** A model's shape: points as shares of its frame, the safe distance in mm. */
 export interface DesignerModelShape {
 	readonly outline: ReadonlyArray< readonly [ number, number ] >;
 	readonly holes: ReadonlyArray<
 		ReadonlyArray< readonly [ number, number ] >
 	>;
 	readonly safe: number;
-	readonly safePath?: ReadonlyArray< readonly [ number, number ] >;
 }
 
 /** Sides merged into a model side (phase 84). */
@@ -828,7 +816,6 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 
 		const shape = isRecord( model.shape ) ? model.shape : null;
 		const outline = shape === null ? null : parsePoints( shape.outline );
-		const safePath = shape === null ? null : parsePoints( shape.safe_path );
 
 		return [
 			{
@@ -838,7 +825,6 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 				across: model.across,
 				down: model.down,
 				wrap: model.wrap === true,
-				scenes: parseModelScenes( model.scenes ),
 				shape:
 					shape === null || outline === null
 						? null
@@ -857,29 +843,10 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 									typeof shape.safe === 'number'
 										? shape.safe
 										: 3,
-								...( safePath === null ? {} : { safePath } ),
 							},
 			},
 		];
 	} );
-}
-
-/**
- * A model's scenes (step 85.5). The server checked their shape when the
- * scene pack was read.
- *
- * @param value Value.
- */
-function parseModelScenes( value: unknown ): DesignerModelScene[] {
-	return Array.isArray( value )
-		? value.filter( isRecord ).flatMap( ( item ) => {
-				const scene = parseScene( item.scene, item.asset );
-
-				return scene === null || ! isString( item.name )
-					? []
-					: [ { ...scene, name: item.name } ];
-			} )
-		: [];
 }
 
 /**

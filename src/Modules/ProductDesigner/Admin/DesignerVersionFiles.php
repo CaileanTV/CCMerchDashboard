@@ -18,8 +18,6 @@ use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Files\PrintFileCrop;
 use MerchBoard\Modules\ProductDesigner\Files\PrintFileDpi;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbasePrint;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -45,9 +43,8 @@ final class DesignerVersionFiles {
 	 * @param DesignerFiles             $files    Files.
 	 * @param PrintFileDpi|null         $dpi      The side's dpi in old print files; null to send them as they are.
 	 * @param PrintFileCrop|null        $crop     Cuts a format group's file to a size's shape; null never cuts.
-	 * @param PodbasePrint|null         $podbase  Makes a Podbase model's file as Podbase wants it (step 85.6); null sends the frame.
 	 */
-	public function __construct( private DesignerProductRepository $products, private DesignerFiles $files, private ?PrintFileDpi $dpi = null, private ?PrintFileCrop $crop = null, private ?PodbasePrint $podbase = null ) {
+	public function __construct( private DesignerProductRepository $products, private DesignerFiles $files, private ?PrintFileDpi $dpi = null, private ?PrintFileCrop $crop = null ) {
 	}
 
 	/**
@@ -227,18 +224,10 @@ final class DesignerVersionFiles {
 				// model's frame, zoomed and moved as the creator chose. The stored file stays.
 				$body = $this->crop->cut_box( $body, (string) $file['mime'], (string) $file['file'], $frame );
 				$mm   = $view->formats[ $size ]['width_mm'] ?? 0.0;
-				$px   = $frame['width'] * $view->print_pixels()[0];
-
-				// Step 85.6: Podbase's px, a Clear case cut out to its outline, Tough and Snap with the logo.
-				if ( $model && PodbaseCatalog::SOURCE === $base->source && null !== $this->podbase ) {
-					$body = $this->podbase->finish( $body, (string) $file['mime'], (string) $file['file'], $this->dpi->provider( $row ), $size, $parts[2] );
-					$info = @getimagesizefromstring( $body ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file keeps the frame's dpi.
-					$px   = false === $info ? $px : (float) $info[0];
-				}
 
 				if ( $model && $mm > 0 ) {
 					// A zoomed frame has fewer pixels for the same model, so fewer dots per inch than the side.
-					$body = PrintFileDpi::with_dpi( $body, (string) $file['mime'], (int) round( $px * 25.4 / $mm ) );
+					$body = PrintFileDpi::with_dpi( $body, (string) $file['mime'], (int) round( $frame['width'] * $view->print_pixels()[0] * 25.4 / $mm ) );
 				}
 			}
 

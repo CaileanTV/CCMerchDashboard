@@ -85,11 +85,9 @@ final class ShapeTracer {
 	 * @phpstan-param list<string> $rows
 	 *
 	 * @param string[] $rows The mask: a string of "0" and "1" per row, all of one length.
-	 * @param bool     $fit  Whether the outline may be fitted as a rounded rectangle; false for a cut-out
-	 *                       print file that must follow the case's own edge (step 85.4).
 	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>}|null
 	 */
-	public static function trace( array $rows, bool $fit = true ): ?array {
+	public static function trace( array $rows ): ?array {
 		$height = count( $rows );
 		$width  = 0 === $height ? 0 : strlen( $rows[0] );
 
@@ -144,7 +142,7 @@ final class ShapeTracer {
 		$filled = array_map( static fn( bool $out ): bool => ! $out, $outside );
 
 		return array(
-			'outline' => ( $fit ? self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) : null ) ?? self::soft( $filled, $width, $height ) ?? self::smooth( self::shares( $outline, $width, $height ) ),
+			'outline' => self::rounded( $filled, $width, $height, self::MAX_MISFIT, 0.4 ) ?? self::soft( $filled, $width, $height ) ?? self::smooth( self::shares( $outline, $width, $height ) ),
 			'holes'   => $found,
 		);
 	}

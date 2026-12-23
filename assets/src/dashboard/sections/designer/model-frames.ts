@@ -246,15 +246,12 @@ export function checksOf(
 	const outline = boundsOf( shape.outline );
 	const safeX = shape.safe / model.widthMm;
 	const safeY = shape.safe / model.heightMm;
-	// Step 85.4: the provider's safe area, when it has one, is the box things must stay in.
-	const safe: Bounds = shape.safePath
-		? boundsOf( shape.safePath )
-		: {
-				left: outline.left + safeX,
-				top: outline.top + safeY,
-				right: outline.right - safeX,
-				bottom: outline.bottom - safeY,
-			};
+	const safe: Bounds = {
+		left: outline.left + safeX,
+		top: outline.top + safeY,
+		right: outline.right - safeX,
+		bottom: outline.bottom - safeY,
+	};
 	const holes = shape.holes.map( boundsOf );
 	const found = new Set< ModelCheck >();
 

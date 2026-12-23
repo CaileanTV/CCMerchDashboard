@@ -7,14 +7,11 @@
  * end, anything else its middle.
  *
  * Hidden layers and groups are left out. Layers in a normal blend are merged.
- * Layer masks, of layers and of groups, are applied (phase 85). A Levels
- * layer on all channels, in groups that pass through, becomes a step of its
- * own with its masks (step 85.5: Podbase's Tough scenes have one). Effects
- * and other adjustment layers cannot be redrawn: they are named in
- * `warnings`, and the administrator can merge them in Photoshop.
+ * Effects, layer masks and adjustment layers cannot be redrawn: they are named
+ * in `warnings`, and the administrator can merge them in Photoshop.
  */
 import { readPsd } from 'ag-psd';
-import type { Layer, LevelsAdjustmentChannel, Psd } from 'ag-psd';
+import type { Layer, Psd } from 'ag-psd';
 
 import { FLAT_MESH } from '../dashboard/sections/designer/scene';
 import type {
@@ -22,7 +19,6 @@ import type {
 	Scene,
 	SceneBlend,
 	SceneDesign,
-	SceneLevels,
 	SceneRect,
 	SceneStep,
 } from '../dashboard/sections/designer/scene';
@@ -33,18 +29,6 @@ export const MAX_SCENE_SIDE = 2000;
 
 /** The width the atlas is filled to before a new one row starts. */
 const ATLAS_WIDTH = 4096;
-
-export interface SceneOptions {
-	/**
-	 * A colour fill that a design is clipped to only gives the design its
-	 * shape and is not drawn (ADR-149): the provider's scenes mark the print
-	 * area with a coloured fill, which a print with transparent parts would
-	 * otherwise show.
-	 */
-	readonly fillsAsMasks?: boolean;
-	/** The scene's longest side, at most MAX_SCENE_SIDE. */
-	readonly maxSide?: number;
-}
 
 export interface PsdScene {
 	readonly scene: Scene;
@@ -134,45 +118,18 @@ export function isBackdrop(
 	return true;
 }
 
-/** A visible layer with what its groups give it. */
-interface Visible {
-	readonly layer: Layer;
-	readonly opacity: number;
-	/** The groups around it that have a mask. */
-	readonly groups: readonly Layer[];
-	/** Whether a group around it is drawn on its own (blends other than pass through). */
-	readonly isolated: boolean;
-}
-
 /**
- * Whether a layer has a pixel mask to apply.
- *
- * @param layer The layer.
- */
-function hasMask( layer: Layer ): boolean {
-	return (
-		layer.mask !== undefined &&
-		layer.mask.disabled !== true &&
-		layer.mask.imageData !== undefined
-	);
-}
-
-/**
- * The visible layers, bottom first, with the opacity and masks of their groups.
+ * The visible layers, bottom first, with the opacity of their groups.
  *
  * @param children Layers and groups.
  * @param opacity  The groups' opacity.
  * @param warnings Receives what cannot be redrawn.
- * @param groups   The groups' masks.
- * @param isolated Whether a group around them is drawn on its own.
  */
 function visible(
 	children: readonly Layer[],
 	opacity: number,
-	warnings: Set< string >,
-	groups: readonly Layer[] = [],
-	isolated = false
-): Visible[] {
+	warnings: Set< string >
+): { readonly layer: Layer; readonly opacity: number }[] {
 	return children.flatMap( ( layer ) => {
 		if ( layer.hidden === true ) {
 			return [];
@@ -190,69 +147,12 @@ function visible(
 			return visible(
 				layer.children,
 				opacity * ( layer.opacity ?? 1 ),
-				warnings,
-				hasMask( layer ) ? [ ...groups, layer ] : groups,
-				isolated ||
-					( layer.blendMode !== undefined &&
-						layer.blendMode !== 'pass through' )
+				warnings
 			);
 		}
 
-		return [ { layer, opacity, groups, isolated } ];
+		return [ { layer, opacity } ];
 	} );
-}
-
-/**
- * A Levels layer's values, or null when it is none or cannot be redrawn
- * (values per channel).
- *
- * @param layer The layer.
- */
-export function levelsOf(
-	layer: Layer
-): Pick< SceneLevels, 'black' | 'white' | 'gamma' | 'low' | 'high' > | null {
-	const adjustment = layer.adjustment;
-
-	if (
-		adjustment?.type !== 'levels' ||
-		adjustment.rgb === undefined ||
-		( layer.blendMode !== undefined && layer.blendMode !== 'normal' )
-	) {
-		return null;
-	}
-
-	const plain = ( channel: LevelsAdjustmentChannel | undefined ) =>
-		channel === undefined ||
-		( channel.shadowInput === 0 &&
-			channel.highlightInput === 255 &&
-			channel.shadowOutput === 0 &&
-			channel.highlightOutput === 255 &&
-			channel.midtoneInput === 1 );
-
-	if (
-		! plain( adjustment.red ) ||
-		! plain( adjustment.green ) ||
-		! plain( adjustment.blue )
-	) {
-		return null;
-	}
-
-	const { rgb } = adjustment;
-	const byte = ( value: number ) =>
-		Math.min( 255, Math.max( 0, Math.round( value ) ) );
-	const black = byte( rgb.shadowInput );
-	const white = byte( rgb.highlightInput );
-	const gamma = Number( rgb.midtoneInput.toFixed( 2 ) );
-
-	return white - black >= 2 && gamma >= 0.1 && gamma <= 9.99
-		? {
-				black,
-				white,
-				gamma,
-				low: byte( rgb.shadowOutput ),
-				high: byte( rgb.highlightOutput ),
-			}
-		: null;
 }
 
 /**
@@ -274,9 +174,7 @@ function hasLoss( layer: Layer ): boolean {
 	return (
 		effects ||
 		layer.adjustment !== undefined ||
-		( layer.mask !== undefined &&
-			layer.mask.disabled !== true &&
-			! hasMask( layer ) )
+		( layer.mask !== undefined && layer.mask.disabled !== true )
 	);
 }
 
@@ -354,119 +252,6 @@ function piece( layer: Layer, scale: number ): Piece | null {
 }
 
 /**
- * A layer's mask at the scene's scale, one byte a pixel of the document:
- * the mask's own value inside its box, its default colour outside.
- *
- * @param layer  The layer or group.
- * @param scale  The scene's scale.
- * @param width  Scene width.
- * @param height Scene height.
- */
-function maskOf(
-	layer: Layer,
-	scale: number,
-	width: number,
-	height: number
-): Uint8ClampedArray {
-	const mask = layer.mask;
-	const out = new Uint8ClampedArray( width * height ).fill(
-		mask?.defaultColor ?? 0
-	);
-	const source = mask?.imageData;
-
-	if ( mask === undefined || source === undefined ) {
-		return out.fill( 255 );
-	}
-
-	const left = mask.left ?? 0;
-	const top = mask.top ?? 0;
-
-	for ( let y = 0; y < height; y++ ) {
-		const row = Math.floor( ( y + 0.5 ) / scale ) - top;
-
-		if ( row < 0 || row >= source.height ) {
-			continue;
-		}
-
-		for ( let x = 0; x < width; x++ ) {
-			const column = Math.floor( ( x + 0.5 ) / scale ) - left;
-
-			if ( column >= 0 && column < source.width ) {
-				out[ y * width + x ] = source.data[
-					( row * source.width + column ) * 4
-				] as number;
-			}
-		}
-	}
-
-	return out;
-}
-
-/**
- * The masks of a layer and its groups, multiplied, or null without any.
- *
- * @param item   The layer.
- * @param scale  The scene's scale.
- * @param width  Scene width.
- * @param height Scene height.
- */
-function masksOf(
-	item: Visible,
-	scale: number,
-	width: number,
-	height: number
-): Uint8ClampedArray | null {
-	const layers = [
-		...item.groups,
-		...( hasMask( item.layer ) ? [ item.layer ] : [] ),
-	];
-	let alpha: Uint8ClampedArray | null = null;
-
-	for ( const layer of layers ) {
-		const own = maskOf( layer, scale, width, height );
-
-		alpha =
-			alpha === null
-				? own
-				: alpha.map(
-						( value, index ) =>
-							( value * ( own[ index ] as number ) ) / 255
-					);
-	}
-
-	return alpha;
-}
-
-/**
- * A piece with a scene-size mask multiplied into its alpha.
- *
- * @param image The piece.
- * @param mask  The mask.
- * @param width Scene width.
- */
-function masked( image: Piece, mask: Uint8ClampedArray, width: number ): Piece {
-	const data = new Uint8ClampedArray( image.data );
-	const height = mask.length / width;
-
-	for ( let row = 0; row < image.height; row++ ) {
-		const y = row + image.top;
-
-		for ( let column = 0; column < image.width; column++ ) {
-			const x = column + image.left;
-			const at = ( row * image.width + column ) * 4 + 3;
-			const value =
-				x < 0 || y < 0 || x >= width || y >= height
-					? 0
-					: ( mask[ y * width + x ] as number );
-
-			data[ at ] = ( ( data[ at ] as number ) * value ) / 255;
-		}
-	}
-
-	return { ...image, data };
-}
-
-/**
  * Lays a piece on a document-size layer in a normal blend.
  *
  * @param target      The layer.
@@ -521,36 +306,6 @@ function merge(
 			target[ to + 3 ] = alpha * 255;
 		}
 	}
-}
-
-/**
- * A piece's alpha on the whole scene, one byte a pixel.
- *
- * @param image  The piece.
- * @param width  Scene width.
- * @param height Scene height.
- */
-function alphaOf(
-	image: Piece,
-	width: number,
-	height: number
-): Uint8ClampedArray {
-	const alpha = new Uint8ClampedArray( width * height );
-
-	for ( let row = 0; row < image.height; row++ ) {
-		for ( let column = 0; column < image.width; column++ ) {
-			const x = column + image.left;
-			const y = row + image.top;
-
-			if ( x >= 0 && y >= 0 && x < width && y < height ) {
-				alpha[ y * width + x ] = image.data[
-					( row * image.width + column ) * 4 + 3
-				] as number;
-			}
-		}
-	}
-
-	return alpha;
 }
 
 /**
@@ -767,54 +522,18 @@ export function readScene( buffer: ArrayBuffer ): PsdScene {
 }
 
 /**
- * Turns the pixels and masks of a 16-bit PSD's layers into 8 bits, in place
- * (phase 85: the provider's scenes are partly 16-bit).
- *
- * @param layers Layers and groups.
- */
-function eightBit( layers: readonly Layer[] ): void {
-	const convert = (
-		image: { width: number; height: number; data: unknown } | undefined
-	): void => {
-		if ( image !== undefined && image.data instanceof Uint16Array ) {
-			const wide = image.data;
-			const data = new Uint8ClampedArray( wide.length );
-
-			for ( let at = 0; at < wide.length; at++ ) {
-				data[ at ] = Math.floor( ( wide[ at ] as number ) / 256 );
-			}
-
-			image.data = data;
-		}
-	};
-
-	for ( const layer of layers ) {
-		convert( layer.imageData );
-		convert( layer.mask?.imageData );
-
-		if ( layer.children !== undefined ) {
-			eightBit( layer.children );
-		}
-	}
-}
-
-/**
  * The scene of a read PSD.
  *
- * @param psd     The PSD as ag-psd reads it.
- * @param options How to read it.
+ * @param psd The PSD as ag-psd reads it.
  */
-export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
-	if ( psd.bitsPerChannel === 16 ) {
-		eightBit( psd.children ?? [] );
-	} else if ( psd.bitsPerChannel !== undefined && psd.bitsPerChannel !== 8 ) {
+export function sceneFromPsd( psd: Psd ): PsdScene {
+	if ( psd.bitsPerChannel !== undefined && psd.bitsPerChannel !== 8 ) {
 		throw new TemplateError( 'depth' );
 	}
 
 	const scale = Math.min(
 		1,
-		Math.min( options.maxSide ?? MAX_SCENE_SIDE, MAX_SCENE_SIDE ) /
-			Math.max( psd.width, psd.height )
+		MAX_SCENE_SIDE / Math.max( psd.width, psd.height )
 	);
 	const width = Math.round( psd.width * scale );
 	const height = Math.round( psd.height * scale );
@@ -830,11 +549,6 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 				readonly background?: boolean;
 		  }
 		| { readonly design: Layer; readonly mask: number | null }
-		| {
-				readonly levels: NonNullable< ReturnType< typeof levelsOf > >;
-				readonly opacity: number;
-				readonly mask: number | null;
-		  }
 	)[] = [];
 	const names: string[] = [];
 	let plate = new Uint8ClampedArray( width * height * 4 );
@@ -855,93 +569,18 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 		}
 	};
 	let bottom = true;
-	const list = visible( psd.children ?? [], 1, lost );
-	const isDesign = ( layer: Layer ): boolean =>
-		layer.placedLayer !== undefined && /design/i.test( layer.name ?? '' );
-	// Whether a design is clipped to the layer at an index.
-	const clipsDesign = ( index: number ): boolean => {
-		for ( let next = index + 1; next < list.length; next++ ) {
-			const above = ( list[ next ] as Visible ).layer;
 
-			if ( above.clipping !== true ) {
-				return false;
-			}
-
-			if ( isDesign( above ) ) {
-				return true;
-			}
-		}
-
-		return false;
-	};
-
-	for ( const [ index, item ] of list.entries() ) {
-		const { layer, opacity } = item;
-		const levels = item.isolated ? null : levelsOf( layer );
-
-		if ( hasLoss( layer ) && levels === null ) {
+	for ( const { layer, opacity } of visible( psd.children ?? [], 1, lost ) ) {
+		if ( hasLoss( layer ) ) {
 			lost.add( layer.name ?? '' );
 		}
 
-		const layerMask = masksOf( item, scale, width, height );
-		let clipped = layer.clipping === true ? clip : null;
+		const clipped = layer.clipping === true ? clip : null;
 
-		// Step 85.5: Levels over all drawn so far, where its masks (and what it is clipped to) let it.
-		if ( levels !== null ) {
-			flush();
-
-			const where =
-				layerMask !== null && clipped !== null
-					? clipped.map(
-							( value, at ) =>
-								( value * ( layerMask[ at ] as number ) ) / 255
-						)
-					: ( layerMask ?? clipped );
-			let mask: number | null = null;
-
-			if ( where !== null ) {
-				const alpha = new Uint8ClampedArray( width * height * 4 );
-
-				where.forEach( ( value, at ) => {
-					alpha[ at * 4 + 3 ] = value;
-				} );
-
-				const image = cropped( alpha, width, height );
-
-				// Masked away entirely: it changes nothing.
-				if ( image === null ) {
-					continue;
-				}
-
-				pieces.push( image );
-				mask = pieces.length - 1;
-			}
-
-			drafts.push( {
-				levels,
-				opacity: Number(
-					(
-						opacity *
-						( layer.opacity ?? 1 ) *
-						( layer.fillOpacity ?? 1 )
-					).toFixed( 4 )
-				),
-				mask,
-			} );
-			continue;
-		}
-
-		if ( layerMask !== null && isDesign( layer ) ) {
-			clipped =
-				clipped === null
-					? layerMask
-					: clipped.map(
-							( value, at ) =>
-								( value * ( layerMask[ at ] as number ) ) / 255
-						);
-		}
-
-		if ( isDesign( layer ) && layer.placedLayer !== undefined ) {
+		if (
+			layer.placedLayer !== undefined &&
+			/design/i.test( layer.name ?? '' )
+		) {
 			flush();
 
 			if (
@@ -956,8 +595,8 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 			if ( clipped !== null ) {
 				const alpha = new Uint8ClampedArray( width * height * 4 );
 
-				clipped.forEach( ( value, at ) => {
-					alpha[ at * 4 + 3 ] = value;
+				clipped.forEach( ( value, index ) => {
+					alpha[ index * 4 + 3 ] = value;
 				} );
 
 				const image = cropped( alpha, width, height );
@@ -977,8 +616,12 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 			opacity * ( layer.opacity ?? 1 ) * ( layer.fillOpacity ?? 1 );
 		let image = piece( layer, scale );
 
-		// A colour fill without pixels fills the document, or what it is clipped to.
-		if ( image === null && layer.vectorFill?.type === 'color' ) {
+		// A colour fill without pixels, clipped: it fills what it is clipped to.
+		if (
+			image === null &&
+			clipped !== null &&
+			layer.vectorFill?.type === 'color'
+		) {
 			const fill = layer.vectorFill.color as {
 				r?: number;
 				g?: number;
@@ -991,31 +634,15 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 				width,
 				height,
 				data: new Uint8ClampedArray( width * height * 4 ).map(
-					( _, at ) =>
+					( _, index ) =>
 						[ fill.r ?? 0, fill.g ?? 0, fill.b ?? 0, 255 ][
-							at % 4
+							index % 4
 						] as number
 				),
 			};
 		}
 
 		if ( image === null ) {
-			continue;
-		}
-
-		if ( layerMask !== null ) {
-			image = masked( image, layerMask, width );
-		}
-
-		// Only the shape a design is clipped to (ADR-149): not drawn.
-		if (
-			options.fillsAsMasks === true &&
-			layer.vectorFill?.type === 'color' &&
-			layer.clipping !== true &&
-			clipsDesign( index )
-		) {
-			clip = alphaOf( image, width, height );
-			bottom = false;
 			continue;
 		}
 
@@ -1058,7 +685,22 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 		bottom = false;
 
 		if ( layer.clipping !== true ) {
-			clip = alphaOf( image, width, height );
+			const alpha = new Uint8ClampedArray( width * height );
+
+			for ( let row = 0; row < image.height; row++ ) {
+				for ( let column = 0; column < image.width; column++ ) {
+					const x = column + image.left;
+					const y = row + image.top;
+
+					if ( x >= 0 && y >= 0 && x < width && y < height ) {
+						alpha[ y * width + x ] = image.data[
+							( row * image.width + column ) * 4 + 3
+						] as number;
+					}
+				}
+			}
+
+			clip = alpha;
 		}
 	}
 
@@ -1070,25 +712,6 @@ export function sceneFromPsd( psd: Psd, options: SceneOptions = {} ): PsdScene {
 
 	const { atlas, places } = pack( pieces );
 	const steps: SceneStep[] = drafts.map( ( draft ) => {
-		if ( 'levels' in draft ) {
-			const rect =
-				draft.mask === null
-					? null
-					: ( places[ draft.mask ] as SceneRect );
-			const box =
-				draft.mask === null ? null : ( pieces[ draft.mask ] as Piece );
-
-			return {
-				type: 'levels',
-				...draft.levels,
-				opacity: draft.opacity,
-				mask:
-					rect === null || box === null
-						? null
-						: { ...rect, left: box.left, top: box.top },
-			};
-		}
-
 		if ( 'design' in draft ) {
 			const rect =
 				draft.mask === null

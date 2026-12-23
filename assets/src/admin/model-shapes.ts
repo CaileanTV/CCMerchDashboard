@@ -6,10 +6,6 @@
  * shapes are. A stored shape opens as the nearest rounded rectangles, and a
  * new model can start from another model's shape. Saving sends the form;
  * the server approves the administrator's own shape at once.
- *
- * Step 85.4 (ADR-148): a shape from the provider's layout may have its safe
- * area as a path (`safe_path`). The editor keeps it, draws it instead of
- * the safe distance, and can remove it to go back to the distance.
  */
 import { __ } from '@wordpress/i18n';
 
@@ -21,7 +17,6 @@ export interface Shape {
 	outline: Point[];
 	holes: Point[][];
 	safe: number;
-	safe_path?: Point[];
 	source?: string;
 	approved?: boolean;
 }
@@ -48,8 +43,6 @@ export interface Drawing {
 	outline: Box;
 	holes: Box[];
 	safe: number;
-	/** The provider's safe area, kept as it is (fractions). */
-	safePath?: Point[];
 }
 
 /** Points per corner of a rounded rectangle. */
@@ -201,9 +194,6 @@ export function drawingOf(
 			.slice( 0, MAX_HOLES )
 			.map( ( hole ) => boxOf( hole, width, height ) ),
 		safe: shape.safe,
-		...( shape.safe_path && shape.safe_path.length >= 3
-			? { safePath: shape.safe_path }
-			: {} ),
 	};
 }
 
@@ -225,7 +215,6 @@ export function shapeOf(
 			.slice( 0, MAX_HOLES )
 			.map( ( hole ) => roundedRect( hole, width, height ) ),
 		safe: Math.max( 0, Math.min( 15, drawing.safe ) ),
-		...( drawing.safePath ? { safe_path: drawing.safePath } : {} ),
 	};
 }
 
@@ -407,9 +396,7 @@ export function attachShapeEditor( form: HTMLFormElement ): void {
 			Math.round( ( height * model.width_mm ) / model.height_mm )
 		);
 		const shape = shapeOf( drawing, model.width_mm, model.height_mm );
-		const inset = drawing.safePath
-			? 0
-			: ( drawing.safe / model.width_mm ) * width;
+		const inset = ( drawing.safe / model.width_mm ) * width;
 		const old = model.shape
 			? `<path d="${ path( model.shape.outline, width, height ) }" fill="none" stroke="#2271b1" stroke-dasharray="2 2"/>`
 			: '';
@@ -426,9 +413,6 @@ export function attachShapeEditor( form: HTMLFormElement ): void {
 				.join( '' ) +
 			( inset > 0 && 2 * inset < width
 				? `<rect x="${ inset }" y="${ inset }" width="${ width - 2 * inset }" height="${ height - 2 * inset }" fill="none" stroke="#d63638" stroke-dasharray="3 2"/>`
-				: '' ) +
-			( drawing.safePath
-				? `<path d="${ path( drawing.safePath, width, height ) }" fill="none" stroke="#d63638" stroke-dasharray="3 2"/>`
 				: '' ) +
 			old +
 			'</svg>';
@@ -467,31 +451,6 @@ export function attachShapeEditor( form: HTMLFormElement ): void {
 			)
 		);
 		boxes.append( outline );
-
-		if ( drawing.safePath ) {
-			const safeRow = element( 'p' );
-			const dropSafe = element(
-				'button',
-				__( 'Use the safe distance instead', 'merchboard' )
-			);
-			dropSafe.type = 'button';
-			dropSafe.className = 'button-link';
-			dropSafe.addEventListener( 'click', () => {
-				delete drawing.safePath;
-				build();
-			} );
-			safeRow.append(
-				element(
-					'span',
-					__(
-						'The safe area is the line from the layout (dashed red); the safe distance is not used.',
-						'merchboard'
-					) + ' '
-				),
-				dropSafe
-			);
-			boxes.append( safeRow );
-		}
 
 		drawing.holes.forEach( ( hole, index ) => {
 			const row = element( 'p' );

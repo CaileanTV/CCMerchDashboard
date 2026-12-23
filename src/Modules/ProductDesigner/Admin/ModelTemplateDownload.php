@@ -17,6 +17,7 @@ use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Bases\ModelShapes;
 use MerchBoard\Modules\ProductDesigner\Bases\ModelTemplates;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -159,7 +160,7 @@ final class ModelTemplateDownload {
 	public static function models( BaseProduct $base ): array {
 		$models = array();
 
-		foreach ( ModelFrames::sides( $base, $base->source ) as $view ) {
+		foreach ( ModelFrames::sides( $base, PrintifyCatalog::SOURCE ) as $view ) {
 			foreach ( $view->formats as $size => $format ) {
 				$models[ (string) $size ] ??= array( (float) $format['width_mm'], (float) $format['height_mm'] );
 			}
@@ -171,10 +172,10 @@ final class ModelTemplateDownload {
 	/**
 	 * A ZIP of every model's PNG and SVG; null when it cannot be made.
 	 *
-	 * @param BaseProduct                                                                                                                                                                                                     $base   Base product.
-	 * @param array<string, array{0: float, 1: float}>                                                                                                                                                                        $models Print sizes.
-	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}> $shapes Stored shapes.
-	 * @param bool                                                                                                                                                                                                            $wrap Whether the print wraps around the edges.
+	 * @param BaseProduct                                                                                                                                                        $base   Base product.
+	 * @param array<string, array{0: float, 1: float}>                                                                                                                           $models Print sizes.
+	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}> $shapes Stored shapes.
+	 * @param bool                                                                                                                                                               $wrap Whether the print wraps around the edges.
 	 */
 	private static function zip( BaseProduct $base, array $models, array $shapes, bool $wrap ): ?string {
 		if ( ! class_exists( \ZipArchive::class ) ) {
@@ -215,11 +216,15 @@ final class ModelTemplateDownload {
 	/**
 	 * What a template draws of a stored shape.
 	 *
-	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>, source: string, approved: bool, at: int}|null $shape Stored shape.
-	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null
+	 * @param array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, source: string, approved: bool, at: int}|null $shape Stored shape.
+	 * @return array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null
 	 */
 	private static function drawn( ?array $shape ): ?array {
-		return null === $shape ? null : ModelShapes::drawn( $shape );
+		return null === $shape ? null : array(
+			'outline' => $shape['outline'],
+			'holes'   => $shape['holes'],
+			'safe'    => $shape['safe'],
+		);
 	}
 
 	/**

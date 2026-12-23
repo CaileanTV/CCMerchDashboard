@@ -34,7 +34,7 @@ final readonly class BaseProduct {
 
 	public const RETIRED = 'retired';
 
-	public const SOURCES = array( 'own', 'printful', 'gelato', 'prodigi', 'printify', 'podbase' );
+	public const SOURCES = array( 'own', 'printful', 'gelato', 'prodigi', 'printify' );
 
 	/**
 	 * Most colours, sizes and sides (phase 78, ADR-137): Prodigi's classic

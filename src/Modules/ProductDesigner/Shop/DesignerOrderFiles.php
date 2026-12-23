@@ -19,7 +19,6 @@ use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbasePrint;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
 use Throwable;
 use WP_Post;
@@ -149,34 +148,6 @@ class DesignerOrderFiles {
 		echo '<p class="merchboard-designer-files"><strong>' . esc_html__( 'Print files:', 'merchboard' ) . '</strong> ';
 		$this->print_links( $version, is_string( $size ) && '' !== $size ? $size : null, is_string( $color ) && '' !== $color ? $color : null );
 		echo '</p>';
-
-		if ( is_string( $size ) && '' !== $size ) {
-			$this->podbase_line( $version, $size, is_string( $color ) && '' !== $color ? $color : null );
-		}
-	}
-
-	/**
-	 * Podbase's variant and SKU below an order line (step 85.6): the
-	 * administrator orders with them. Never shown to creators or customers.
-	 *
-	 * @param int         $version Version.
-	 * @param string      $size    The line's size (model).
-	 * @param string|null $color   The line's colour key.
-	 */
-	private function podbase_line( int $version, string $size, ?string $color ): void {
-		try {
-			$row      = $this->products->version( $version );
-			$provider = null === $row ? null : $this->bases->provider( (int) $row['base_id'] );
-		} catch ( DatabaseException ) {
-			return;
-		}
-
-		$line = PodbasePrint::line( $provider, $size, $color );
-
-		if ( null !== $line ) {
-			/* translators: 1: Podbase's variant id, 2: its SKU. */
-			echo '<p class="merchboard-designer-podbase">' . esc_html( sprintf( __( 'Podbase: %1$s · SKU %2$s', 'merchboard' ), $line['id'], '' === $line['sku'] ? '–' : $line['sku'] ) ) . '</p>';
-		}
 	}
 
 	/**

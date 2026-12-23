@@ -558,43 +558,6 @@ Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
 - **Print og mockups:** printfilen er hele siden. En ordrelinje får sin models ramme skåret ud (med creatorens zoom og flyt), og Printify får samme billede placeret pr. model til mockups og "Se det færdige produkt".
 - **Fra fase 83:** et grundprodukt med formsider viser knappen "Flet formsiderne". Kladder flyttes til den nye side, når de åbnes; allerede indsendte versioner beholder deres filer.
 
-## Podbase som kilde til telefoncovers (fase 85, ADR-147–149, 2026-12-22)
-
-Bygger på modelsiderne fra fase 84. Kun telefoncovers: Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear.
-
-- **Indstillinger → Produktdesigner:**
-  - afbryderen "Podbase" (slået fra som standard) og Podbases API-nøgle (gemt krypteret; Lumise-addon'et bruger samme nøgle);
-  - "Test Podbase-forbindelsen" kalder `GET /catalog` én gang;
-  - dpi for "Full file area"-filer (standard 500, 150–1200);
-  - "Opdatér printmål": admin uploader selv Podbases regneark som CSV, og pluginet henter det aldrig;
-  - "Logo på Tough- og Snap-covers" (se Print og ordrer).
-- **Import:**
-  - vælg "Fra Podbases katalog" under Nyt grundprodukt. Grundproduktet får én modelside med alle modeller og printmål fra printmålene. Tough og Snap er 2000 × 3400 px ved dpi-indstillingen, og Clear har modellens egne px ved 300 dpi;
-  - "Tjek mod Podbase" slår de modeller fra, som Podbase ikke længere har. De slettes aldrig og kommer igen, når Podbase har dem.
-- **Figurer:**
-  - følger med pluginet (`podbase-shapes.json`). `bin/podbase-pack.mjs` laver dem ud fra Podbases layout-filer: 241 figurer til 317 varianter;
-  - gemmes som skabelonfigurer og venter på admins godkendelse under "Figurer pr. model".
-- **Scener (mockups):**
-  - Podbase har ingen mockup-tjeneste. `bin/podbase-scenes.mjs` laver Podbases egne mockup-filer om til scener på 1200 px og pakker dem i ZIP-filer på højst 20 MB (2026-12-22: 18 ZIP-filer, 329 scener, 305 MB);
-  - admin uploader ZIP-filerne under "Mockup scenes" i Podbase-panelet på grundproduktet. Hver scene går til de modeller, den er lavet til, og en scene med samme navn erstattes;
-  - MagSafe Tough og Magnetic Tough låner Tough-scenerne, indtil de får deres egne (markeret *);
-  - en model uden scene sælges ikke (vist som "No scene: not sold"). "Remove the scenes" fjerner dem alle.
-- **Designeren:**
-  - "Se det færdige produkt" viser alle den valgte models scener. Browseren tegner dem ud fra modellens del af printet;
-  - ved indsendelse sendes hver valgt models forside-scene som modellens eget billede, og butikken viser det på modellens variationer (som fase 82);
-  - den første valgte models billede er produktets mockup.
-- **Print og ordrer:**
-  - ordrelinjens printfil skæres til modellens ramme (fase 84) og får variantens præcise px;
-  - en Clear-fil (cut-out) er gennemsigtig uden for modellens godkendte omrids og i kamerahullerne. En Clear-model uden godkendt figur sælges ikke;
-  - Tough og Snap får admins logo, når et er gemt (slået fra som standard). Logoet står centreret, højst 437 × 146 px, 177 px over bunden af modellens omrids, som Podbases layout anbefaler. Uden figur står det 475 px over filens bund. Creatoren ser det ikke i designeren;
-  - ordrelinjen viser Podbases variant-id og SKU, kun i wp-admin. Ordrer sendes ikke til Podbase herfra; det gør Lumise-addon'et senere.
-- **Udbyderens navn:** creators og kunder ser det aldrig. Atlas-filerne har hash-navne, og scener, filer og tekster til dem nævner ikke Podbase.
-- **Kendte begrænsninger:**
-  - effekter i Podbases PSD'er (bevel, Levels) tabes og står i scriptets rapport;
-  - mange modeller mangler scener hos Podbase, fx Tough iPhone 15, 15 Pro og 13. Snap har kun 14 af 69;
-  - Podbase har ikke bekræftet dpi for Tough og Snap. Layoutets "40 mm eller 475 px" passer med ca. 300 dpi, mens covernes størrelse passer med ca. 500;
-  - licensen til scenerne er ikke afklaret.
-
 ## Gelatos miljøbilleder på plakater (fase 53, ADR-117, 2026-11-21)
 
 Gelato-skabelonen kan have flere mockup-scener. Fine Art Poster har en stue med plakaten på væggen og den flade plakat, og Gelato laver ét billede pr. scene.

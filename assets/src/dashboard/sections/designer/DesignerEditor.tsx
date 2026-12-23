@@ -745,18 +745,10 @@ function Editor( props: EditorProps ) {
 	const zeroProfit = (
 		designPrices.length > 0 ? designPrices : [ partPrices( design ) ]
 	).every( ( item ) => item.price !== null && item.price === item.zero );
-	// Step 85.5: a model's scenes are drawn here too.
-	const modelScenes = base.views.some( ( candidate ) =>
-		( candidate.models ?? [] ).some(
-			( model ) => ( model.scenes?.length ?? 0 ) > 0
-		)
+	const scenePreview = base.views.some(
+		( candidate ) =>
+			candidate.scene?.preview === true || hasStitches( candidate )
 	);
-	const scenePreview =
-		modelScenes ||
-		base.views.some(
-			( candidate ) =>
-				candidate.scene?.preview === true || hasStitches( candidate )
-		);
 	// The main image is chosen among the finished product's real photos (step 57.22).
 	const providerMain = base.previewChoice && ! scenePreview;
 	// The mockups the product's image can be: each chosen colour on the used sides of its design.
@@ -1784,20 +1776,17 @@ function Editor( props: EditorProps ) {
 	};
 
 	/** Mockups of the design as it stands: nothing is saved or sent. */
-	const showScenes = ( model?: string ) =>
-		sceneImages(
-			{
-				product: product.id,
-				base,
-				design: whole,
-				colors: [ previewColor, ...colors ],
-				sizes,
-				image: imageOf,
-				fonts: () => fontsOf( whole ),
-				cliparts: clipartKit,
-			},
-			model
-		);
+	const showScenes = () =>
+		sceneImages( {
+			product: product.id,
+			base,
+			design: whole,
+			colors: [ previewColor, ...colors ],
+			sizes,
+			image: imageOf,
+			fonts: () => fontsOf( whole ),
+			cliparts: clipartKit,
+		} );
 
 	const onKeyDown = ( event: KeyboardEvent< HTMLDivElement > ) => {
 		const target = event.target as HTMLElement;
@@ -2083,12 +2072,7 @@ function Editor( props: EditorProps ) {
 										'Your design is saved and sent with %1$d images (a print file per side and a product image per colour). It waits for our approval (customer price incl. VAT: %2$s); until then it cannot be changed, but you can withdraw it.',
 										'merchboard'
 									),
-									submissionSize(
-										whole,
-										colors,
-										base.views,
-										sizes
-									),
+									submissionSize( whole, colors, base.views ),
 									highest === null
 										? '–'
 										: moneyText(
@@ -2177,7 +2161,7 @@ function Editor( props: EditorProps ) {
 					stitched={ stitchedSides && ! stitchedPhotos }
 					// Phase 83: the phone model of the side shown first; any chosen one in the dialog.
 					models={
-						base.previewModels || modelScenes
+						base.previewModels
 							? base.sizes.filter( ( size ) =>
 									sizes.includes( size )
 								)

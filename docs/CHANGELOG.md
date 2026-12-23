@@ -4,18 +4,6 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
-## [2.21.0] - 2026-12-22
-
-Ny funktion. Ingen databaseændringer.
-
-- **Tilføjet:** Podbase som kilde til telefoncovers (fase 85, ADR-147–149):
-  - Tough, MagSafe Tough, Magnetic Tough, Snap, Clear og MagSafe Clear importeres fra Podbases katalog som modelsider med printmål og figurer fra Podbases egne layout-filer;
-  - mockups kommer fra Podbases egne scener: admin uploader scenepakken pr. grundprodukt, og hver model får sine scener. Creatorens browser tegner dem, og hver model får sit eget billede i butikken;
-  - en model uden scene sælges ikke, og det gør en Clear-model uden godkendt figur heller ikke;
-  - ordrelinjens printfil får variantens præcise px, og Clear skæres ud efter omridset. Tough og Snap kan få et fast logo i Podbases "Name / Logo"-felt (slået fra som standard);
-  - variant-id og SKU vises på ordrelinjen i wp-admin.
-- **Rettet (testen på stg):** creatorens browser kunne ikke hente scenernes billeder, så designeren viste "Dit design kunne ikke tegnes" og ingen mockups. Kataloget viser nu kortets billede ud fra den første models forside-scene. Podbases Levels-lag (kontrasten, der giver Tough-scenerne dybde) tegnes nu med; scenepakken skal uploades igen.
-
 ## [2.20.0] - 2026-12-22
 
 Ny funktion. Ingen databaseændringer. Afløser 2.19.0, som ikke blev udgivet.

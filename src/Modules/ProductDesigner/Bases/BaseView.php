@@ -361,18 +361,6 @@ final readonly class BaseView {
 	}
 
 	/**
-	 * The side as it is drawn from another scene (step 85.5: a Podbase model
-	 * side's blank pictures from its first model's front scene).
-	 *
-	 * @param int                  $atlas The scene's atlas (asset id).
-	 * @param array<string, mixed> $scene The scene.
-	 * @throws InvalidArgumentException When the scene is not sound.
-	 */
-	public function with_scene( int $atlas, array $scene ): self {
-		return new self( $this->key, $this->name, $this->width, $this->height, array_merge( $this->layers, array( self::SCENE => $atlas ) ), $this->area, $this->width_mm, $this->height_mm, $this->dpi, $this->thread_pack, $this->flat, $scene, $this->sizes, $this->small, $this->colors, $this->formats, $this->guides );
-	}
-
-	/**
 	 * Whether the side belongs to a size.
 	 *
 	 * @param string $size The size.
@@ -397,16 +385,6 @@ final readonly class BaseView {
 	 */
 	public function mockup_size(): array {
 		return null === $this->scene ? array( $this->width, $this->height ) : array( (int) $this->scene['width'], (int) $this->scene['height'] );
-	}
-
-	/**
-	 * Whether a scene is sound (step 85.5: also a model's scene of the scene
-	 * pack, PodbaseScenes).
-	 *
-	 * @param array<mixed> $scene Scene.
-	 */
-	public static function scene_ok( array $scene ): bool {
-		return self::valid_scene( $scene );
 	}
 
 	/**
@@ -443,20 +421,6 @@ final readonly class BaseView {
 				$mask = $step['mask'] ?? null;
 
 				if ( ! in_array( $step['end'] ?? null, array( 'start', 'middle', 'end' ), true ) || ! is_int( $step['width'] ?? null ) || ! is_int( $step['height'] ?? null ) || $step['width'] < 1 || $step['height'] < 1 || ! self::numbers( $step['quad'] ?? null, 8 ) || ! self::numbers( $step['mesh'] ?? null, 32 ) ) {
-					return false;
-				}
-
-				if ( null !== $mask && ( ! $rect( $mask ) || ! $place( $mask['left'] ?? null ) || ! $place( $mask['top'] ?? null ) ) ) {
-					return false;
-				}
-			} elseif ( 'levels' === $type ) {
-				// Step 85.5: Photoshop's Levels over what is drawn so far (Podbase's Tough scenes).
-				$byte    = static fn( mixed $value ): bool => is_int( $value ) && $value >= 0 && $value <= 255;
-				$gamma   = $step['gamma'] ?? null;
-				$opacity = $step['opacity'] ?? null;
-				$mask    = $step['mask'] ?? null;
-
-				if ( ! $byte( $step['black'] ?? null ) || ! $byte( $step['white'] ?? null ) || $step['white'] - $step['black'] < 2 || ! is_numeric( $gamma ) || $gamma < 0.1 || $gamma > 9.99 || ! $byte( $step['low'] ?? null ) || ! $byte( $step['high'] ?? null ) || ! is_numeric( $opacity ) || $opacity < 0 || $opacity > 1 ) {
 					return false;
 				}
 

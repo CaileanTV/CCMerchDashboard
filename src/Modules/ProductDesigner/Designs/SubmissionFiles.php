@@ -40,14 +40,6 @@ final class SubmissionFiles {
 	public const MOCKUP = 'mockup';
 
 	/**
-	 * Step 85.5 (ADR-149): a phone model's own image, drawn in the browser
-	 * from the model's scene: `model:<n>:<colour>`, n the model's place among
-	 * the base product's sizes. It is stored as `models[colour][size]`, the
-	 * image of the model's variations (as Printify's photos, phase 82).
-	 */
-	public const MODEL = 'model';
-
-	/**
 	 * What starts the key of a photo the administrator chose (a mockup style
 	 * of the base product), stored among the mockups in place of a side. No
 	 * side key can start like this.
@@ -81,11 +73,11 @@ final class SubmissionFiles {
 	public const CLOSE_SIZE = 1200;
 
 	/**
-	 * A slot: `print:<side>`, `mockup:<side>:<colour>` (keys as BaseView
+	 * A slot: `print:<side>` or `mockup:<side>:<colour>` (keys as BaseView
 	 * and the colours' sanitize_title() keys make them, a chosen photo or a
-	 * side's close-up) or `model:<n>:<colour>` (step 85.5).
+	 * side's close-up).
 	 */
-	private const SLOT = '/^(?:print:([a-z0-9][a-z0-9-]{0,31})(?::(d[1-9][0-9]?))?|mockup:([a-z0-9][a-z0-9-]{0,31}|_photo-[0-9]{1,18}|_close-[a-z0-9][a-z0-9-]{0,31}|_scene-[0-9]{1,3}):([a-z0-9%_-]{1,32})|model:(0|[1-9][0-9]{0,2}):([a-z0-9%_-]{1,32}))$/';
+	private const SLOT = '/^(?:print:([a-z0-9][a-z0-9-]{0,31})(?::(d[1-9][0-9]?))?|mockup:([a-z0-9][a-z0-9-]{0,31}|_photo-[0-9]{1,18}|_close-[a-z0-9][a-z0-9-]{0,31}|_scene-[0-9]{1,3}):([a-z0-9%_-]{1,32}))$/';
 
 	/**
 	 * The stamp of a version's content (its stored columns).
@@ -111,7 +103,7 @@ final class SubmissionFiles {
 	 * A slot's parts, or null when it is not a slot.
 	 *
 	 * @param string $slot Slot.
-	 * @return array{0: string, 1: string, 2: string|null}|null Kind, side (a model's place for MODEL) and colour (mockups, models) or colour design (print files; null for the shared design).
+	 * @return array{0: string, 1: string, 2: string|null}|null Kind, side and colour (mockups) or colour design (print files; null for the shared design).
 	 */
 	public static function slot( string $slot ): ?array {
 		if ( 1 !== preg_match( self::SLOT, $slot, $match, PREG_UNMATCHED_AS_NULL ) ) {
@@ -120,10 +112,6 @@ final class SubmissionFiles {
 
 		if ( null !== $match[1] ) {
 			return array( self::PRINT, $match[1], $match[2] );
-		}
-
-		if ( null !== $match[5] && null !== $match[6] ) {
-			return array( self::MODEL, $match[5], $match[6] );
 		}
 
 		return null === $match[3] || null === $match[4] ? null : array( self::MOCKUP, $match[3], $match[4] );

@@ -43,8 +43,6 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerAssetRepository;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoMockups;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
@@ -407,28 +405,12 @@ final class MeDesignerController extends RestController {
 
 		foreach ( $this->bases->all() as $base ) {
 			// Phase 80 (ADR-142): an active one only while it is open to the creator.
-			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) || in_array( $asset['id'], $this->scene_atlases( $base ), true ) ) ) {
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	/**
-	 * The atlases of a Podbase base product's model scenes (step 85.5): the
-	 * creator's browser draws each model's mockup from them.
-	 *
-	 * @param BaseProduct $base Base product.
-	 * @return list<int>
-	 * @throws DatabaseException When the provider data cannot be read.
-	 */
-	private function scene_atlases( BaseProduct $base ): array {
-		if ( PodbaseCatalog::SOURCE !== $base->source || null === $base->id ) {
-			return array();
-		}
-
-		return PodbaseScenes::assets( $this->bases->provider( (int) $base->id )['model_scenes'] ?? array() );
 	}
 
 	/**
@@ -1622,8 +1604,6 @@ final class MeDesignerController extends RestController {
 		$models = ModelFrames::sides( $base, (string) ( $stored['source'] ?? '' ) );
 		$shown  = ModelShapes::shown( $stored );
 		$merged = $stored['merged_sides'] ?? array();
-		// Step 85.5 (ADR-149): each model's scenes from the scene pack (Podbase).
-		$scenes = PodbaseScenes::map( $stored['model_scenes'] ?? null );
 
 		return array(
 			'id'               => (int) $base->id,
@@ -1666,7 +1646,7 @@ final class MeDesignerController extends RestController {
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
-			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ), $scenes ) : null, $merged[ $view->key ] ?? null ), $base->views ),
+			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
 		);
 	}
 
@@ -1729,17 +1709,15 @@ final class MeDesignerController extends RestController {
 
 	/**
 	 * A model side's models for the designer (phase 84, ADR-146): each size
-	 * with its print size, its approved shape (null: a plain outline),
-	 * whether the print wraps around the case's edges, and its scenes (step
-	 * 85.5: the front first; none without a scene pack).
+	 * with its print size, its approved shape (null: a plain outline) and
+	 * whether the print wraps around the case's edges.
 	 *
-	 * @param BaseView                                                                                                                                                               $view  The model side.
-	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}> $shown Approved shapes by size.
-	 * @param bool                                                                                                                                                                   $wrap  Whether the print wraps around the edges.
-	 * @param array<string, list<array{asset: int, scene: array<string, mixed>, name: string}>>                                                                                      $scenes Scenes by size (PodbaseScenes::map()).
-	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float, safe_path?: list<array{0: float, 1: float}>}|null, wrap: bool, scenes: list<array{asset: int, scene: array<string, mixed>, name: string}>}>
+	 * @param BaseView                                                                                                                  $view  The model side.
+	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown Approved shapes by size.
+	 * @param bool                                                                                                                      $wrap  Whether the print wraps around the edges.
+	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null, wrap: bool}>
 	 */
-	private static function models_data( BaseView $view, array $shown, bool $wrap = false, array $scenes = array() ): array {
+	private static function models_data( BaseView $view, array $shown, bool $wrap = false ): array {
 		$models = array();
 
 		foreach ( $view->formats as $size => $format ) {
@@ -1754,14 +1732,6 @@ final class MeDesignerController extends RestController {
 				'down'      => round( $down, 5 ),
 				'shape'     => $shown[ (string) $size ] ?? null,
 				'wrap'      => $wrap,
-				'scenes'    => array_map(
-					static fn( array $scene ): array => array(
-						'asset' => $scene['asset'],
-						'scene' => $scene['scene'],
-						'name'  => $scene['name'],
-					),
-					$scenes[ (string) $size ] ?? array()
-				),
 			);
 		}
 

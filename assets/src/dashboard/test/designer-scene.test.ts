@@ -4,11 +4,10 @@
 import { describe, expect, it } from '@jest/globals';
 import type { Layer, Psd } from 'ag-psd';
 
-import { isBackdrop, levelsOf, sceneFromPsd } from '../../admin/psd-scene';
+import { isBackdrop, sceneFromPsd } from '../../admin/psd-scene';
 import { TemplateError } from '../../admin/psd-template';
 import {
 	FLAT_MESH,
-	levelsTable,
 	placed,
 	renderScene,
 	shownPart,
@@ -129,12 +128,7 @@ describe( 'a mockup scene', () => {
 	it( 'never shows more than the print file has', () => {
 		expect(
 			shownPart( { ...DESIGN, width: 40, height: 10 }, 100, 100 )
-		).toEqual( {
-			x: 0,
-			y: 37.5,
-			width: 100,
-			height: 25,
-		} );
+		).toEqual( { x: 0, y: 37.5, width: 100, height: 25 } );
 	} );
 
 	it( 'puts a flat smart object on its transform', () => {
@@ -193,83 +187,6 @@ describe( 'a mockup scene', () => {
 				0
 			)
 		).toEqual( [ 128, 178, 255 ] );
-	} );
-
-	it( 'lays Photoshop’s Levels over what is drawn, where its mask lets it (step 85.5)', () => {
-		const levels = {
-			type: 'levels' as const,
-			black: 23,
-			white: 242,
-			gamma: 1,
-			low: 0,
-			high: 255,
-			opacity: 1,
-			mask: null,
-		};
-		const table = levelsTable( levels );
-
-		expect( [
-			table[ 0 ],
-			table[ 23 ],
-			table[ 100 ],
-			table[ 242 ],
-			table[ 255 ],
-		] ).toEqual( [ 0, 0, 90, 255, 255 ] );
-		expect(
-			levelsTable( { ...levels, black: 0, white: 255, gamma: 2 } )[ 64 ]
-		).toBe( 128 );
-
-		// The atlas: grey on the top row, the mask (left column only) below.
-		const atlas = plain( 2, 4, [ 100, 100, 100, 255 ] );
-
-		atlas.data.set( [ 0, 0, 0, 255, 0, 0, 0, 0 ], 2 * 2 * 4 );
-		atlas.data.set( [ 0, 0, 0, 255, 0, 0, 0, 0 ], 3 * 2 * 4 );
-
-		const image = {
-			type: 'image' as const,
-			rect: { x: 0, y: 0, width: 2, height: 2 },
-			left: 0,
-			top: 0,
-			blend: 'normal' as const,
-			opacity: 1,
-		};
-		const drawn = renderScene(
-			{
-				width: 2,
-				height: 2,
-				steps: [
-					image,
-					{
-						...levels,
-						mask: {
-							x: 0,
-							y: 2,
-							width: 2,
-							height: 2,
-							left: 0,
-							top: 0,
-						},
-					},
-				],
-			},
-			atlas,
-			plain( 1, 1, [ 0, 0, 0, 0 ] )
-		);
-
-		expect( pixel( drawn, 0, 1 ) ).toEqual( [ 90, 90, 90 ] );
-		expect( pixel( drawn, 1, 1 ) ).toEqual( [ 100, 100, 100 ] );
-
-		const half = renderScene(
-			{
-				width: 2,
-				height: 2,
-				steps: [ image, { ...levels, opacity: 0.5, mask: null } ],
-			},
-			atlas,
-			plain( 1, 1, [ 0, 0, 0, 0 ] )
-		);
-
-		expect( pixel( half, 1, 1 ) ).toEqual( [ 95, 95, 95 ] );
 	} );
 
 	it( 'leaves out the white document where the PSD has no pixels (ADR-114)', () => {
@@ -416,15 +333,9 @@ describe( 'the import of a mockup PSD', () => {
 		expect( designs ).toEqual( [ 'Venstre design', 'Højre design' ] );
 		expect(
 			scene.steps.map( ( step ) =>
-				step.type === 'image' ? step.blend : step.type
+				step.type === 'design' ? step.end : step.blend
 			)
-		).toEqual( [
-			'normal',
-			'design',
-			'multiply',
-			'design',
-			'darker-color',
-		] );
+		).toEqual( [ 'normal', 'start', 'multiply', 'end', 'darker-color' ] );
 		expect( scene.steps[ 2 ] ).toMatchObject( { opacity: 0.25 } );
 		expect( scene.steps[ 4 ] ).toMatchObject( { opacity: 0.5 } );
 		expect( scene.steps[ 1 ] ).toMatchObject( { width: 40, height: 20 } );
@@ -518,188 +429,5 @@ describe( 'the import of a mockup PSD', () => {
 			width: 2000,
 			height: 1500,
 		} );
-	} );
-
-	it( 'reads a 16-bit document as 8 bits (step 85.5)', () => {
-		const wide = new Uint16Array( 10 * 10 * 4 ).map( ( _, at ) =>
-			at % 4 === 3 ? 65535 : 200 * 256
-		);
-		const { scene, atlas } = sceneFromPsd( {
-			...psd( [
-				layer( 'Base', {
-					imageData: {
-						width: 10,
-						height: 10,
-						data: wide,
-					} as unknown as ImageData,
-				} ),
-				smartObject( 'Design' ),
-			] ),
-			bitsPerChannel: 16,
-		} );
-
-		expect(
-			pixel(
-				renderScene( scene, atlas, plain( 1, 1, [ 0, 0, 0, 0 ] ) ),
-				0,
-				0
-			)
-		).toEqual( [ 200, 200, 200 ] );
-	} );
-
-	it( 'applies a layer’s mask (step 85.5)', () => {
-		// White on the left half: only that half of the layer is drawn.
-		const mask = plain( 10, 10, [ 0, 0, 0, 255 ] );
-
-		for ( let y = 0; y < 10; y++ ) {
-			for ( let x = 0; x < 5; x++ ) {
-				mask.data.set( [ 255, 255, 255, 255 ], ( y * 10 + x ) * 4 );
-			}
-		}
-
-		const { scene, atlas } = sceneFromPsd(
-			psd( [
-				layer( 'Phone', {
-					mask: {
-						left: 0,
-						top: 0,
-						right: 10,
-						bottom: 10,
-						defaultColor: 0,
-						imageData: { ...mask, colorSpace: 'srgb' } as ImageData,
-					},
-				} ),
-				smartObject( 'Design' ),
-			] )
-		);
-		const drawn = renderScene(
-			scene,
-			atlas,
-			plain( 1, 1, [ 0, 0, 0, 0 ] ),
-			true
-		);
-
-		expect( drawn.data[ ( 5 * 10 + 2 ) * 4 + 3 ] ).toBe( 255 );
-		expect( drawn.data[ ( 5 * 10 + 8 ) * 4 + 3 ] ).toBe( 0 );
-	} );
-
-	it( 'keeps a Levels layer in groups that pass through as a step (step 85.5)', () => {
-		const channel = {
-			shadowInput: 23,
-			highlightInput: 242,
-			shadowOutput: 0,
-			highlightOutput: 255,
-			midtoneInput: 1,
-		};
-		const plainChannel = {
-			shadowInput: 0,
-			highlightInput: 255,
-			shadowOutput: 0,
-			highlightOutput: 255,
-			midtoneInput: 1,
-		};
-		const levels = ( extra: Partial< Layer > = {} ): Layer => ( {
-			name: 'Levels 1',
-			adjustment: {
-				type: 'levels',
-				rgb: channel,
-				red: plainChannel,
-				green: plainChannel,
-				blue: plainChannel,
-			},
-			...extra,
-		} );
-		const group = (
-			blendMode: NonNullable< Layer[ 'blendMode' ] >
-		): Layer => ( {
-			name: 'Group 1',
-			blendMode,
-			children: [
-				layer( 'Phone' ),
-				smartObject( 'Design' ),
-				levels( { opacity: 0.5 } ),
-			],
-		} );
-
-		const passing = sceneFromPsd( psd( [ group( 'pass through' ) ] ) );
-
-		expect( passing.warnings ).toEqual( [] );
-		expect( passing.scene.steps.map( ( step ) => step.type ) ).toEqual( [
-			'image',
-			'design',
-			'levels',
-		] );
-		expect( passing.scene.steps[ 2 ] ).toEqual( {
-			type: 'levels',
-			black: 23,
-			white: 242,
-			gamma: 1,
-			low: 0,
-			high: 255,
-			opacity: 0.5,
-			mask: null,
-		} );
-
-		// In a group of its own, or per channel, it cannot be redrawn.
-		expect( sceneFromPsd( psd( [ group( 'normal' ) ] ) ).warnings ).toEqual(
-			[ 'Levels 1' ]
-		);
-		expect(
-			levelsOf(
-				levels( {
-					adjustment: {
-						type: 'levels',
-						rgb: channel,
-						red: { ...plainChannel, shadowInput: 10 },
-					},
-				} )
-			)
-		).toBeNull();
-		expect( levelsOf( layer( 'Phone' ) ) ).toBeNull();
-	} );
-
-	it( 'only clips to the provider’s coloured print area (ADR-149)', () => {
-		const layers = (): Layer[] => [
-			layer( 'Color Fill 1', {
-				imageData: undefined,
-				vectorFill: {
-					type: 'color',
-					color: { r: 255, g: 0, b: 0 },
-				},
-			} as unknown as Partial< Layer > ),
-			{ ...smartObject( 'Design' ), clipping: true },
-		];
-		const centre = ( fillsAsMasks: boolean ): number[] => {
-			const { scene, atlas } = sceneFromPsd( psd( layers() ), {
-				fillsAsMasks,
-			} );
-
-			return pixel(
-				renderScene( scene, atlas, plain( 1, 1, [ 0, 0, 0, 0 ] ) ),
-				5,
-				5
-			);
-		};
-
-		// Drawn, a transparent print would show the red fill.
-		expect( centre( false ) ).toEqual( [ 255, 0, 0 ] );
-		expect( centre( true ) ).toEqual( [ 255, 255, 255 ] );
-	} );
-
-	it( 'keeps a scene at the side asked for (step 85.5)', () => {
-		const big = {
-			...psd( [ smartObject( 'Design' ) ] ),
-			width: 4000,
-			height: 3000,
-		};
-
-		expect( sceneFromPsd( big, { maxSide: 1200 } ).scene ).toMatchObject( {
-			width: 1200,
-			height: 900,
-		} );
-		// Never past the most a shop image needs.
-		expect( sceneFromPsd( big, { maxSide: 5000 } ).scene.width ).toBe(
-			2000
-		);
 	} );
 } );

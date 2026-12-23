@@ -13,10 +13,6 @@ use MerchBoard\Core\Security\Capabilities;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoAccount;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseAccount;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbasePrint;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseSpecs;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
@@ -43,9 +39,8 @@ final class DesignerSettingsSection {
 	 * @param GelatoAccount|null   $gelato The Gelato key and store (step 30.13).
 	 * @param ProdigiAccount|null  $prodigi The Prodigi key (ADR-084).
 	 * @param PrintifyAccount|null $printify The Printify token (ADR-087).
-	 * @param PodbaseAccount|null  $podbase  The Podbase key (ADR-147).
 	 */
-	public function __construct( private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null, private ?PodbaseAccount $podbase = null ) {
+	public function __construct( private ?PrintfulToken $token = null, private ?GelatoAccount $gelato = null, private ?ProdigiAccount $prodigi = null, private ?PrintifyAccount $printify = null ) {
 	}
 
 	/**
@@ -64,19 +59,6 @@ final class DesignerSettingsSection {
 			DesignerException::PRODIGI_REGIONS => array( __( 'Nothing was saved: choose at least one production location for Prodigi.', 'merchboard' ), 'error' ),
 			DesignerException::PRODIGI_KEY    => array( __( 'The Prodigi key was not saved: paste the API key as Prodigi\'s dashboard shows it (a sandbox key with sandbox_ before it).', 'merchboard' ), 'error' ),
 			DesignerException::PRINTIFY_KEY   => array( __( 'The Printify token was not saved: paste the whole access token as Printify shows it.', 'merchboard' ), 'error' ),
-			DesignerException::PODBASE_KEY    => array( __( 'The Podbase key was not saved: paste the API key as Podbase shows it.', 'merchboard' ), 'error' ),
-			DesignerException::PODBASE_DPI    => array( __( 'Nothing was saved: the dpi of Podbase\'s full-area files must be a whole number from 150 to 1200.', 'merchboard' ), 'error' ),
-			DesignerException::PODBASE_SPECS  => array( __( 'The print sizes were not saved: upload the sheet as a CSV file of at most 1 MB with the columns Product, Model, Variant ID, SKU, Design file type and Print file dimensions.', 'merchboard' ), 'error' ),
-			'podbase_specs_saved'             => array( __( 'Podbase\'s print sizes were updated. Base products get them at their next import.', 'merchboard' ), 'success' ),
-			'podbase_logo_saved'              => array( __( 'The logo was saved. Print files of Tough and Snap cases get it from now on.', 'merchboard' ), 'success' ),
-			'podbase_logo_removed'            => array( __( 'The logo was removed. Print files of Tough and Snap cases are sent without it.', 'merchboard' ), 'success' ),
-			'podbase_specs_own'               => array( __( 'The print sizes that came with the plugin are used again.', 'merchboard' ), 'success' ),
-			'podbase_ok'                      => array( __( 'Podbase answered: the connection works.', 'merchboard' ), 'success' ),
-			PodbaseException::NOT_CONFIGURED  => array( __( 'Podbase was not asked: switch Podbase on and store a key first.', 'merchboard' ), 'error' ),
-			PodbaseException::UNAUTHORIZED    => array( __( 'Podbase refused the key. Check it in Podbase and paste it again.', 'merchboard' ), 'error' ),
-			PodbaseException::RATE_LIMITED    => array( __( 'Podbase is busy (more than 100 calls a minute). Try again in a minute.', 'merchboard' ), 'error' ),
-			PodbaseException::FAILED          => array( __( 'Podbase did not answer as expected. The technical log has the details.', 'merchboard' ), 'error' ),
-			PodbaseException::INVALID         => array( __( 'Podbase answered, but with no products we can read. The technical log has the details.', 'merchboard' ), 'error' ),
 			DesignerException::PRINTIFY_SHOP  => array( __( 'The Printify shop was not saved: use the digits of the shop\'s id from its address in Printify.', 'merchboard' ), 'error' ),
 			DesignerException::THREAD_PACK    => array( __( 'The embroidery pack was not saved: it needs a name and at least one thread, each thread a unique code, a name and a colour, and a limit between 1 and the number of threads.', 'merchboard' ), 'error' ),
 			DesignerException::WEIGHT_RULES   => array( __( 'Nothing was saved: each line of the weight rules must be words separated by | followed by = and a weight of 0.001–100 kg, e.g. "flaske|bottle = 0.35".', 'merchboard' ), 'error' ),
@@ -94,15 +76,6 @@ final class DesignerSettingsSection {
 		// Read-only outcome code; nothing is changed by this request.
 		$code   = isset( $_GET[ DesignerSettingsActions::RESULT_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ DesignerSettingsActions::RESULT_ARG ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
 		$notice = self::result_message( $code );
-
-		if ( null !== $notice && 'podbase_ok' === $code ) {
-			$count     = isset( $_GET['podbase_count'] ) ? absint( wp_unslash( $_GET['podbase_count'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display only.
-			$notice[0] = sprintf(
-				/* translators: %d: number of products in Podbase's catalog */
-				_n( 'Podbase answered with %d product: the connection works.', 'Podbase answered with %d products: the connection works.', $count, 'merchboard' ),
-				$count
-			);
-		}
 
 		if ( null !== $notice ) {
 			printf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', esc_attr( $notice[1] ), esc_html( $notice[0] ) );
@@ -154,12 +127,6 @@ final class DesignerSettingsSection {
 				__( 'Off by default. The catalog gives products with their colours, sizes and print areas. With a shop for photos, an import makes a temporary product there for the photos and deletes it again. Nothing is published and no orders are made.', 'merchboard' ),
 				Settings::printify_enabled(),
 			),
-			Settings::PODBASE_ENABLED  => array(
-				__( 'Podbase', 'merchboard' ),
-				__( 'Use Podbase\'s catalog for base products', 'merchboard' ),
-				__( 'Off by default. Only the catalog is read (products and phone models); orders are not sent to Podbase from here. Print sizes, shapes and scenes come with the plugin.', 'merchboard' ),
-				Settings::podbase_enabled(),
-			),
 		);
 
 		self::render_notice();
@@ -206,13 +173,10 @@ final class DesignerSettingsSection {
 		$this->render_gelato();
 		$this->render_prodigi();
 		$this->render_printify();
-		$this->render_podbase();
 		self::render_weight_rules();
 		echo '</tbody></table>';
 		submit_button( __( 'Save product designer settings', 'merchboard' ), 'secondary' );
 		echo '</form>';
-		$this->render_podbase_test();
-		$this->render_podbase_specs();
 	}
 
 	/**
@@ -374,133 +338,5 @@ final class DesignerSettingsSection {
 
 		echo '</ol></details>';
 		echo '</td></tr>';
-	}
-
-	/**
-	 * The Podbase key and the dpi of its "Full file area" files (ADR-147, ADR-148).
-	 */
-	private function render_podbase(): void {
-		$stored = null !== $this->podbase && $this->podbase->configured();
-
-		echo '<tr><th scope="row"><label for="merchboard-podbase-key">' . esc_html__( 'Podbase API key', 'merchboard' ) . '</label></th><td>';
-		echo '<input type="password" id="merchboard-podbase-key" name="podbase_key" value="" class="regular-text" autocomplete="off"> ';
-		echo '<span>' . esc_html( $stored ? __( 'A key is stored.', 'merchboard' ) : __( 'No key yet.', 'merchboard' ) ) . '</span>';
-
-		if ( $stored ) {
-			echo '<br><label><input type="checkbox" name="podbase_key_remove" value="1"> ' . esc_html__( 'Remove the stored key', 'merchboard' ) . '</label>';
-		}
-
-		echo '<p class="description">' . esc_html__( 'The API key of your Podbase shop\'s API integration. It is stored encrypted and never shown again; leave the field empty to keep the stored one. A Podbase shop has one integration only, so the Lumise addon uses this same key.', 'merchboard' ) . '</p></td></tr>';
-
-		echo '<tr><th scope="row"><label for="merchboard-podbase-dpi">' . esc_html__( 'Podbase full-area dpi', 'merchboard' ) . '</label></th><td>';
-		echo '<input type="number" id="merchboard-podbase-dpi" name="' . esc_attr( Settings::PODBASE_FULL_DPI ) . '" value="' . esc_attr( (string) Settings::podbase_full_dpi() ) . '" min="' . esc_attr( (string) Settings::PODBASE_DPI_MIN ) . '" max="' . esc_attr( (string) Settings::PODBASE_DPI_MAX ) . '" step="1" class="small-text"> dpi';
-		echo '<p class="description">' . esc_html__( 'The resolution of Podbase\'s "Full file area" print files (Tough, MagSafe, Magnetic and Snap cases: always 2000 × 3400 px). Podbase has not confirmed it; 500 dpi matches a Clear case. It counts from the next import. Cut-out files (Clear cases) are always 300 dpi.', 'merchboard' ) . '</p></td></tr>';
-	}
-
-	/**
-	 * The logo on Podbase's Tough and Snap cases (step 85.6): off until a PNG
-	 * is stored.
-	 */
-	private function render_podbase_logo(): void {
-		$logo = PodbasePrint::logo();
-
-		echo '<h3>' . esc_html__( 'Logo on Tough and Snap cases', 'merchboard' ) . '</h3>';
-		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( DesignerSettingsActions::PODBASE_LOGO_ACTION ) . '">';
-		wp_nonce_field( DesignerSettingsActions::PODBASE_LOGO_ACTION );
-		echo '<p>' . esc_html(
-			null === $logo
-				? __( 'No logo: the cases are printed with the creator\'s design only.', 'merchboard' )
-				/* translators: 1: width in px, 2: height in px. */
-				: sprintf( __( 'A logo of %1$d × %2$d px is stored.', 'merchboard' ), $logo['width'], $logo['height'] )
-		) . '</p>';
-		echo '<p><label>' . esc_html__( 'Logo (PNG with a transparent background)', 'merchboard' ) . ' <input type="file" name="podbase_logo" accept=".png,image/png"></label> ';
-		submit_button( null === $logo ? __( 'Save the logo', 'merchboard' ) : __( 'Replace the logo', 'merchboard' ), 'secondary', 'submit', false );
-		echo '</p>';
-
-		if ( null !== $logo ) {
-			echo '<p><label><input type="checkbox" name="podbase_logo_remove" value="1"> ' . esc_html__( 'Remove the logo', 'merchboard' ) . '</label></p>';
-		}
-
-		echo '<p class="description">' . esc_html__( 'Printed on every Tough, MagSafe, Magnetic and Snap case in Podbase\'s "Name / Logo" place: centred, near the bottom of the back, at most 437 × 146 px of the 2000 × 3400 px file, over the creator\'s design. Clear cases never get it. Creators do not see it in the designer.', 'merchboard' ) . '</p>';
-		echo '</form>';
-	}
-
-	/**
-	 * "Test the connection" to Podbase: its own form after the settings.
-	 */
-	private function render_podbase_test(): void {
-		if ( null === $this->podbase || ! $this->podbase->configured() ) {
-			return;
-		}
-
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( DesignerSettingsActions::PODBASE_TEST_ACTION ) . '">';
-		wp_nonce_field( DesignerSettingsActions::PODBASE_TEST_ACTION );
-		submit_button( __( 'Test the Podbase connection', 'merchboard' ), 'secondary', 'submit', false );
-		echo ' <span class="description">' . esc_html__( 'Reads Podbase\'s catalog once. Save the settings first.', 'merchboard' ) . '</span>';
-		echo '</form>';
-	}
-
-	/**
-	 * Podbase's print sizes: where they come from, "Update print sizes" and
-	 * the rows that are not used (ADR-148).
-	 */
-	private function render_podbase_specs(): void {
-		if ( ! Settings::podbase_enabled() ) {
-			return;
-		}
-
-		[ $date, $uploaded ] = PodbaseSpecs::source();
-		$variants            = PodbaseSpecs::variants();
-		$cases               = count( array_filter( $variants, static fn( array $spec ): bool => PodbaseSpecs::phone_case( $spec['product'] ) ) );
-
-		echo '<h3>' . esc_html__( 'Podbase print sizes', 'merchboard' ) . '</h3>';
-		echo '<p>' . esc_html(
-			sprintf(
-				/* translators: 1: number of variants, 2: number of phone case variants, 3: date of the sheet */
-				__( '%1$d variants with a print size, %2$d of them phone cases, from the sheet of %3$s.', 'merchboard' ),
-				count( $variants ),
-				$cases,
-				'' === $date ? '–' : $date
-			)
-		) . ' ' . esc_html( $uploaded ? __( 'Uploaded by an administrator.', 'merchboard' ) : __( 'They came with the plugin.', 'merchboard' ) ) . '</p>';
-
-		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		echo '<input type="hidden" name="action" value="' . esc_attr( DesignerSettingsActions::PODBASE_SPECS_ACTION ) . '">';
-		wp_nonce_field( DesignerSettingsActions::PODBASE_SPECS_ACTION );
-		echo '<p><label>' . esc_html__( 'Update print sizes', 'merchboard' ) . ' <input type="file" name="podbase_specs" accept=".csv,text/csv"></label> ';
-		submit_button( __( 'Upload', 'merchboard' ), 'secondary', 'submit', false );
-		echo '</p><p class="description">' . esc_html__( 'Download Podbase\'s sheet of print file sizes as CSV yourself (File → Download → CSV) and upload it here. The plugin never fetches it. Base products get new sizes at their next import.', 'merchboard' ) . '</p>';
-
-		if ( $uploaded ) {
-			echo '<p><label><input type="checkbox" name="podbase_specs_own" value="1"> ' . esc_html__( 'Use the print sizes that came with the plugin instead', 'merchboard' ) . '</label></p>';
-		}
-
-		echo '</form>';
-
-		$this->render_podbase_logo();
-
-		$unused = PodbaseSpecs::unused();
-
-		if ( array() === $unused ) {
-			return;
-		}
-
-		$reasons = array(
-			PodbaseSpecs::NO_ID    => __( 'No variant id yet', 'merchboard' ),
-			PodbaseSpecs::NO_PRINT => __( 'No print file', 'merchboard' ),
-			PodbaseSpecs::NO_SIZE  => __( 'The size cannot be read', 'merchboard' ),
-		);
-
-		/* translators: %d: number of rows */
-		echo '<details><summary>' . esc_html( sprintf( _n( '%d row is not used', '%d rows are not used', count( $unused ), 'merchboard' ), count( $unused ) ) ) . '</summary>';
-		echo '<table class="widefat striped" style="max-width:48rem"><thead><tr><th>' . esc_html__( 'Product', 'merchboard' ) . '</th><th>' . esc_html__( 'Model', 'merchboard' ) . '</th><th>' . esc_html__( 'SKU', 'merchboard' ) . '</th><th>' . esc_html__( 'Why', 'merchboard' ) . '</th></tr></thead><tbody>';
-
-		foreach ( $unused as $row ) {
-			echo '<tr><td>' . esc_html( $row['product'] ) . '</td><td>' . esc_html( $row['model'] ) . '</td><td>' . esc_html( $row['sku'] ) . '</td><td>' . esc_html( $reasons[ $row['reason'] ] ?? $row['reason'] ) . '</td></tr>';
-		}
-
-		echo '</tbody></table></details>';
 	}
 }

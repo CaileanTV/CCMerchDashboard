@@ -23,9 +23,6 @@ use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoBleed;
 use MerchBoard\Modules\ProductDesigner\Providers\GelatoException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseCatalog;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseException;
-use MerchBoard\Modules\ProductDesigner\Providers\PodbaseScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
@@ -69,10 +66,8 @@ final class BaseProductActions {
 	 * @param PrintifyTemplates|null  $templates Printify's templates of the models (phase 83).
 	 * @param PrintifyShapes|null     $shapes   The measurement of the models' shapes (phase 84).
 	 * @param PrintifyModelSides|null $sides    Merges phase 83's sides of shapes (phase 84).
-	 * @param PodbaseCatalog|null     $podbase  Podbase's catalog, for the check of its models (step 85.3).
-	 * @param PodbaseScenes|null      $scenes   The scenes per model from the scene pack (step 85.5).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null, private ?PodbaseCatalog $podbase = null, private ?PodbaseScenes $scenes = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null ) {
 	}
 
 	/**
@@ -111,36 +106,6 @@ final class BaseProductActions {
 	}
 
 	/**
-	 * The files of a file field, one or more (`name="field[]" multiple`).
-	 * A field left empty gives none.
-	 *
-	 * @param mixed $field One entry of $_FILES.
-	 * @return list<array<string, mixed>>
-	 */
-	public static function uploads( mixed $field ): array {
-		if ( ! is_array( $field ) ) {
-			return array();
-		}
-
-		$names = is_array( $field['name'] ?? null ) ? array_keys( $field['name'] ) : array( null );
-		$files = array();
-
-		foreach ( $names as $key ) {
-			$file = array();
-
-			foreach ( array( 'name', 'type', 'tmp_name', 'error', 'size' ) as $part ) {
-				$file[ $part ] = null === $key ? ( $field[ $part ] ?? null ) : ( is_array( $field[ $part ] ?? null ) ? ( $field[ $part ][ $key ] ?? null ) : null );
-			}
-
-			if ( UPLOAD_ERR_NO_FILE !== ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) ) {
-				$files[] = $file;
-			}
-		}
-
-		return $files;
-	}
-
-	/**
 	 * WordPress entry point.
 	 */
 	public function handle_request(): void {
@@ -171,7 +136,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment', 'podbase_scenes' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -451,34 +416,6 @@ final class BaseProductActions {
 					$this->bases->move_photo( $id, explode( ':', $move )[0], str_ends_with( $move, ':down' ) ? 1 : -1 );
 
 					return BaseProductsPage::edit_url( $id, 'photo_moved' );
-				case 'podbase_check':
-					// Step 85.3 (ADR-147): the models Podbase no longer has are switched off, and back on when it has them again.
-					if ( null === $this->podbase || ! $this->podbase->available() ) {
-						return BaseProductsPage::edit_url( $id, PodbaseException::NOT_CONFIGURED );
-					}
-
-					$gone = $this->bases->check_podbase( $id, $this->podbase );
-
-					return BaseProductsPage::edit_url( $id, array() === $gone ? 'podbase_checked' : 'podbase_gone' );
-				case 'podbase_scenes':
-					// Step 85.5 (ADR-149): the scene pack's ZIPs, one or more at a time; or all scenes removed.
-					if ( null === $this->scenes ) {
-						return BaseProductsPage::edit_url( $id, DesignerException::BASE_UNKNOWN );
-					}
-
-					if ( '1' === $text( 'scenes_remove' ) ) {
-						$this->scenes->remove( $id );
-
-						return BaseProductsPage::edit_url( $id, 'scenes_removed' );
-					}
-
-					$read = 0;
-
-					foreach ( self::uploads( $files['scenes_zip'] ?? null ) as $zip ) {
-						$read += $this->scenes->from_upload( $id, $zip )['scenes'];
-					}
-
-					return BaseProductsPage::edit_url( $id, $read > 0 ? 'scenes_read' : 'scenes_none' );
 				case 'import_retry':
 					$this->catalog?->retry( $id );
 
@@ -538,8 +475,6 @@ final class BaseProductActions {
 			}
 		} catch ( PrintfulException | GelatoException | ProdigiException | PrintifyException $e ) {
 			return BaseProductsPage::url( $e->reason() );
-		} catch ( PodbaseException $e ) {
-			return 'podbase_check' === $do ? BaseProductsPage::edit_url( $id, $e->reason() ) : BaseProductsPage::url( $e->reason() );
 		} catch ( DesignerException $e ) {
 			if ( 'catalog_create' === $do ) {
 				return BaseProductsPage::url( $e->reason() );
