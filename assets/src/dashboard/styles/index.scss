@@ -4346,3 +4346,34 @@ html:has(.merchboard-alert-editor) {
 		font-weight: 600;
 	}
 }
+
+// Phase 86 (ADR-150): a phone model's own template over its frame, with
+// labels at its lines. A guide only: never part of a file.
+.merchboard-product-designer__model-guide {
+	position: absolute;
+	pointer-events: none;
+	user-select: none;
+}
+
+.merchboard-product-designer__model-leader {
+	stroke: var(--merchboard-text);
+	stroke-width: 1px;
+	stroke-dasharray: 3 3;
+}
+
+.merchboard-product-designer__model-leader--edge {
+	stroke-dasharray: none;
+}
+
+.merchboard-product-designer__model-label {
+	position: absolute;
+	transform: translateY(-50%);
+	padding: 0 var(--merchboard-space-1);
+	border-radius: var(--merchboard-radius-sm);
+	background: var(--merchboard-surface);
+	color: var(--merchboard-text);
+	font-size: var(--merchboard-text-xs);
+	line-height: 1.4;
+	white-space: nowrap;
+	pointer-events: none;
+}

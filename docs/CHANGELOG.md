@@ -4,6 +4,8 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+- **Tilføjet:** Printfuls telefoncovers pr. model (fase 86, ADR-150). Tough, Snap, Clear og MagSafe til iPhone og Samsung har én side med alle modeller som Printifys covers i 2.20.0. Creatoren vælger modellen i en dropdown og ser modellens egen skabelon over designet: kanten på coveret skraveret, det sikre printområde stiplet og kamerahullet gråt, med teksterne "Sikkert printområde" og "Kant på cover" ved stregerne. Ingen ✓/⚠-tjek på disse covers. Skabelonerne hentes efter importen, og admin kan hente dem igen. Mockups får den valgte models variant og printfilen skåret til modellens ramme. Covers, der er importeret før, lægges sammen med knappen "Læg sammen til én side med modeller", og kladder flyttes med. Modelnavne gemmes hele i stedet for de første 20 tegn.
+
 ## [2.21.1] - 2026-12-23
 
 Opdatering uden nye funktioner. Ingen databaseændringer. Afløser testpakken 2.21.0, som ikke blev udgivet.

@@ -264,7 +264,7 @@ final class DesignerVersionFiles {
 	 * @param bool                 $model  Whether the side is a model side.
 	 * @return array{x: float, y: float, width: float, height: float}|null
 	 */
-	private static function frame_of( BaseView $view, string $size, array $row, ?string $design, string $bytes, bool $model ): ?array {
+	public static function frame_of( BaseView $view, string $size, array $row, ?string $design, string $bytes, bool $model ): ?array {
 		$info = $model ? @getimagesizefromstring( $bytes ) : null; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A broken file is not cut.
 
 		[ $width, $height ] = $view->print_pixels();
@@ -273,6 +273,20 @@ final class DesignerVersionFiles {
 			return null;
 		}
 
+		return self::frame_in( $view, $size, $row, $design );
+	}
+
+	/**
+	 * A size's frame on a side with the version's zoom and move (phase 84;
+	 * also the frame Printful's mockups get, phase 86).
+	 *
+	 * @param BaseView             $view   The side.
+	 * @param string               $size   The size.
+	 * @param array<string, mixed> $row    The version.
+	 * @param string|null          $design A colour design's id; null for the shared design.
+	 * @return array{x: float, y: float, width: float, height: float}
+	 */
+	public static function frame_in( BaseView $view, string $size, array $row, ?string $design ): array {
 		$decoded = json_decode( is_string( $row['design'] ?? null ) ? $row['design'] : '', true );
 		$part    = is_array( $decoded ) ? $decoded : array();
 

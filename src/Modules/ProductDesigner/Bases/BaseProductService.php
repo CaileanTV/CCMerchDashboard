@@ -23,6 +23,8 @@ use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ImageProbe;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModels;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
@@ -1319,10 +1321,12 @@ class BaseProductService {
 
 	/**
 	 * Merges a Printify base product's sides of shapes into model sides
-	 * (phase 84, ADR-146): each new side replaces the sides of its keys, the
-	 * first key's side keeps its place, and what the designs of the merged
-	 * sides were drawn at is kept so the designer can move them. A design's
-	 * sides change, so the base product gets a new version.
+	 * (phase 84, ADR-146; a Printful phone case's sides since phase 86,
+	 * ADR-150): each new side replaces the sides of its keys, the first
+	 * key's side keeps its place, and what the designs of the merged sides
+	 * were drawn at is kept so the designer can move them. A layer the new
+	 * side no longer has is deleted. A design's sides change, so the base
+	 * product gets a new version.
 	 *
 	 * @param int                                                                                                                                           $id     Base product.
 	 * @param array<string, array{view: BaseView, keys: list<string>, prints: array<string, array{0: int, 1: int}>, width: int, height: int, link: string}> $merges By the new side's key.
@@ -1337,7 +1341,7 @@ class BaseProductService {
 		$views    = array();
 		$gone     = array();
 
-		if ( null === $provider || PrintifyCatalog::SOURCE !== $provider['source'] || array() === $merges ) {
+		if ( null === $provider || ! in_array( $provider['source'], array( PrintifyCatalog::SOURCE, PrintfulCatalog::SOURCE ), true ) || array() === $merges ) {
 			self::reject( DesignerException::BASE_VIEW );
 		}
 
@@ -1354,6 +1358,7 @@ class BaseProductService {
 				$views[] = $view;
 			} elseif ( $merge[1]['keys'][0] === $view->key ) {
 				$views[] = $merge[1]['view'];
+				$gone    = array_merge( $gone, array_values( array_diff( $view->layers, $merge[1]['view']->layers ) ) );
 			} else {
 				$gone = array_merge( $gone, array_values( array_diff( $view->layers, $merge[1]['view']->layers ) ) );
 			}
@@ -1862,9 +1867,10 @@ class BaseProductService {
 		);
 
 		// Phase 65: the administrator's catalog image and the pictures of the blank product go with it.
-		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ) ) );
+		$this->forget_layers( array_merge( $base->layer_assets(), $thumbs, array_filter( array( $base->catalog_image ) ), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulGuides::assets( $base ) ) );
 		// Phase 82: the photos per model went with them.
 		PrintifyModelPhotos::remove( $id );
+		PrintfulGuides::remove( $id );
 
 		// Phase 63: the shapes of Prodigi's scenes go with it.
 		foreach ( array_filter( $provider['prodigi_masks'] ?? array() ) as $file ) {

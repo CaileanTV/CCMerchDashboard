@@ -12,7 +12,9 @@ namespace MerchBoard\Modules\ProductDesigner\Providers;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerNotifications;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
@@ -293,6 +295,29 @@ class PrintfulMockups {
 	}
 
 	/**
+	 * The phone model a Printful model side's mockups show (phase 86,
+	 * ADR-150): the version's first chosen model; '' when the base product
+	 * has no model side. Each colour then gets that model's variant and the
+	 * print file in its frame, for Printful takes no other shape.
+	 *
+	 * @param BaseProduct          $base    Base product.
+	 * @param array<string, mixed> $version Version.
+	 */
+	private static function model_size( BaseProduct $base, array $version ): string {
+		$chosen = json_decode( (string) $version['sizes'], true );
+
+		foreach ( ModelFrames::sides( $base, $base->source ) as $view ) {
+			foreach ( is_array( $chosen ) ? $chosen : array() as $size ) {
+				if ( is_scalar( $size ) && isset( $view->formats[ (string) $size ] ) ) {
+					return (string) $size;
+				}
+			}
+		}
+
+		return '';
+	}
+
+	/**
 	 * The task of all sides that makes the chosen photos and the preview:
 	 * the group of the version's first chosen size, or `all`.
 	 *
@@ -382,12 +407,13 @@ class PrintfulMockups {
 		$color   = $asked ? (string) $color : ( $colors[0] ?? '' );
 		$design  = json_decode( (string) $version['design'], true );
 		$part    = ColorDesigns::part_of( is_array( $design ) ? $design : array(), $color );
-		$all     = $this->variants( $product, $version, $base, $provider['variants'], self::task_sizes( $base, $side ), self::colors_of( $version, $part ) );
+		$model   = self::model_size( $base, $version );
+		$all     = $this->variants( $product, $version, $base, $provider['variants'], '' === $model ? self::task_sizes( $base, $side ) : array( $model ), self::colors_of( $version, $part ) );
 		// A colour asked for gets only its own variant: another colour's photos would be shown as its.
 		$own = array_filter( $all, static fn( string $variant_color ): bool => $variant_color === $color );
 		// Without a colour asked for, the first that has a variant (as before step 57.22).
 		$variants = array_slice( array() === $own && ! $asked ? $all : $own, 0, 1, true );
-		$sides    = $this->task_sides( $id, $side, $version, $base, $provider, $part );
+		$sides    = $this->task_sides( $id, $side, $version, $base, $provider, $part, $model );
 
 		if ( array() === $variants || array() === $sides ) {
 			self::fail( PrintfulException::INVALID );
@@ -571,8 +597,9 @@ class PrintfulMockups {
 		$provider['options'] = self::with_stitch( $provider, $version );
 
 		[ $side, $part ] = self::split_task( (string) $task['side'] );
-		$variants        = $this->variants( $product, $version, $base, $provider['variants'], self::task_sizes( $base, $side ), self::colors_of( $version, $part ) );
-		$sides           = $this->task_sides( $id, $side, $version, $base, $provider, $part );
+		$model           = self::model_size( $base, $version );
+		$variants        = $this->variants( $product, $version, $base, $provider['variants'], '' === $model ? self::task_sizes( $base, $side ) : array( $model ), self::colors_of( $version, $part ) );
+		$sides           = $this->task_sides( $id, $side, $version, $base, $provider, $part, $model );
 
 		// The chosen photos come from the group of the first chosen size only, so another group's never replace them.
 		if ( self::grouped( $side ) && self::lead( $base, $version ) !== $side ) {
@@ -651,9 +678,10 @@ class PrintfulMockups {
 	 * @param BaseProduct          $base     Base product.
 	 * @param array                $provider The base product's provider data.
 	 * @param string               $part     The design's id (ADR-096); SHARED for the shared design.
+	 * @param string               $model    The phone model a model side's frame is cut for (phase 86); '' for none.
 	 * @return list<array{key: string, placement: string, technique: string, url: string, width: int, height: int, width_mm: int, height_mm: int}>
 	 */
-	private function task_sides( int $id, string $side, array $version, BaseProduct $base, array $provider, string $part = ColorDesigns::SHARED ): array {
+	private function task_sides( int $id, string $side, array $version, BaseProduct $base, array $provider, string $part = ColorDesigns::SHARED, string $model = '' ): array {
 		$used  = array_map( 'strval', array_keys( SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) )[ $part ] ?? array() ) );
 		$sides = array();
 		$group = self::grouped( $side ) ? (int) substr( $side, strlen( self::TASK_SIDE ) + 1 ) : -1;
@@ -669,15 +697,19 @@ class PrintfulMockups {
 
 			[ $width, $height ] = $view->print_pixels();
 
+			$cut = '' !== $model && isset( $view->formats[ $model ] ) && ModelFrames::is_model_side( $view, $base->source );
+			// Phase 86 (ADR-150): a model side gives the variant its model's frame, in the model's print size.
+			$frame = $cut ? DesignerVersionFiles::frame_in( $view, $model, $version, ColorDesigns::SHARED === $part ? null : $part ) : null;
+
 			$sides[] = array(
 				'key'       => $view->key,
 				'placement' => $provider['placements'][ $view->key ],
 				'technique' => $provider['techniques'][ $view->key ] ?? 'dtg',
-				'url'       => SignedPrintFiles::url( $id, $view->key, null, $part ),
-				'width'     => $width,
-				'height'    => $height,
-				'width_mm'  => $view->width_mm,
-				'height_mm' => $view->height_mm,
+				'url'       => SignedPrintFiles::url( $id, $view->key, null, $part, $cut ? $model : '' ),
+				'width'     => null === $frame ? $width : max( 1, (int) round( $frame['width'] * $width ) ),
+				'height'    => null === $frame ? $height : max( 1, (int) round( $frame['height'] * $height ) ),
+				'width_mm'  => $cut ? (int) round( $view->formats[ $model ]['width_mm'] ) : $view->width_mm,
+				'height_mm' => $cut ? (int) round( $view->formats[ $model ]['height_mm'] ) : $view->height_mm,
 			);
 		}
 

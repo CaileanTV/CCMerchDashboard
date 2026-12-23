@@ -133,6 +133,24 @@ export interface DesignerModel {
 	readonly shape: DesignerModelShape | null;
 	/** Whether the print wraps around the case's edges: outside the outline is printed on the edge. */
 	readonly wrap?: boolean;
+	/** Phase 86: the model's own template over its frame; null for none. */
+	readonly guide?: DesignerModelGuide | null;
+}
+
+/**
+ * A model's template (phase 86, ADR-150): the image over its frame, where
+ * the dashed line to the safe print area leaves the frame and whether the
+ * edges of the case are striped.
+ */
+export interface DesignerModelGuide {
+	readonly asset: number;
+	/** The side the line leaves, its height and how far out it goes (shares of the frame). */
+	readonly line: {
+		readonly side: 'left' | 'right';
+		readonly y: number;
+		readonly length: number;
+	} | null;
+	readonly edges: boolean;
 }
 
 /** A model's shape: points as shares of its frame, the safe distance in mm. */
@@ -825,6 +843,7 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 				across: model.across,
 				down: model.down,
 				wrap: model.wrap === true,
+				guide: parseGuide( model.guide ),
 				shape:
 					shape === null || outline === null
 						? null
@@ -847,6 +866,34 @@ function parseModels( value: unknown ): DesignerModel[] | null {
 			},
 		];
 	} );
+}
+
+/**
+ * A model's template (phase 86); null for none.
+ *
+ * @param value Value.
+ */
+export function parseGuide( value: unknown ): DesignerModelGuide | null {
+	if ( ! isRecord( value ) || ! isInt( value.asset, 1 ) ) {
+		return null;
+	}
+
+	const line = isRecord( value.line ) ? value.line : null;
+	const share = ( number: unknown ): number =>
+		typeof number === 'number' ? Math.min( 1, Math.max( 0, number ) ) : 0;
+
+	return {
+		asset: value.asset,
+		line:
+			line !== null && ( line.side === 'left' || line.side === 'right' )
+				? {
+						side: line.side,
+						y: share( line.y ),
+						length: share( line.length ),
+					}
+				: null,
+		edges: value.edges === true,
+	};
 }
 
 /**

@@ -10,10 +10,13 @@ declare( strict_types=1 );
 namespace MerchBoard\Modules\ProductDesigner\Providers;
 
 use MerchBoard\Core\Database\DatabaseException;
+use MerchBoard\Modules\ProductDesigner\Admin\DesignerVersionFiles;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Designs\ColorDesigns;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
 use MerchBoard\Modules\ProductDesigner\Designs\SubmissionFiles;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
+use MerchBoard\Modules\ProductDesigner\Files\PrintFileCrop;
 use MerchBoard\Modules\ProductDesigner\Files\PrintFileDpi;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -29,7 +32,9 @@ defined( 'ABSPATH' ) || exit;
  * only the print file of a draft (the creator's preview), pending or
  * approved version. The answer is the
  * image itself (a PNG, a JPEG on a flat side) with `no-store` and
- * `nosniff`; anything else is 404 without telling why.
+ * `nosniff`; anything else is 404 without telling why. Phase 86
+ * (ADR-150): with a signed `size`, a phone model's frame of a model side,
+ * zoomed and moved as the creator chose, as Printful's variant takes it.
  */
 class SignedPrintFiles {
 
@@ -55,8 +60,9 @@ class SignedPrintFiles {
 	 * @param DesignerProductRepository $products Designer products.
 	 * @param DesignerFiles             $files    Files.
 	 * @param PrintFileDpi|null         $dpi      The side's dpi in old print files; null to send them as they are.
+	 * @param PrintFileCrop|null        $crop     Cuts a model's frame; null to send the whole side.
 	 */
-	public function __construct( private DesignerProductRepository $products, private DesignerFiles $files, private ?PrintFileDpi $dpi = null ) {
+	public function __construct( private DesignerProductRepository $products, private DesignerFiles $files, private ?PrintFileDpi $dpi = null, private ?PrintFileCrop $crop = null ) {
 	}
 
 	/**
@@ -66,15 +72,19 @@ class SignedPrintFiles {
 	 * @param string   $side       Side.
 	 * @param int|null $now        Now (tests).
 	 * @param string   $design     A colour design's id; '' for the shared design (ADR-096).
+	 * @param string   $size       A phone model on a model side: its frame only (phase 86); '' for the side.
 	 */
-	public static function url( int $version_id, string $side, ?int $now = null, string $design = '' ): string {
+	public static function url( int $version_id, string $side, ?int $now = null, string $design = '', string $size = '' ): string {
 		$expires = ( $now ?? time() ) + self::TTL;
 		$side    = '' === $design ? $side : $side . self::DESIGN . $design;
 
 		return add_query_arg(
-			array(
-				'expires'   => $expires,
-				'signature' => self::signature( $version_id, $side, $expires ),
+			array_merge(
+				array(
+					'expires'   => $expires,
+					'signature' => self::signature( $version_id, $side, $expires, $size ),
+				),
+				'' === $size ? array() : array( 'size' => rawurlencode( $size ) )
 			),
 			rest_url( 'merchboard/v1/designer-print/' . $version_id . '/' . $side )
 		);
@@ -88,11 +98,12 @@ class SignedPrintFiles {
 	 * @param int      $expires    Expiry (Unix time).
 	 * @param string   $signature  Signature.
 	 * @param int|null $now        Now (tests).
+	 * @param string   $size       The model the URL was signed for; '' for the side.
 	 */
-	public static function valid( int $version_id, string $side, int $expires, string $signature, ?int $now = null ): bool {
+	public static function valid( int $version_id, string $side, int $expires, string $signature, ?int $now = null, string $size = '' ): bool {
 		$now ??= time();
 
-		return $expires >= $now && $expires <= $now + self::TTL && hash_equals( self::signature( $version_id, $side, $expires ), $signature );
+		return $expires >= $now && $expires <= $now + self::TTL && hash_equals( self::signature( $version_id, $side, $expires, $size ), $signature );
 	}
 
 	/**
@@ -124,9 +135,11 @@ class SignedPrintFiles {
 		$side      = (string) $request->get_param( 'side' );
 		$expires   = $request->get_param( 'expires' );
 		$signature = $request->get_param( 'signature' );
+		$size      = $request->get_param( 'size' );
+		$size      = is_string( $size ) ? rawurldecode( $size ) : '';
 		$missing   = new WP_REST_Response( array( 'code' => 'merchboard_not_found' ), 404 );
 
-		if ( ! is_numeric( $expires ) || ! is_string( $signature ) || ! self::valid( $version, $side, (int) $expires, $signature ) ) {
+		if ( ! is_numeric( $expires ) || ! is_string( $signature ) || ! self::valid( $version, $side, (int) $expires, $signature, null, $size ) ) {
 			return $missing;
 		}
 
@@ -150,6 +163,12 @@ class SignedPrintFiles {
 		}
 
 		$mime = 'image/jpeg' === ( $file['mime'] ?? '' ) ? 'image/jpeg' : 'image/png';
+		$body = '' === $size ? $body : $this->model_frame( $body, $mime, (string) $file['file'], $row, $key, $design, $size );
+
+		if ( null === $body ) {
+			return $missing;
+		}
+
 		// The side's dpi in a print file that has none (made before 2.1.0); the stored file stays.
 		$body     = null === $this->dpi ? $body : $this->dpi->apply( $body, $mime, $row, $key );
 		$response = new WP_REST_Response( $body, 200 );
@@ -162,6 +181,31 @@ class SignedPrintFiles {
 		);
 
 		return $response;
+	}
+
+	/**
+	 * A phone model's frame of a model side's file, zoomed and moved as the
+	 * creator chose; null when the side has no such model or cannot be cut.
+	 *
+	 * @param string               $bytes  The stored file.
+	 * @param string               $mime   Its type.
+	 * @param string               $name   Its stored name.
+	 * @param array<string, mixed> $row    The version.
+	 * @param string               $key    The side.
+	 * @param string               $design A colour design's id; SHARED for the shared design.
+	 * @param string               $size   The model.
+	 */
+	private function model_frame( string $bytes, string $mime, string $name, array $row, string $key, string $design, string $size ): ?string {
+		$view = null === $this->dpi ? null : $this->dpi->view( $row, $key );
+		$base = null === $view ? null : $this->dpi->base( $row );
+
+		if ( null === $view || null === $base || null === $this->crop || ! isset( $view->formats[ $size ] ) || ! ModelFrames::is_model_side( $view, $base->source ) ) {
+			return null;
+		}
+
+		$frame = DesignerVersionFiles::frame_of( $view, $size, $row, ColorDesigns::SHARED === $design ? null : $design, $bytes, true );
+
+		return null === $frame ? null : $this->crop->cut_box( $bytes, $mime, $name, $frame );
 	}
 
 	/**
@@ -194,8 +238,9 @@ class SignedPrintFiles {
 	 * @param int    $version_id Version.
 	 * @param string $side       Side.
 	 * @param int    $expires    Expiry.
+	 * @param string $size       A model's frame; '' for the side (the signature it always had).
 	 */
-	private static function signature( int $version_id, string $side, int $expires ): string {
-		return hash_hmac( 'sha256', 'merchboard-designer-print-v1|' . $version_id . '|' . $side . '|' . $expires, hash( 'sha256', 'merchboard-designer-print|' . wp_salt( 'auth' ), true ) );
+	private static function signature( int $version_id, string $side, int $expires, string $size = '' ): string {
+		return hash_hmac( 'sha256', 'merchboard-designer-print-v1|' . $version_id . '|' . $side . '|' . $expires . ( '' === $size ? '' : '|size|' . $size ), hash( 'sha256', 'merchboard-designer-print|' . wp_salt( 'auth' ), true ) );
 	}
 }

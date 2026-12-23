@@ -558,6 +558,13 @@ Afløser formgrupperne og skabelonvisningen fra fase 83 på nye importer.
 - **Print og mockups:** printfilen er hele siden. En ordrelinje får sin models ramme skåret ud (med creatorens zoom og flyt), og Printify får samme billede placeret pr. model til mockups og "Se det færdige produkt".
 - **Fra fase 83:** et grundprodukt med formsider viser knappen "Flet formsiderne". Kladder flyttes til den nye side, når de åbnes; allerede indsendte versioner beholder deres filer.
 
+## Printfuls telefoncovers pr. model med Printfuls egne skabeloner (fase 86, ADR-150, 2026-12-23)
+- **Import:** et Printful-cover (Tough, Snap, Clear, MagSafe til iPhone og Samsung) bliver én modelside pr. placering som Printify i fase 84. Hver model har sine printmål, og creatoren vælger modellen i dropdownen "Telefonmodel". Arket har skabelonens form, men den første models skabelon er ikke et lag.
+- **Skabelon pr. model:** jobbet `PrintfulGuides` henter hver models egen skabelon fra Printful (GET, kun `files.cdn.printful.com`), skærer den til printfeltet og gemmer den som vores egen PNG. Et foto af det flade produkt bruges ikke. Admin ser "Skabeloner: x af y modeller", hvilke modeller der mangler en, og knappen "Hent skabeloner igen".
+- **Designeren:** skabelonen vises over modellens ramme (kanten skraveret, det sikre printområde stiplet, kamerahullet gråt) med vores egne labels "Sikkert printområde" for enden af den stiplede linje og "Kant på cover" ved det skraverede felt. Der er ingen ✓/⚠-tjek. Skabelonen kommer aldrig i print- eller mockupfiler. En model uden skabelon får det simple omrids fra fase 84.
+- **Mockups:** Printful får den første valgte models variant og printfilen skåret til modellens ramme med creatorens zoom og flyt.
+- **Gamle covers:** et cover importeret før 2.22.0 lægges sammen med knappen "Læg sammen til én side med modeller". Kladder flyttes, når de åbnes, og produkter i shoppen beholder deres filer.
+
 ## Gelatos miljøbilleder på plakater (fase 53, ADR-117, 2026-11-21)
 
 Gelato-skabelonen kan have flere mockup-scener. Fine Art Poster har en stue med plakaten på væggen og den flade plakat, og Gelato laver ét billede pr. scene.

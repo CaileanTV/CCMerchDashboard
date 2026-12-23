@@ -51,6 +51,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiScenes;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulCatalog;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
 use MerchBoard\Modules\ProductDesigner\Rest\MeDesignerController;
 use MerchBoard\Modules\ProductDesigner\ThreadPacks;
@@ -273,6 +275,59 @@ final class BaseProductsPage {
 	}
 
 	/**
+	 * Printful's template of each phone model (phase 86, ADR-150): how many
+	 * models have one, fetching them again, and the merge of a phone case
+	 * imported before 2.22.0 into one model side.
+	 *
+	 * @param BaseProduct          $base     Base product.
+	 * @param array<string, mixed> $provider Its provider data.
+	 */
+	private static function render_printful_guides( BaseProduct $base, array $provider ): void {
+		$merge  = PrintfulModelSides::mergeable( $base, $provider );
+		$action = '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
+
+		if ( array() === $merge && array() === ModelFrames::sides( $base, PrintfulCatalog::SOURCE ) ) {
+			return;
+		}
+
+		echo '<hr><h3 id="merchboard-printful-guides">' . esc_html__( 'Templates per model', 'merchboard' ) . '</h3>';
+
+		if ( array() !== $merge ) {
+			echo '<p>' . esc_html__( 'This phone case was imported with a side per print size, showing the first model\'s template. Merge them into one side, where creators design once, choose a model in a list and see that model\'s own template with the edges of the case and the safe print area. Drafts are moved onto the new side when they are opened; products already in the shop keep their files.', 'merchboard' ) . '</p>';
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="printful_sides_merge">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+			wp_nonce_field( BaseProductActions::ACTION );
+			echo '<p><button type="submit" class="button button-primary">' . esc_html__( 'Merge into one side per model', 'merchboard' ) . '</button></p></form>';
+
+			return;
+		}
+
+		$made = PrintfulGuides::summary( $base );
+
+		if ( null !== $made ) {
+			/* translators: 1: models done, 2: models. */
+			$line = sprintf( __( 'Templates: %1$d of %2$d models.', 'merchboard' ), count( PrintfulGuides::shown( $base ) ), $made['total'] );
+
+			if ( PrintfulGuides::RUNNING === $made['state'] ) {
+				$line .= ' ' . __( 'Being fetched…', 'merchboard' );
+			} elseif ( PrintfulGuides::FAILED === $made['state'] ) {
+				$line .= ' ' . __( 'It stopped; fetch them again to finish.', 'merchboard' );
+			}
+
+			echo '<p>' . esc_html( $line ) . '</p>';
+
+			if ( array() !== $made['missing'] ) {
+				/* translators: %s: models, separated by commas. */
+				echo '<p>' . esc_html( sprintf( __( 'Printful has no template for: %s. These models show a plain outline.', 'merchboard' ), implode( ', ', $made['missing'] ) ) ) . '</p>';
+			}
+		}
+
+		echo '<p class="description">' . esc_html__( 'Creators see each model\'s own template from Printful over the design (the edges of the case striped, the safe print area dashed, the camera hole grey), with the labels "Safe print area" and "Edges of the case". It is never printed. The templates are fetched after an import and when the variants change.', 'merchboard' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">' . $action . '<input type="hidden" name="do" value="printful_guides">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above.
+		wp_nonce_field( BaseProductActions::ACTION );
+		echo '<p><button type="submit" class="button">' . esc_html__( 'Fetch the templates again', 'merchboard' ) . '</button></p></form>';
+	}
+
+	/**
 	 * The shape of each phone model (phase 84, ADR-146): the list with each
 	 * model's shape and state, approving, measuring again, the editor of
 	 * the administrator's own shape, Printify's ZIP of templates and the
@@ -490,6 +545,8 @@ final class BaseProductsPage {
 			'shape_saved'                           => array( __( 'Your shape of the model was saved and approved.', 'merchboard' ), 'success' ),
 			'shape_removed'                         => array( __( 'The model\'s shape was removed. Creators see a plain outline until it gets a new one.', 'merchboard' ), 'success' ),
 			'sides_merged'                          => array( __( 'The sides were merged. The shapes of the models are being measured.', 'merchboard' ), 'success' ),
+			'printful_sides_merged'                 => array( __( 'The sides were merged. Each model\'s template is being fetched.', 'merchboard' ), 'success' ),
+			'printful_guides_started'               => array( __( 'Each model\'s template is being fetched.', 'merchboard' ), 'success' ),
 			'templates_unreadable'                  => array( __( 'The templates could not be read. Give the link of the ZIP from Printify\'s product page or the ZIP itself.', 'merchboard' ), 'error' ),
 			'templates_unmatched'                   => array( __( 'No file of the ZIP matched a model by name and pixels. Nothing was changed.', 'merchboard' ), 'error' ),
 			'price_scheduled'                       => array( __( 'The base product was saved. Prices that go up apply in 14 days, and the creators who design on it were told; everything else applies now.', 'merchboard' ), 'warning' ),
@@ -949,6 +1006,11 @@ final class BaseProductsPage {
 			// Phase 84 (ADR-146): the shape of each phone model.
 			if ( null !== $gelato && PrintifyCatalog::SOURCE === $gelato['source'] ) {
 				self::render_model_shapes( $base, $gelato );
+			}
+
+			// Phase 86 (ADR-150): Printful's template of each phone model.
+			if ( null !== $gelato && PrintfulCatalog::SOURCE === $gelato['source'] ) {
+				self::render_printful_guides( $base, $gelato );
 			}
 
 			$this->render_creator_access( $base );

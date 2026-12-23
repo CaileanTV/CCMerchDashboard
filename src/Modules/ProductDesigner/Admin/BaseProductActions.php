@@ -30,6 +30,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyTemplates;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiFulfillment;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulException;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelSides;
 use MerchBoard\Modules\ProductDesigner\Files\ClipartLibrary;
 
 defined( 'ABSPATH' ) || exit;
@@ -66,8 +68,10 @@ final class BaseProductActions {
 	 * @param PrintifyTemplates|null  $templates Printify's templates of the models (phase 83).
 	 * @param PrintifyShapes|null     $shapes   The measurement of the models' shapes (phase 84).
 	 * @param PrintifyModelSides|null $sides    Merges phase 83's sides of shapes (phase 84).
+	 * @param PrintfulModelSides|null $printful_sides Merges a Printful phone case's sides (phase 86).
+	 * @param PrintfulGuides|null     $guides   Printful's template of each model (phase 86).
 	 */
-	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null ) {
+	public function __construct( private BaseProductService $bases, private ClipartLibrary $cliparts, private Logger $logger, private ?CatalogImport $catalog = null, private ?BasePriceSchedule $schedule = null, private ?GelatoBleed $bleed = null, private ?CatalogPhotos $photos = null, private ?DesignerBaseRename $names = null, private ?ProdigiFulfillment $fulfillment = null, private ?PrintifyTemplates $templates = null, private ?PrintifyShapes $shapes = null, private ?PrintifyModelSides $sides = null, private ?PrintfulModelSides $printful_sides = null, private ?PrintfulGuides $guides = null ) {
 	}
 
 	/**
@@ -136,7 +140,7 @@ final class BaseProductActions {
 		}
 
 		// While an import runs it replaces the sides: changes made meanwhile would be lost (30.15 review).
-		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
+		if ( $id > 0 && in_array( $do, array( 'save', 'color_photos', 'photo_move', 'retire', 'price_now', 'catalog_image', 'catalog_image_remove', 'extra_choice', 'printify_templates', 'model_shapes', 'model_shape', 'model_sides_merge', 'printful_sides_merge', 'printful_guides', 'prodigi_regions', 'prodigi_skus', 'prodigi_fulfillment' ), true ) && true === $this->catalog?->running( $id ) ) {
 			return BaseProductsPage::edit_url( $id, DesignerException::IMPORT_RUNNING );
 		}
 
@@ -407,6 +411,19 @@ final class BaseProductActions {
 					$this->shapes?->changed( $id );
 
 					return BaseProductsPage::edit_url( $id, 'sides_merged' );
+				case 'printful_sides_merge':
+					// Phase 86 (ADR-150): a Printful phone case imported before 2.22.0 becomes one model side per placement.
+					if ( null === $this->printful_sides ) {
+						return BaseProductsPage::edit_url( $id, PrintfulException::NOT_CONFIGURED );
+					}
+
+					$this->printful_sides->merge( $id );
+					$this->guides?->start( $id );
+
+					return BaseProductsPage::edit_url( $id, 'printful_sides_merged' );
+				case 'printful_guides':
+					// Phase 86 (ADR-150): Printful's template of each model, fetched again.
+					return BaseProductsPage::edit_url( $id, null !== $this->guides && $this->guides->start( $id ) > 0 ? 'printful_guides_started' : PrintfulException::NOT_CONFIGURED );
 				case 'printify_place':
 					// 2.16.4: a producer that makes the products in the EU, away from its address at Printify.
 					return BaseProductsPage::printify_url( PrintifyCatalog::set_place( absint( $text( 'producer' ) ), sanitize_text_field( $text( 'country' ) ) ) ? 'printify_place_saved' : 'printify_place_invalid' );

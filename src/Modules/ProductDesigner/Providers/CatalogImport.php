@@ -809,6 +809,13 @@ class CatalogImport {
 				$height = (int) ( $side['template_height'] ?? $height );
 			}
 
+			// Step 86.1 (ADR-150): a phone case's model side has the template's shape but not its picture:
+			// each model shows its own template over the print area (PrintfulGuides).
+			if ( true === ( $side['sheet_only'] ?? false ) ) {
+				$url    = '';
+				$height = (int) max( 1, round( self::FLAT_WIDTH * (int) ( $side['template_height'] ?? 1 ) / max( 1, (int) ( $side['template_width'] ?? 1 ) ) ) );
+			}
+
 			if ( '' !== $url ) {
 				$bytes = $renderer->download( $url );
 

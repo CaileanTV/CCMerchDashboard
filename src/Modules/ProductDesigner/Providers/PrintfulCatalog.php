@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Providers;
 
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseView;
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Files\DesignerFiles;
 
 defined( 'ABSPATH' ) || exit;
@@ -47,6 +48,11 @@ defined( 'ABSPATH' ) || exit;
 class PrintfulCatalog implements CatalogRenderer {
 
 	public const SOURCE = 'printful';
+
+	/**
+	 * The resolution a phone model's print size is counted in (step 86.1).
+	 */
+	public const MODEL_DPI = 300;
 
 	/**
 	 * The cached catalog (transient).
@@ -370,9 +376,15 @@ class PrintfulCatalog implements CatalogRenderer {
 		$styles    = $this->api->mockup_styles( $id, self::REGION );
 		$templates = $flat ? $this->api->mockup_templates( $id, self::REGION ) : array();
 		$sides     = array();
+		// Step 86.1 (ADR-150): a phone case is one model side; each model shows its own template (PrintfulGuides).
+		$phones = $flat && PrintifyCatalog::phones( self::variant_map( $rows )[1] );
+
+		if ( $phones ) {
+			$sides = self::model_sides( $groups, $styles, $technique, $templates );
+		}
 
 		// One base product for every size: a print size that follows the size gives each group of sizes its own sides (the owner's choice 2026-11-02).
-		foreach ( $groups as $members ) {
+		foreach ( $phones ? array() : $groups as $members ) {
 			$lead  = $members[0];
 			$found = self::sides_v2( $lead, $styles, $technique, $flat );
 
@@ -857,7 +869,8 @@ class PrintfulCatalog implements CatalogRenderer {
 		foreach ( $rows as $variant ) {
 			$color = mb_substr( trim( sanitize_text_field( (string) ( $variant['color'] ?? '' ) ) ), 0, 60 );
 			$color = '' === $color ? GelatoCatalog::STANDARD_COLOR : $color;
-			$size  = mb_substr( trim( sanitize_text_field( (string) ( $variant['size'] ?? '' ) ) ), 0, 20 );
+			// Whole model names ("Samsung Galaxy S24 Ultra"), as Printify's since 2.16.5.
+			$size = BaseProduct::size_name( (string) ( $variant['size'] ?? '' ) );
 
 			if ( '' === $size || ! is_numeric( $variant['id'] ?? null ) ) {
 				continue;
@@ -919,6 +932,93 @@ class PrintfulCatalog implements CatalogRenderer {
 		);
 
 		return mb_substr( trim( (string) preg_replace( '/[ \t]{2,}/', ' ', $text ) ), 0, 2000 );
+	}
+
+	/**
+	 * Each model's print size in pixels at MODEL_DPI by placement (a
+	 * catalog GET), for merging a phone case's sides (phase 86). A size is
+	 * found by its whole name and by the 20 characters imports kept before
+	 * 2.22.0.
+	 *
+	 * @param int $id Printful product.
+	 * @return array<string, array<string, array{0: int, 1: int}>>
+	 * @throws PrintfulException When Printful refuses or fails.
+	 */
+	public function model_pixels( int $id ): array {
+		$pixels = array();
+
+		foreach ( $this->api->catalog_variants( $id ) as $variant ) {
+			$size = is_array( $variant ) ? BaseProduct::size_name( (string) ( $variant['size'] ?? '' ) ) : '';
+
+			if ( '' === $size ) {
+				continue;
+			}
+
+			foreach ( self::dimensions( $variant ) as $placement => [ $width, $height ] ) {
+				$found = array( (int) round( $width * self::MODEL_DPI ), (int) round( $height * self::MODEL_DPI ) );
+
+				$pixels[ $placement ][ $size ]                     ??= $found;
+				$pixels[ $placement ][ mb_substr( $size, 0, 20 ) ] ??= $found;
+			}
+		}
+
+		return $pixels;
+	}
+
+	/**
+	 * Step 86.1 (ADR-150): a phone case's sides. One per placement, as large
+	 * as the largest print size of its models, with each model's print size
+	 * as a format. The sheet keeps the shape of the first model's template,
+	 * so there is room around the print area for the labels of each model's
+	 * own template; the first model's picture is not used (`sheet_only`).
+	 *
+	 * @param list<non-empty-list<array<mixed>>> $groups    Variants with the same print sizes.
+	 * @param array<mixed>                       $styles    Mockup styles by placement.
+	 * @param string                             $technique The product's technique.
+	 * @param array<mixed>                       $templates Mockup templates.
+	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, style: int, template: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}, sizes: list<string>, formats: array<string, array{width_mm: float, height_mm: float}>, sheet_only: true}>
+	 */
+	private static function model_sides( array $groups, array $styles, string $technique, array $templates ): array {
+		$pixels = array();
+
+		foreach ( $groups as $members ) {
+			foreach ( $members as $variant ) {
+				$size = BaseProduct::size_name( (string) ( $variant['size'] ?? '' ) );
+
+				foreach ( self::dimensions( $variant ) as $placement => [ $width, $height ] ) {
+					if ( '' !== $size ) {
+						$pixels[ $placement ][ $size ] ??= array( (int) round( $width * self::MODEL_DPI ), (int) round( $height * self::MODEL_DPI ) );
+					}
+				}
+			}
+		}
+
+		$lead  = $groups[0][0];
+		$found = self::with_templates( self::sides_v2( $lead, $styles, $technique, true ), $templates, (int) ( $lead['id'] ?? 0 ) );
+		$sides = array();
+
+		foreach ( $found as $side ) {
+			$model = ModelFrames::formats( $pixels[ $side['placement'] ] ?? array(), self::MODEL_DPI );
+
+			if ( array() === $model['formats'] ) {
+				continue;
+			}
+
+			$sides[] = array_merge(
+				$side,
+				array(
+					'width_mm'   => $model['width_mm'],
+					'height_mm'  => $model['height_mm'],
+					'width'      => (int) round( $model['width_mm'] * $side['dpi'] / 25.4 ),
+					'height'     => (int) round( $model['height_mm'] * $side['dpi'] / 25.4 ),
+					'sizes'      => array_map( 'strval', array_keys( $model['formats'] ) ),
+					'formats'    => $model['formats'],
+					'sheet_only' => true,
+				)
+			);
+		}
+
+		return $sides;
 	}
 
 	/**

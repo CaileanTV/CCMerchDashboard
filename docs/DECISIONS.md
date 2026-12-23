@@ -8611,3 +8611,32 @@ En prøve 2026-12-22 viste, at Printifys "front"-billede af et måledesign (grø
   - Galaxy S22 Ultra fik seks falske huller langs venstre kant og i bunden (knapper og porte set på kanten) og for runde hjørner. Et målt hul skal nu fylde mindst 1 % af omridsets kasse (`MIN_HOLE`); det mindste kamerahul i Printifys 51 skabeloner fylder 2,8 %. Radius var regnet ud fra alt, hvad hver fjerdedel manglede, så indhak langs kanterne gjorde hjørnerne runde. Nu prøves hver radius kun på hjørnernes felter, og den, der passer bedst, vælges. Tegnet over Printifys skabeloner følger den kanten (S10, S22 Ultra), og målt mod skabelon giver Pixel 8 Pro 10,4/10,4 mm og S24 Ultra 3,6/3,5 mm. Figurer, der ikke er et afrundet rektangel (fx S24 Ultras L-formede kameraø), får bløde hjørner (Chaikin, to runder). Afløst samme dag, se næste punkt.
 - **Tredje test på stg (2026-12-22):** 70 af 72 målt. iPhone 17 Pro og 18 Pro (samme foto) afveg 1,60 px på langs, hvor linjerne ligger ca. 100 px fra hinanden. Afvigelsen må nu være 1,5 px eller 3 % af linjeafstanden, hvis det er mere (`MAX_STRAY_SHARE`). En linje med den forkerte tiendedel ligger mindst en femtedel forkert. Admin viser grænsen for den akse, der afviger mest.
 - **Kameraøer, der ikke er rektangler (projektejerens skabeloner 2026-12-22):** iPhone 16/17 og Galaxy S21–S26 fik ujævne huller, fordi de var sporet celle for celle og glattet med Chaikin. Side om side med Printifys skabeloner skal de være en linsekolonne (pille) med en rund blitz eller et L med runde ender. Forsøget med op til tre afrundede rektangler gav kantede buler og blev forkastet. Nu sløres hullets celler (Gauss, 2 celler), læses fint (ca. 360 punkter på den lange led) ved halv dækning og spores (`ShapeTracer::soft()`). Det følger Printifys skabeloner for S21, S22, S22 Ultra, S24 og S24 Ultra og glatter fotostøjen. Et hul tegnes kun som ét afrundet rektangel, når det afviger højst 4 % (før 8 %): Printifys rektangulære øer afviger højst 2 %, dem med blitz eller L over 8 %. De 51 skabeloner spores på ca. 30 s (før 24 s); jobbet har 300 s.
+
+# ADR-150: Printfuls telefoncovers pr. model med Printfuls egne skabeloner
+
+## Date
+2026-12-23
+
+## Status
+Accepteret af projektejeren 2026-12-23 (fase 86, version 2.22.0). Bygger på ADR-146.
+
+## Context
+Projektejeren testede 2.21.1 på stg: Printfuls covers (fx Tough Case for iPhone) blev importeret med én side pr. printstørrelse, og siden viste den første models skabelon. Skyggerne, den skraverede kant ("Edges of case") og den stiplede sikre zone ("Safe print area") passede derfor ikke til den model, creatoren valgte. Ønsket: én side med alle modeller som Printify i fase 84, en dropdown med modellerne og hver models egen skabelon.
+
+Printfuls v2-katalog (læst med GET 2026-12-23) giver hver variant sin skabelon (`mockup-templates`, rollen `template`) med printfeltet i skabelonens pixels. De tegnede skabeloner (Tough, Snap, MagSafe Tough) er hvide uden for printfeltet, har grå diagonale striber på kanten, en gennemsigtig bagside, en stiplet linje rundt om den sikre zone med en stiplet linje ud til siden, og et gråt kamerahul. De har ingen tekst. Clear-covers har et foto af coveret med en næsten gennemsigtig bagside. Nogle varianter har også et foto af det flade produkt (uigennemsigtigt). Det billede, Printful sender, kan være mindre end `template_width`.
+
+Første plan var at spore figurerne og tegne dem selv. Projektejeren valgte det fra: "Jeg syntes ikke vi skal tegne det selv".
+
+## Decision
+1. **Modelside ved import:** et Printful-produkt, hvis størrelser er telefonmodeller (`PrintifyCatalog::phones()`), bliver én modelside pr. placering. Hver models printmål (Printfuls `placement_dimensions` ved 300 dpi) er et format (ADR-146). `ModelFrames::is_model_side` gælder Printify og Printful. Arket beholder formen på den første models skabelon, så der er plads til labels, men skabelonen bliver ikke et lag (`sheet_only`). Modelnavne gemmes hele (60 tegn).
+2. **Printfuls egen skabelon pr. model** (`Providers\PrintfulGuides`, Action Scheduler `merchboard_designer_printful_guides`, lås pr. grundprodukt): produktets skabeloner læses én gang (GET), og hver model tager den første skabelon af sine varianter, hvis printfelt er mindst 20 % gennemsigtigt. Fotos af det flade produkt springes over. Kun `https://files.cdn.printful.com` hentes. Skabelonen skæres til printfeltet (skaleret efter billedets bredde), gemmes som vores egen PNG (LAYER-asset) og sendes til creators som et asset, så de aldrig ser Printfuls adresse. Fem modeller pr. runde. De gamle skabeloner vises, til jobbet er færdigt. Starter efter en import, når varianterne ændres, og med "Hent skabeloner igen".
+3. **Labels ved stregerne** (projektejerens valg "Ved stregerne"): jobbet finder rækken med flest stiplede streger uden for printfeltet (side, højde, længde) og om kanten er skraveret (lysegrå på hvidt i mindst 12 % af printfeltet). Designeren skriver "Sikkert printområde" for enden af den stiplede linje, trukket ud af rammen, og "Kant på cover" ud fra det skraverede felt på den anden side, øverst. Teksterne er vores egne; ingen udbydernavne.
+4. **Ingen tjek** (projektejerens valg "Nej, drop tjekket"): en model med skabelon viser ingen ✓/⚠ i dropdownen og i noten. Uden skabelon vises det simple omrids fra fase 84.
+5. **Kun en hjælp:** skabelonen og labels kommer aldrig i print- eller mockupfiler.
+6. **Mockups hos Printful:** en modelside sender den første valgte models variant for hver farve og printfilen skåret til modellens ramme med creatorens zoom og flyt. Den signerede URL har `size` med i signaturen. Uden `size` er signaturen den samme som før. Printfilen pr. ordrelinje skæres allerede pr. model (ADR-146).
+7. **Covers importeret før 2.22.0:** knappen "Læg sammen til én side med modeller" (`PrintfulModelSides`) lægger siderne pr. placering sammen med fase 84's sammenlægning. Printmålene hentes fra Printful (GET); en størrelse findes også på sine første 20 tegn. Den første models skabelonlag slettes, og kladder flyttes, når de åbnes.
+
+## Consequences
+- En Printful-nøgle er nødvendig for skabelonerne. Uden nøgle vises det simple omrids.
+- En model, Printful ingen skabelon har til, står på listen i admin og viser det simple omrids.
+- Fase 84's figurer, måling og egne skabeloner gælder fortsat kun Printify.

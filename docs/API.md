@@ -648,6 +648,13 @@ Admin (`admin-post.php`, `action=merchboard_base_product`, fase 84):
 - `do=model_sides_merge` fletter formsiderne fra fase 83 til én modelside og starter målingen;
 - `do=model_wrap` med `model_wrap=auto|on|off` gemmer, om printet går rundt om kanten.
 
+Siden 2.22.0 (fase 86, ADR-150) er Printfuls telefoncovers også modelsider, og hver model har `guide`: modellens egen skabelon over rammen, ellers `null`.
+- `guide` er `{ asset, line, edges }`. `asset` er en PNG af skabelonen skåret til modellens printfelt; creators henter den med `GET /me/designer/assets/{id}` som skabelonlagene.
+- `line` er `{ side: "left"|"right", y, length }`: hvor den stiplede linje til det sikre printområde går ud af rammen. `y` er en andel af rammens højde og `length` af dens bredde; `null`, når skabelonen ingen linje har.
+- `edges` er `true`, når kanten på coveret er skraveret.
+- Admin: `do=printful_sides_merge` lægger et cover importeret før 2.22.0 sammen til én modelside og henter skabelonerne; `do=printful_guides` henter dem igen.
+- Den signerede printfil til Printful (`GET /merchboard/v1/designer-print/{version}/{side}`) tager `size`, som er med i signaturen: så sendes modellens ramme af en modelside.
+
 Admin (`admin-post.php?action=merchboard_model_template&base=<id>&size=<model>&format=png|svg&_wpnonce=…`): en models skabelon som vedhæftet fil. Uden `size` sendes en ZIP med alle modellers PNG og SVG. Kræver `merchboard_manage_designer` og en nonce bundet til grundproduktet.
 
 Siden 2.18.0 har grundprodukter også `model_photos`: billeder af det blanke produkt pr. model, `{ "<farve>": [ { key, label, id } ] }` (fase 82, ADR-144). `key` er størrelsen, eller størrelse + `\u001F` + værdien af det tredje valg. `label` er størrelsens navn, evt. med valget, fx "iPhone 16 – Skærmbeskyttelse: Med". Feltet er `null`, når billeder pr. model er slået fra eller ikke er lavet endnu.

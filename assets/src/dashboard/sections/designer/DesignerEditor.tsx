@@ -835,6 +835,8 @@ function Editor( props: EditorProps ) {
 					...view.guides
 						.map( ( guide ) => guide.figure )
 						.filter( ( id ) => id > 0 ),
+					// Phase 86: the shown model's own template.
+					...( shownModel?.guide ? [ shownModel.guide.asset ] : [] ),
 				].map( ( id ) => ( {
 					id,
 					mime: 'image/png',
@@ -850,7 +852,7 @@ function Editor( props: EditorProps ) {
 				)
 		);
 		ensureImages( allAssets.filter( ( asset ) => used.has( asset.id ) ) );
-	}, [ view, design, allAssets, ensureImages ] );
+	}, [ view, design, allAssets, ensureImages, shownModel ] );
 
 	// The thumbnails of the open library.
 	useEffect( () => {
@@ -2552,17 +2554,24 @@ function Editor( props: EditorProps ) {
 											key={ model.size }
 											value={ model.size }
 										>
-											{ sprintf(
-												/* translators: 1: model, e.g. "iPhone 15 Pro", 2: ✓ or ⚠. */
-												__( '%1$s %2$s', 'merchboard' ),
-												model.size,
-												(
-													modelChecks[ model.size ] ??
-													[]
-												).length === 0
-													? '✓'
-													: '⚠'
-											) }
+											{ /* Phase 86: a model with its own template has no checks. */ }
+											{ model.guide
+												? model.size
+												: sprintf(
+														/* translators: 1: model, e.g. "iPhone 15 Pro", 2: ✓ or ⚠. */
+														__(
+															'%1$s %2$s',
+															'merchboard'
+														),
+														model.size,
+														(
+															modelChecks[
+																model.size
+															] ?? []
+														).length === 0
+															? '✓'
+															: '⚠'
+													) }
 										</option>
 									) ) }
 								</select>
@@ -2702,6 +2711,13 @@ function Editor( props: EditorProps ) {
 									<ModelOverlay
 										model={ shownModel }
 										frame={ modelFrame }
+										guide={
+											shownModel.guide
+												? images.get(
+														shownModel.guide.asset
+													)
+												: undefined
+										}
 									/>
 								) }
 								{ trim === null ? null : (

@@ -37,13 +37,14 @@ final class ModelFrames {
 
 	/**
 	 * Whether a side is a model side: the provider's sides of sizes with
-	 * print areas of other shapes (Printify; phase 84).
+	 * print areas of other shapes (Printify; phase 84) or Printful's phone
+	 * cases (step 86.1, ADR-150).
 	 *
 	 * @param BaseView $view   Side.
 	 * @param string   $source The base product's source.
 	 */
 	public static function is_model_side( BaseView $view, string $source ): bool {
-		return 'printify' === $source && array() !== $view->formats && '' === $view->thread_pack;
+		return in_array( $source, array( 'printify', 'printful' ), true ) && array() !== $view->formats && '' === $view->thread_pack;
 	}
 
 	/**

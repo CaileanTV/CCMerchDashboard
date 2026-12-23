@@ -100,6 +100,8 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintifyAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyApi;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelSides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyShapes;
@@ -174,7 +176,7 @@ final class ProductDesignerModule implements Module {
 		$container->set( PrintfulToken::class, static fn( Container $c ): PrintfulToken => new PrintfulToken( $c->get( AuditTrail::class ), $c->get( Transaction::class ) ) );
 		$container->set( PrintfulApi::class, static fn( Container $c ): PrintfulApi => new PrintfulApi( $c->get( PrintfulToken::class ) ) );
 		$container->set( ProviderTaskRepository::class, static fn( Container $c ): ProviderTaskRepository => new ProviderTaskRepository( $c->get( wpdb::class ) ) );
-		$container->set( SignedPrintFiles::class, static fn( Container $c ): SignedPrintFiles => new SignedPrintFiles( $c->get( DesignerProductRepository::class ), $c->get( DesignerFiles::class ), new PrintFileDpi( $c->get( BaseProductRepository::class ) ) ) );
+		$container->set( SignedPrintFiles::class, static fn( Container $c ): SignedPrintFiles => new SignedPrintFiles( $c->get( DesignerProductRepository::class ), $c->get( DesignerFiles::class ), new PrintFileDpi( $c->get( BaseProductRepository::class ) ), new PrintFileCrop( $c->get( DesignerFiles::class ) ) ) );
 		$container->set( PrintfulCatalog::class, static fn( Container $c ): PrintfulCatalog => new PrintfulCatalog( $c->get( PrintfulApi::class ) ) );
 		$container->set(
 			PrintfulMockups::class,
@@ -267,6 +269,19 @@ final class ProductDesignerModule implements Module {
 				$c->get( PrintifyApi::class ),
 				$c->get( PrintifyAccount::class ),
 				$c->get( PrintifyCatalog::class )
+			)
+		);
+		// Phase 86 (ADR-150): Printful's own template of each phone model.
+		$container->set(
+			PrintfulGuides::class,
+			static fn( Container $c ): PrintfulGuides => new PrintfulGuides(
+				$c->get( wpdb::class ),
+				$c->get( BaseProductRepository::class ),
+				$c->get( DesignerAssetRepository::class ),
+				self::downloads(),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class ),
+				$c->get( PrintfulApi::class )
 			)
 		);
 		// Phase 84 (ADR-146): the shape of each model, measured at Printify.
@@ -368,7 +383,7 @@ final class ProductDesignerModule implements Module {
 		// Phase 65: the pictures of the blank products, made by the administrator's browser.
 		$container->set( BlankImages::class, static fn( Container $c ): BlankImages => new BlankImages( $c->get( BaseProductRepository::class ), $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ), $c->get( Transaction::class ) ) );
 		$container->set( BlankImagesActions::class, static fn( Container $c ): BlankImagesActions => new BlankImagesActions( $c->get( BlankImages::class ), $c->get( Logger::class ) ) );
-		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ), new PrintifyTemplates( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ), $c->get( PrintifyShapes::class ), new PrintifyModelSides( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ) ) );
+		$container->set( BaseProductActions::class, static fn( Container $c ): BaseProductActions => new BaseProductActions( $c->get( BaseProductService::class ), $c->get( ClipartLibrary::class ), $c->get( Logger::class ), $c->get( CatalogImport::class ), $c->get( BasePriceSchedule::class ), new GelatoBleed( $c->get( GelatoApi::class ), $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ) ), $c->get( CatalogPhotos::class ), $c->get( DesignerBaseRename::class ), $c->get( ProdigiFulfillment::class ), new PrintifyTemplates( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ), $c->get( PrintifyShapes::class ), new PrintifyModelSides( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintifyApi::class ) ), new PrintfulModelSides( $c->get( BaseProductRepository::class ), $c->get( BaseProductService::class ), $c->get( PrintfulCatalog::class ) ), $c->get( PrintfulGuides::class ) ) );
 		$container->set( DesignerAssetDownload::class, static fn( Container $c ): DesignerAssetDownload => new DesignerAssetDownload( $c->get( DesignerAssetRepository::class ), $c->get( DesignerFiles::class ) ) );
 		$container->set( ModelTemplateDownload::class, static fn( Container $c ): ModelTemplateDownload => new ModelTemplateDownload( $c->get( BaseProductRepository::class ) ) );
 		// The creator's designer: drafts, uploads and `/me/designer` (step 30.8).
@@ -761,6 +776,26 @@ final class ProductDesignerModule implements Module {
 					$container->get( PrintifyShapes::class )->changed( $base );
 				},
 				30
+			);
+		}
+
+		// Phase 86 (ADR-150): Printful's template of each phone model, fetched after an import and when the variants change.
+		add_action(
+			PrintfulGuides::HOOK,
+			static function ( mixed $base, mixed $token = 0 ) use ( $container ): void {
+				$container->get( PrintfulGuides::class )->run( $base, $token );
+			},
+			10,
+			2
+		);
+
+		foreach ( array( CatalogImport::READY_ACTION, BaseProductService::VARIANTS_CHANGED ) as $models_changed ) {
+			add_action(
+				$models_changed,
+				static function ( mixed $base ) use ( $container ): void {
+					$container->get( PrintfulGuides::class )->changed( $base );
+				},
+				40
 			);
 		}
 

@@ -94,6 +94,7 @@ final class ModelFramesTest extends TestCase {
 	public function test_a_model_side_is_a_printify_side_with_formats(): void {
 		self::assertTrue( ModelFrames::is_model_side( self::side(), 'printify' ) );
 		self::assertFalse( ModelFrames::is_model_side( self::side(), 'gelato' ), 'A poster\'s formats keep their own cut.' );
+		self::assertTrue( ModelFrames::is_model_side( self::side(), 'printful' ), 'Phase 86: a Printful phone case too.' );
 		self::assertSame( array( 'front' ), array_keys( ModelFrames::sides( self::base(), 'printify' ) ) );
 	}
 

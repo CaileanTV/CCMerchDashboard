@@ -49,6 +49,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Modules\ProductDesigner\Providers\PreviewQuota;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyException;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyMockups;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintifyModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiException;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiMockups;
@@ -405,7 +406,7 @@ final class MeDesignerController extends RestController {
 
 		foreach ( $this->bases->all() as $base ) {
 			// Phase 80 (ADR-142): an active one only while it is open to the creator.
-			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
+			if ( ( ( BaseProduct::ACTIVE === $base->status && isset( $open[ (int) $base->id ] ) ) || isset( $own[ (int) $base->id ] ) ) && ( $asset['id'] === $base->catalog_image || in_array( $asset['id'], array_merge( $base->layer_assets(), BlankImages::assets( $base ), CatalogPhotos::assets( $base ), PrintifyModelPhotos::assets( $base ), PrintfulGuides::assets( $base ), array_values( $this->guide_figures( $base ) ) ), true ) ) ) {
 				return true;
 			}
 		}
@@ -1646,7 +1647,7 @@ final class MeDesignerController extends RestController {
 			'colors'           => $base->colors,
 			'sizes'            => $base->sizes,
 			'version'          => $base->version,
-			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
+			'views'            => array_map( static fn( BaseView $view ): array => self::view_data( $base, $view, $figures, $shapes[ $view->key ] ?? null, isset( $models[ $view->key ] ) ? self::models_data( $view, $shown, null !== $stored && ModelShapes::wraps( $base, $stored ), PrintfulGuides::shown( $base ) ) : null, $merged[ $view->key ] ?? null ), $base->views ),
 		);
 	}
 
@@ -1709,15 +1710,18 @@ final class MeDesignerController extends RestController {
 
 	/**
 	 * A model side's models for the designer (phase 84, ADR-146): each size
-	 * with its print size, its approved shape (null: a plain outline) and
-	 * whether the print wraps around the case's edges.
+	 * with its print size, its approved shape (null: a plain outline),
+	 * whether the print wraps around the case's edges and, at Printful
+	 * (phase 86, ADR-150), the model's own template over its print area
+	 * (null: none).
 	 *
-	 * @param BaseView                                                                                                                  $view  The model side.
-	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown Approved shapes by size.
-	 * @param bool                                                                                                                      $wrap  Whether the print wraps around the edges.
-	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null, wrap: bool}>
+	 * @param BaseView                                                                                                                  $view   The model side.
+	 * @param array<string, array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}> $shown  Approved shapes by size.
+	 * @param bool                                                                                                                      $wrap   Whether the print wraps around the edges.
+	 * @param array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}>                    $guides Printful's templates by size.
+	 * @return list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array{outline: list<array{0: float, 1: float}>, holes: list<list<array{0: float, 1: float}>>, safe: float}|null, wrap: bool, guide: array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}|null}>
 	 */
-	private static function models_data( BaseView $view, array $shown, bool $wrap = false ): array {
+	private static function models_data( BaseView $view, array $shown, bool $wrap = false, array $guides = array() ): array {
 		$models = array();
 
 		foreach ( $view->formats as $size => $format ) {
@@ -1732,6 +1736,7 @@ final class MeDesignerController extends RestController {
 				'down'      => round( $down, 5 ),
 				'shape'     => $shown[ (string) $size ] ?? null,
 				'wrap'      => $wrap,
+				'guide'     => $guides[ (string) $size ] ?? null,
 			);
 		}
 
@@ -1742,12 +1747,12 @@ final class MeDesignerController extends RestController {
 	 * A side of a base product as the designer draws it (also the admin's
 	 * images without background, ADR-114).
 	 *
-	 * @param BaseProduct                                                                                                                                 $base    Base product.
-	 * @param BaseView                                                                                                                                    $view    The side.
-	 * @param array<string, int>                                                                                                                          $figures The photos under the guides by camera name (ADR-122).
-	 * @param string|null                                                                                                                                 $shape   The side's shape group (phase 83, ShapeGroups); null for none.
-	 * @param list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array<string, mixed>|null, wrap: bool}>|null $models A model side's models (phase 84); null for any other side.
-	 * @param array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}|null           $merged What the merged sides' designs were drawn at (phase 84); null for none.
+	 * @param BaseProduct                                                                                                                                                                   $base    Base product.
+	 * @param BaseView                                                                                                                                                                      $view    The side.
+	 * @param array<string, int>                                                                                                                                                            $figures The photos under the guides by camera name (ADR-122).
+	 * @param string|null                                                                                                                                                                   $shape   The side's shape group (phase 83, ShapeGroups); null for none.
+	 * @param list<array{size: string, width_mm: float, height_mm: float, across: float, down: float, shape: array<string, mixed>|null, wrap: bool, guide: array<string, mixed>|null}>|null $models A model side's models (phase 84); null for any other side.
+	 * @param array{width: int, height: int, link: string, keys: list<string>, prints: array<string, array{0: int, 1: int}>, version: int}|null                                             $merged What the merged sides' designs were drawn at (phase 84); null for none.
 	 * @return array<string, mixed>
 	 */
 	public static function view_data( BaseProduct $base, BaseView $view, array $figures = array(), ?string $shape = null, ?array $models = null, ?array $merged = null ): array {

@@ -135,15 +135,16 @@ final class PrintifyModelSides {
 	 * @param string                                                                                                 $place  The placement.
 	 * @param string[]                                                                                               $sizes  The group's models.
 	 * @param array{width_mm: int, height_mm: int, formats: array<string, array{width_mm: float, height_mm: float}>} $model  Print sizes.
+	 * @param array<string, int>|null                                                                                $layers The new side's layers; null for the master's (phase 86: a Printful side loses its first model's template).
 	 * @throws DesignerException When it cannot be a side.
 	 */
-	private static function side( BaseView $master, string $place, array $sizes, array $model ): BaseView {
+	public static function side( BaseView $master, string $place, array $sizes, array $model, ?array $layers = null ): BaseView {
 		$longest = max( $model['width_mm'], $model['height_mm'] );
 		$dpi     = max( BaseView::MIN_DPI, min( 300, (int) floor( DesignerFiles::MAX_PIXELS * 25.4 / max( 1, $longest ) ) ) );
 		$name    = mb_substr( trim( sanitize_text_field( ucfirst( str_replace( array( '_', '-' ), ' ', $place ) ) ) ), 0, 60 );
 
 		try {
-			return new BaseView( $master->key, '' === $name ? $master->name : $name, $master->width, $master->height, $master->layers, ImageProbe::fit( $master->area, $model['width_mm'], $model['height_mm'] ), $model['width_mm'], $model['height_mm'], $dpi, '', $master->flat, $master->scene, $sizes, $master->small, array(), $model['formats'], $master->guides );
+			return new BaseView( $master->key, '' === $name ? $master->name : $name, $master->width, $master->height, $layers ?? $master->layers, ImageProbe::fit( $master->area, $model['width_mm'], $model['height_mm'] ), $model['width_mm'], $model['height_mm'], $dpi, '', $master->flat, $master->scene, $sizes, $master->small, array(), $model['formats'], $master->guides );
 		} catch ( InvalidArgumentException ) {
 			throw new DesignerException( DesignerException::BASE_VIEW );
 		}
