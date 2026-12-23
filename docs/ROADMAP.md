@@ -18,7 +18,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 86 – Printfuls telefoncovers pr. model med Printfuls egne skabeloner (projektejerens ønske 2026-12-23, version 2.22.0)
 
-**Status:** bygget 2026-12-23 (ADR-150). Venter på review, bump til 2.22.0 og projektejerens test på stg.
+**Status:** bygget 2026-12-23 (ADR-150) i 4bad65bf, review-rettelser 5c20e6d8, bump til 2.22.0 i 973fa347. Venter på projektejerens test på stg.
 
 **Problemet (stg-test 2026-12-23):** Printfuls covers, fx Tough Case for iPhone, bliver importeret med én side pr. form af printfeltet, og hver side viser Printfuls skabelon for den første model i formen. Skyggerne passer derfor ikke til den valgte model.
 
@@ -32,12 +32,12 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - covers, der allerede er importeret, lægges sammen til én modelside, og kladder flyttes med.
 
 **Trin:**
-- **86.1 Import:** Printfuls covers (størrelser, der er telefonmodeller, som `PrintifyCatalog::phones()`) får én modelside pr. placering med hver models printmål som format. Arket beholder skabelonens form (plads til labels), men den første models skabelon bliver ikke et lag. `ModelFrames::is_model_side` gælder også Printful. Hele modelnavne (60 tegn) som hos Printify.
-- **86.2 Skabeloner pr. model:** jobbet `PrintfulGuides` læser produktets skabeloner én gang (GET) og henter hver models egen skabelon fra Printfuls filserver. En skabelon, hvis printfelt ikke er gennemsigtigt (et foto af produktet), springes over. Skabelonen skæres til printfeltet og gemmes som vores egen fil. Den stiplede linje ud til siden og de skraverede kanter findes i billedet. Starter efter en import, når varianterne ændres, og med knappen "Hent skabeloner igen".
-- **86.3 Overlay:** designeren viser modellens skabelon over rammen med labels ved stregerne. Ingen tjek. Skabelonen kommer aldrig i print- eller mockupfiler.
-- **86.4 Mockups:** Printfuls mockups af en modelside får den første valgte models variant og printfilen skåret til modellens ramme (signeret URL med `size`). Printfilen pr. ordrelinje skæres allerede pr. model (fase 84).
-- **86.5 Sammenlægning:** knappen "Læg sammen til én side med modeller" lægger et cover importeret før 2.22.0 sammen. Printmålene hentes fra Printful, og den første models skabelonlag slettes.
-- **86.6 Tests, docs og udgivelse:** tests, ADR-150, docs, oversættelser, review, bump til 2.22.0 og testpakke. Tag først efter OK på stg og grøn CI.
+- ✅ **86.1 Import:** Printfuls covers (størrelser, der er telefonmodeller, som `PrintifyCatalog::phones()`) får én modelside pr. placering med hver models printmål som format. Arket beholder skabelonens form (plads til labels), men den første models skabelon bliver ikke et lag. `ModelFrames::is_model_side` gælder også Printful. Hele modelnavne (60 tegn) som hos Printify.
+- ✅ **86.2 Skabeloner pr. model:** jobbet `PrintfulGuides` læser produktets skabeloner én gang (GET) og henter hver models egen skabelon fra Printfuls filserver. En skabelon, hvis printfelt ikke er gennemsigtigt (et foto af produktet), springes over. Skabelonen skæres til printfeltet og gemmes som vores egen fil. Den stiplede linje ud til siden og de skraverede kanter findes i billedet. Starter efter en import, når varianterne ændres, og med knappen "Hent skabeloner igen".
+- ✅ **86.3 Overlay:** designeren viser modellens skabelon over rammen med labels ved stregerne. Ingen tjek. Skabelonen kommer aldrig i print- eller mockupfiler.
+- ✅ **86.4 Mockups:** Printfuls mockups af en modelside får den første valgte models variant og printfilen skåret til modellens ramme (signeret URL med `size`). Printfilen pr. ordrelinje skæres allerede pr. model (fase 84).
+- ✅ **86.5 Sammenlægning:** knappen "Læg sammen til én side med modeller" lægger et cover importeret før 2.22.0 sammen. Printmålene hentes fra Printful, og den første models skabelonlag slettes.
+- **86.6 Tests, docs og udgivelse:** ✅ tests, ADR-150, docs, oversættelser, review og bump til 2.22.0 (973fa347); testpakke. Tag først efter OK på stg og grøn CI.
 
 ---
 
