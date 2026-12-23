@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.21.1] - 2026-12-23
+
+Opdatering uden nye funktioner. Ingen databaseændringer. Afløser testpakken 2.21.0, som ikke blev udgivet.
+
+- **Ændret:** samme funktioner som 2.20.0. Det, der kun var med i testpakken 2.21.0, er fjernet igen. Versionen er højere end 2.21.0, så en side med testpakken kan opdateres direkte.
+
 ## [2.20.0] - 2026-12-22
 
 Ny funktion. Ingen databaseændringer. Afløser 2.19.0, som ikke blev udgivet.

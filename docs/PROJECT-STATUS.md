@@ -536,6 +536,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 84.5: review (10 fund rettet), oversættelser, egne skabeloner pr. model (kun admin) og wrap around (projektejerens ønsker 2026-12-22) i f26ed7ab; bump til 2.20.0.
 - [x] Testpakke på stg (sha256 `6c18646f…`, rettelser til og med 1b82cb42), CI grøn på main (86acf3c4), tagget `v2.20.0` på 1b82cb42 efter projektejerens OK; udkastets ZIP er identisk med den testede. Projektejeren udgiver udkastet.
 
+### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
+
+- [x] Koden er den samme som 2.20.0; testpakken 2.21.0 blev aldrig udgivet, og dens indhold er fjernet. Versions-bump 2.21.1, så stg med testpakken 2.21.0 kan opdateres.
+- [ ] Testpakke på stg; CI grøn; tag `v2.21.1` efter projektejerens OK.
+
 ### Fase 82 – Printify-billeder pr. model (ADR-144, version 2.18.0, projektejerens ønske 2026-12-22)
 
 - [x] Probe med projektejerens OK: et midlertidigt produkt med 92 modeller gav et billede pr. model; vinklerne afhænger af modellen. Produktet er slettet.
