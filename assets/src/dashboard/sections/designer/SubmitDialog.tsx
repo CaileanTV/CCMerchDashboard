@@ -124,6 +124,8 @@ export interface SubmitDialogProps {
 	readonly imageDrawDelay?: number;
 	/** Files, price and notes shown above the buttons. */
 	readonly summary: ReactNode;
+	/** Price, profit and price per colour, set here (phase 90). */
+	readonly pricing?: ReactNode;
 	/**
 	 * The finished product's real photos to choose the main image among
 	 * (step 57.22); without it, the drawn images.
@@ -138,7 +140,10 @@ export interface SubmitDialogProps {
 	readonly zeroText: string;
 	readonly onSend: () => void;
 	readonly onCancel: () => void;
-	/** Back from the profit question: the creator sets a profit. */
+	/**
+	 * Back from the profit question: the dialog shows the price again and
+	 * the creator sets a profit.
+	 */
 	readonly onSetProfit: () => void;
 }
 
@@ -171,7 +176,10 @@ export function SubmitDialog( props: SubmitDialogProps ) {
 				key="zero-profit"
 				title={ __( 'Send without profit?', 'merchboard' ) }
 				closeLabel={ __( 'Back and set a profit', 'merchboard' ) }
-				onClose={ props.onSetProfit }
+				onClose={ () => {
+					setStep( 'choose' );
+					props.onSetProfit();
+				} }
 				actions={
 					<Button onClick={ props.onSend }>
 						{ __( 'Yes, send without profit', 'merchboard' ) }
@@ -252,6 +260,7 @@ export function SubmitDialog( props: SubmitDialogProps ) {
 						) }
 					</section>
 				) : null }
+				{ props.pricing }
 				<div>{ props.summary }</div>
 			</div>
 		</Dialog>

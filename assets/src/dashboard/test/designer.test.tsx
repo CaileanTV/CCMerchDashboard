@@ -569,18 +569,19 @@ describe( 'DesignerSection', () => {
 			title?.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 		} );
 
-		// The profit and what happens after sending are always in view.
-		expect( rendered.container.textContent ).toContain(
+		// The customer's price and what happens after sending are always in
+		// view; the profit is set on sending (phase 90).
+		expect(
+			rendered.container.querySelector(
+				'.merchboard-product-designer__price-line'
+			)?.textContent
+		).toContain( 'You have not set your own profit yet' );
+		expect( rendered.container.textContent ).not.toContain(
 			'Price and profit'
 		);
 		expect( rendered.container.textContent ).toContain(
 			'The finished mockups are made automatically before we can approve your design.'
 		);
-		expect(
-			rendered.container.querySelector(
-				'.merchboard-product-designer__summary'
-			)?.textContent
-		).toContain( 'Customer price incl. VAT' );
 
 		click(
 			Array.from( rendered.container.querySelectorAll( 'button' ) ).find(
@@ -916,6 +917,11 @@ describe( 'DesignerSection', () => {
 		click( button( rendered, 'Send for approval' ) );
 		expect( document.body.textContent ).toContain( 'sent with 2 images' );
 
+		// The price and profit are set in the dialog (phase 90).
+		expect(
+			document.querySelector( '[role="dialog"]' )?.textContent
+		).toContain( 'Price and profit' );
+
 		// The profit is 0: "Back and set a profit" sends nothing and goes to the field (ADR-098).
 		const before0 = requests.length;
 		click( dialogButton( 'Send' ) );
@@ -924,14 +930,16 @@ describe( 'DesignerSection', () => {
 		).toBe( 'Send without profit?' );
 		click( dialogButton( 'Back and set a profit' ) );
 		await flush();
-		expect( document.querySelector( '[role="dialog"]' ) ).toBeNull();
+		expect(
+			document.querySelector( '[role="dialog"] h2' )?.textContent
+		).toBe( 'Send for approval' );
 		expect( requests.length ).toBe( before0 );
-		const profitField = rendered.container.querySelector(
-			'input[inputmode="decimal"]'
+		const profitField = document.querySelector(
+			'[role="dialog"] input[inputmode="decimal"]'
 		);
+		expect( profitField ).not.toBeNull();
 		expect( profitField?.ownerDocument.activeElement ).toBe( profitField );
 
-		click( button( rendered, 'Send for approval' ) );
 		click( dialogButton( 'Send' ) );
 		click( dialogButton( 'Yes, send without profit' ) );
 		await flush();

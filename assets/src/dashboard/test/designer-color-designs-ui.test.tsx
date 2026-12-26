@@ -312,6 +312,14 @@ describe( 'colour designs in the editor', () => {
 		} );
 		expect( onSetProfit ).toHaveBeenCalledTimes( 1 );
 		expect( onSend ).not.toHaveBeenCalled();
+		// Back shows the price again (phase 90); Send asks once more.
+		expect(
+			document.querySelector( '[role="dialog"] h2' )?.textContent
+		).toBe( 'Send for approval' );
+		await act( async () => {
+			button( 'Send' )?.click();
+			await Promise.resolve();
+		} );
 
 		await act( async () => {
 			button( 'Yes, send without profit' )?.click();

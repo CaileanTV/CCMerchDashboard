@@ -5187,6 +5187,55 @@ html:has(.merchboard-alert-editor) {
 	}
 }
 
+.merchboard-object-toolbar__text {
+	min-height: 40px;
+	padding: 0 var(--merchboard-space-3);
+	font: inherit;
+	font-size: var(--merchboard-text-sm);
+	font-weight: 500;
+	color: var(--merchboard-heading);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--merchboard-radius-full);
+
+	&:hover {
+		background: var(--merchboard-surface-muted);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--merchboard-focus);
+		outline-offset: 2px;
+	}
+}
+
+// The customer's price in one line; the rest is set on sending (phase 90).
+.merchboard-product-designer__price-line {
+	gap: var(--merchboard-space-1);
+	padding-block: var(--merchboard-space-3);
+}
+
+.merchboard-product-designer__price-row {
+	display: flex;
+	gap: var(--merchboard-space-2);
+	align-items: baseline;
+	justify-content: space-between;
+	margin: 0;
+	font-weight: 600;
+	color: var(--merchboard-heading);
+
+	strong {
+		font-size: var(--merchboard-text-lg);
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+.merchboard-product-designer__shortcuts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2);
+}
+
 .merchboard-object-toolbar__name {
 	margin-right: var(--merchboard-space-2);
 	font-size: var(--merchboard-text-sm);

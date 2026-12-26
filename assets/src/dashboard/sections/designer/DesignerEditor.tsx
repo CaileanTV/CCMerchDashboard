@@ -1705,11 +1705,11 @@ function Editor( props: EditorProps ) {
 	};
 
 	useEffect( () => {
-		if ( toProfit && ! confirming ) {
+		if ( toProfit ) {
 			setToProfit( false );
 			profitInput.current?.focus();
 		}
-	}, [ toProfit, confirming ] );
+	}, [ toProfit ] );
 
 	const send = async () => {
 		setConfirming( false );
@@ -1909,6 +1909,58 @@ function Editor( props: EditorProps ) {
 					},
 				] ),
 	];
+	// Price, profit and price per colour are set when the design is sent
+	// (phase 90): the right column keeps only the customer's price.
+	const pricing = (
+		<>
+			<PricePanel
+				base={ base }
+				locale={ locale }
+				decimals={ overview.priceDecimals }
+				profitKind={ profitKind }
+				profitValue={ profitValue }
+				price={ price }
+				extras={ extras }
+				sizeExtra={ ( size ) =>
+					extraTotal(
+						extraAreas(
+							base.views,
+							design,
+							[ size ],
+							base.extraSidePrice,
+							base.smallSidePrice,
+							baseColorKeys
+						)
+					)
+				}
+				sizes={ sizes }
+				onProfitKind={ setProfitKind }
+				onProfitValue={ setProfitValue }
+				profitRef={ profitInput }
+			/>
+			{ designPrices.length > 1 ? (
+				<section className="merchboard-product-designer__card">
+					<h3>{ __( 'Price per colour', 'merchboard' ) }</h3>
+					<ul className="merchboard-product-designer__design-prices">
+						{ designPrices.map( ( row ) => (
+							<li key={ row.colors.join() }>
+								<span>{ row.colors.join( ', ' ) }</span>
+								<strong>
+									{ row.price === null
+										? '–'
+										: moneyText(
+												String( row.price ),
+												base.currency,
+												locale
+											) }
+								</strong>
+							</li>
+						) ) }
+					</ul>
+				</section>
+			) : null }
+		</>
+	);
 	let selectedName = '';
 
 	if ( selectedObject?.type === 'text' ) {
@@ -2043,10 +2095,8 @@ function Editor( props: EditorProps ) {
 					) }
 					onSend={ () => void send() }
 					onCancel={ () => setConfirming( false ) }
-					onSetProfit={ () => {
-						setToProfit( true );
-						setConfirming( false );
-					} }
+					pricing={ pricing }
+					onSetProfit={ () => setToProfit( true ) }
 					summary={
 						<>
 							{ feeText !== null &&
@@ -2419,6 +2469,46 @@ function Editor( props: EditorProps ) {
 									)
 								}
 							/>
+							{ selectedObject.type === 'image' &&
+							! selectedObject.locked &&
+							handlingOf(
+								assetLookup( selectedObject.asset )
+							) !== 'sideways' ? (
+								<>
+									<button
+										type="button"
+										className="merchboard-object-toolbar__text"
+										onClick={ () =>
+											change(
+												fitted(
+													selectedObject,
+													view.printWidth,
+													view.printHeight,
+													'fill'
+												)
+											)
+										}
+									>
+										{ __( 'Fill', 'merchboard' ) }
+									</button>
+									<button
+										type="button"
+										className="merchboard-object-toolbar__text"
+										onClick={ () =>
+											change(
+												fitted(
+													selectedObject,
+													view.printWidth,
+													view.printHeight,
+													'fit'
+												)
+											)
+										}
+									>
+										{ __( 'Fit', 'merchboard' ) }
+									</button>
+								</>
+							) : null }
 							<IconButton
 								icon="duplicate"
 								label={ __( 'Duplicate', 'merchboard' ) }
@@ -2952,7 +3042,39 @@ function Editor( props: EditorProps ) {
 					className="merchboard-product-designer__inspector"
 					aria-label={ __( 'Design details', 'merchboard' ) }
 				>
-					{ selectedObject === null ? null : (
+					{ selectedObject === null ? (
+						<section className="merchboard-product-designer__card">
+							<h3>{ __( 'Add to the design', 'merchboard' ) }</h3>
+							<p className="merchboard-product-designer__hint">
+								{ __(
+									'Select an element on the product to change it.',
+									'merchboard'
+								) }
+							</p>
+							<div className="merchboard-product-designer__shortcuts">
+								<Button
+									variant="secondary"
+									size="sm"
+									onClick={ () => {
+										setTab( 'text' );
+										setSheet( true );
+									} }
+								>
+									{ __( 'Text', 'merchboard' ) }
+								</Button>
+								<Button
+									variant="secondary"
+									size="sm"
+									onClick={ () => {
+										setTab( 'uploads' );
+										setSheet( true );
+									} }
+								>
+									{ __( 'Upload', 'merchboard' ) }
+								</Button>
+							</div>
+						</section>
+					) : (
 						<section className="merchboard-product-designer__card">
 							<h3>{ __( 'Selected element', 'merchboard' ) }</h3>
 							<p className="merchboard-product-designer__hint">
@@ -3034,52 +3156,38 @@ function Editor( props: EditorProps ) {
 							onSwap={ swapThread }
 						/>
 					) }
-					<PricePanel
-						base={ base }
-						locale={ locale }
-						decimals={ overview.priceDecimals }
-						profitKind={ profitKind }
-						profitValue={ profitValue }
-						price={ price }
-						extras={ extras }
-						sizeExtra={ ( size ) =>
-							extraTotal(
-								extraAreas(
-									base.views,
-									design,
-									[ size ],
-									base.extraSidePrice,
-									base.smallSidePrice,
-									baseColorKeys
-								)
-							)
-						}
-						sizes={ sizes }
-						onProfitKind={ setProfitKind }
-						onProfitValue={ setProfitValue }
-						profitRef={ profitInput }
-					/>
-					{ designPrices.length > 1 ? (
-						<section className="merchboard-product-designer__card">
-							<h3>{ __( 'Price per colour', 'merchboard' ) }</h3>
-							<ul className="merchboard-product-designer__design-prices">
-								{ designPrices.map( ( row ) => (
-									<li key={ row.colors.join() }>
-										<span>{ row.colors.join( ', ' ) }</span>
-										<strong>
-											{ row.price === null
-												? '–'
-												: moneyText(
-														String( row.price ),
-														base.currency,
-														locale
-													) }
-										</strong>
-									</li>
-								) ) }
-							</ul>
-						</section>
-					) : null }
+					<section className="merchboard-product-designer__card merchboard-product-designer__price-line">
+						<p className="merchboard-product-designer__price-row">
+							<span>
+								{ __(
+									'Customer price incl. VAT',
+									'merchboard'
+								) }
+							</span>
+							<strong>
+								{ price === null
+									? '–'
+									: moneyText(
+											price.toFixed(
+												overview.priceDecimals
+											),
+											base.currency,
+											locale
+										) }
+							</strong>
+						</p>
+						<p className="merchboard-product-designer__hint">
+							{ zeroProfit
+								? __(
+										'You have not set your own profit yet, so the customer’s price is calculated from the base price. You set your profit when you send the design for approval.',
+										'merchboard'
+									)
+								: __(
+										'Includes your profit. You can change it when you send the design for approval.',
+										'merchboard'
+									) }
+						</p>
+					</section>
 					<NextSteps />
 				</aside>
 			</div>
