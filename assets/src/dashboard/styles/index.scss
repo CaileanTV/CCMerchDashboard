@@ -300,6 +300,17 @@
 	padding: 0;
 	margin: 0;
 	list-style: none;
+
+	// A closed group (Alerts, Community) stays closed: display: grid must
+	// not beat the hidden attribute (2.23.0 stg test).
+	&[hidden] {
+		display: none;
+	}
+}
+
+// The hidden attribute always hides, whatever display a component sets.
+.merchboard-app [hidden] {
+	display: none !important;
 }
 
 // Pills as in the shop's menus; the current page tinted petrol (ADR-154).

@@ -169,6 +169,11 @@ final class DesignTokensTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/data-theme|prefers-color-scheme|dark-(?:black|green|blue|red|pink)|theme-dark/', $scss, 'Components know no themes.' );
 	}
 
+	public function test_the_hidden_attribute_always_hides(): void {
+		// A closed menu group stayed open in the 2.23.0 stg test: display: grid beat [hidden].
+		self::assertMatchesRegularExpression( '/\.merchboard-app \[hidden\] \{\s*display: none !important;/', self::component_styles() );
+	}
+
 	public function test_every_token_used_by_components_is_defined(): void {
 		$scss    = self::component_styles();
 		$defined = self::light();
