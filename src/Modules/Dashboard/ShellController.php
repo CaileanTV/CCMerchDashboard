@@ -231,14 +231,15 @@ final class ShellController {
 	/**
 	 * Security headers of every dashboard response (docs/SECURITY.md).
 	 * Without a nonce the page may run no script at all; with one, only
-	 * same-origin scripts and inline scripts carrying the nonce.
+	 * same-origin scripts and inline scripts carrying the nonce. Both allow
+	 * the plugin's own font files (Jost, ADR-154).
 	 *
 	 * @param string|null $script_nonce CSP nonce of the React shell.
 	 * @return array<string, string>
 	 */
 	public static function security_headers( ?string $script_nonce = null ): array {
 		$policy = null === $script_nonce
-			? "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'"
+			? "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'self'"
 			: "default-src 'none'; script-src 'self' 'nonce-" . $script_nonce . "'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; media-src 'self'; connect-src 'self'; frame-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self'";
 
 		return array(

@@ -1,5 +1,6 @@
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import type { ReactNode } from 'react';
 
 import { getProducts, requestProductRemoval } from '../../api/products';
 import { ApiErrorState } from '../../components/ApiErrorState';
@@ -8,8 +9,7 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { Pagination } from '../../components/Pagination';
 import { ProfitLegend, ProfitValue } from '../../components/ProfitValue';
-import { Table } from '../../components/Table';
-import type { TableColumn } from '../../components/Table';
+import { Skeleton } from '../../components/Skeleton';
 import { usePagedApi } from '../../hooks/usePagedApi';
 import { ConfirmDelete } from '../designer/ConfirmDelete';
 import { CollectionsCard } from './CollectionsCard';
@@ -67,38 +67,91 @@ function priceText( price: ProductPrice | null ): string {
 			);
 }
 
-function ProductCell( { product }: { readonly product: Product } ) {
+/**
+ * A product as in the shop (phase 90): the image, the name and its
+ * collection, then status, price, stock and profit as named facts.
+ *
+ * @param props           Props.
+ * @param props.product   The product.
+ * @param props.onRequest Opens the removal request.
+ */
+function ProductCard( {
+	product,
+	onRequest,
+}: {
+	readonly product: Product;
+	readonly onRequest: ( product: Product ) => void;
+} ) {
 	return (
-		<span className="merchboard-product">
-			{ product.image === null ? (
-				<span
-					className="merchboard-product__image merchboard-product__image--none"
-					role="img"
-					aria-label={ __( 'No image', 'merchboard' ) }
-				/>
-			) : (
-				<img
-					className="merchboard-product__image"
-					src={ product.image.url }
-					alt={ product.image.alt }
-					width={ 40 }
-					height={ 40 }
-					loading="lazy"
-				/>
-			) }
-			<span className="merchboard-product__name">
-				{ product.name }
+		<article className="merchboard-product-card">
+			<div className="merchboard-product-card__media">
+				{ product.image === null ? (
+					<span
+						className="merchboard-product__image merchboard-product__image--none"
+						role="img"
+						aria-label={ __( 'No image', 'merchboard' ) }
+					/>
+				) : (
+					<img
+						className="merchboard-product__image"
+						src={ product.image.url }
+						alt={ product.image.alt }
+						width={ 150 }
+						height={ 150 }
+						loading="lazy"
+					/>
+				) }
+			</div>
+			<div className="merchboard-product-card__body">
+				<h3 className="merchboard-product-card__name">
+					{ product.name }
+				</h3>
 				{ product.collection === null ? null : (
-					<span className="merchboard-product__collection">
+					<p className="merchboard-product__collection">
 						{ sprintf(
 							/* translators: %s: collection name. */
 							__( 'In the collection %s', 'merchboard' ),
 							product.collection
 						) }
-					</span>
+					</p>
 				) }
-			</span>
-		</span>
+				<dl className="merchboard-product-card__facts">
+					<div>
+						<dt>{ __( 'Status', 'merchboard' ) }</dt>
+						<dd>
+							<span
+								className={
+									product.status === 'publish'
+										? 'merchboard-badge merchboard-badge--active'
+										: 'merchboard-badge'
+								}
+							>
+								{ statusLabel( product.status ) }
+							</span>
+						</dd>
+					</div>
+					<div>
+						<dt>{ __( 'Price', 'merchboard' ) }</dt>
+						<dd className="merchboard-product-card__price">
+							{ priceText( product.price ) }
+						</dd>
+					</div>
+					<div>
+						<dt>{ __( 'Stock', 'merchboard' ) }</dt>
+						<dd>{ stockLabel( product.stockStatus ) }</dd>
+					</div>
+					<div>
+						<dt>{ __( 'Profit', 'merchboard' ) }</dt>
+						<dd>
+							<ProductProfit product={ product } />
+						</dd>
+					</div>
+				</dl>
+			</div>
+			<div className="merchboard-product-card__actions">
+				<RemovalCell product={ product } onRequest={ onRequest } />
+			</div>
+		</article>
 	);
 }
 
@@ -144,46 +197,6 @@ function RemovalCell( {
 	);
 }
 
-const columns = (
-	onRequest: ( product: Product ) => void
-): readonly TableColumn< Product >[] => [
-	{
-		key: 'product',
-		header: __( 'Product', 'merchboard' ),
-		render: ( product ) => <ProductCell product={ product } />,
-	},
-	{
-		key: 'status',
-		header: __( 'Status', 'merchboard' ),
-		render: ( product ) => statusLabel( product.status ),
-	},
-	{
-		key: 'price',
-		header: __( 'Price', 'merchboard' ),
-		render: ( product ) => priceText( product.price ),
-		align: 'end',
-	},
-	{
-		key: 'stock',
-		header: __( 'Stock', 'merchboard' ),
-		render: ( product ) => stockLabel( product.stockStatus ),
-	},
-	{
-		key: 'profit',
-		header: __( 'Profit', 'merchboard' ),
-		render: ( product ) => <ProductProfit product={ product } />,
-		align: 'end',
-	},
-	{
-		key: 'delete',
-		header: __( 'Delete', 'merchboard' ),
-		render: ( product ) => (
-			<RemovalCell product={ product } onRequest={ onRequest } />
-		),
-		align: 'end',
-	},
-];
-
 /**
  * The product's historical profit, one line per currency; "No sales" when the
  * creator has never sold it (ADR-050).
@@ -208,10 +221,56 @@ function ProductProfit( { product }: { readonly product: Product } ) {
 }
 
 /**
+ * The products as a grid of cards, named by the card's title; a loading
+ * placeholder first, then the empty state when there are none.
+ *
+ * @param props           Props.
+ * @param props.title     The list's name.
+ * @param props.loading   Whether the page loads.
+ * @param props.products  The page's products.
+ * @param props.onRequest Opens the removal request.
+ * @param props.empty     Shown without products.
+ */
+function ProductGrid( props: {
+	readonly title: string;
+	readonly loading: boolean;
+	readonly products: readonly Product[];
+	readonly onRequest: ( product: Product ) => void;
+	readonly empty: ReactNode;
+} ) {
+	if ( props.loading ) {
+		return (
+			<Skeleton
+				label={ __( 'Loading products…', 'merchboard' ) }
+				lines={ 4 }
+			/>
+		);
+	}
+
+	if ( props.products.length === 0 ) {
+		return <>{ props.empty }</>;
+	}
+
+	return (
+		<ul className="merchboard-product-grid" aria-label={ props.title }>
+			{ props.products.map( ( product ) => (
+				<li key={ product.id }>
+					<ProductCard
+						product={ product }
+						onRequest={ props.onRequest }
+					/>
+				</li>
+			) ) }
+		</ul>
+	);
+}
+
+/**
  * Products (ADR-039): the creator's products from `GET /me/products`, a page
  * at a time. Status and stock are text, not colour. While a page loads the
  * pagination stays (disabled) with the last known number of pages, so
- * keyboard focus is not lost. While the designer is on, the creator's designs
+ * keyboard focus is not lost. The products are cards as in the
+ * shop (phase 90). While the designer is on, the creator's designs
  * follow (step 30.14). A legacy product is never deleted from here: the cross
  * asks us to do it by hand (ADR-083).
  */
@@ -240,14 +299,13 @@ export function ProductsSection() {
 	return (
 		<>
 			<Card title={ title }>
-				<Table
-					caption={ title }
-					captionHidden
-					columns={ columns( setRemoving ) }
-					rows={ state.status === 'success' ? state.data.items : [] }
-					rowKey={ ( product ) => product.id }
+				<ProductGrid
+					title={ title }
 					loading={ state.status === 'loading' }
-					loadingLabel={ __( 'Loading products…', 'merchboard' ) }
+					products={
+						state.status === 'success' ? state.data.items : []
+					}
+					onRequest={ setRemoving }
 					empty={
 						page > 1 ? (
 							<EmptyState

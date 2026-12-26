@@ -555,6 +555,8 @@ final class ShellControllerTest extends TestCase {
 		self::assertSame( 'SAMEORIGIN', $locked['X-Frame-Options'] );
 		self::assertStringContainsString( "default-src 'none'", $locked['Content-Security-Policy'] );
 		self::assertStringNotContainsString( 'script-src', $locked['Content-Security-Policy'], 'Pages without the app run no scripts.' );
+		self::assertStringContainsString( "font-src 'self';", $locked['Content-Security-Policy'], 'Only the plugin\'s own Jost (ADR-154).' );
+		self::assertStringNotContainsString( 'gstatic', $locked['Content-Security-Policy'] );
 
 		$app = ShellController::security_headers( 'abc=' )['Content-Security-Policy'];
 		self::assertStringContainsString( "script-src 'self' 'nonce-abc='", $app );

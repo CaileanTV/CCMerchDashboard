@@ -57,18 +57,24 @@ $merchboard_title = match ( $merchboard_state ) {
 <meta name="robots" content="noindex, nofollow">
 <?php echo apply_filters( 'merchboard_page_icons', '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- BrandIcons::links() escapes every tag. ?>
 <title><?php echo esc_html( $merchboard_title . ' · ' . $merchboard_site ); ?></title>
-<style><?php echo FallbackStyles::css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static CSS without input. ?>
+<style>@font-face { font-family: jost; font-style: normal; font-weight: 100 900; font-display: swap; src: url(<?php echo esc_url( plugins_url( 'assets/fonts/jost-latin.woff2', dirname( __DIR__, 2 ) . '/merchboard.php' ) ); ?>) format("woff2"); }
+<?php echo FallbackStyles::css(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static CSS without input. ?>
 .merchboard-fallback { max-width: 40rem; }
+.merchboard-fallback__card { padding: 2rem; box-shadow: 0 1px 3px rgb(49 61 77 / 8%); }
+.merchboard-signup h1, .merchboard-signup h2 { color: #313d4d; line-height: 1.2; }
 .merchboard-signup label { display: block; margin: 1rem 0 0.25rem; font-weight: 600; }
-.merchboard-signup input[type="text"], .merchboard-signup input[type="email"], .merchboard-signup input[type="url"] { box-sizing: border-box; width: 100%; padding: 0.5rem; font: inherit; border: 1px solid var(--merchboard-border); border-radius: 4px; }
+.merchboard-signup input[type="text"], .merchboard-signup input[type="email"], .merchboard-signup input[type="url"] { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.5rem 0.875rem; font: inherit; color: inherit; background: var(--merchboard-surface); border: 1px solid #7f8a94; border-radius: 12px; }
+.merchboard-signup input:focus-visible { outline: 3px solid var(--merchboard-focus); outline-offset: 1px; }
+.merchboard-signup input[type="radio"], .merchboard-signup input[type="checkbox"] { accent-color: var(--merchboard-link); }
 .merchboard-signup .merchboard-signup__check { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 400; }
 .merchboard-signup__group { margin: 1rem 0 0; padding: 0; border: 0; }
 .merchboard-signup__group legend { padding: 0; font-weight: 600; }
 .merchboard-signup .merchboard-signup__group .merchboard-signup__check { margin: 0.4rem 0 0; }
-.merchboard-signup__agreement { max-height: 20rem; overflow: auto; margin-top: 1rem; padding: 0 1rem; border: 1px solid var(--merchboard-border); border-radius: 4px; }
-.merchboard-signup__error { padding: 0.75rem 1rem; border-left: 4px solid #b91c1c; background: #fef2f2; }
+.merchboard-signup__agreement { max-height: 20rem; overflow: auto; margin-top: 1rem; padding: 0 1rem; background: var(--merchboard-bg); border: 1px solid var(--merchboard-border); border-radius: 12px; }
+.merchboard-signup__error { padding: 0.75rem 1rem; color: #b91c1c; background: #fdeeee; border-radius: 12px; }
 .merchboard-signup__trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.merchboard-signup button { margin-top: 1.5rem; padding: 0.6rem 1.2rem; font: inherit; font-weight: 600; color: #fff; background: var(--merchboard-link); border: 0; border-radius: 4px; cursor: pointer; }
+.merchboard-signup button { min-height: 44px; margin-top: 1.5rem; padding: 0.6rem 1.75rem; font: inherit; font-weight: 600; color: #fff; background: var(--merchboard-link); border: 0; border-radius: 9999px; cursor: pointer; }
+.merchboard-signup button:hover { background: #045c64; }
 </style>
 </head>
 <body>

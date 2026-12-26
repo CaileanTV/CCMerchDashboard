@@ -114,12 +114,22 @@ async function show(
 	};
 }
 
+/**
+ * Each product card as its name, its facts and its action (phase 90).
+ *
+ * @param container The rendered tree.
+ */
 function rows( container: HTMLElement ): string[][] {
-	return Array.from( container.querySelectorAll( 'tbody tr' ) ).map( ( tr ) =>
-		Array.from( tr.querySelectorAll( 'td' ) ).map(
-			( td ) => td.textContent ?? ''
-		)
-	);
+	return Array.from(
+		container.querySelectorAll( '.merchboard-product-card' )
+	).map( ( card ) => [
+		card.querySelector( 'h3' )?.textContent ?? '',
+		...Array.from( card.querySelectorAll( 'dd' ) ).map(
+			( dd ) => dd.textContent ?? ''
+		),
+		card.querySelector( '.merchboard-product-card__actions' )
+			?.textContent ?? '',
+	] );
 }
 
 describe( 'parseProduct', () => {
@@ -199,21 +209,19 @@ describe( 'Products section', () => {
 		expect( container.querySelector( 'h2' )?.textContent ).toBe(
 			'Your products'
 		);
-		expect( container.querySelector( 'caption' )?.textContent ).toBe(
-			'Your products'
-		);
 		expect(
-			Array.from( container.querySelectorAll( 'thead th' ) ).map(
-				( th ) => th.textContent
+			container
+				.querySelector( 'ul.merchboard-product-grid' )
+				?.getAttribute( 'aria-label' )
+		).toBe( 'Your products' );
+		expect(
+			Array.from(
+				container
+					.querySelector( '.merchboard-product-card' )
+					?.querySelectorAll( 'dt' ) ?? [],
+				( dt ) => dt.textContent
 			)
-		).toEqual( [
-			'Product',
-			'Status',
-			'Price',
-			'Stock',
-			'Profit',
-			'Delete',
-		] );
+		).toEqual( [ 'Status', 'Price', 'Stock', 'Profit' ] );
 		expect( rows( container ) ).toEqual( [
 			[
 				'Tour tee',
@@ -258,7 +266,9 @@ describe( 'Products section', () => {
 		} );
 		const text = container.textContent ?? '';
 
-		expect( container.querySelector( 'tbody b' ) ).toBeNull();
+		expect(
+			container.querySelector( '.merchboard-product-grid b' )
+		).toBeNull();
 		expect( text ).toContain( '<b>Tee</b>' );
 		expect( text ).not.toContain( '12' );
 		expect( text.toLowerCase() ).not.toContain( 'tax' );
@@ -324,7 +334,9 @@ describe( 'Products section', () => {
 		expect( container.textContent ).toContain(
 			'You have no products yet.'
 		);
-		expect( container.querySelector( 'table' ) ).toBeNull();
+		expect(
+			container.querySelector( '.merchboard-product-grid' )
+		).toBeNull();
 		expect( container.querySelector( 'nav' ) ).toBeNull();
 	} );
 
@@ -359,7 +371,9 @@ describe( 'Products section', () => {
 		} );
 
 		expect( container.textContent ).toContain( 'Something went wrong.' );
-		expect( container.querySelector( 'table' ) ).toBeNull();
+		expect(
+			container.querySelector( '.merchboard-product-grid' )
+		).toBeNull();
 	} );
 } );
 
@@ -474,7 +488,8 @@ describe( 'Products in the dashboard', () => {
 			'Products'
 		);
 		expect(
-			rendered.container.querySelector( 'tbody td' )?.textContent
+			rendered.container.querySelector( '.merchboard-product-card h3' )
+				?.textContent
 		).toBe( 'Tour tee' );
 	} );
 
@@ -488,6 +503,8 @@ describe( 'Products in the dashboard', () => {
 		expect( rendered.container.querySelector( 'h1' )?.textContent ).toBe(
 			'Page not found'
 		);
-		expect( rendered.container.querySelector( 'table' ) ).toBeNull();
+		expect(
+			rendered.container.querySelector( '.merchboard-product-grid' )
+		).toBeNull();
 	} );
 } );
