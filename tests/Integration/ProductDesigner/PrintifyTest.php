@@ -1204,7 +1204,10 @@ final class PrintifyTest extends IntegrationTestCase {
 		$mockups->start_preview( $draft );
 		self::assertSame( array(), $mockups->preview( $draft )['images'] );
 
-		$mockups->clean_preview( $draft, $job[0]['args'][1] ?? 0 );
+		// The job of the last start cleans up; an older start's job leaves a newer preview alone,
+		// and the starts above may fall in different seconds.
+		$jobs = array_values( array_filter( $this->queue->pending, static fn( array $job ): bool => PrintifyMockups::PREVIEW_HOOK === $job['hook'] ) );
+		$mockups->clean_preview( $draft, $jobs[ count( $jobs ) - 1 ]['args'][1] ?? 0 );
 
 		self::assertNotNull( $this->first_call( 'DELETE', self::API . '/shops/' . self::SHOP . '/products/' . self::MARKER . '.json' ), 'The product of the preview is deleted.' );
 		self::assertNotNull( $this->first_call( 'POST', self::API . '/uploads/6b04a1527e91123b90c950e1/archive.json' ), 'Its print file is archived.' );
