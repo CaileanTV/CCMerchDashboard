@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 
 import { getProfile } from '../../api/creator';
 import { useCreator } from '../../app/creator-context';
@@ -9,16 +9,13 @@ import { EmptyState } from '../../components/EmptyState';
 import { Skeleton } from '../../components/Skeleton';
 import { useApi } from '../../hooks/useApi';
 import { SOCIAL_PLATFORMS } from '../../types/creator';
-import type { CreatorStatus, Profile } from '../../types/creator';
+import type { Profile } from '../../types/creator';
 import { platformLabel } from '../profile/platforms';
 import { isValidLink } from '../profile/validation';
-import { SalesKpis } from './SalesKpis';
-
-function statusLabel( status: CreatorStatus ): string {
-	return status === 'active'
-		? __( 'Active', 'merchboard' )
-		: __( 'Inactive', 'merchboard' );
-}
+import { LatestOrders, NeedsAction } from './OverviewLists';
+import { SalesDetails, SalesKpis } from './SalesKpis';
+import { WelcomeBand } from './WelcomeBand';
+import { loadOverviewSales } from './overview-sales';
 
 /**
  * The description and social links of the creator's category, as the shop
@@ -116,43 +113,21 @@ function CreatorInfo() {
 }
 
 /**
- * Overview: welcome, creator info and key figures. The key figures come from
- * `GET /me/sales` with its default period (SalesKpis, ADR-040 pkt. 12); there
- * is no `/me/overview`.
+ * Overview (phase 90, ADR-154): the slate welcome band, the key figures with
+ * "vs previous period", the sales per day beside the best sellers, what
+ * needs the creator's attention, the latest orders and the profile. The
+ * figures come from `GET /me/sales` (the default period and the one before
+ * it); there is no `/me/overview`.
  */
 export function OverviewSection() {
 	const { state } = useCreator();
+	const sales = useApi( loadOverviewSales );
 	const name = state.status === 'success' ? state.data.displayName : '';
 	const status = state.status === 'success' ? state.data.status : 'active';
 
 	return (
 		<div className="merchboard-overview">
-			<Card
-				title={ sprintf(
-					/* translators: %s: creator display name. */
-					__( 'Welcome, %s', 'merchboard' ),
-					name
-				) }
-			>
-				<p>
-					{ __(
-						'This is your creator dashboard. Here you will follow your merch and keep your profile up to date.',
-						'merchboard'
-					) }
-				</p>
-				<p className="merchboard-overview__status">
-					{ __( 'Account status:', 'merchboard' ) }{ ' ' }
-					<span
-						className={ `merchboard-badge merchboard-badge--${ status }` }
-					>
-						{ statusLabel( status ) }
-					</span>
-				</p>
-			</Card>
-
-			<Card title={ __( 'Your profile', 'merchboard' ) }>
-				<CreatorInfo />
-			</Card>
+			<WelcomeBand name={ name } status={ status } />
 
 			<section
 				className="merchboard-overview__kpis"
@@ -164,8 +139,19 @@ export function OverviewSection() {
 				>
 					{ __( 'Key figures', 'merchboard' ) }
 				</h2>
-				<SalesKpis />
+				<SalesKpis state={ sales.state } retry={ sales.retry } />
 			</section>
+
+			<SalesDetails state={ sales.state } />
+
+			<div className="merchboard-overview__grid">
+				<LatestOrders />
+				<NeedsAction />
+			</div>
+
+			<Card title={ __( 'Your profile', 'merchboard' ) }>
+				<CreatorInfo />
+			</Card>
 		</div>
 	);
 }

@@ -422,8 +422,7 @@ describe( 'dashboard with the creator API', () => {
 		await flush();
 
 		expect(
-			container.querySelector( '.merchboard-topbar__creator' )
-				?.textContent
+			container.querySelector( '.merchboard-user__name' )?.textContent
 		).toBe( 'Nova <b>Studio</b>' );
 		expect( container.querySelector( 'b' ) ).toBeNull();
 		expect( container.textContent ).toContain( 'Key figures' );
@@ -457,7 +456,7 @@ describe( 'dashboard with the creator API', () => {
 			expect( container.textContent ).not.toContain( 'Key figures' );
 			expect( container.textContent ).not.toContain( 'Internal' );
 			expect(
-				container.querySelector( '.merchboard-topbar__creator' )
+				container.querySelector( '.merchboard-user__name' )
 			).toBeNull();
 			expect( window.location.href ).toBe( before );
 		}
@@ -494,7 +493,7 @@ describe( 'dashboard with the creator API', () => {
 
 		expect( container.textContent ).toContain( 'Something went wrong.' );
 		expect(
-			container.querySelector( '.merchboard-topbar__creator' )
+			container.querySelector( '.merchboard-user__name' )
 		).toBeNull();
 	} );
 
@@ -587,8 +586,7 @@ describe( 'dashboard with the creator API', () => {
 				'Waiting for approval: “Nova Studio”'
 			);
 			expect(
-				container.querySelector( '.merchboard-topbar__creator' )
-					?.textContent
+				container.querySelector( '.merchboard-user__name' )?.textContent
 			).toBe( 'Nova' );
 		} );
 

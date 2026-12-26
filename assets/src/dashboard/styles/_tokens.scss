@@ -1,10 +1,11 @@
 // Design tokens (docs/FRONTEND.md#tokens, ADR-043, ADR-154). Custom
 // properties on the document root, so the body is covered too. `:root` holds
-// Light (default) in CCMerch.dk's colours; one Dark theme below overrides only
-// color tokens with the data-theme attribute "dark". Without an explicit one, a dark
-// system preference gives Dark. Components use only the semantic roles; they
-// never know theme names. The fallback pages in templates/dashboard (no
-// bundle) mirror a few values in MerchBoard\Modules\Dashboard\FallbackStyles
+// Light (default) in CCMerch.dk's colours; one Dark theme below overrides
+// only color tokens, for the data-theme attribute "dark". Without an explicit
+// one, a dark system preference gives Dark. Components use only the semantic
+// roles; they never know theme names. The fallback pages in
+// templates/dashboard (no bundle) mirror a few values in
+// MerchBoard\Modules\Dashboard\FallbackStyles
 // and the login screen in assets/css/login.css; a test keeps them in sync.
 
 // Jost, CCMerch.dk's typeface, served from the plugin (SIL OFL 1.1, see
@@ -101,6 +102,7 @@
 	--merchboard-on-band: #fff;
 	--merchboard-on-band-muted: #c9d2da;
 	--merchboard-band-glow: rgb(5 112 122 / 55%);
+	--merchboard-band-focus: #74cad0;
 
 	// Loading placeholders.
 	--merchboard-skeleton: #e4e7ea;
@@ -240,6 +242,7 @@
 	--merchboard-on-band: #f1f4f6;
 	--merchboard-on-band-muted: #a3aeb8;
 	--merchboard-band-glow: rgb(79 184 192 / 30%);
+	--merchboard-band-focus: #74cad0;
 	--merchboard-skeleton: #2c3641;
 	--merchboard-neutral-bar: #3a4551;
 }

@@ -87,7 +87,7 @@ describe( 'dashboard app', () => {
 
 	it( 'marks the current section and links with real URLs', async () => {
 		const container = await renderApp();
-		const link = container.querySelector( '.merchboard-sidebar a' );
+		const link = container.querySelector( '.merchboard-sidebar nav a' );
 
 		expect( link?.getAttribute( 'href' ) ).toBe(
 			`${ ORIGIN }/creator-dashboard/`
@@ -104,7 +104,7 @@ describe( 'dashboard app', () => {
 		);
 		expect(
 			container
-				.querySelector( '.merchboard-sidebar a' )
+				.querySelector( '.merchboard-sidebar nav a' )
 				?.getAttribute( 'aria-current' )
 		).toBeNull();
 
@@ -148,7 +148,7 @@ describe( 'dashboard app', () => {
 		);
 		expect(
 			container
-				.querySelector( '.merchboard-sidebar a' )
+				.querySelector( '.merchboard-sidebar nav a' )
 				?.getAttribute( 'href' )
 		).toBe( `${ ORIGIN }/?merchboard_dashboard=1` );
 	} );
@@ -218,7 +218,7 @@ describe( 'dashboard app', () => {
 
 		expect(
 			container
-				.querySelector( '.merchboard-topbar__logout' )
+				.querySelector( '.merchboard-user__logout' )
 				?.getAttribute( 'href' )
 		).toBe( CONFIG.logoutUrl );
 	} );

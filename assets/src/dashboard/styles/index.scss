@@ -213,31 +213,59 @@
 	}
 }
 
-.merchboard-topbar__logout {
-	display: inline-flex;
+// The creator's name and "Log out" at the foot of the menu (ADR-154).
+.merchboard-user {
+	display: flex;
+	gap: 10px;
 	align-items: center;
-	min-height: 40px;
-	padding: 0 var(--merchboard-space-4);
-	font-weight: 500;
+	padding: var(--merchboard-space-3);
+	margin-top: var(--merchboard-space-4);
+	background: var(--merchboard-surface-muted);
+	border-radius: var(--merchboard-radius);
+}
+
+.merchboard-user__avatar {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--merchboard-on-primary);
+	background: var(--merchboard-primary);
+	border-radius: 50%;
+}
+
+.merchboard-user__who {
+	display: grid;
+	min-width: 0;
+}
+
+.merchboard-user__name {
+	overflow: hidden;
+	font-size: 0.9rem;
+	font-weight: 600;
 	color: var(--merchboard-heading);
-	text-decoration: none;
-	border: 1px solid var(--merchboard-border);
-	border-radius: var(--merchboard-radius-full);
-	transition: border-color var(--merchboard-motion);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 
-	.merchboard-app &:hover {
-		border-color: var(--merchboard-border-hover);
-	}
+.merchboard-app .merchboard-user__logout {
+	justify-self: start;
+	font-size: var(--merchboard-text-sm);
+	color: var(--merchboard-text-muted);
 
-	.merchboard-app & {
+	&:hover {
 		color: var(--merchboard-heading);
 	}
 }
 
 .merchboard-mobile-nav {
-	padding: var(--merchboard-space-2) var(--merchboard-space-4);
+	padding: var(--merchboard-space-3) var(--merchboard-space-4) var(--merchboard-space-4);
 	background: var(--merchboard-surface);
 	border-bottom: 1px solid var(--merchboard-border);
+	box-shadow: var(--merchboard-shadow);
 }
 
 .merchboard-sidebar {
@@ -354,12 +382,21 @@
 	}
 
 	.merchboard-sidebar {
-		display: block;
+		position: sticky;
+		top: 65px;
+		display: flex;
 		flex: 0 0 16rem;
-		min-height: calc(100vh - 65px);
-		padding: var(--merchboard-space-6) var(--merchboard-space-4);
+		flex-direction: column;
+		align-self: flex-start;
+		height: calc(100vh - 65px);
+		padding: var(--merchboard-space-6) var(--merchboard-space-4) var(--merchboard-space-4);
+		overflow-y: auto;
 		background: var(--merchboard-surface);
 		border-right: 1px solid var(--merchboard-border);
+
+		.merchboard-user {
+			margin-top: auto;
+		}
 	}
 
 	.merchboard-main {
@@ -664,12 +701,6 @@
 }
 
 // Phase 14: creator name, forms and toast ------------------------------------
-
-.merchboard-topbar__creator {
-	margin: 0;
-	font-size: var(--merchboard-text-sm);
-	color: var(--merchboard-text-muted);
-}
 
 .merchboard-form {
 	display: grid;
@@ -1004,20 +1035,374 @@
 	gap: var(--merchboard-space-6);
 }
 
+// The slate welcome band (ADR-154): the Overview's one dark element.
+.merchboard-band {
+	position: relative;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-4) var(--merchboard-space-6);
+	align-items: center;
+	justify-content: space-between;
+	padding: 26px 28px;
+	overflow: hidden;
+	color: var(--merchboard-on-band);
+	background: var(--merchboard-band);
+	border-radius: var(--merchboard-radius-lg);
+
+	&::after {
+		position: absolute;
+		top: -80px;
+		right: -60px;
+		width: 320px;
+		height: 320px;
+		pointer-events: none;
+		content: "";
+		background: radial-gradient(circle, var(--merchboard-band-glow), transparent 70%);
+		border-radius: 50%;
+	}
+
+	.merchboard-app & a:not(.merchboard-button) {
+		color: var(--merchboard-on-band);
+	}
+}
+
+.merchboard-band__text,
+.merchboard-band__actions {
+	position: relative;
+	z-index: 1;
+	min-width: 0;
+}
+
+.merchboard-app .merchboard-band__title {
+	margin: 0;
+	font-size: 1.6rem;
+	font-weight: 600;
+	line-height: 1.2;
+	color: var(--merchboard-on-band);
+}
+
+.merchboard-band__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2) 18px;
+	align-items: center;
+	margin-top: 10px;
+	font-size: 0.9rem;
+	color: var(--merchboard-on-band-muted);
+}
+
+.merchboard-band__code {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+}
+
+.merchboard-band__code-value {
+	font-family: inherit;
+	font-weight: 600;
+	color: var(--merchboard-on-band);
+	letter-spacing: 0.08em;
+}
+
+.merchboard-band__eye-button {
+	display: inline-grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	color: var(--merchboard-on-band);
+	cursor: pointer;
+	background: transparent;
+	border: 1px solid var(--merchboard-on-band-muted);
+	border-radius: 50%;
+	transition: background-color var(--merchboard-motion);
+
+	&:hover:not(:disabled) {
+		background: var(--merchboard-band-glow);
+	}
+
+	&:focus-visible {
+		outline-color: var(--merchboard-band-focus);
+	}
+
+	&:disabled {
+		cursor: progress;
+		opacity: 0.6;
+	}
+}
+
+.merchboard-band__eye {
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.6;
+}
+
+// White on the band, outlined on hover (the shop's button on its dark band).
+.merchboard-app .merchboard-button--on-band {
+	color: var(--merchboard-band);
+	background: var(--merchboard-on-band);
+	border-color: var(--merchboard-on-band);
+
+	&:hover {
+		color: var(--merchboard-on-band);
+		background: transparent;
+	}
+
+	&:focus-visible {
+		outline-color: var(--merchboard-band-focus);
+	}
+}
+
+.merchboard-overview__grid,
+.merchboard-overview__pair {
+	display: grid;
+	gap: var(--merchboard-space-4);
+	align-items: start;
+}
+
+@media (min-width: $merchboard-lg) {
+
+	.merchboard-overview__grid,
+	.merchboard-overview__pair {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+}
+
+.merchboard-overview__quiet {
+	margin: 0;
+	color: var(--merchboard-text-muted);
+}
+
+.merchboard-app .merchboard-card__link {
+	font-size: 0.9rem;
+	font-weight: 500;
+}
+
+// Sales per day: columns of this period, the previous one dashed.
+.merchboard-trend {
+	margin: 0;
+}
+
+.merchboard-trend__caption {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2) var(--merchboard-space-4);
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: var(--merchboard-space-3);
+	font-size: var(--merchboard-text-sm);
+	color: var(--merchboard-text-muted);
+}
+
+.merchboard-trend__legend {
+	display: flex;
+	gap: var(--merchboard-space-4);
+
+	> span {
+		display: inline-flex;
+		gap: var(--merchboard-space-2);
+		align-items: center;
+	}
+}
+
+.merchboard-trend__key {
+	display: inline-block;
+	width: 14px;
+	height: 10px;
+	background: var(--merchboard-chart-series);
+	border-radius: 3px;
+}
+
+.merchboard-trend__key--previous {
+	height: 0;
+	background: none;
+	border-top: 2px dashed var(--merchboard-border-strong);
+	border-radius: 0;
+}
+
+.merchboard-trend__plot {
+	position: relative;
+	padding-top: 22px;
+}
+
+.merchboard-trend__max {
+	position: absolute;
+	top: 0;
+	left: 0;
+	font-size: var(--merchboard-text-xs);
+	color: var(--merchboard-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.merchboard-trend__svg {
+	display: block;
+	width: 100%;
+	height: 200px;
+	overflow: visible;
+}
+
+.merchboard-trend__baseline {
+	stroke: var(--merchboard-border);
+	stroke-width: 1;
+}
+
+.merchboard-trend__column {
+	fill: var(--merchboard-chart-pale);
+	transition: fill var(--merchboard-motion);
+
+	&:last-of-type,
+	&:hover {
+		fill: var(--merchboard-chart-series);
+	}
+}
+
+.merchboard-trend__column--negative {
+	fill: var(--merchboard-chart-negative);
+}
+
+.merchboard-trend__previous {
+	fill: none;
+	stroke: var(--merchboard-border-strong);
+	stroke-dasharray: 4 4;
+	stroke-width: 1.5;
+}
+
+.merchboard-trend__axis {
+	display: flex;
+	justify-content: space-between;
+	margin-top: var(--merchboard-space-2);
+	font-size: var(--merchboard-text-xs);
+	color: var(--merchboard-text-muted);
+}
+
+// Best sellers with slim share bars.
+.merchboard-rank {
+	display: grid;
+	gap: var(--merchboard-space-1);
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.merchboard-rank__item {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0 var(--merchboard-space-3);
+	padding: 10px 0 14px;
+}
+
+.merchboard-rank__name {
+	overflow: hidden;
+	font-size: 0.92rem;
+	font-weight: 500;
+	color: var(--merchboard-heading);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.merchboard-rank__value {
+	font-weight: 600;
+	color: var(--merchboard-heading);
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.merchboard-rank__sub {
+	grid-column: 1 / -1;
+	font-size: 0.82rem;
+	color: var(--merchboard-text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.merchboard-rank__share {
+	position: absolute;
+	right: 0;
+	bottom: 4px;
+	left: 0;
+	height: 3px;
+	background: var(--merchboard-surface-muted);
+	border-radius: 3px;
+
+	> span {
+		display: block;
+		height: 100%;
+		background: var(--merchboard-chart-series);
+		border-radius: 3px;
+	}
+}
+
+// "Needs attention": each item with its action beside it.
+.merchboard-todo {
+	display: grid;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.merchboard-todo__item {
+	display: flex;
+	gap: var(--merchboard-space-3);
+	align-items: center;
+	justify-content: space-between;
+	padding: var(--merchboard-space-3) 0;
+	border-top: 1px solid var(--merchboard-border);
+
+	&:first-child {
+		padding-top: 0;
+		border-top: 0;
+	}
+}
+
+.merchboard-todo__text {
+	display: grid;
+	gap: var(--merchboard-space-1);
+	justify-items: start;
+	min-width: 0;
+}
+
+.merchboard-todo__title {
+	max-width: 100%;
+	overflow: hidden;
+	font-size: 0.92rem;
+	font-weight: 500;
+	color: var(--merchboard-heading);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// Status chips: a soft fill and the tone's text colour (ADR-154).
 .merchboard-badge {
 	display: inline-block;
 	padding: 2px 10px;
 	font-size: 0.8rem;
 	font-weight: 600;
+	color: var(--merchboard-text-muted);
+	white-space: nowrap;
+	background: var(--merchboard-surface-muted);
+	border: 1px solid var(--merchboard-border);
 	border-radius: var(--merchboard-radius-full);
 }
 
+.merchboard-badge--danger {
+	color: var(--merchboard-danger);
+	background: var(--merchboard-danger-bg);
+	border-color: transparent;
+}
+
 .merchboard-badge--active {
+	border-color: transparent;
 	color: var(--merchboard-success);
 	background: var(--merchboard-success-bg);
 }
 
 .merchboard-badge--inactive {
+	border-color: transparent;
 	color: var(--merchboard-text-muted);
 	background: var(--merchboard-surface-muted);
 }
@@ -1078,25 +1463,92 @@
 
 .merchboard-kpi-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
 	gap: var(--merchboard-space-4);
 	padding: 0;
 	margin: 0;
 	list-style: none;
+
+	+ .merchboard-overview__explanation {
+		margin-top: var(--merchboard-space-4);
+	}
 }
 
-.merchboard-kpi__label {
-	margin: 0 0 var(--merchboard-space-2);
-	font-size: var(--merchboard-text-md);
+.merchboard-kpi {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.merchboard-app .merchboard-kpi__label {
+	margin: 0;
+	font-size: 0.9rem;
+	font-weight: 500;
 	color: var(--merchboard-text-muted);
+	letter-spacing: 0;
 }
 
 .merchboard-kpi__value {
 	margin: 0;
-	font-size: var(--merchboard-text-xl);
+	font-size: clamp(1.35rem, 1rem + 1.6vw, 1.85rem);
 	font-weight: 600;
+	line-height: 1.15;
+	color: var(--merchboard-heading);
+	letter-spacing: -0.02em;
 	font-variant-numeric: tabular-nums;
 	overflow-wrap: anywhere;
+}
+
+.merchboard-kpi__delta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--merchboard-text-muted);
+}
+
+.merchboard-delta {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 8px;
+	font-size: 0.8rem;
+	font-weight: 600;
+	white-space: nowrap;
+	border-radius: var(--merchboard-radius-full);
+	font-variant-numeric: tabular-nums;
+}
+
+.merchboard-delta--up {
+	color: var(--merchboard-success);
+	background: var(--merchboard-success-bg);
+}
+
+.merchboard-delta--down {
+	color: var(--merchboard-danger);
+	background: var(--merchboard-danger-bg);
+}
+
+.merchboard-delta--flat {
+	color: var(--merchboard-text-muted);
+	background: var(--merchboard-surface-muted);
+}
+
+.merchboard-kpi__spark {
+	display: block;
+	width: 100%;
+	height: 28px;
+	margin-top: auto;
+	padding-top: var(--merchboard-space-1);
+
+	rect {
+		fill: var(--merchboard-chart-pale);
+	}
+
+	.merchboard-kpi__spark-last {
+		fill: var(--merchboard-chart-series);
+	}
 }
 
 .merchboard-overview__period,

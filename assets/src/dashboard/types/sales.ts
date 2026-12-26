@@ -73,8 +73,22 @@ export interface SalesPoint {
 	readonly orders: number;
 }
 
+/** One product's sales in the period (at most 100 per currency). */
+export interface SalesProduct {
+	/** The parent product's id; 0 for an item without a product. */
+	readonly productId: number;
+	/** Its current name as plain text, or the order item's name. */
+	readonly name: string;
+	readonly netSales: string;
+	/** Incl. VAT; null when the currency's VAT is incomplete. */
+	readonly netSalesInclVat: string | null;
+	readonly units: number;
+}
+
 export interface SalesCurrencyReport extends SalesCurrencyTotals {
 	readonly series: readonly SalesPoint[];
+	/** The period's products, as the server sends them (the Overview's best sellers). */
+	readonly products: readonly SalesProduct[];
 }
 
 export interface SalesReport extends SalesSummary {

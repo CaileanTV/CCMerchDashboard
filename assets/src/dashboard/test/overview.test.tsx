@@ -43,6 +43,37 @@ const SALES_EMPTY = {
 	currencies: [],
 };
 
+/**
+ * A dense daily series of SALES_EMPTY's period: zeros, and the totals on the
+ * last day, as the server sends it (phase 90 reads the series).
+ *
+ * @param netSales    Net sales of the last day.
+ * @param vatIncluded Whether the amounts incl. VAT are known.
+ * @param units       Units of the last day.
+ * @param orders      Orders of the last day.
+ */
+function dailySeries(
+	netSales: unknown,
+	vatIncluded: boolean,
+	units: unknown,
+	orders: unknown
+): Record< string, unknown >[] {
+	return Array.from( { length: 30 }, ( _value, index ) => {
+		const day = `2026-09-${ String( index + 1 ).padStart( 2, '0' ) }`;
+		const last = index === 29;
+		const amount = last ? netSales : '0.0000';
+
+		return {
+			start: day,
+			end: day,
+			net_sales: last ? netSales : '0.0000',
+			net_sales_incl_vat: vatIncluded ? amount : null,
+			units: last ? units : 0,
+			orders: last ? orders : 0,
+		};
+	} );
+}
+
 function currency(
 	code: string,
 	totals: Record< string, unknown >,
@@ -66,7 +97,14 @@ function currency(
 			...merged,
 		},
 		vat: { status: 'complete', missing_rows: 0 },
-		series: [],
+		series: dailySeries(
+			merged.net_sales,
+			( extra.vat as { status?: string } | undefined )?.status ===
+				undefined ||
+				( extra.vat as { status?: string } ).status === 'complete',
+			merged.units,
+			merged.orders
+		),
 		products: [],
 		truncated: false,
 		...extra,
@@ -282,7 +320,7 @@ describe( 'overview section', () => {
 				response( 200, { ...SALES_EMPTY, ...extra, currencies } );
 		}
 
-		it( 'requests GET /me/sales once without parameters (the default period) and never /me/overview', async () => {
+		it( 'requests GET /me/sales for the default period, then the period before it, and never /me/overview', async () => {
 			await renderWith( () => response( 200, PROFILE ) );
 
 			const paths = requests.map(
@@ -290,7 +328,10 @@ describe( 'overview section', () => {
 			);
 			expect(
 				paths.filter( ( path ) => path.includes( '/me/sales' ) )
-			).toEqual( [ 'GET /merchboard/v1/me/sales' ] );
+			).toEqual( [
+				'GET /merchboard/v1/me/sales',
+				'GET /merchboard/v1/me/sales?from=2026-08-02&to=2026-08-31&interval=day',
+			] );
 			expect(
 				paths.some( ( path ) => path.includes( 'overview' ) )
 			).toBe( false );
@@ -299,7 +340,8 @@ describe( 'overview section', () => {
 				paths.some(
 					( path ) =>
 						path.includes( '?' ) &&
-						! path.includes( '/me/notifications' )
+						! path.includes( '/me/notifications' ) &&
+						! path.includes( '/me/sales?' )
 				)
 			).toBe( false );
 		} );

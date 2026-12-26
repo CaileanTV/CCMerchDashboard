@@ -75,8 +75,49 @@ function Brand() {
 }
 
 /**
- * App frame: skip link, top bar (logo and/or site name, creator name, notification bell, menu button below lg, log out),
- * sidebar (lg and up), off-canvas navigation (below lg) and the main region.
+ * The creator's name with an initial, and "Log out", at the foot of the
+ * menu (ADR-154). Rendered in the sidebar (lg and up) and in the menu below
+ * lg; only one of them is shown at a time.
+ *
+ * @param props             Props.
+ * @param props.creatorName The creator's display name, once known.
+ * @param props.logoutUrl   The server's logout URL.
+ */
+function UserFoot( {
+	creatorName,
+	logoutUrl,
+}: {
+	readonly creatorName: string | undefined;
+	readonly logoutUrl: string;
+} ) {
+	const initial = Array.from( creatorName?.trim() ?? '' )[ 0 ] ?? '';
+
+	return (
+		<div className="merchboard-user">
+			{ creatorName !== undefined && initial !== '' && (
+				<span className="merchboard-user__avatar" aria-hidden="true">
+					{ initial.toLocaleUpperCase() }
+				</span>
+			) }
+			<span className="merchboard-user__who">
+				{ creatorName !== undefined && (
+					<span className="merchboard-user__name">
+						{ creatorName }
+					</span>
+				) }
+				<a className="merchboard-user__logout" href={ logoutUrl }>
+					{ __( 'Log out', 'merchboard' ) }
+				</a>
+			</span>
+		</div>
+	);
+}
+
+/**
+ * App frame: skip link, top bar (menu button below lg, logo and/or site
+ * name, notification bell), sidebar (lg and up), off-canvas navigation
+ * (below lg) with the creator's name and "Log out" at their foot, and the
+ * main region.
  */
 export function Layout( {
 	title,
@@ -125,20 +166,8 @@ export function Layout( {
 						: __( 'Menu', 'merchboard' ) }
 				</button>
 				<Brand />
-
-				{ creatorName !== undefined && (
-					<p className="merchboard-topbar__creator">
-						{ creatorName }
-					</p>
-				) }
 				{ /* The bell once the creator is known (phase 29). */ }
 				{ creatorName !== undefined && <NotificationBell /> }
-				<a
-					className="merchboard-topbar__logout"
-					href={ config.logoutUrl }
-				>
-					{ __( 'Log out', 'merchboard' ) }
-				</a>
 			</header>
 			{ config.impersonating === true && (
 				<div className="merchboard-impersonation" role="status">
@@ -180,14 +209,21 @@ export function Layout( {
 					sections={ config.sections }
 					onNavigate={ closeMenu }
 				/>
+				<UserFoot
+					creatorName={ creatorName }
+					logoutUrl={ config.logoutUrl }
+				/>
 			</nav>
 			<div className="merchboard-layout__body">
-				<nav
-					className="merchboard-sidebar"
-					aria-label={ __( 'Dashboard', 'merchboard' ) }
-				>
-					<Navigation sections={ config.sections } />
-				</nav>
+				<div className="merchboard-sidebar">
+					<nav aria-label={ __( 'Dashboard', 'merchboard' ) }>
+						<Navigation sections={ config.sections } />
+					</nav>
+					<UserFoot
+						creatorName={ creatorName }
+						logoutUrl={ config.logoutUrl }
+					/>
+				</div>
 				<main
 					id={ MAIN_ID }
 					className="merchboard-main"

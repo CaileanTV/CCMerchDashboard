@@ -12,6 +12,7 @@ import type {
 	SalesCurrencyTotals,
 	SalesInterval,
 	SalesPoint,
+	SalesProduct,
 	SalesQuery,
 	SalesReport,
 	SalesSummary,
@@ -282,9 +283,58 @@ function parseSeries(
 }
 
 /**
- * Validates `GET /me/sales` for the Sales section: the summary plus every
- * currency's dense series (the same number of periods for every currency).
- * `products` is not read.
+ * The products of a currency (phase 90): entries that are not valid are left
+ * out, and a missing list is empty, so the figures never depend on them.
+ *
+ * @param value       Raw products.
+ * @param vatIncluded Whether the currency's amounts incl. VAT are known.
+ */
+function parseProducts( value: unknown, vatIncluded: boolean ): SalesProduct[] {
+	if ( ! Array.isArray( value ) ) {
+		return [];
+	}
+
+	const products: SalesProduct[] = [];
+
+	for ( const item of value ) {
+		if (
+			! isRecord( item ) ||
+			typeof item.product_id !== 'number' ||
+			! Number.isInteger( item.product_id ) ||
+			item.product_id < 0 ||
+			typeof item.name !== 'string' ||
+			item.name === '' ||
+			typeof item.net_sales !== 'string' ||
+			! AMOUNT.test( item.net_sales ) ||
+			typeof item.units !== 'number' ||
+			! Number.isInteger( item.units )
+		) {
+			continue;
+		}
+
+		const inclVat =
+			vatIncluded &&
+			typeof item.net_sales_incl_vat === 'string' &&
+			AMOUNT.test( item.net_sales_incl_vat )
+				? item.net_sales_incl_vat
+				: null;
+
+		products.push( {
+			productId: item.product_id,
+			name: item.name,
+			netSales: item.net_sales,
+			netSalesInclVat: inclVat,
+			units: item.units,
+		} );
+	}
+
+	return products;
+}
+
+/**
+ * Validates `GET /me/sales` for the Sales section and the Overview: the
+ * summary plus every currency's dense series (the same number of periods for
+ * every currency) and its products.
  *
  * @param body Response body.
  */
@@ -317,7 +367,14 @@ export function parseSalesReport( body: unknown ): SalesReport | null {
 			return null;
 		}
 
-		currencies.push( { ...entry, series } );
+		currencies.push( {
+			...entry,
+			series,
+			products: parseProducts(
+				isRecord( item ) ? item.products : undefined,
+				entry.vatIncluded
+			),
+		} );
 	}
 
 	return { ...summary, currencies };

@@ -434,7 +434,9 @@ describe( 'Orders in the dashboard', () => {
 		);
 		expect(
 			Array.from(
-				rendered.container.querySelectorAll( '.merchboard-sidebar a' )
+				rendered.container.querySelectorAll(
+					'.merchboard-sidebar nav a'
+				)
 			).map( ( a ) => a.textContent )
 		).toEqual( [ 'Overview', 'Products', 'Orders' ] );
 		expect( rows( rendered.container )[ 0 ]?.[ 2 ] ).toBe( 'Tour tee' );

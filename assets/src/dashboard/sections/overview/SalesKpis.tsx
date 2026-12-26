@@ -1,13 +1,14 @@
 import { __, sprintf } from '@wordpress/i18n';
 
-import { getDefaultSales } from '../../api/sales';
+import type { ApiError } from '../../api/client';
 import { useConfig } from '../../app/config-context';
+import { Link } from '../../app/router';
 import { ApiErrorState } from '../../components/ApiErrorState';
+import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { ProfitLegend } from '../../components/ProfitValue';
 import { Skeleton } from '../../components/Skeleton';
-import { useApi } from '../../hooks/useApi';
-import type { SalesSummary } from '../../types/sales';
+import type { ApiState } from '../../hooks/useApi';
 import { SalesFigures } from '../sales/SalesFigures';
 import { dayText } from '../sales/format';
 import {
@@ -15,14 +16,23 @@ import {
 	notAvailableText,
 	perCurrencyNote,
 } from '../sales/texts';
+import { BestSellers } from './OverviewLists';
+import { SalesTrend } from './SalesTrend';
+import { comparable } from './overview-sales';
+import type { OverviewSales } from './overview-sales';
 
-function Summary( {
-	summary,
-	locale,
-}: {
-	readonly summary: SalesSummary;
-	readonly locale: string;
-} ) {
+/**
+ * Whether the error means the shop has no sales route (no WooCommerce).
+ *
+ * @param error API error.
+ */
+function noRoute( error: ApiError ): boolean {
+	return error.kind === 'not_found' && error.code === 'rest_no_route';
+}
+
+function Figures( { sales }: { readonly sales: OverviewSales } ) {
+	const { locale } = useConfig();
+	const summary = sales.current;
 	const several = summary.currencies.length > 1;
 
 	return (
@@ -55,8 +65,13 @@ function Summary( {
 					{ perCurrencyNote() }
 				</p>
 			) }
-			{ summary.currencies.map( ( entry ) =>
-				several ? (
+			{ summary.currencies.map( ( entry ) => {
+				const trend = {
+					current: entry,
+					previous: comparable( entry, sales.previous ),
+				};
+
+				return several ? (
 					<section
 						key={ entry.currency }
 						className="merchboard-kpi-currency"
@@ -73,6 +88,7 @@ function Summary( {
 							locale={ locale }
 							labelLevel="h4"
 							withProfit
+							trend={ trend }
 						/>
 					</section>
 				) : (
@@ -82,9 +98,10 @@ function Summary( {
 						locale={ locale }
 						labelLevel="h3"
 						withProfit
+						trend={ trend }
 					/>
-				)
-			) }
+				);
+			} ) }
 			{ summary.currencies.length > 0 && (
 				<>
 					<p className="merchboard-overview__explanation">
@@ -100,18 +117,25 @@ function Summary( {
 	);
 }
 
+export interface OverviewSalesProps {
+	readonly state: ApiState< OverviewSales >;
+	readonly retry: () => void;
+}
+
 /**
  * The Overview's key figures (ADR-040 pkt. 12, 14): net sales, units,
  * orders and the creator's profit (ADR-050) of the default period from
- * `GET /me/sales`, one set per currency and never summed across currencies.
- * The profit is the same per-currency object as in the Sales section;
- * incomplete or unknown profit is never shown as an amount. Without WooCommerce the route does not
- * exist (404 `rest_no_route`); that is not an error but "not available".
+ * `GET /me/sales`, one set per currency and never summed across currencies,
+ * each with "vs previous period" (phase 90) from the period before it.
+ * Incomplete or unknown profit is never shown as an amount. Without
+ * WooCommerce the route does not exist (404 `rest_no_route`); that is not an
+ * error but "not available".
+ *
+ * @param props       Props.
+ * @param props.state The Overview's sales.
+ * @param props.retry Loads them again.
  */
-export function SalesKpis() {
-	const config = useConfig();
-	const { state, retry } = useApi( getDefaultSales );
-
+export function SalesKpis( { state, retry }: OverviewSalesProps ) {
 	if ( state.status === 'loading' ) {
 		return (
 			<Skeleton
@@ -122,15 +146,96 @@ export function SalesKpis() {
 	}
 
 	if ( state.status === 'error' ) {
-		if (
-			state.error.kind === 'not_found' &&
-			state.error.code === 'rest_no_route'
-		) {
+		if ( noRoute( state.error ) ) {
 			return <EmptyState title={ notAvailableText() } />;
 		}
 
 		return <ApiErrorState error={ state.error } onRetry={ retry } />;
 	}
 
-	return <Summary summary={ state.data } locale={ config.locale } />;
+	return <Figures sales={ state.data } />;
+}
+
+/**
+ * The sales per day and the best sellers beside it (phase 90), one pair per
+ * currency. Nothing while the key figures load or fail: they say so.
+ *
+ * @param props       Props.
+ * @param props.state The Overview's sales.
+ */
+export function SalesDetails( {
+	state,
+}: {
+	readonly state: ApiState< OverviewSales >;
+} ) {
+	const { locale, sections } = useConfig();
+	const salesPath = sections.find(
+		( section ) => section.id === 'sales'
+	)?.path;
+
+	if ( state.status !== 'success' ) {
+		return null;
+	}
+
+	const several = state.data.current.currencies.length > 1;
+
+	return (
+		<>
+			{ state.data.current.currencies.map( ( entry ) => (
+				<div
+					key={ entry.currency }
+					className="merchboard-overview__pair"
+				>
+					<Card
+						title={
+							several
+								? sprintf(
+										/* translators: %s: currency code. */
+										__(
+											'Sales per day (%s)',
+											'merchboard'
+										),
+										entry.currency
+									)
+								: __( 'Sales per day', 'merchboard' )
+						}
+						{ ...( salesPath === undefined
+							? {}
+							: {
+									actions: (
+										<Link
+											to={ salesPath }
+											className="merchboard-card__link"
+										>
+											{ __( 'See sales', 'merchboard' ) }
+										</Link>
+									),
+								} ) }
+					>
+						<SalesTrend
+							entry={ entry }
+							previous={ comparable(
+								entry,
+								state.data.previous
+							) }
+							locale={ locale }
+						/>
+					</Card>
+					<Card
+						title={
+							several
+								? sprintf(
+										/* translators: %s: currency code. */
+										__( 'Best sellers (%s)', 'merchboard' ),
+										entry.currency
+									)
+								: __( 'Best sellers', 'merchboard' )
+						}
+					>
+						<BestSellers entry={ entry } locale={ locale } />
+					</Card>
+				</div>
+			) ) }
+		</>
+	);
 }
