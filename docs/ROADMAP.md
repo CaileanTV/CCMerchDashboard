@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
-| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), bygget og bumpet til 2.23.0 (2026-12-26); venter på testpakke og stg-test. Nye faser får næste ledige nummer (91). Næste beslutning får ADR-155 |
+| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), bygget og bumpet til 2.23.0 (2026-12-26); stg-testen fandt en fejl i menuen (rettet i 1f6a28ba). 91 (alertdesigneren og merch-reklamen som produktdesigneren) udgives sammen med fase 90 og menu-rettelsen som 2.24.0. Nye faser får næste ledige nummer (92). Næste beslutning får ADR-156 |
 
 ---
 
@@ -150,10 +150,41 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - tilmeldingssiden og loginsiden (ADR-042) får samme farver og skrift.
   - Overlays og Twitch-panelet, som seerne ser, er uden for fasen.
   - Bygget: Produkter er kort med et billede på 96 px, fordi `/me/products` kun sender et lille billede (150 px). Et større billede kræver et nyt felt og nævnes her først. Tabeller, formularer, Community og Alerts følger med gennem de fælles tokens. Tilmeldingssiden indlæser Jost selv, og dens CSP tillader `font-src 'self'`.
-- ✅ **90.8 Tests, docs og udgivelse** (bygget og bumpet til 2.23.0; testpakke, stg-test og tag mangler):
+- ✅ **90.8 Tests, docs og udgivelse** (bygget og bumpet til 2.23.0; stg-testen 2026-12-26 fandt, at menugrupperne Alerts og Community Features ikke kunne lukkes, rettet i 1f6a28ba. Udgives nu som 2.24.0 sammen med fase 91, og 2.23.0 tagges ikke):
   - Jest og PHPUnit for temaer, gamle værdier og FallbackStyles;
   - ADR-154, features, CHANGELOG og oversættelser;
   - review og testpakke. Tag først efter OK på stg og grøn CI.
+
+---
+
+## Fase 91 – Overlay-designerne som produktdesigneren (projektejerens ønske 2026-12-26, version 2.24.0)
+
+**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 91 som 2.24.0"), bygget 2026-12-26. Udgives som 2.24.0 sammen med fase 90 og menu-rettelsen fra stg-testen af 2.23.0 (1f6a28ba), så 2.23.0 aldrig tagges.
+
+**Ønsket:** "Kan vi få opdateret overlay designeren til også at blive moderne".
+
+**Projektejerens valg 2026-12-26:**
+- både alertdesigneren og merch-reklamen;
+- bygget som produktdesigneren;
+- mockup først (`runs/2026-12-26-overlay-designer/mockup/index.html` i den lokale runtime-mappe uden for repoet).
+
+**Trin:**
+- ✅ **91.1 Fælles skelet:** `StudioTools` er en skinne med ikonfaner og ét panel ad gangen. På telefon bliver skinnen en bundlinje, og panelet åbner som et ark med "Luk". Panelerne forbliver monteret, så felterne beholder deres værdier og hører til formularen. Fokusvisning skjuler sidemenuen på store skærme som i produktdesigneren (ADR-155).
+- ✅ **91.2 Alertdesigneren:**
+  - en bar med titel, gemt-status som pille, Fortryd og Gentag, en ⋯-menu (Hjælp, Browserkilde og Designs), Afspil og Test alert;
+  - værktøjerne Merch alert, Variationer, Oplæsning, Tekst, Animation og Placering. Sektionernes egne paneler vises åbne uden fold i skinnen;
+  - lærredet ligger på det prikkede arbejdsbord, med valg af baggrund (Stream, Lys og Gennemsigtig) samt zoom, gitter og lyd under det;
+  - den variation, der rettes, står over lærredet med "Tilbage til standard".
+- ✅ **91.3 Merch-reklamen:**
+  - en bar med kontakten "Vis reklamen i min stream", status (Gemt / Ikke gemt), ⋯ (Nyt link), "Vis nu" og "Gem";
+  - værktøjerne Design, Produkter, Pille, Timing og Udseende;
+  - forhåndsvisningen ligger på arbejdsbordet med OBS-linket under.
+- ✅ **91.4 Tests, docs og udgivelse:** Jest for skinnen, faneorden, ark og gemt-status; ADR-155, features, CHANGELOG og oversættelser; bump til 2.24.0 og testpakke. Tag først efter OK på stg og grøn CI.
+
+**Bygget anderledes end mockuppen:**
+- merch-reklamens forhåndsvisning er stadig den gemte reklame (som i dag) og opdateres, når man gemmer. Under den står "Gem for at se dine ændringer", når der er ændringer. En levende forhåndsvisning kræver produktbillederne i dashboardet og nævnes her først, hvis den ønskes;
+- alertdesigneren har ikke en svævende linje for det valgte element, fordi alerten flyttes og centreres under Placering som før;
+- baggrundsvalget gælder kun alertdesigneren. Merch-reklamens forhåndsvisning har sin egen stream-baggrund.
 
 ---
 

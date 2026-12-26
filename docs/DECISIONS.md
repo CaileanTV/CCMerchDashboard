@@ -8733,3 +8733,37 @@ Projektejeren ønskede et moderne selvbetjeningsudtryk, der minder om butikken C
 - Rabatkoden i Overbliks velkomstbånd står aldrig åben. Den vises bag et øje og hentes først, når creatoren klikker; der oprettes aldrig en kode derfra.
 - Priser og fortjeneste i designeren er inkl. moms, og beregningen er uændret. "Pris og fortjeneste" og "Pris pr. farve" sættes i "Send til godkendelse", så højre kolonne ikke fylder så meget i højden. Kolonnen viser kun kundens pris i én linje; uden fortjeneste står der, at prisen er udregnet fra grundprisen.
 - I designeren viger sidemenuen helt på store skærme i stedet for at blive en ikonliste.
+
+# ADR-155: Overlay-designerne bygges som produktdesigneren (fase 91)
+
+## Date
+2026-12-26
+
+## Status
+Accepteret af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 91 som 2.24.0") efter en klikbar mockup. Supplerer ADR-088 (alertdesigner 2.0), ADR-113 (merch-reklamen) og ADR-154 (fase 90's udtryk). Indstillinger, REST og overlays er uændrede.
+
+## Context
+Efter fase 90 så produktdesigneren moderne ud. Alertdesigneren var en lang række sammenklappelige paneler under en mørk bar, og merch-reklamen var én lang formular. Projektejeren ønskede begge "moderne" og valgte samme opbygning som produktdesigneren.
+
+## Decision
+1. **Fælles skelet (`StudioTools`):**
+   - en skinne med ikonfaner (rigtige tabs med piletaster) og ét panel ad gangen ved siden af;
+   - på skærme op til 960 px bliver skinnen en fast bundlinje, og panelet bliver et ark med "Luk";
+   - panelerne forbliver monteret, så felter, foldninger og formularen er intakte, når man skifter værktøj;
+   - på store skærme skjules sidemenuen (fokusvisning), og sidens overskrift ligger kun til skærmlæsere, fordi baren navngiver siden.
+2. **Alertdesigneren:**
+   - baren har titel, status som pille, Fortryd og Gentag, ⋯ (Hjælp, Browserkilde og Designs), Afspil og Test alert. Lærredets egen værktøjslinje har kun baggrund, zoom, gitter og lyd;
+   - værktøjerne er Merch alert, Variationer, Oplæsning, Tekst, Animation og Placering. Inde i skinnen vises en sektions eget panel åbent uden overskrift (`PanelRail`), og grupperne inde i den kan stadig foldes;
+   - lærredet kan vises på Stream (mørk), Lys eller Gennemsigtig (tern). Valget er kun til forhåndsvisningen og gemmes ikke. Gitteret ligger over den valgte baggrund;
+   - den variation, der rettes, vises over lærredet med "Tilbage til standard". Navn, betingelser og lyd ligger i værktøjet Variationer.
+3. **Merch-reklamen:**
+   - baren har "Vis reklamen i min stream", status (Gemt / Ikke gemt, ud fra en sammenligning med det gemte), ⋯ (Nyt link), "Vis nu" og "Gem";
+   - værktøjerne er Design, Produkter, Pille, Timing og Udseende;
+   - forhåndsvisningen er stadig den gemte reklame (iframen). Når formularen afviger fra det gemte, står der, at man skal gemme for at se ændringerne;
+   - OBS-linket står i et kort under forhåndsvisningen.
+4. Farverne til scenens baggrunde er tokens (`--merchboard-stage-*`), de samme i begge temaer.
+
+## Consequences
+- Den globale alert og standard-overlays i wp-admin bruger samme designer og får samme opbygning.
+- En levende forhåndsvisning af merch-reklamen før man gemmer kræver produktbillederne i dashboardet. Den er ikke bygget og kræver en ny beslutning.
+- Testene finder værktøjerne som faner, og browserkilden og designs bag ⋯.

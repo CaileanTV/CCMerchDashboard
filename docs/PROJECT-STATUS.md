@@ -570,7 +570,17 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 90.6 produktdesigneren (0f253603) og pris og fortjeneste i "Send til godkendelse" efter projektejerens valg (213dc514).
 - [x] 90.7 Produkter som kort og tilmeldingssiden (e7ba125f).
 - [x] 90.8 oversættelser, docs, eget review (en ventende sletning lå over produktnavnet; rettet) og versions-bump 2.23.0.
-- [ ] Testpakke på stg; CI grøn; tag `v2.23.0` efter projektejerens OK. 2.22.0 venter stadig på sin egen stg-test.
+- [x] Stg-test af 2.23.0 (2026-12-26): menugrupperne Alerts og Community Features kunne ikke lukkes; rettet i 1f6a28ba med en test, der sikrer, at `[hidden]` altid skjuler.
+- [ ] Udgives som 2.24.0 sammen med fase 91; 2.23.0 tagges ikke. 2.22.0 venter stadig på sin egen stg-test.
+
+### Fase 91 – Overlay-designerne som produktdesigneren (ADR-155, version 2.24.0, projektejerens ønske 2026-12-26)
+
+- [x] Klikbar mockup af alertdesigneren og merch-reklamen; projektejeren godkendte hele fasen som 2.24.0.
+- [x] 91.1 fælles skelet `StudioTools` (skinne, paneler, ark på telefon, fokusvisning).
+- [x] 91.2 alertdesigneren: bar med status, Fortryd/Gentag, ⋯, Afspil og Test alert; værktøjer i skinnen; baggrundsvalg på lærredet; variationen over lærredet.
+- [x] 91.3 merch-reklamen: bar med kontakt, Gemt/Ikke gemt, Vis nu og Gem; værktøjer i skinnen; forhåndsvisning på arbejdsbordet med OBS-linket under.
+- [x] 91.4 tests, docs, oversættelser og versions-bump 2.24.0.
+- [ ] Testpakke på stg; CI grøn; tag `v2.24.0` efter projektejerens OK.
 
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 

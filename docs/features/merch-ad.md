@@ -12,7 +12,12 @@ Bygget i fase 50 og runtime-testet i Playground 2026-11-15:
 Kommer med i 2.2.0. `!merch` på rigtige Twitch- og Kick-kanaler testes på stg.
 
 ## User-facing functionality
-**Creatoren: Merch-reklame** (MitCCMerch → Community Features → Merch-reklame; siden findes kun, når admin har slået den til):
+**Creatoren: Merch-reklame** (MitCCMerch → Community Features → Merch-reklame; siden findes kun, når admin har slået den til). Siden er bygget som produktdesigneren (fase 91, ADR-155):
+- en bar med kontakten "Vis reklamen i min stream", status (Gemt / Ikke gemt), ⋯ (Nyt link), "Vis nu" og "Gem";
+- værktøjerne Design, Produkter, Pille, Timing og Udseende i en skinne med ét panel ad gangen (på telefon en bundlinje og et ark);
+- forhåndsvisningen på et prikket arbejdsbord med OBS-linket under.
+
+Indstillingerne:
 - **Til/fra:** reklamen slås til og fra (fra som standard).
 - **Design:**
   - Spotlight: ét stort produkt ad gangen med navn og pille.
@@ -33,8 +38,8 @@ Kommer med i 2.2.0. `!merch` på rigtige Twitch- og Kick-kanaler testes på stg.
   - Et billede uden baggrund fra produktdesigneren (ADR-114) står frit.
   - Andre billeder ligger i en flise.
   - Creatoren vælger intet om baggrunden (projektejerens ønske 2026-11-16: produkterne er uden baggrund nu).
-- **I OBS:** linket til en browser source (fx 1920 × 1080) med "Kopiér", "Vis nu" (reklamen vises inden for 10 sekunder) og "Nyt link" (det gamle holder op med at virke).
-- **Forhåndsvisning:** den gemte reklame vises i en ramme igen og igen på en stream-lignende baggrund, også før reklamen er slået til.
+- **I OBS:** linket til en browser source (fx 1920 × 1080) med "Kopiér link". "Vis nu" i baren viser reklamen inden for 10 sekunder, og "Nyt link" under ⋯ laver et nyt link (det gamle holder op med at virke).
+- **Forhåndsvisning:** den gemte reklame vises i en ramme igen og igen på en stream-lignende baggrund, også før reklamen er slået til. Afviger formularen fra det gemte, står der, at man skal gemme for at se ændringerne.
 
 **Creatoren: `!merch`** (Alerts → Chatbot, kortet "Kommandoen !merch"):
 - **Til/fra:** kommandoen slås til og fra (fra som standard).

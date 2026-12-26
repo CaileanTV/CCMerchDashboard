@@ -4,9 +4,9 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
-## [2.23.0] - 2026-12-26
+## [2.24.0] - 2026-12-26
 
-Nyt udseende. Ingen databaseændringer.
+Nyt udseende. Ingen databaseændringer. Afløser testpakken 2.23.0, som ikke blev udgivet.
 
 - **Ændret:** dashboardet ligner CCMerch.dk (fase 90, ADR-154): fonten Jost (ligger i pluginnet og hentes aldrig fra Google), petrol som hovedfarve, skiferblå overskrifter, runde knapper og kort med 16 px hjørner. Login- og tilmeldingssiden har samme farver og skrift.
 - **Ændret:** temaerne er nu Lys, Mørk og Følg enheden, valgt med tre kort under Profil. De fem farvede mørke temaer udgår; et gemt farvet mørkt tema vises som Mørk uden at creatoren skal gøre noget.
@@ -15,6 +15,9 @@ Nyt udseende. Ingen databaseændringer.
 - **Ændret:** produktdesigneren har fået ny opbygning. Værktøjerne står som ikoner, og Lag er et værktøj for sig. De sjældne handlinger ligger i en ⋯-menu, og det valgte element har en værktøjslinje over lærredet. Sider, farver og zoom står under lærredet. På store skærme viger sidemenuen for designeren, og på telefon er værktøjerne en bundlinje med panelet som et ark.
 - **Ændret:** pris og fortjeneste (inkl. moms, samme beregning) sættes i "Send til godkendelse". Designerens højre kolonne viser kun kundens pris; uden fortjeneste står der, at prisen er udregnet fra grundprisen.
 - **Ændret:** Produkter vises som kort som i shoppen.
+- **Ændret:** alertdesigneren er bygget som produktdesigneren (fase 91, ADR-155). Baren har status, Fortryd og Gentag, en ⋯-menu med Hjælp, Browserkilde og Designs, Afspil og Test alert. Værktøjerne (Merch alert, Variationer, Oplæsning, Tekst, Animation og Placering) står som ikoner med ét panel ad gangen. Lærredet ligger på et arbejdsbord og kan vises på en mørk stream, lyst eller gennemsigtigt. Den variation, der rettes, står over lærredet. Det gælder også den globale alert og standard-overlays i wp-admin.
+- **Ændret:** merch-reklamen er bygget på samme måde. Baren har "Vis reklamen i min stream", Gemt/Ikke gemt, "Vis nu" og "Gem". Værktøjerne er Design, Produkter, Pille, Timing og Udseende, og forhåndsvisningen ligger på arbejdsbordet med OBS-linket under. "Nyt link" ligger under ⋯.
+- **Rettet (testen på stg af 2.23.0):** menugrupperne Alerts og Community Features kunne ikke lukkes igen.
 
 ## [2.22.0] - 2026-12-23
 
