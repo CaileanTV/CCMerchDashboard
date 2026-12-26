@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
-| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), undersøgt og venter på projektejerens godkendelse. Nye faser får næste ledige nummer (91). Næste beslutning får ADR-154 |
+| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), godkendt 2026-12-26 og under bygning (2.23.0). Nye faser får næste ledige nummer (91). Næste beslutning får ADR-155 |
 
 ---
 
@@ -81,7 +81,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 90 – Nyt visuelt udtryk som CCMerch.dk (projektejerens ønske 2026-12-26)
 
-**Status:** undersøgt 2026-12-26, og der er lavet en klikbar mockup. Planen herunder er et forslag, der venter på projektejerens godkendelse, før noget bygges. Versionsnummeret fastlægges, når fasen godkendes.
+**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"), under bygning. Udgives som 2.23.0, fordi 2.22.0 stadig venter på stg-test. Projektejerens to krav ved godkendelsen: fortjenesten i designeren er inkl. moms (som i dag), og rabatkoden på Overblik er skjult, indtil man trykker på øjet.
 
 **Ønsket:** "et moderne selvbetjening/dashboard look, som minder mere om selve CCMerch.dk men stadig have muligheden for darkmode - måske ikke med de forskellige farver".
 
@@ -101,30 +101,31 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 **Mockup:** `runs/2026-12-26-visual-refresh/mockup/index.html` i den lokale runtime-mappe uden for repoet. Den viser Overblik, Produkter, Profil og Produktdesigneren i lyst og mørkt tema på computer, tablet og telefon. Al tekst i begge temaer er kontrastmålt til mindst 4,5:1, og streger og kanter til mindst 3:1.
 
-**Trin (forslag):**
+**Trin:**
 - ✅ **90.1 Undersøgelse og mockup:** brandet er hentet fra de offentlige sider. Farverne er målt i lyst og mørkt tema, og mockuppen er bygget og set på 1440, 1024 og 390 px.
-- **90.2 Farver og skrift:**
+- ✅ **90.2 Farver og skrift** (1b595309):
   - `_tokens.scss` får de nye værdier for lyst og mørkt tema og de nye roller: overskrift, bånd, blød og svag hovedfarve, kant ved hover og tooltip. Navnene `--merchboard-*` beholdes, så komponenterne følger med uden at blive skrevet om;
   - Jost ligger i pluginnet (woff2, latin og latin-ext, OFL-licens med i pakken) og hentes aldrig fra Google;
   - FallbackStyles og testen, der holder dem i takt, opdateres.
-- **90.3 Temaer:**
+- ✅ **90.3 Temaer** (1b595309):
   - `ThemePreference::THEMES` og `themes.ts` bliver `light` og `dark`;
-  - de gamle mørke værdier (`dark-black`, `dark-green` osv.) læses som `dark` og gemmes som `dark` næste gang. Der kommer ingen migration;
+  - de gamle mørke værdier (`dark-black`, `dark-green` osv.) læses som `dark` og gemmes som `dark`, næste gang creatoren vælger. Der kommer ingen migration;
   - temavalget under Profil bliver tre kort: Lys, Mørk og Følg enheden;
   - ADR-154 afløser farvetemaerne i ADR-043.
-- **90.4 Skallen:**
+- ✅ **90.4 Skallen** (c52dda95):
   - en hvid sidemenu med runde menupunkter, hvor det aktive punkt er tonet petrol, og navn og "Log ud" nederst;
   - en topbar, der bliver hængende;
   - knapper som piller, kort med 16 px hjørner og chips til status;
   - formularfelter og fokusring som i shoppen;
   - logo-pladen fra ADR-042/103 bevares.
-- **90.5 Overblik:**
+- ✅ **90.5 Overblik** (c52dda95):
   - et skiferblåt velkomstbånd med status og "Lav et nyt design";
   - nøgletal med "mod forrige" og en lille søjlerække;
   - en søjlegraf over nettosalg pr. dag, hvor forrige periode er en stiplet linje;
   - "Kræver handling", hvor der står en knap ved hvert punkt (afviste designs og manglende stamdata), seneste ordrer og bedst sælgende.
   - Kun med de data, der allerede findes i `/me`-endpoints. Kræver et tal et nyt felt, nævnes det her først.
-- **90.6 Produktdesigneren** (projektejerens ønske 2026-12-26: "få designeren til at blive mere moderne"). Alle funktioner beholdes; det er kun opbygningen, der ændres:
+  - Bygget: "Bedst sælgende" bruger `products`, som `/me/sales` allerede sender. Rabatkoden på forsiden er skjult bag et øje og hentes først ved klik (projektejerens krav 2026-12-26).
+- ✅ **90.6 Produktdesigneren** (0f253603, 213dc514; projektejerens ønske 2026-12-26: "få designeren til at blive mere moderne"). Alle funktioner beholdes; det er kun opbygningen, der ændres:
   - **fokus:** når designeren er åben, bliver sidemenuen til en smal ikonliste, og designeren får sin egen bar. Baren har "Mine designs", produktnavnet, som kan rettes direkte, status, "Gemt", Fortryd og Gentag, "Se det færdige produkt" og "Send til godkendelse";
   - **handlinger:** de sjældne handlinger samles i en menu (⋯): Gem kladde, Kopiér design, Brug på et andet produkt, Hent design fra et andet produkt og Slet produkt;
   - **værktøjer:** de står i en lodret liste med ikoner (Produkt, Tekst, Former, Kliparts, Upload, Baggrund og Lag), og hvert værktøj har ét panel ved siden af. Lag bliver et værktøj for sig;
@@ -134,6 +135,15 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - **"Send til godkendelse":** viser en kort opsummering (produkt, farver, størrelser og kundens pris), før designet sendes;
   - **telefon:** værktøjerne bliver en fast bundlinje, og panelet åbner som et ark nedefra.
   - Byggeriet sker i den eksisterende `DesignerEditor.tsx` uden ændringer i designmodellen, printfiler eller REST. Hvis en del kræver mere end flytning af eksisterende kontroller, nævnes det her, før den bygges.
+  - **Projektejerens valg 2026-12-26:** "Pris og fortjeneste" og "Pris pr. farve" sættes i "Send til godkendelse"-dialogen, så højre kolonne ikke fylder så meget i højden. Kolonnen viser kun én linje med kundens pris inkl. moms. Er der ingen fortjeneste endnu, står der, at prisen er udregnet fra grundprisen. Beregningen og spørgsmålet ved 0 kr. er uændrede.
+  - **Bygget anderledes end planen** (kun flytning af eksisterende kontroller):
+    - sidemenuen skjules helt på store skærme i stedet for at blive en ikonliste. "Menu" står i topbaren;
+    - "Gem kladde" bliver i baren, fordi den bruges ofte;
+    - navn og status står stadig i værktøjet Produkt;
+    - værktøjslinjen på lærredet har fremad/bagud, dupliker og slet, og Fyld/Tilpas til billeder. Skrift, farve og "Fjern baggrund" bliver under "Valgt element";
+    - siderne er knapper uden billeder;
+    - fortjenesten har intet skyder-felt;
+    - "Fra design til butik" har stadig tre trin.
 - **90.7 De øvrige sider:**
   - Produkter som shoppens produktkort;
   - tabeller, formularer og Community/Alerts følger de nye farver og former;
