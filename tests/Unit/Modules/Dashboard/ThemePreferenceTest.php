@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the dashboard theme preference (ADR-044).
+ * Tests for the dashboard theme preference (ADR-044, ADR-154).
  *
  * @package MerchBoard
  */
@@ -61,8 +61,8 @@ final class ThemePreferenceTest extends TestCase {
 		);
 	}
 
-	public function test_the_six_themes_of_adr_043_and_the_meta_key(): void {
-		self::assertSame( array( 'light', 'dark-black', 'dark-green', 'dark-blue', 'dark-red', 'dark-pink' ), ThemePreference::THEMES );
+	public function test_light_and_dark_of_adr_154_and_the_meta_key(): void {
+		self::assertSame( array( 'light', 'dark' ), ThemePreference::THEMES );
 		self::assertSame( 'merchboard_dashboard_theme', ThemePreference::META_KEY );
 		self::assertContains( ThemePreference::META_KEY, Uninstaller::USER_META_KEYS, 'The uninstall cleanup lists the key.' );
 	}
@@ -93,17 +93,48 @@ final class ThemePreferenceTest extends TestCase {
 
 	public function test_saving_the_same_theme_again_is_not_an_error(): void {
 		$preference = new ThemePreference();
-		$preference->save( 7, 'dark-blue' );
+		$preference->save( 7, 'dark' );
 
 		// update_user_meta() reports false for an unchanged value.
 		$this->broken = true;
-		$preference->save( 7, 'dark-blue' );
+		$preference->save( 7, 'dark' );
 
-		self::assertSame( 'dark-blue', $preference->for_user( 7 ) );
+		self::assertSame( 'dark', $preference->for_user( 7 ) );
+	}
+
+	/**
+	 * The former dark themes of ADR-043.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function former_dark(): array {
+		return array_combine( ThemePreference::FORMER_DARK, array_map( static fn( string $theme ): array => array( $theme ), ThemePreference::FORMER_DARK ) );
+	}
+
+	/**
+	 * A creator who chose a former colour theme gets Dark, without a migration.
+	 *
+	 * @param string $former Former theme.
+	 */
+	#[DataProvider( 'former_dark' )]
+	public function test_a_former_dark_theme_reads_as_dark( string $former ): void {
+		$this->meta[7][ ThemePreference::META_KEY ] = $former;
+
+		self::assertSame( 'dark', ( new ThemePreference() )->for_user( 7 ) );
+		self::assertSame( $former, $this->meta[7][ ThemePreference::META_KEY ], 'Nothing is rewritten on read.' );
+		self::assertFalse( ThemePreference::is_theme( $former ), 'It can no longer be saved.' );
+	}
+
+	public function test_choosing_again_stores_dark_in_place_of_a_former_theme(): void {
+		$this->meta[7][ ThemePreference::META_KEY ] = 'dark-green';
+
+		( new ThemePreference() )->save( 7, 'dark' );
+
+		self::assertSame( 'dark', $this->meta[7][ ThemePreference::META_KEY ] );
 	}
 
 	public function test_null_removes_the_explicit_choice(): void {
-		$this->meta[7][ ThemePreference::META_KEY ] = 'dark-red';
+		$this->meta[7][ ThemePreference::META_KEY ] = 'dark';
 
 		( new ThemePreference() )->save( 7, null );
 
@@ -120,7 +151,7 @@ final class ThemePreferenceTest extends TestCase {
 		return array(
 			'empty'          => array( '' ),
 			'unknown'        => array( 'dark-purple' ),
-			'system guess'   => array( 'dark' ),
+			'system guess'   => array( 'system' ),
 			'different case' => array( 'Light' ),
 			'padded'         => array( ' light' ),
 			'markup'         => array( 'light"><script>' ),
@@ -134,13 +165,13 @@ final class ThemePreferenceTest extends TestCase {
 	 */
 	#[DataProvider( 'invalid' )]
 	public function test_invalid_values_are_refused( string $value ): void {
-		$this->meta[7][ ThemePreference::META_KEY ] = 'dark-green';
+		$this->meta[7][ ThemePreference::META_KEY ] = 'light';
 
 		try {
 			( new ThemePreference() )->save( 7, $value );
 			self::fail( 'Expected an exception.' );
 		} catch ( InvalidArgumentException ) {
-			self::assertSame( 'dark-green', $this->meta[7][ ThemePreference::META_KEY ], 'Nothing changed.' );
+			self::assertSame( 'light', $this->meta[7][ ThemePreference::META_KEY ], 'Nothing changed.' );
 		}
 
 		self::assertFalse( ThemePreference::is_theme( $value ) );
@@ -169,6 +200,6 @@ final class ThemePreferenceTest extends TestCase {
 		$this->broken = true;
 
 		$this->expectException( RuntimeException::class );
-		( new ThemePreference() )->save( 7, 'dark-pink' );
+		( new ThemePreference() )->save( 7, 'dark' );
 	}
 }

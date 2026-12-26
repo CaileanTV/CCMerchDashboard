@@ -1,5 +1,6 @@
 /**
- * The dashboard themes (ADR-043) and the `data-theme` attribute on <html>.
+ * The dashboard themes (ADR-154: Light and Dark, which replaced the six
+ * themes of ADR-043) and the `data-theme` attribute on <html>.
  *
  * The server renders `data-theme` only for the user's explicit choice
  * (ADR-044); without it CSS follows the system's `prefers-color-scheme`. The
@@ -9,15 +10,8 @@
  */
 import { __ } from '@wordpress/i18n';
 
-/** The six themes, in display order (ThemePreference::THEMES). */
-export const THEMES = [
-	'light',
-	'dark-black',
-	'dark-green',
-	'dark-blue',
-	'dark-red',
-	'dark-pink',
-] as const;
+/** The themes, in display order (ThemePreference::THEMES). */
+export const THEMES = [ 'light', 'dark' ] as const;
 
 export type Theme = ( typeof THEMES )[ number ];
 
@@ -40,16 +34,8 @@ export function themeLabel( theme: Theme ): string {
 	switch ( theme ) {
 		case 'light':
 			return __( 'Light', 'merchboard' );
-		case 'dark-black':
-			return __( 'Dark black', 'merchboard' );
-		case 'dark-green':
-			return __( 'Dark green', 'merchboard' );
-		case 'dark-blue':
-			return __( 'Dark blue', 'merchboard' );
-		case 'dark-red':
-			return __( 'Dark red', 'merchboard' );
-		case 'dark-pink':
-			return __( 'Dark pink', 'merchboard' );
+		case 'dark':
+			return __( 'Dark', 'merchboard' );
 	}
 }
 

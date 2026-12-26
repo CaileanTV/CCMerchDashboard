@@ -4,29 +4,49 @@
  * Loaded by LoginBranding only in Merch Dashboard context; every rule is
  * scoped to body.merchboard-login, so it cannot style any other login. Only
  * presentation: the form, its fields and the whole login flow are
- * WordPress'. No fonts, no external resources and no JavaScript. The
+ * WordPress'. Only the plugin's own Jost font (assets/fonts, ADR-154), no
+ * external resources and no JavaScript. The
  * administrator's choices (BrandingDesign) arrive as an inline rule:
  * --merchboard-login-bg, -panel-text, -accent and -image, and the logo.
  *
- * The colors mirror the dashboard tokens: Light, and Dark Black when the
- * system prefers dark (DesignTokensTest keeps the values in sync). The
- * dashboard theme of a user is not used here.
+ * The colors mirror the dashboard tokens: Light, and Dark when the system
+ * prefers dark (DesignTokensTest keeps the values in sync). The dashboard
+ * theme of a user is not used here.
  */
+@font-face {
+	font-family: Jost;
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url(../fonts/jost-latin.woff2) format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: Jost;
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url(../fonts/jost-latin-ext.woff2) format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 body.merchboard-login {
-	--merchboard-bg: #f8fafc;
+	--merchboard-bg: #f2f4f5;
 	--merchboard-surface: #fff;
-	--merchboard-border: #e2e8f0;
-	--merchboard-text: #0f172a;
-	--merchboard-text-muted: #475569;
-	--merchboard-control-border: #7c8799;
-	--merchboard-primary: #4f46e5;
-	--merchboard-primary-hover: #4338ca;
+	--merchboard-border: #e4e7ea;
+	--merchboard-text: #484f56;
+	--merchboard-text-muted: #626b74;
+	--merchboard-control-border: #7f8a94;
+	--merchboard-primary: #05707a;
+	--merchboard-primary-hover: #045c64;
 	--merchboard-on-primary: #fff;
-	--merchboard-link: #4338ca;
-	--merchboard-focus: #4f46e5;
+	--merchboard-link: #05707a;
+	--merchboard-focus: #05707a;
 	--merchboard-logo-plate: transparent;
 
 	color-scheme: light;
+	font-family: jost, system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", arial, sans-serif;
 	color: var(--merchboard-text);
 	background: var(--merchboard-bg);
 }
@@ -34,18 +54,18 @@ body.merchboard-login {
 @media (prefers-color-scheme: dark) {
 
 	body.merchboard-login {
-		--merchboard-bg: #0b0c0e;
-		--merchboard-surface: #16181b;
-		--merchboard-border: #2c3036;
-		--merchboard-text: #e6e8eb;
-		--merchboard-text-muted: #a3aab4;
-		--merchboard-control-border: #6b7280;
-		--merchboard-primary: #9aa3f2;
-		--merchboard-primary-hover: #b4bbf6;
-		--merchboard-on-primary: #0b0c0e;
-		--merchboard-link: #aab2f5;
-		--merchboard-focus: #a5b4fc;
-		--merchboard-logo-plate: #f8fafc;
+		--merchboard-bg: #12171d;
+		--merchboard-surface: #1b222a;
+		--merchboard-border: #2c3641;
+		--merchboard-text: #e6ebee;
+		--merchboard-text-muted: #a3aeb8;
+		--merchboard-control-border: #6e7a86;
+		--merchboard-primary: #4fb8c0;
+		--merchboard-primary-hover: #74cad0;
+		--merchboard-on-primary: #0a2326;
+		--merchboard-link: #74cad0;
+		--merchboard-focus: #74cad0;
+		--merchboard-logo-plate: #f2f4f5;
 
 		color-scheme: dark;
 	}
@@ -248,7 +268,7 @@ body.merchboard-login.login form {
 	color: var(--merchboard-text);
 	background: var(--merchboard-surface);
 	border: 1px solid var(--merchboard-border);
-	border-radius: 12px;
+	border-radius: 16px;
 	box-shadow: none;
 }
 
@@ -285,7 +305,7 @@ body.merchboard-login.login .button-primary {
 	color: #fff;
 	background: var(--merchboard-login-accent, var(--merchboard-primary));
 	border-color: var(--merchboard-login-accent, var(--merchboard-primary));
-	border-radius: 8px;
+	border-radius: 9999px;
 }
 
 body.merchboard-login.login .button-primary:hover,

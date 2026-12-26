@@ -2173,7 +2173,7 @@ Beslutningerne er uændrede. Implementeringen præciserer fire detaljer:
 2026-10-07
 
 ## Status
-Accepteret (fase 21, trin 2, før implementering). Besluttet af projektejeren. Supplerer ADR-010 (eget design system med CSS custom properties) og ADR-041 (graf og negative værdier). Persistens: ADR-044. Login-farver: ADR-042.
+Accepteret (fase 21, trin 2, før implementering). Besluttet af projektejeren. Supplerer ADR-010 (eget design system med CSS custom properties) og ADR-041 (graf og negative værdier). Persistens: ADR-044. Login-farver: ADR-042. **Statusnote 2026-12-26:** temaerne (pkt. om seks temaer og accentfarverne) er erstattet af ADR-154 (Lys og Mørk i CCMerch.dk's farver).
 
 ## Context
 Dashboardet har allerede CSS custom properties (`_tokens.scss`, 149 anvendelser), men tokens sidder på `.merchboard-app`.
@@ -8704,3 +8704,26 @@ På stg viste et Printful-cover samme telefon for alle modeller. Designs' mockup
 - Godkendelsen af et design venter længere, fordi hver model er en opgave hos Printful.
 - Designs sendt før 2.22.0 får først billeder pr. model, når deres mockups laves igen.
 - Admin ser "Katalogbilleder pr. model: X af Y modeller" under "Mockups".
+
+# ADR-154: Lys og Mørk i CCMerch.dk's udtryk (fase 90)
+
+## Date
+2026-12-26
+
+## Status
+Accepteret af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"). Erstatter de seks temaer i ADR-043. Tokens, `data-theme` og persistensen (ADR-044) er uændrede.
+
+## Context
+Projektejeren ønskede et moderne selvbetjeningsudtryk, der minder om butikken CCMerch.dk, men stadig med mørk tilstand, "måske ikke med de forskellige farver". Undersøgelsen af de offentlige sider på ccmerch.dk (fase 90.1) gav butikkens farver: skiferblå overskrifter (#313d4d), grå brødtekst (#484f56), lys grå baggrund (#f2f4f5), petrol som accent (#05707a) og fonten Jost med pilleformede knapper.
+
+## Decision
+1. **To temaer:** Lys (`:root`) og Mørk (`data-theme="dark"`). Uden valg følger dashboardet enheden (`prefers-color-scheme`). Mørk sort, grøn, blå, rød og pink udgår.
+2. **Tidligere valg:** et gemt `dark-black`, `dark-green`, `dark-blue`, `dark-red` eller `dark-pink` læses som `dark` (`ThemePreference::FORMER_DARK`). Værdien skrives ikke om, før creatoren vælger igen, og der er ingen migration. REST tager kun `light`, `dark` eller `null`.
+3. **Farver:** Lys bruger butikkens farver som ovenfor. Mørk er en kølig skifer (#12171d, flader #1b222a) med en lysere petrol (#4fb8c0), og alle par er kontrastkontrolleret (DesignTokensTest). Status-farverne og grå for negative værdier er stabile roller. Grå for negative er #8a8a8a på Lys, så den adskiller sig fra petrol (OKLab ΔE ≥ 15).
+4. **Font:** Jost (SIL OFL 1.1) ligger i pluginet (`assets/fonts`, latin og latin-ext) og bruges af dashboardet og login-skærmen. Nødsiderne uden bundle nævner den først og falder tilbage til systemfonte. Den hentes aldrig fra Google, så der er ingen ekstern tjeneste (CLAUDE.md).
+5. **Valget** sker på profilsiden med tre kort (Lys, Mørk, Følg enheden) som almindelige radioknapper.
+6. **Former:** pilleknapper, kort med 16 px hjørner, felter med 12 px, petrol fokusring, og den aktive side i menuen fremhævet i lys petrol. Logo-pladen (ADR-042/103) bevares på Mørk.
+
+## Consequences
+- En creator, der havde valgt et farvet mørkt tema, ser Mørk uden at gøre noget.
+- Logoer lavet til de mørke temaer (ADR-103) vises på Mørk som før.

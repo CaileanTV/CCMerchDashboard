@@ -47,23 +47,36 @@ function renderSettings(): Rendered {
 	return render( ui );
 }
 
-function selectOf( view: Rendered ): HTMLSelectElement {
-	const element = view.container.querySelector( 'select' );
-
-	if ( element === null ) {
-		throw new Error( 'No select.' );
-	}
-
-	return element;
+function radios( view: Rendered ): HTMLInputElement[] {
+	return Array.from(
+		view.container.querySelectorAll< HTMLInputElement >(
+			'input[type="radio"]'
+		)
+	);
 }
 
-/** Changes the select like a user (keyboard or mouse) and lets React see it. */
+/** The value of the checked card ('system' follows the device). */
+function checked( view: Rendered ): string | undefined {
+	return radios( view ).find( ( radio ) => radio.checked )?.value;
+}
+
+/** The visible names of the cards, in order. */
+function names( view: Rendered ): string[] {
+	return Array.from(
+		view.container.querySelectorAll( '.merchboard-theme-card__name' )
+	).map( ( name ) => name.textContent ?? '' );
+}
+
+/** Picks a card like a user (click or arrow keys both fire a click). */
 function choose( view: Rendered, value: string ): void {
-	const element = selectOf( view );
+	const radio = radios( view ).find( ( entry ) => entry.value === value );
+
+	if ( radio === undefined ) {
+		throw new Error( 'No card ' + value );
+	}
 
 	act( () => {
-		element.value = value;
-		element.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		radio.click();
 	} );
 }
 
@@ -94,18 +107,19 @@ afterEach( () => {
 } );
 
 describe( 'themes', () => {
-	it( 'has exactly the six themes of ADR-043, without aliases', () => {
-		expect( THEMES ).toEqual( [
-			'light',
+	it( 'has exactly Light and Dark (ADR-154), without aliases', () => {
+		expect( THEMES ).toEqual( [ 'light', 'dark' ] );
+		expect( isTheme( 'dark' ) ).toBe( true );
+
+		for ( const value of [
 			'dark-black',
 			'dark-green',
-			'dark-blue',
-			'dark-red',
-			'dark-pink',
-		] );
-		expect( isTheme( 'dark-blue' ) ).toBe( true );
-
-		for ( const value of [ 'dark', 'Light', 'system', '', null, 1 ] ) {
+			'Light',
+			'system',
+			'',
+			null,
+			1,
+		] ) {
 			expect( isTheme( value ) ).toBe( false );
 		}
 	} );
@@ -113,20 +127,20 @@ describe( 'themes', () => {
 	it( 'reads only a valid data-theme and applies or removes it', () => {
 		expect( readTheme() ).toBeNull();
 
-		root.setAttribute( 'data-theme', 'dark-purple' );
+		root.setAttribute( 'data-theme', 'dark-red' );
 		expect( readTheme() ).toBeNull();
 
-		applyTheme( 'dark-red' );
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-red' );
-		expect( readTheme() ).toBe( 'dark-red' );
+		applyTheme( 'dark' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark' );
+		expect( readTheme() ).toBe( 'dark' );
 
 		applyTheme( null );
 		expect( root.hasAttribute( 'data-theme' ) ).toBe( false );
 	} );
 
 	it( 'validates the response and sends only the theme', async () => {
-		expect( parsePreferences( { theme: 'dark-green' } ) ).toEqual( {
-			theme: 'dark-green',
+		expect( parsePreferences( { theme: 'dark' } ) ).toEqual( {
+			theme: 'dark',
 		} );
 		expect( parsePreferences( { theme: null } ) ).toEqual( {
 			theme: null,
@@ -135,7 +149,7 @@ describe( 'themes', () => {
 		for ( const body of [
 			null,
 			{},
-			{ theme: 'dark' },
+			{ theme: 'dark-green' },
 			{ theme: 3 },
 			[ 'light' ],
 		] ) {
@@ -143,59 +157,54 @@ describe( 'themes', () => {
 		}
 
 		const requests = mockApi( { [ ROUTE ]: echo } );
-		const result = await updateTheme( 'dark-pink' );
+		const result = await updateTheme( 'dark' );
 
-		expect( result ).toEqual( { ok: true, data: { theme: 'dark-pink' } } );
+		expect( result ).toEqual( { ok: true, data: { theme: 'dark' } } );
 		expect( requests ).toEqual( [
 			{
 				path: '/merchboard/v1/me/preferences',
 				method: 'PATCH',
-				data: { theme: 'dark-pink' },
+				data: { theme: 'dark' },
 			},
 		] );
 	} );
 } );
 
 describe( 'ThemeSettings', () => {
-	it( 'is a labelled native select with system default and the six themes', () => {
+	it( 'is a group of three cards: Light, Dark and Follow your device', () => {
 		mockApi( {} );
 		view = renderSettings();
-		const element = selectOf( view );
-		const label = view.container.querySelector( 'label' );
+		const fieldset = view.container.querySelector( 'fieldset' );
 
-		expect( label?.textContent ).toBe( 'Theme' );
-		expect( label?.getAttribute( 'for' ) ).toBe( element.id );
-		expect( element.getAttribute( 'aria-describedby' ) ).not.toBeNull();
+		expect( fieldset?.querySelector( 'legend' )?.textContent ).toBe(
+			'Theme'
+		);
+		expect( fieldset?.getAttribute( 'aria-describedby' ) ).not.toBeNull();
 		expect( view.container.querySelector( 'h2' )?.textContent ).toBe(
 			'Appearance'
 		);
-		expect(
-			Array.from( element.options ).map( ( option ) => [
-				option.value,
-				option.textContent,
-			] )
-		).toEqual( [
-			[ '', 'System default' ],
-			[ 'light', 'Light' ],
-			[ 'dark-black', 'Dark black' ],
-			[ 'dark-green', 'Dark green' ],
-			[ 'dark-blue', 'Dark blue' ],
-			[ 'dark-red', 'Dark red' ],
-			[ 'dark-pink', 'Dark pink' ],
+		expect( radios( view ).map( ( radio ) => radio.value ) ).toEqual( [
+			'light',
+			'dark',
+			'system',
 		] );
-		expect( element.value ).toBe( '' );
+		expect(
+			new Set( radios( view ).map( ( radio ) => radio.name ) ).size
+		).toBe( 1 );
+		expect( names( view ) ).toEqual( [
+			'Light',
+			'Dark',
+			'Follow your device',
+		] );
+		expect( checked( view ) ).toBe( 'system' );
 	} );
 
 	it( 'shows the Danish names through i18n', () => {
 		setLocaleData(
 			{
 				Light: [ 'Lys' ],
-				'Dark black': [ 'Mørk sort' ],
-				'Dark green': [ 'Mørk grøn' ],
-				'Dark blue': [ 'Mørk blå' ],
-				'Dark red': [ 'Mørk rød' ],
-				'Dark pink': [ 'Mørk pink' ],
-				'System default': [ 'Systemstandard' ],
+				Dark: [ 'Mørk' ],
+				'Follow your device': [ 'Følg enheden' ],
 				Theme: [ 'Tema' ],
 			},
 			'merchboard'
@@ -203,34 +212,19 @@ describe( 'ThemeSettings', () => {
 		mockApi( {} );
 		view = renderSettings();
 
-		expect(
-			Array.from( selectOf( view ).options ).map(
-				( option ) => option.textContent
-			)
-		).toEqual( [
-			'Systemstandard',
-			'Lys',
-			'Mørk sort',
-			'Mørk grøn',
-			'Mørk blå',
-			'Mørk rød',
-			'Mørk pink',
-		] );
-		expect( view.container.querySelector( 'label' )?.textContent ).toBe(
+		expect( names( view ) ).toEqual( [ 'Lys', 'Mørk', 'Følg enheden' ] );
+		expect( view.container.querySelector( 'legend' )?.textContent ).toBe(
 			'Tema'
 		);
-		expect( themeLabel( 'dark-blue' ) ).toBe( 'Mørk blå' );
+		expect( themeLabel( 'dark' ) ).toBe( 'Mørk' );
 	} );
 
-	it( 'selects the server-rendered theme', () => {
-		root.setAttribute( 'data-theme', 'dark-green' );
+	it( 'checks the server-rendered theme', () => {
+		root.setAttribute( 'data-theme', 'dark' );
 		mockApi( {} );
 		view = renderSettings();
 
-		expect( selectOf( view ).value ).toBe( 'dark-green' );
-		expect( selectOf( view ).selectedOptions[ 0 ]?.textContent ).toBe(
-			'Dark green'
-		);
+		expect( checked( view ) ).toBe( 'dark' );
 	} );
 
 	it( 'applies a choice at once and saves it', async () => {
@@ -238,30 +232,30 @@ describe( 'ThemeSettings', () => {
 		const requests = mockApi( { [ ROUTE ]: () => pending.promise } );
 		view = renderSettings();
 
-		choose( view, 'dark-blue' );
+		choose( view, 'dark' );
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-blue' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark' );
 		expect( requests.map( ( request ) => request.data ) ).toEqual( [
-			{ theme: 'dark-blue' },
+			{ theme: 'dark' },
 		] );
 
-		pending.resolve( response( 200, { theme: 'dark-blue' } ) );
+		pending.resolve( response( 200, { theme: 'dark' } ) );
 		await flush();
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-blue' );
-		expect( selectOf( view ).value ).toBe( 'dark-blue' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark' );
+		expect( checked( view ) ).toBe( 'dark' );
 		expect(
 			view.container.querySelector( '.merchboard-toast' )?.textContent
 		).toContain( 'Theme saved.' );
 		expect( view.container.querySelector( '[role="alert"]' ) ).toBeNull();
 	} );
 
-	it( 'resets to the system default by removing data-theme', async () => {
-		root.setAttribute( 'data-theme', 'dark-red' );
+	it( 'follows the device again by removing data-theme', async () => {
+		root.setAttribute( 'data-theme', 'dark' );
 		const requests = mockApi( { [ ROUTE ]: echo } );
 		view = renderSettings();
 
-		choose( view, '' );
+		choose( view, 'system' );
 		expect( root.hasAttribute( 'data-theme' ) ).toBe( false );
 		await flush();
 
@@ -269,11 +263,11 @@ describe( 'ThemeSettings', () => {
 			{ theme: null },
 		] );
 		expect( root.hasAttribute( 'data-theme' ) ).toBe( false );
-		expect( selectOf( view ).value ).toBe( '' );
+		expect( checked( view ) ).toBe( 'system' );
 	} );
 
 	it( 'restores the saved theme when saving fails and can retry', async () => {
-		root.setAttribute( 'data-theme', 'dark-green' );
+		root.setAttribute( 'data-theme', 'light' );
 		let fail = true;
 		const requests = mockApi( {
 			[ ROUTE ]: ( request ) =>
@@ -283,12 +277,12 @@ describe( 'ThemeSettings', () => {
 		} );
 		view = renderSettings();
 
-		choose( view, 'dark-pink' );
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-pink' );
+		choose( view, 'dark' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark' );
 		await flush();
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-green' );
-		expect( selectOf( view ).value ).toBe( 'dark-green' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'light' );
+		expect( checked( view ) ).toBe( 'light' );
 		expect(
 			view.container.querySelector( '[role="alert"]' )?.textContent
 		).toContain( 'Something went wrong.' );
@@ -305,11 +299,11 @@ describe( 'ThemeSettings', () => {
 		await flush();
 
 		expect( requests.map( ( request ) => request.data ) ).toEqual( [
-			{ theme: 'dark-pink' },
-			{ theme: 'dark-pink' },
+			{ theme: 'dark' },
+			{ theme: 'dark' },
 		] );
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-pink' );
-		expect( selectOf( view ).value ).toBe( 'dark-pink' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark' );
+		expect( checked( view ) ).toBe( 'dark' );
 		expect( view.container.querySelector( '[role="alert"]' ) ).toBeNull();
 	} );
 
@@ -330,32 +324,32 @@ describe( 'ThemeSettings', () => {
 		} );
 		view = renderSettings();
 
-		choose( view, 'dark-blue' );
-		choose( view, 'dark-red' );
-		choose( view, 'dark-pink' );
+		choose( view, 'dark' );
+		choose( view, 'system' );
+		choose( view, 'light' );
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-pink' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'light' );
 		expect( requests ).toHaveLength( 1 );
 
 		// The old request returns after the newer choices.
-		first.resolve( response( 200, { theme: 'dark-blue' } ) );
+		first.resolve( response( 200, { theme: 'dark' } ) );
 		await flush();
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-pink' );
-		expect( selectOf( view ).value ).toBe( 'dark-pink' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'light' );
+		expect( checked( view ) ).toBe( 'light' );
 		expect( requests.map( ( request ) => request.data ) ).toEqual( [
-			{ theme: 'dark-blue' },
-			{ theme: 'dark-pink' },
+			{ theme: 'dark' },
+			{ theme: 'light' },
 		] );
 		expect(
 			view.container.querySelector( '.merchboard-toast' )
 		).toBeNull();
 
-		second.resolve( response( 200, { theme: 'dark-pink' } ) );
+		second.resolve( response( 200, { theme: 'light' } ) );
 		await flush();
 
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-pink' );
-		expect( selectOf( view ).value ).toBe( 'dark-pink' );
+		expect( root.getAttribute( 'data-theme' ) ).toBe( 'light' );
+		expect( checked( view ) ).toBe( 'light' );
 		expect(
 			view.container.querySelector( '.merchboard-toast' )?.textContent
 		).toContain( 'Theme saved.' );
@@ -370,19 +364,19 @@ describe( 'ThemeSettings', () => {
 		} );
 		view = renderSettings();
 
-		choose( view, 'dark-blue' );
-		choose( view, 'dark-green' );
+		choose( view, 'dark' );
+		choose( view, 'system' );
 
 		first.resolve( response( 500, { code: 'merchboard_internal_error' } ) );
 		await flush();
 		await flush();
 
 		expect( requests.map( ( request ) => request.data ) ).toEqual( [
-			{ theme: 'dark-blue' },
-			{ theme: 'dark-green' },
+			{ theme: 'dark' },
+			{ theme: null },
 		] );
-		expect( root.getAttribute( 'data-theme' ) ).toBe( 'dark-green' );
-		expect( selectOf( view ).value ).toBe( 'dark-green' );
+		expect( root.hasAttribute( 'data-theme' ) ).toBe( false );
+		expect( checked( view ) ).toBe( 'system' );
 		expect( view.container.querySelector( '[role="alert"]' ) ).toBeNull();
 	} );
 
@@ -391,7 +385,7 @@ describe( 'ThemeSettings', () => {
 		mockApi( { [ ROUTE ]: echo } );
 		view = renderSettings();
 
-		choose( view, 'dark-black' );
+		choose( view, 'dark' );
 		await flush();
 
 		// Cookies are forbidden by ESLint in the dashboard code.

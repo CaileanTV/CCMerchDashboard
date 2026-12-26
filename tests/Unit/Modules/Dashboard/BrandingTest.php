@@ -438,14 +438,24 @@ final class BrandingTest extends TestCase {
 		$css = (string) file_get_contents( self::ROOT . LoginBranding::STYLESHEET ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local asset.
 		$css = (string) preg_replace( '#/\*.*?\*/#s', '', $css );
 
-		self::assertDoesNotMatchRegularExpression( '/@import|url\(|@font-face|https?:|expression\(|javascript:/i', $css, 'No external resources, fonts or script.' );
+		// Only the plugin's own Jost files (ADR-154), relative to the stylesheet.
+		preg_match_all( '/url\(([^)]*)\)/i', $css, $urls );
+		self::assertSame( array( '../fonts/jost-latin.woff2', '../fonts/jost-latin-ext.woff2' ), $urls[1], 'Only the self-hosted Jost files.' );
+		self::assertSame( 2, preg_match_all( '/@font-face/i', $css ), 'Jost, latin and latin-ext.' );
+
+		foreach ( $urls[1] as $url ) {
+			self::assertFileExists( self::ROOT . 'assets/fonts/' . basename( $url ), 'The font file is in the plugin.' );
+		}
+		self::assertStringContainsString( 'font-family: jost,', $css, 'The page uses Jost with a system fallback.' );
+
+		self::assertDoesNotMatchRegularExpression( '/@import|https?:|expression\(|javascript:|\/\//i', $css, 'No external resources or script.' );
 
 		preg_match_all( '/([^{}]+)\{/', $css, $matches );
 
 		foreach ( $matches[1] as $selector_list ) {
 			$selector_list = trim( $selector_list );
 
-			if ( str_starts_with( $selector_list, '@media' ) ) {
+			if ( str_starts_with( $selector_list, '@media' ) || '@font-face' === $selector_list ) {
 				continue;
 			}
 

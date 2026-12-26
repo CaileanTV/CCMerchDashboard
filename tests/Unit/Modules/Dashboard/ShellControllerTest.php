@@ -323,13 +323,13 @@ final class ShellControllerTest extends TestCase {
 			'injection'       => array( 'dark-red"><script>alert(1)</script>' ),
 			'different case'  => array( 'Dark-Red' ),
 			'not a string'    => array( array( 'dark-red' ) ),
-			'system guessing' => array( 'dark' ),
+			'system guessing' => array( 'system' ),
 		);
 	}
 
 	/**
 	 * Without a valid explicit theme there is no `data-theme`, so the CSS
-	 * `prefers-color-scheme` rule decides between Light and Dark Black.
+	 * `prefers-color-scheme` rule decides between Light and Dark.
 	 *
 	 * @param mixed $stored Stored meta value.
 	 */
@@ -345,6 +345,19 @@ final class ShellControllerTest extends TestCase {
 		self::assertStringContainsString( '<html lang="en-US">', $html );
 		self::assertStringNotContainsString( 'data-theme', $html );
 		self::assertStringNotContainsString( 'alert(1)', $html );
+	}
+
+	/**
+	 * A former colour theme of ADR-043 renders as Dark (ADR-154).
+	 */
+	public function test_a_former_dark_theme_renders_as_dark(): void {
+		$this->login( array( 'read', Capabilities::ACCESS_DASHBOARD ), CreatorStatus::Active );
+		$this->user_meta[ $this->current_user_id ][ ThemePreference::META_KEY ] = 'dark-green';
+
+		$html = $this->controller()->render( $this->controller()->respond() );
+
+		self::assertStringContainsString( '<html lang="en-US" data-theme="dark">', $html );
+		self::assertStringNotContainsString( 'dark-green', $html );
 	}
 
 	public function test_the_theme_is_not_bootstrap_data_and_not_on_pages_without_the_app(): void {

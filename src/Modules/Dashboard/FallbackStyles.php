@@ -25,13 +25,13 @@ final class FallbackStyles {
 	 * Light token values used by the fallback pages, by token name.
 	 */
 	public const TOKENS = array(
-		'--merchboard-bg'      => '#f8fafc',
+		'--merchboard-bg'      => '#f2f4f5',
 		'--merchboard-surface' => '#fff',
-		'--merchboard-border'  => '#e2e8f0',
-		'--merchboard-text'    => '#0f172a',
-		'--merchboard-link'    => '#4338ca',
-		'--merchboard-focus'   => '#4f46e5',
-		'--merchboard-font'    => 'system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", arial, sans-serif',
+		'--merchboard-border'  => '#e4e7ea',
+		'--merchboard-text'    => '#484f56',
+		'--merchboard-link'    => '#05707a',
+		'--merchboard-focus'   => '#05707a',
+		'--merchboard-font'    => 'jost, system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", arial, sans-serif',
 	);
 
 	/**
@@ -48,7 +48,7 @@ final class FallbackStyles {
 		return ':root { ' . $tokens . '}'
 			. ' body { margin: 0; font: 16px/1.5 var(--merchboard-font); color: var(--merchboard-text); background: var(--merchboard-bg); }'
 			. ' .merchboard-fallback { max-width: 32rem; margin: 4rem auto; padding: 0 1.5rem; }'
-			. ' .merchboard-fallback__card { padding: 1.5rem; background: var(--merchboard-surface); border: 1px solid var(--merchboard-border); border-radius: 4px; }'
+			. ' .merchboard-fallback__card { padding: 1.5rem; background: var(--merchboard-surface); border: 1px solid var(--merchboard-border); border-radius: 16px; }'
 			. ' .merchboard-fallback a { color: var(--merchboard-link); }'
 			. ' .merchboard-fallback :focus-visible { outline: 3px solid var(--merchboard-focus); outline-offset: 2px; }';
 	}

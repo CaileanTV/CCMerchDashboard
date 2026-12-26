@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the dashboard's semantic design tokens and themes (ADR-043).
+ * Tests for the dashboard's semantic design tokens and themes (ADR-043, ADR-154).
  *
  * @package MerchBoard
  */
@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Reads the SCSS sources statically: components use only semantic tokens and
  * know no theme names, every used token is defined, every theme overrides
  * every color token, stable roles never derive from an accent, the fallback
- * pages mirror Light, and all six themes meet the contrast and separation
+ * pages mirror Light, and Light and Dark meet the contrast and separation
  * requirements of ADR-043. This is token-level verification; it does not
  * replace a visual check in a browser.
  */
@@ -28,24 +28,15 @@ final class DesignTokensTest extends TestCase {
 	private const STYLES = __DIR__ . '/../../../../assets/src/dashboard/styles/';
 
 	/**
-	 * The six themes (ADR-043/ADR-044 values).
+	 * The themes (ADR-154 values).
 	 */
-	private const THEMES = array( 'light', 'dark-black', 'dark-green', 'dark-blue', 'dark-red', 'dark-pink' );
+	private const THEMES = array( 'light', 'dark' );
 
 	/**
 	 * Roles that must be the same in every dark theme and never derive from
 	 * the accent.
 	 */
 	private const STABLE_ROLES = array( 'success', 'success-bg', 'warning', 'warning-bg', 'danger', 'danger-bg', 'on-danger', 'info', 'info-bg', 'negative', 'focus', 'focus-on-inverse' );
-
-	/**
-	 * Phase 21 step 1 accent drafts rejected because they were too close to
-	 * danger. They must not return.
-	 */
-	private const REJECTED_ACCENTS = array(
-		'dark-red'  => '#e09a9e',
-		'dark-pink' => '#e3a0c3',
-	);
 
 	/**
 	 * Token source.
@@ -175,7 +166,7 @@ final class DesignTokensTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '/\b(?:rgba?|hsla?|oklch|color-mix)\(/i', $scss, 'No color functions outside the tokens.' );
 		self::assertDoesNotMatchRegularExpression( '/:\s*(?:white|black)\b/i', $scss, 'No named colors.' );
 		self::assertDoesNotMatchRegularExpression( '/--merchboard-(?:gray|primary)-\d/', $scss, 'No raw palette steps.' );
-		self::assertDoesNotMatchRegularExpression( '/data-theme|prefers-color-scheme|dark-(?:black|green|blue|red|pink)/', $scss, 'Components know no themes.' );
+		self::assertDoesNotMatchRegularExpression( '/data-theme|prefers-color-scheme|dark-(?:black|green|blue|red|pink)|theme-dark/', $scss, 'Components know no themes.' );
 	}
 
 	public function test_every_token_used_by_components_is_defined(): void {
@@ -200,7 +191,7 @@ final class DesignTokensTest extends TestCase {
 		}
 	}
 
-	public function test_the_six_themes_are_wired_without_aliases(): void {
+	public function test_light_and_dark_are_wired_without_aliases(): void {
 		$scss = self::tokens_scss();
 
 		foreach ( array_slice( self::THEMES, 1 ) as $theme ) {
@@ -208,15 +199,16 @@ final class DesignTokensTest extends TestCase {
 		}
 
 		preg_match_all( '/data-theme="([^"]+)"/', $scss, $selectors );
-		self::assertSame( array_slice( self::THEMES, 1 ), $selectors[1], 'Exactly the five dark theme selectors; Light is :root.' );
+		self::assertSame( array_slice( self::THEMES, 1 ), $selectors[1], 'Exactly the one dark theme selector; Light is :root.' );
 
 		preg_match_all( '/^@mixin merchboard-theme-([a-z-]+)/m', $scss, $mixins );
-		self::assertSame( array_slice( self::THEMES, 1 ), $mixins[1], 'No theme mixins beyond the six themes.' );
+		self::assertSame( array_slice( self::THEMES, 1 ), $mixins[1], 'No theme mixins beyond Light and Dark.' );
+		self::assertDoesNotMatchRegularExpression( '/dark-(?:black|green|blue|red|pink)/', $scss, 'The former colour themes are gone.' );
 	}
 
-	public function test_dark_system_preference_gives_dark_black_only_without_an_explicit_theme(): void {
+	public function test_dark_system_preference_gives_dark_only_without_an_explicit_theme(): void {
 		self::assertStringContainsString(
-			"@media (prefers-color-scheme: dark) {\n\n\t:root:not([data-theme]) {\n\n\t\t@include merchboard-theme-dark-black;\n\t}\n}",
+			"@media (prefers-color-scheme: dark) {\n\n\t:root:not([data-theme]) {\n\n\t\t@include merchboard-theme-dark;\n\t}\n}",
 			self::tokens_scss()
 		);
 		self::assertSame( 1, substr_count( self::tokens_scss(), 'prefers-color-scheme' ), 'No other system-preference rule.' );
@@ -267,17 +259,23 @@ final class DesignTokensTest extends TestCase {
 		self::assertSame( 'var(--merchboard-border-strong)', $light['--merchboard-chart-baseline'] );
 	}
 
-	public function test_light_values_from_step_3_are_unchanged(): void {
+	/**
+	 * CCMerch.dk's colours (ADR-154): petrol accent, slate headings and band.
+	 */
+	public function test_light_has_the_ccmerch_colours(): void {
 		$expected = array(
-			'bg'             => '#f8fafc',
+			'bg'             => '#f2f4f5',
 			'surface'        => '#fff',
-			'text'           => '#0f172a',
-			'primary'        => '#4f46e5',
-			'link'           => '#4338ca',
-			'focus'          => '#4f46e5',
-			'control-border' => '#7c8799',
+			'heading'        => '#313d4d',
+			'text'           => '#484f56',
+			'primary'        => '#05707a',
+			'primary-hover'  => '#045c64',
+			'link'           => '#05707a',
+			'focus'          => '#05707a',
+			'band'           => '#313d4d',
+			'control-border' => '#7f8a94',
 			'danger'         => '#b91c1c',
-			'negative'       => '#64748b',
+			'negative'       => '#8a8a8a',
 		);
 
 		foreach ( $expected as $role => $value ) {
@@ -305,7 +303,7 @@ final class DesignTokensTest extends TestCase {
 		self::assertGreaterThanOrEqual( 3.0, self::contrast( $plate, self::color( $theme, 'bg' ) ) );
 	}
 
-	public function test_the_login_stylesheet_mirrors_the_light_and_dark_black_tokens(): void {
+	public function test_the_login_stylesheet_mirrors_the_light_and_dark_tokens(): void {
 		$css = (string) file_get_contents( self::STYLES . '../../../css/login.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local asset.
 
 		if ( 1 !== preg_match( '/^body\.merchboard-login \{(.*?)\n\}/ms', $css, $light ) || 1 !== preg_match( '/@media \(prefers-color-scheme: dark\) \{\s*body\.merchboard-login \{(.*?)\n\t\}/s', $css, $dark ) ) {
@@ -313,8 +311,8 @@ final class DesignTokensTest extends TestCase {
 		}
 
 		$pairs = array(
-			'light'      => self::parse( $light[1] ),
-			'dark-black' => self::parse( $dark[1] ),
+			'light' => self::parse( $light[1] ),
+			'dark'  => self::parse( $dark[1] ),
 		);
 
 		foreach ( $pairs as $theme => $tokens ) {
@@ -345,6 +343,13 @@ final class DesignTokensTest extends TestCase {
 	private static function pairs(): array {
 		return array(
 			'text on bg'                  => array( 'text', 'bg', 4.5 ),
+			'heading on surface'          => array( 'heading', 'surface', 4.5 ),
+			'heading on bg'               => array( 'heading', 'bg', 4.5 ),
+			'on-band on band'             => array( 'on-band', 'band', 4.5 ),
+			'on-band-muted on band'       => array( 'on-band-muted', 'band', 4.5 ),
+			'selected text on soft'       => array( 'selected-text', 'primary-soft', 4.5 ),
+			'link on hover'               => array( 'link', 'hover-bg', 4.5 ),
+			'text-muted on hover'         => array( 'text-muted', 'hover-bg', 4.5 ),
 			'text on surface'             => array( 'text', 'surface', 4.5 ),
 			'text on surface-muted'       => array( 'text', 'surface-muted', 4.5 ),
 			'text on hover'               => array( 'text', 'hover-bg', 4.5 ),
@@ -443,16 +448,6 @@ final class DesignTokensTest extends TestCase {
 		}
 	}
 
-	public function test_rejected_step_1_accents_do_not_return(): void {
-		foreach ( self::REJECTED_ACCENTS as $theme => $rejected ) {
-			self::assertLessThan( 15.0, self::oklab_distance( $rejected, self::color( $theme, 'danger' ) ), $theme . ': the rejected draft would still break ADR-043 (guard is meaningful).' );
-			self::assertGreaterThanOrEqual( 5.0, self::oklab_distance( $rejected, self::color( $theme, 'primary' ) ), $theme . ': the accent is not the rejected draft or a near copy.' );
-
-			foreach ( array( 'primary', 'primary-hover', 'link', 'selected-text' ) as $role ) {
-				self::assertNotSame( $rejected, self::color( $theme, $role ), $theme . ' ' . $role );
-			}
-		}
-	}
 
 	/**
 	 * Linear sRGB channels of a hex color.

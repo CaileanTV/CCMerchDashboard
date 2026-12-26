@@ -16,10 +16,13 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * A personal UI preference of the WordPress user (ADR-044), stored in user
- * meta, not on the creator record. Only the six theme values of ADR-043 are
- * valid. No value means no explicit choice: the dashboard then follows the
- * system's `prefers-color-scheme` in CSS, and nothing about the system choice
- * is ever stored. No audit: it has no security or business meaning.
+ * meta, not on the creator record. Only Light and Dark are valid (ADR-154,
+ * which replaced the six themes of ADR-043). A stored former dark theme
+ * (dark-black, dark-green, dark-blue, dark-red, dark-pink) reads as Dark and is
+ * saved as Dark the next time the user chooses; no migration. No value means
+ * no explicit choice: the dashboard then follows the system's
+ * `prefers-color-scheme` in CSS, and nothing about the system choice is ever
+ * stored. No audit: it has no security or business meaning.
  */
 final class ThemePreference {
 
@@ -31,10 +34,15 @@ final class ThemePreference {
 	/**
 	 * The valid themes, in display order.
 	 */
-	public const THEMES = array( 'light', 'dark-black', 'dark-green', 'dark-blue', 'dark-red', 'dark-pink' );
+	public const THEMES = array( 'light', 'dark' );
 
 	/**
-	 * Whether a value is one of the six themes.
+	 * The former dark themes of ADR-043; each reads as Dark (ADR-154).
+	 */
+	public const FORMER_DARK = array( 'dark-black', 'dark-green', 'dark-blue', 'dark-red', 'dark-pink' );
+
+	/**
+	 * Whether a value is one of the themes.
 	 *
 	 * @param mixed $value Value.
 	 */
@@ -43,8 +51,9 @@ final class ThemePreference {
 	}
 
 	/**
-	 * The user's explicit theme, or null without a valid one. An invalid stored
-	 * value counts as no choice and is not repaired here.
+	 * The user's explicit theme, or null without a valid one. A former dark
+	 * theme reads as Dark. An invalid stored value counts as no choice and is
+	 * not repaired here.
 	 *
 	 * @param int $user_id User id.
 	 */
@@ -54,6 +63,10 @@ final class ThemePreference {
 		}
 
 		$value = get_user_meta( $user_id, self::META_KEY, true );
+
+		if ( is_string( $value ) && in_array( $value, self::FORMER_DARK, true ) ) {
+			return 'dark';
+		}
 
 		return self::is_theme( $value ) ? $value : null;
 	}

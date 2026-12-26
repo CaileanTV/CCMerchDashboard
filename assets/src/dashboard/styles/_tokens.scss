@@ -1,40 +1,67 @@
-// Design tokens (docs/FRONTEND.md#tokens, ADR-043). Custom properties on the
-// document root, so the body is covered too. `:root` holds Light (default);
-// the dark themes below override only color tokens with [data-theme]. Without
-// an explicit data-theme, a dark system preference gives Dark Black.
-// Components use only the semantic roles; they never know theme names.
-// The fallback pages in templates/dashboard (no bundle) mirror a few values
-// in MerchBoard\Modules\Dashboard\FallbackStyles; a test keeps them in sync.
+// Design tokens (docs/FRONTEND.md#tokens, ADR-043, ADR-154). Custom
+// properties on the document root, so the body is covered too. `:root` holds
+// Light (default) in CCMerch.dk's colours; one Dark theme below overrides only
+// color tokens with the data-theme attribute "dark". Without an explicit one, a dark
+// system preference gives Dark. Components use only the semantic roles; they
+// never know theme names. The fallback pages in templates/dashboard (no
+// bundle) mirror a few values in MerchBoard\Modules\Dashboard\FallbackStyles
+// and the login screen in assets/css/login.css; a test keeps them in sync.
+
+// Jost, CCMerch.dk's typeface, served from the plugin (SIL OFL 1.1, see
+// assets/fonts/OFL.txt). Never loaded from a font CDN.
+@font-face {
+	font-family: Jost;
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url(../../../fonts/jost-latin.woff2) format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: Jost;
+	font-style: normal;
+	font-weight: 400 700;
+	font-display: swap;
+	src: url(../../../fonts/jost-latin-ext.woff2) format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
 	color-scheme: light;
 
 	// Page and surfaces.
-	--merchboard-bg: #f8fafc;
+	--merchboard-bg: #f2f4f5;
 	--merchboard-surface: #fff;
-	--merchboard-surface-muted: #f8fafc;
+	--merchboard-surface-muted: #f7f8f9;
 	--merchboard-mockup-ground: #fff; // Behind a product photo, as on its finished image, in both themes.
-	--merchboard-border: #e2e8f0; // Decorative separators only.
-	--merchboard-border-strong: #7c8799; // >= 3:1: control boundaries, essential graphics.
+	--merchboard-border: #e4e7ea; // Decorative separators only.
+	--merchboard-border-hover: #bbced5; // A card or control under the pointer (decorative).
+	--merchboard-border-strong: #7f8a94; // >= 3:1: control boundaries, essential graphics.
+	--merchboard-topbar-bg: rgb(242 244 245 / 88%); // The sticky bar over scrolling content.
 
 	// Text.
-	--merchboard-text: #0f172a;
-	--merchboard-text-muted: #475569;
-	--merchboard-text-subtle: #64748b;
+	--merchboard-heading: #313d4d;
+	--merchboard-text: #484f56;
+	--merchboard-text-muted: #626b74;
+	--merchboard-text-subtle: #626b74;
 
 	// Accent (theme-dependent). Status, negative and focus never derive from it.
-	--merchboard-primary: #4f46e5;
-	--merchboard-primary-hover: #4338ca;
+	--merchboard-primary: #05707a;
+	--merchboard-primary-hover: #045c64;
 	--merchboard-on-primary: #fff;
-	--merchboard-link: #4338ca;
-	--merchboard-selected-bg: #eef2ff; // Current item, e.g. the active navigation link.
-	--merchboard-selected-text: #4338ca;
+	--merchboard-primary-soft: #e6f2f3; // A quiet tinted fill, e.g. a chip.
+	--merchboard-primary-tint: rgb(5 112 122 / 22%); // Rings and pale bars.
+	--merchboard-link: #05707a;
+	--merchboard-selected-bg: #e6f2f3; // Current item, e.g. the active navigation link.
+	--merchboard-selected-text: #045c64;
 
 	// Neutral interaction.
-	--merchboard-hover-bg: #f1f5f9;
+	--merchboard-hover-bg: #eef1f3;
 
 	// Focus (stable role, independent of the accent).
-	--merchboard-focus: #4f46e5;
-	--merchboard-focus-on-inverse: #a5b4fc;
+	--merchboard-focus: #05707a;
+	--merchboard-focus-on-inverse: #74cad0;
 
 	// Controls.
 	--merchboard-control-bg: var(--merchboard-surface);
@@ -42,11 +69,11 @@
 
 	// Status (stable roles, independent of the accent).
 	--merchboard-success: #15803d;
-	--merchboard-success-bg: #f0fdf4;
-	--merchboard-warning: #a16207;
-	--merchboard-warning-bg: #fefce8;
+	--merchboard-success-bg: #ecf7ef;
+	--merchboard-warning: #9a5b06;
+	--merchboard-warning-bg: #fdf4e3;
 	--merchboard-danger: #b91c1c;
-	--merchboard-danger-bg: #fef2f2;
+	--merchboard-danger-bg: #fdeeee;
 	--merchboard-on-danger: #fff;
 
 	// The cutting line over a product photo in the designer (ADR-115): the
@@ -63,20 +90,34 @@
 
 	// Negative values, e.g. negative net sales (stable role, neither the
 	// accent nor danger; the sign is also shown by position and minus sign).
-	--merchboard-negative: #64748b;
+	--merchboard-negative: #8a8a8a;
 
-	// Inverse surfaces (toast).
-	--merchboard-inverse-surface: #0f172a;
+	// Inverse surfaces (toast, tooltip).
+	--merchboard-inverse-surface: #313d4d;
 	--merchboard-on-inverse: #fff;
 
-	// Loading placeholders.
-	--merchboard-skeleton: #e2e8f0;
+	// The slate welcome band, as the shop's dark band.
+	--merchboard-band: #313d4d;
+	--merchboard-on-band: #fff;
+	--merchboard-on-band-muted: #c9d2da;
+	--merchboard-band-glow: rgb(5 112 122 / 55%);
 
-	// Behind the logo (ADR-042): none on Light; a light plate on dark themes,
-	// so a logo made for light backgrounds stays readable.
+	// Loading placeholders.
+	--merchboard-skeleton: #e4e7ea;
+
+	// The small pictures of the themes on the profile page: the same in both
+	// themes, as they show each theme.
+	--merchboard-preview-light-bg: #f2f4f5;
+	--merchboard-preview-light-surface: #fff;
+	--merchboard-preview-dark-bg: #12171d;
+	--merchboard-preview-dark-surface: #1b222a;
+	--merchboard-preview-accent: #05707a;
+
+	// Behind the logo (ADR-042): none on Light; a light plate on Dark, so a
+	// logo made for light backgrounds stays readable.
 	--merchboard-logo-plate: transparent;
 
-	// Which logo shows when there is one for the dark themes (ADR-103).
+	// Which logo shows when there is one for the dark theme (ADR-103).
 	--merchboard-logo-light-display: block;
 	--merchboard-logo-dark-display: none;
 
@@ -84,8 +125,10 @@
 	--merchboard-chart-series: var(--merchboard-primary);
 	--merchboard-chart-negative: var(--merchboard-negative);
 	--merchboard-chart-baseline: var(--merchboard-border-strong);
+	--merchboard-chart-pale: var(--merchboard-primary-tint); // Bars behind the highlighted one.
+	--merchboard-neutral-bar: #d2d7dc; // Empty tracks of share bars.
 
-	--merchboard-font: system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", arial, sans-serif;
+	--merchboard-font: jost, system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", arial, sans-serif;
 	--merchboard-text-xs: 0.75rem;
 	--merchboard-text-sm: 0.875rem;
 	--merchboard-text-md: 1rem;
@@ -100,27 +143,29 @@
 	--merchboard-space-8: 32px;
 	--merchboard-space-12: 48px;
 
-	--merchboard-radius-sm: 6px;
-	--merchboard-radius: 10px;
+	--merchboard-radius-sm: 8px;
+	--merchboard-radius: 12px;
 	--merchboard-radius-lg: 16px;
 	--merchboard-radius-full: 9999px;
 
-	--merchboard-shadow-sm: 0 1px 2px rgb(15 23 42 / 6%);
-	--merchboard-shadow: 0 1px 3px rgb(15 23 42 / 8%), 0 1px 2px rgb(15 23 42 / 4%);
+	--merchboard-shadow-sm: 0 1px 2px rgb(49 61 77 / 6%);
+	--merchboard-shadow: 0 1px 3px rgb(49 61 77 / 8%), 0 1px 2px rgb(49 61 77 / 4%);
+	--merchboard-shadow-hover: 0 14px 32px rgb(49 61 77 / 14%); // A card lifted under the pointer.
+	--merchboard-shadow-pop: 0 18px 44px rgb(49 61 77 / 18%); // Menus, popovers, the floating toolbar.
 	// Dims the page behind a modal dialog (every theme).
-	--merchboard-scrim: rgb(15 23 42 / 55%);
+	--merchboard-scrim: rgb(15 23 32 / 45%);
 
 	--merchboard-z-nav: 100;
 	--merchboard-motion: 150ms ease-out;
 }
 
-// Roles shared by every dark theme. Status, negative and focus are stable:
-// the same values in all dark themes and never derived from an accent.
+// Roles of the dark theme that never derive from its accent: status,
+// negative and focus.
 @mixin merchboard-dark-roles {
 	color-scheme: dark;
 
-	--merchboard-focus: #a5b4fc;
-	--merchboard-focus-on-inverse: #4338ca;
+	--merchboard-focus: #74cad0;
+	--merchboard-focus-on-inverse: #05707a;
 
 	--merchboard-success: #6ccf96;
 	--merchboard-success-bg: #10251a;
@@ -143,171 +188,76 @@
 
 	--merchboard-negative: #7a7a7a;
 
-	--merchboard-inverse-surface: #e5e7eb;
-	--merchboard-on-inverse: #0f172a;
+	// The small pictures of the themes on the profile page: the same in both
+	// themes, as they show each theme.
+	--merchboard-preview-light-bg: #f2f4f5;
+	--merchboard-preview-light-surface: #fff;
+	--merchboard-preview-dark-bg: #12171d;
+	--merchboard-preview-dark-surface: #1b222a;
+	--merchboard-preview-accent: #05707a;
 
-	--merchboard-logo-plate: #f8fafc;
+	--merchboard-inverse-surface: #e6ebee;
+	--merchboard-on-inverse: #12171d;
+
+	--merchboard-logo-plate: #f2f4f5;
 	--merchboard-logo-light-display: none;
 	--merchboard-logo-dark-display: block;
 
 	--merchboard-shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
 	--merchboard-shadow: 0 1px 3px rgb(0 0 0 / 50%), 0 1px 2px rgb(0 0 0 / 30%);
-	--merchboard-scrim: rgb(0 0 0 / 65%);
+	--merchboard-shadow-hover: 0 14px 32px rgb(0 0 0 / 45%);
+	--merchboard-shadow-pop: 0 18px 44px rgb(0 0 0 / 55%);
+	--merchboard-scrim: rgb(0 0 0 / 60%);
 }
 
-@mixin merchboard-theme-dark-black {
+// The one dark theme (ADR-154): slate surfaces with a lighter petrol.
+@mixin merchboard-theme-dark {
 
 	@include merchboard-dark-roles;
 
-	--merchboard-bg: #0b0c0e;
-	--merchboard-surface: #16181b;
-	--merchboard-surface-muted: #1d2024;
+	--merchboard-bg: #12171d;
+	--merchboard-surface: #1b222a;
+	--merchboard-surface-muted: #222a33;
 	--merchboard-mockup-ground: #fff;
-	--merchboard-border: #2c3036;
-	--merchboard-border-strong: #6b7280;
-	--merchboard-text: #e6e8eb;
-	--merchboard-text-muted: #a3aab4;
-	--merchboard-text-subtle: #8b939e;
-	--merchboard-primary: #9aa3f2;
-	--merchboard-primary-hover: #b4bbf6;
-	--merchboard-on-primary: #0b0c0e;
-	--merchboard-link: #aab2f5;
-	--merchboard-selected-bg: #23264a;
-	--merchboard-selected-text: #c3c8f8;
-	--merchboard-hover-bg: #22252a;
-	--merchboard-skeleton: #2c3036;
+	--merchboard-border: #2c3641;
+	--merchboard-border-hover: #46606a;
+	--merchboard-border-strong: #6e7a86;
+	--merchboard-topbar-bg: rgb(18 23 29 / 88%);
+	--merchboard-heading: #f1f4f6;
+	--merchboard-text: #e6ebee;
+	--merchboard-text-muted: #a3aeb8;
+	--merchboard-text-subtle: #94a0ab;
+	--merchboard-primary: #4fb8c0;
+	--merchboard-primary-hover: #74cad0;
+	--merchboard-on-primary: #0a2326;
+	--merchboard-primary-soft: #16363b;
+	--merchboard-primary-tint: rgb(79 184 192 / 28%);
+	--merchboard-link: #74cad0;
+	--merchboard-selected-bg: #16363b;
+	--merchboard-selected-text: #9ad8dd;
+	--merchboard-hover-bg: #242d37;
+	--merchboard-band: #222b35;
+	--merchboard-on-band: #f1f4f6;
+	--merchboard-on-band-muted: #a3aeb8;
+	--merchboard-band-glow: rgb(79 184 192 / 30%);
+	--merchboard-skeleton: #2c3641;
+	--merchboard-neutral-bar: #3a4551;
 }
 
-@mixin merchboard-theme-dark-green {
-
-	@include merchboard-dark-roles;
-
-	--merchboard-bg: #0b1310;
-	--merchboard-surface: #132019;
-	--merchboard-surface-muted: #192a21;
-	--merchboard-mockup-ground: #fff;
-	--merchboard-border: #2a3d33;
-	--merchboard-border-strong: #62806f;
-	--merchboard-text: #e3ece7;
-	--merchboard-text-muted: #a2b7ab;
-	--merchboard-text-subtle: #87a092;
-	--merchboard-primary: #6dbb94;
-	--merchboard-primary-hover: #8ccdab;
-	--merchboard-on-primary: #0b1310;
-	--merchboard-link: #7fc7a2;
-	--merchboard-selected-bg: #1b3a2a;
-	--merchboard-selected-text: #a5dbbf;
-	--merchboard-hover-bg: #1d2e25;
-	--merchboard-skeleton: #2a3d33;
-}
-
-@mixin merchboard-theme-dark-blue {
-
-	@include merchboard-dark-roles;
-
-	--merchboard-bg: #0a1120;
-	--merchboard-surface: #121b2e;
-	--merchboard-surface-muted: #18233a;
-	--merchboard-mockup-ground: #fff;
-	--merchboard-border: #29364f;
-	--merchboard-border-strong: #62728f;
-	--merchboard-text: #e2e8f2;
-	--merchboard-text-muted: #a0aec4;
-	--merchboard-text-subtle: #8696b0;
-	--merchboard-primary: #7aa7e8;
-	--merchboard-primary-hover: #9bbdee;
-	--merchboard-on-primary: #0a1120;
-	--merchboard-link: #8db4ec;
-	--merchboard-selected-bg: #1c3157;
-	--merchboard-selected-text: #b5cdf3;
-	--merchboard-hover-bg: #1b2740;
-	--merchboard-skeleton: #29364f;
-}
-
-// Dark Red and Dark Pink: the theme comes from the tinted surfaces; the
-// accents are low-chroma rose and pink, kept apart from danger and negative
-// (ADR-043: OKLab ΔE >= 15). The phase 21 step 1 drafts (#e09a9e, #e3a0c3)
-// were too close to danger and must not return.
-@mixin merchboard-theme-dark-red {
-
-	@include merchboard-dark-roles;
-
-	--merchboard-bg: #150c0d;
-	--merchboard-surface: #211415;
-	--merchboard-surface-muted: #2a1a1c;
-	--merchboard-mockup-ground: #fff;
-	--merchboard-border: #3f2a2d;
-	--merchboard-border-strong: #8a6a6e;
-	--merchboard-text: #f0e4e5;
-	--merchboard-text-muted: #bca5a8;
-	--merchboard-text-subtle: #a68c90;
-	--merchboard-primary: #e9c6c8;
-	--merchboard-primary-hover: #f2d8d9;
-	--merchboard-on-primary: #150c0d;
-	--merchboard-link: #edcdcf;
-	--merchboard-selected-bg: #3d2628;
-	--merchboard-selected-text: #f4dcdd;
-	--merchboard-hover-bg: #2d1c1e;
-	--merchboard-skeleton: #3f2a2d;
-}
-
-@mixin merchboard-theme-dark-pink {
-
-	@include merchboard-dark-roles;
-
-	--merchboard-bg: #140c11;
-	--merchboard-surface: #20141b;
-	--merchboard-surface-muted: #291a23;
-	--merchboard-mockup-ground: #fff;
-	--merchboard-border: #3e2a36;
-	--merchboard-border-strong: #88697b;
-	--merchboard-text: #f1e4ec;
-	--merchboard-text-muted: #bea4b2;
-	--merchboard-text-subtle: #a88b9b;
-	--merchboard-primary: #ebbbe0;
-	--merchboard-primary-hover: #f3d0eb;
-	--merchboard-on-primary: #140c11;
-	--merchboard-link: #efc5e6;
-	--merchboard-selected-bg: #3c2434;
-	--merchboard-selected-text: #f6d9ee;
-	--merchboard-hover-bg: #2c1c26;
-	--merchboard-skeleton: #3e2a36;
-}
-
-// No explicit choice: follow the system (dark → Dark Black). An explicit
-// data-theme (including "light") always wins, because this rule only matches
-// without the attribute.
+// No explicit choice: follow the system (dark → Dark). An explicit data-theme
+// (including "light") always wins, because this rule only matches without
+// the attribute.
 @media (prefers-color-scheme: dark) {
 
 	:root:not([data-theme]) {
 
-		@include merchboard-theme-dark-black;
+		@include merchboard-theme-dark;
 	}
 }
 
-:root[data-theme="dark-black"] {
+:root[data-theme="dark"] {
 
-	@include merchboard-theme-dark-black;
-}
-
-:root[data-theme="dark-green"] {
-
-	@include merchboard-theme-dark-green;
-}
-
-:root[data-theme="dark-blue"] {
-
-	@include merchboard-theme-dark-blue;
-}
-
-:root[data-theme="dark-red"] {
-
-	@include merchboard-theme-dark-red;
-}
-
-:root[data-theme="dark-pink"] {
-
-	@include merchboard-theme-dark-pink;
+	@include merchboard-theme-dark;
 }
 
 // Breakpoints (mobile-first min-width queries).

@@ -146,7 +146,8 @@ final class MeEndpointTest extends IntegrationTestCase {
 	public static function invalid_preferences(): array {
 		return array(
 			'unknown theme'  => array( array( 'theme' => 'dark-purple' ) ),
-			'system guess'   => array( array( 'theme' => 'dark' ) ),
+			'system guess'   => array( array( 'theme' => 'system' ) ),
+			'former theme'   => array( array( 'theme' => 'dark-blue' ) ),
 			'different case' => array( array( 'theme' => 'Dark-Blue' ) ),
 			'empty string'   => array( array( 'theme' => '' ) ),
 			'number'         => array( array( 'theme' => 3 ) ),
@@ -181,7 +182,7 @@ final class MeEndpointTest extends IntegrationTestCase {
 		wp_set_current_user( $user );
 
 		self::assertSame( 400, $this->request( 'PATCH', '/me/preferences' )->get_status() );
-		self::assertSame( 400, $this->request( 'PATCH', '/me/preferences', array(), array( 'theme' => 'dark-blue' ) )->get_status(), 'Only the body counts.' );
+		self::assertSame( 400, $this->request( 'PATCH', '/me/preferences', array(), array( 'theme' => 'dark' ) )->get_status(), 'Only the body counts.' );
 		self::assertSame( '', get_user_meta( $user, ThemePreference::META_KEY, true ) );
 	}
 
@@ -197,7 +198,7 @@ final class MeEndpointTest extends IntegrationTestCase {
 		$user = $this->user_of_kind( $kind );
 		wp_set_current_user( $user );
 
-		$response = $this->request( 'PATCH', '/me/preferences', array( 'theme' => 'dark-blue' ) );
+		$response = $this->request( 'PATCH', '/me/preferences', array( 'theme' => 'dark' ) );
 
 		self::assertSame( $status, $response->get_status() );
 		self::assertSame( $code, ( (array) $response->get_data() )['code'] ?? null );
@@ -217,7 +218,7 @@ final class MeEndpointTest extends IntegrationTestCase {
 			'PATCH',
 			'/me/preferences',
 			array(
-				'theme'      => 'dark-pink',
+				'theme'      => 'dark',
 				'user_id'    => $other,
 				'creator_id' => $this->creator_id( $other ),
 			),
@@ -228,8 +229,8 @@ final class MeEndpointTest extends IntegrationTestCase {
 		);
 
 		self::assertSame( 200, $response->get_status() );
-		self::assertSame( array( 'theme' => 'dark-pink' ), $response->get_data() );
-		self::assertSame( 'dark-pink', get_user_meta( $mine, ThemePreference::META_KEY, true ) );
+		self::assertSame( array( 'theme' => 'dark' ), $response->get_data() );
+		self::assertSame( 'dark', get_user_meta( $mine, ThemePreference::META_KEY, true ) );
 		self::assertSame( 'light', get_user_meta( $other, ThemePreference::META_KEY, true ), 'Another user is unchanged.' );
 	}
 
