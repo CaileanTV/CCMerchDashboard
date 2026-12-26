@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Merch Dashboard 2.22.0\n"
+"Project-Id-Version: Merch Dashboard 2.23.0\n"
 "Report-Msgid-Bugs-To: https://github.com/CaileanTV/CCMerchDashboard/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-26T12:43:06+00:00\n"
+"POT-Creation-Date: 2026-12-26T13:42:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: merchboard\n"
@@ -2378,9 +2378,9 @@ msgid "Length"
 msgstr ""
 
 #: src/Modules/Alerts/Admin/AlertsAdminPage.php:324
-#: build/alerts-global-admin.js:8
-#: build/alerts-presets-admin.js:8
-#: build/dashboard.js:37
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
 msgid "Play"
 msgstr ""
 
@@ -2418,7 +2418,7 @@ msgstr[1] ""
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:223
 #: build/base-products-admin.js:32
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 #: build/dashboard.js:170
 msgid "Remove"
@@ -2553,8 +2553,11 @@ msgstr ""
 
 #: src/Modules/Alerts/Admin/AlertsSettingsSection.php:155
 #: build/alerts-global-admin.js:19
+#: build/alerts-global-admin.js:25
 #: build/alerts-presets-admin.js:19
+#: build/alerts-presets-admin.js:25
 #: build/dashboard.js:48
+#: build/dashboard.js:54
 msgid "Read-out (TTS)"
 msgstr ""
 
@@ -2569,6 +2572,9 @@ msgid "Read out this month: %1$s of %2$s characters. At the limit, alerts are no
 msgstr ""
 
 #: src/Modules/Alerts/Admin/AlertsSettingsSection.php:175
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
 msgid "Read-out"
 msgstr ""
 
@@ -4924,8 +4930,11 @@ msgstr ""
 
 #: src/Modules/Creators/Admin/AgreementSettingsSection.php:171
 #: build/alerts-global-admin.js:16
+#: build/alerts-global-admin.js:25
 #: build/alerts-presets-admin.js:16
+#: build/alerts-presets-admin.js:25
 #: build/dashboard.js:45
+#: build/dashboard.js:54
 #: build/dashboard.js:110
 #: build/dashboard.js:115
 #: build/dashboard.js:120
@@ -9856,6 +9865,9 @@ msgid "White"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1242
+#: build/alerts-global-admin.js:8
+#: build/alerts-presets-admin.js:8
+#: build/dashboard.js:37
 msgid "Transparent"
 msgstr ""
 
@@ -10298,12 +10310,12 @@ msgid "Design area:"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1858
-#: build/dashboard.js:74
+#: build/dashboard.js:75
 msgid "Large"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1859
-#: build/dashboard.js:74
+#: build/dashboard.js:75
 msgid "Small"
 msgstr ""
 
@@ -11156,6 +11168,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:400
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:124
 #: src/Modules/WooCommerce/Dashboard/DashboardSectionRegistration.php:56
+#: build/dashboard.js:77
 msgid "Products"
 msgstr ""
 
@@ -11180,8 +11193,11 @@ msgid "Retired"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3504
+#: build/alerts-global-admin.js:8
 #: build/alerts-global-admin.js:18
+#: build/alerts-presets-admin.js:8
 #: build/alerts-presets-admin.js:18
+#: build/dashboard.js:37
 #: build/dashboard.js:47
 #: build/dashboard.js:110
 msgid "Background"
@@ -12351,14 +12367,14 @@ msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:71
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:77
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 msgid "Move up"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:71
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:78
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 msgid "Move down"
 msgstr ""
@@ -15940,7 +15956,13 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:415
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:418
+#: build/alerts-global-admin.js:8
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:8
+#: build/alerts-presets-admin.js:25
 #: build/dashboard.js:1
+#: build/dashboard.js:37
+#: build/dashboard.js:54
 #: build/dashboard.js:94
 #: build/dashboard.js:105
 #: build/dashboard.js:110
@@ -18325,6 +18347,25 @@ msgid "Sounds are off, so your overlay plays no sound. Switch on \"Play sounds\"
 msgstr ""
 
 #: build/alerts-global-admin.js:8
+#: build/alerts-presets-admin.js:8
+#: build/dashboard.js:37
+msgid "More actions"
+msgstr ""
+
+#: build/alerts-global-admin.js:8
+#: build/alerts-presets-admin.js:8
+#: build/dashboard.js:37
+msgid "Stream"
+msgstr ""
+
+#: build/alerts-global-admin.js:8
+#: build/alerts-presets-admin.js:8
+#: build/dashboard.js:37
+msgctxt "stage background"
+msgid "Light"
+msgstr ""
+
+#: build/alerts-global-admin.js:8
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:8
 #: build/alerts-presets-admin.js:16
@@ -18365,26 +18406,6 @@ msgstr ""
 #: build/dashboard.js:47
 #: build/dashboard.js:54
 msgid "Canvas"
-msgstr ""
-
-#: build/alerts-global-admin.js:8
-#: build/alerts-presets-admin.js:8
-#: build/dashboard.js:37
-msgid "Test alert"
-msgstr ""
-
-#: build/alerts-global-admin.js:8
-#: build/alerts-presets-admin.js:8
-#: build/dashboard.js:37
-#: build/dashboard.js:110
-msgid "Undo"
-msgstr ""
-
-#: build/alerts-global-admin.js:8
-#: build/alerts-presets-admin.js:8
-#: build/dashboard.js:37
-#: build/dashboard.js:110
-msgid "Redo"
 msgstr ""
 
 #: build/alerts-global-admin.js:8
@@ -18457,6 +18478,7 @@ msgstr ""
 #: build/alerts-presets-admin.js:25
 #: build/dashboard.js:38
 #: build/dashboard.js:74
+#: build/dashboard.js:77
 msgid "Design"
 msgstr ""
 
@@ -19228,8 +19250,11 @@ msgid "Effect"
 msgstr ""
 
 #: build/alerts-global-admin.js:16
+#: build/alerts-global-admin.js:24
 #: build/alerts-presets-admin.js:16
+#: build/alerts-presets-admin.js:24
 #: build/dashboard.js:45
+#: build/dashboard.js:53
 msgid "Merch alert"
 msgstr ""
 
@@ -19326,6 +19351,7 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:45
+#: build/dashboard.js:77
 msgid "Timing"
 msgstr ""
 
@@ -19580,8 +19606,11 @@ msgid "Advanced"
 msgstr ""
 
 #: build/alerts-global-admin.js:16
+#: build/alerts-global-admin.js:25
 #: build/alerts-presets-admin.js:16
+#: build/alerts-presets-admin.js:25
 #: build/dashboard.js:45
+#: build/dashboard.js:54
 msgid "Animation"
 msgstr ""
 
@@ -19650,8 +19679,11 @@ msgid "Play on the canvas"
 msgstr ""
 
 #: build/alerts-global-admin.js:18
+#: build/alerts-global-admin.js:25
 #: build/alerts-presets-admin.js:18
+#: build/alerts-presets-admin.js:25
 #: build/dashboard.js:47
+#: build/dashboard.js:54
 msgid "Position, size and style"
 msgstr ""
 
@@ -19807,8 +19839,11 @@ msgid "Only purchases of at least this amount are read out, in the shop's curren
 msgstr ""
 
 #: build/alerts-global-admin.js:19
+#: build/alerts-global-admin.js:24
 #: build/alerts-presets-admin.js:19
+#: build/alerts-presets-admin.js:24
 #: build/dashboard.js:48
+#: build/dashboard.js:53
 msgid "Variations"
 msgstr ""
 
@@ -19968,12 +20003,6 @@ msgstr ""
 #: build/alerts-global-admin.js:24
 #: build/alerts-presets-admin.js:24
 #: build/dashboard.js:53
-msgid "Alert designer"
-msgstr ""
-
-#: build/alerts-global-admin.js:24
-#: build/alerts-presets-admin.js:24
-#: build/dashboard.js:53
 msgid "Help"
 msgstr ""
 
@@ -19984,24 +20013,6 @@ msgstr ""
 #: build/dashboard.js:53
 #: build/dashboard.js:54
 msgid "Browser source"
-msgstr ""
-
-#: build/alerts-global-admin.js:24
-#: build/alerts-presets-admin.js:24
-#: build/dashboard.js:53
-msgid "Design the alert on the right: drag it to place it and its corners to size it; in the layout Free, drag the image and the texts one by one. Change what it shows and how in the panel on the left. Everything is saved automatically, and your open overlay reloads with the new look."
-msgstr ""
-
-#: build/alerts-global-admin.js:24
-#: build/alerts-presets-admin.js:24
-#: build/dashboard.js:53
-msgid "Play shows the alert here with its animations; Test alert sends one to your overlay in OBS."
-msgstr ""
-
-#: build/alerts-global-admin.js:24
-#: build/alerts-presets-admin.js:24
-#: build/dashboard.js:53
-msgid "Alert settings"
 msgstr ""
 
 #. translators: %d: number of the variation.
@@ -20015,6 +20026,32 @@ msgstr ""
 #: build/alerts-global-admin.js:25
 #: build/alerts-presets-admin.js:25
 #: build/dashboard.js:54
+msgid "Position"
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+msgid "Alert designer"
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+#: build/dashboard.js:110
+msgid "Undo"
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+#: build/dashboard.js:110
+msgid "Redo"
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
 msgid "Test alert sent. It appears in your open overlay within a few seconds."
 msgstr ""
 
@@ -20022,6 +20059,30 @@ msgstr ""
 #: build/alerts-presets-admin.js:25
 #: build/dashboard.js:54
 msgid "The test alert could not be sent."
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+msgid "Test alert"
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+msgid "Design the alert on the canvas: drag it to place it and its corners to size it; in the layout Free, drag the image and the texts one by one. Change what it shows and how with the tools beside it. Everything is saved automatically, and your open overlay reloads with the new look."
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+msgid "Play shows the alert here with its animations; Test alert sends one to your overlay in OBS."
+msgstr ""
+
+#: build/alerts-global-admin.js:25
+#: build/alerts-presets-admin.js:25
+#: build/dashboard.js:54
+msgid "Alert settings"
 msgstr ""
 
 #: build/alerts-global-admin.js:25
@@ -20765,7 +20826,6 @@ msgstr ""
 
 #: build/dashboard.js:5
 #: build/dashboard.js:59
-#: build/dashboard.js:77
 msgid "Copy"
 msgstr ""
 
@@ -21294,6 +21354,11 @@ msgstr ""
 msgid "Alert pages"
 msgstr ""
 
+#: build/dashboard.js:37
+#: build/dashboard.js:115
+msgid "Selected element"
+msgstr ""
+
 #: build/dashboard.js:54
 msgid "Loading your overlay…"
 msgstr ""
@@ -21673,6 +21738,7 @@ msgid "The link could not be copied. Select it and copy it by hand."
 msgstr ""
 
 #: build/dashboard.js:68
+#: build/dashboard.js:77
 msgid "Copy link"
 msgstr ""
 
@@ -21881,26 +21947,6 @@ msgid "Show your products in your stream every few minutes. Products are shown w
 msgstr ""
 
 #: build/dashboard.js:74
-msgid "Merch ad saved."
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Show the ad in my stream"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Show the products' names"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Glow in the accent colour around the products and the pill"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Gradient on the pill (off: one colour)"
-msgstr ""
-
-#: build/dashboard.js:74
 msgid "Shelf"
 msgstr ""
 
@@ -21949,26 +21995,6 @@ msgid "One big product at a time, with its name and the pill."
 msgstr ""
 
 #: build/dashboard.js:74
-msgid "Pill"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Below the products"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Over the product image (lower third)"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Pill size"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Medium"
-msgstr ""
-
-#: build/dashboard.js:74
 msgid "Stack: spread"
 msgstr ""
 
@@ -21977,109 +22003,155 @@ msgid "Left: the products behind are close to the one in front. Right: they are 
 msgstr ""
 
 #: build/dashboard.js:74
-#: build/dashboard.js:77
-msgid "Text in the pill (optional)"
+msgid "Show the products' names"
 msgstr ""
 
 #: build/dashboard.js:74
-#: build/dashboard.js:77
-msgid "Type !merch in the chat"
-msgstr ""
-
-#: build/dashboard.js:74
-msgid "Show every … minutes"
-msgstr ""
-
-#. translators: 1: least, 2: most.
-#: build/dashboard.js:75
-#: build/dashboard.js:76
-#, js-format
-msgid "Choose between %1$d and %2$d."
-msgstr ""
-
-#: build/dashboard.js:75
-msgid "For … seconds"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Animation in"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Animation out"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Card"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Dark"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Light"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Accent colour"
-msgstr ""
-
-#: build/dashboard.js:76
-msgid "Products in the ad"
-msgstr ""
-
-#: build/dashboard.js:76
 msgid "Choose up to 12 products in the order you want. Choose none, and the ad shows your newest products."
 msgstr ""
 
 #. translators: %d: product id.
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 #, js-format
 msgid "Product %d"
 msgstr ""
 
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 #: build/dashboard.js:85
 msgid "Loading your products…"
 msgstr ""
 
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 #: build/dashboard.js:85
 msgid "Your products could not be loaded. Please try again later."
 msgstr ""
 
-#: build/dashboard.js:77
+#: build/dashboard.js:75
 #: build/dashboard.js:79
 #: build/dashboard.js:85
 msgid "Search your products"
 msgstr ""
 
+#: build/dashboard.js:75
 #: build/dashboard.js:77
-msgid "In OBS"
+msgid "Text in the pill (optional)"
+msgstr ""
+
+#: build/dashboard.js:75
+#: build/dashboard.js:77
+msgid "Type !merch in the chat"
+msgstr ""
+
+#: build/dashboard.js:75
+#: build/dashboard.js:77
+msgid "Pill"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Below the products"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Over the product image (lower third)"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Pill size"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Medium"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Gradient on the pill (off: one colour)"
+msgstr ""
+
+#: build/dashboard.js:75
+msgid "Show every … minutes"
+msgstr ""
+
+#. translators: 1: least, 2: most.
+#: build/dashboard.js:76
+#: build/dashboard.js:77
+#, js-format
+msgid "Choose between %1$d and %2$d."
+msgstr ""
+
+#: build/dashboard.js:76
+msgid "For … seconds"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "The ad is switched off, so OBS shows nothing. Tick \"Show the ad in my stream\" and save. \"Show now\" shows it once anyway."
+msgid "Animation in"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "The browser source is transparent between the showings: the ad appears 15 seconds after OBS loads it and then at the times you chose."
+msgid "Animation out"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "Save the ad to get your link for OBS."
+msgid "Card"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "Add a browser source in OBS with this link, e.g. 1920 × 1080, and place and scale it where you want the ad. Keep the link to yourself."
+msgid "Dark"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "Link for OBS"
+msgid "Light"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Accent colour"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Glow in the accent colour around the products and the pill"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Products in the ad"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Timing and animation"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Look"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Card and colours"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Merch ad saved."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Show the ad in my stream"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Not saved"
+msgstr ""
+
+#: build/dashboard.js:77
+#: build/dashboard.js:110
+msgid "Saved"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "New link"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "You have a new link. Update the browser source in OBS; the old link no longer works."
 msgstr ""
 
 #: build/dashboard.js:77
@@ -22091,19 +22163,47 @@ msgid "Show now"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "You have a new link. Update the browser source in OBS; the old link no longer works."
+msgid "Merch ad settings"
 msgstr ""
 
 #: build/dashboard.js:77
-msgid "New link"
-msgstr ""
-
-#: build/dashboard.js:77
-msgid "The saved ad, shown again and again. Save to see your changes."
+msgid "Save the ad to see it here."
 msgstr ""
 
 #: build/dashboard.js:77
 msgid "Preview of the merch ad"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "The preview shows the saved ad. Save to see your changes."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "The saved ad, shown again and again."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "In OBS"
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "The ad is switched off, so OBS shows nothing. Switch on \"Show the ad in my stream\" and save. \"Show now\" shows it once anyway."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Save the ad to get your link for OBS."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Add a browser source in OBS with this link, e.g. 1920 × 1080, and place and scale it where you want the ad. Keep the link to yourself."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "The browser source is transparent between the showings: the ad appears 15 seconds after OBS loads it and then at the times you chose."
+msgstr ""
+
+#: build/dashboard.js:77
+msgid "Link for OBS"
 msgstr ""
 
 #: build/dashboard.js:77
@@ -23027,15 +23127,6 @@ msgid "These are photos of your design as the shop will show them. Choose a colo
 msgstr ""
 
 #: build/dashboard.js:110
-msgid "More actions"
-msgstr ""
-
-#: build/dashboard.js:110
-#: build/dashboard.js:115
-msgid "Selected element"
-msgstr ""
-
-#: build/dashboard.js:110
 msgid "Paint"
 msgstr ""
 
@@ -23167,10 +23258,6 @@ msgstr ""
 
 #: build/dashboard.js:110
 msgid "Your design is saved."
-msgstr ""
-
-#: build/dashboard.js:110
-msgid "Saved"
 msgstr ""
 
 #: build/dashboard.js:110
