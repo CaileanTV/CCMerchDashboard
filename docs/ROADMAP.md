@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
-| Kommende | Ingen. Nye faser får næste ledige nummer (90) og skrives her under overblikket. Næste beslutning får ADR-154 |
+| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), undersøgt og venter på projektejerens godkendelse. Nye faser får næste ledige nummer (91). Næste beslutning får ADR-154 |
 
 ---
 
@@ -78,6 +78,61 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - ✅ **89.1 Butikken:** et design på et Printful-cover får en ekstra opgave pr. valgt model ud over den første. Den viser modellens variant af hver farve med printfilen i modellens ramme og hovedmockuppen (den første i rækkefølgen) med modellens egen stil-id. Billedet bliver modellens variationers billede; produktbillede og galleri er uændrede. Højst 3 opgaver ad gangen, og først når farvernes billeder er lavet. En model, Printful afviser, får farvens billede som før.
 - ✅ **89.2 Kataloget:** jobbet `PrintfulModelPhotos` laver et blankt billede af hver model og farve, én model ad gangen, og creatorens katalog får "Se en model". Det startes, når importen er færdig, når hovedmockuppen eller varianterne ændres, og med "Hent billederne fra udbyderen". Admin ser "Katalogbilleder pr. model: X af Y modeller" under "Mockups".
 - ✅ **89.3 Tests og docs:** unit-tests, ADR-153, API, featuredokument, ADMIN, CHANGELOG og oversættelser.
+
+## Fase 90 – Nyt visuelt udtryk som CCMerch.dk (projektejerens ønske 2026-12-26)
+
+**Status:** undersøgt 2026-12-26, og der er lavet en klikbar mockup. Planen herunder er et forslag, der venter på projektejerens godkendelse, før noget bygges. Versionsnummeret fastlægges, når fasen godkendes.
+
+**Ønsket:** "et moderne selvbetjening/dashboard look, som minder mere om selve CCMerch.dk men stadig have muligheden for darkmode - måske ikke med de forskellige farver".
+
+**Projektejerens valg 2026-12-26:**
+- kilden er de offentlige sider på ccmerch.dk, ikke stg (stg's udseende er ikke korrekt);
+- tre valg: lyst tema, mørkt tema og "Følg enheden", der er standard;
+- de fire farvetemaer (grøn, blå, rød og pink) fjernes. Creators, der har valgt et af dem, får det mørke tema;
+- plan og klikbar mockup først.
+
+**Brandet fra ccmerch.dk:**
+- skriften Jost;
+- petrol #05707A som hovedfarve og skiferblå #313D4D til overskrifter og det mørke bånd;
+- lyse grå flader og tynde kanter;
+- runde "pille"-knapper;
+- produktkort med 16 px hjørner, der løfter sig ved hover;
+- fokusring i petrol.
+
+**Mockup:** `runs/2026-12-26-visual-refresh/mockup/index.html` i den lokale runtime-mappe uden for repoet. Den viser Overblik, Produkter og Profil i lyst og mørkt tema på computer, tablet og telefon. Al tekst i begge temaer er kontrastmålt til mindst 4,5:1, og streger og kanter til mindst 3:1.
+
+**Trin (forslag):**
+- ✅ **90.1 Undersøgelse og mockup:** brandet er hentet fra de offentlige sider. Farverne er målt i lyst og mørkt tema, og mockuppen er bygget og set på 1440, 1024 og 390 px.
+- **90.2 Farver og skrift:**
+  - `_tokens.scss` får de nye værdier for lyst og mørkt tema og de nye roller: overskrift, bånd, blød og svag hovedfarve, kant ved hover og tooltip. Navnene `--merchboard-*` beholdes, så komponenterne følger med uden at blive skrevet om;
+  - Jost ligger i pluginnet (woff2, latin og latin-ext, OFL-licens med i pakken) og hentes aldrig fra Google;
+  - FallbackStyles og testen, der holder dem i takt, opdateres.
+- **90.3 Temaer:**
+  - `ThemePreference::THEMES` og `themes.ts` bliver `light` og `dark`;
+  - de gamle mørke værdier (`dark-black`, `dark-green` osv.) læses som `dark` og gemmes som `dark` næste gang. Der kommer ingen migration;
+  - temavalget under Profil bliver tre kort: Lys, Mørk og Følg enheden;
+  - ADR-154 afløser farvetemaerne i ADR-043.
+- **90.4 Skallen:**
+  - en hvid sidemenu med runde menupunkter, hvor det aktive punkt er tonet petrol, og navn og "Log ud" nederst;
+  - en topbar, der bliver hængende;
+  - knapper som piller, kort med 16 px hjørner og chips til status;
+  - formularfelter og fokusring som i shoppen;
+  - logo-pladen fra ADR-042/103 bevares.
+- **90.5 Overblik:**
+  - et skiferblåt velkomstbånd med status og "Lav et nyt design";
+  - nøgletal med "mod forrige" og en lille søjlerække;
+  - en søjlegraf over nettosalg pr. dag, hvor forrige periode er en stiplet linje;
+  - "Kræver handling", hvor der står en knap ved hvert punkt (afviste designs og manglende stamdata), seneste ordrer og bedst sælgende.
+  - Kun med de data, der allerede findes i `/me`-endpoints. Kræver et tal et nyt felt, nævnes det her først.
+- **90.6 De øvrige sider:**
+  - Produkter som shoppens produktkort;
+  - tabeller, formularer, designeren og Community/Alerts følger de nye farver og former;
+  - tilmeldingssiden og loginsiden (ADR-042) får samme farver og skrift.
+  - Overlays og Twitch-panelet, som seerne ser, er uden for fasen.
+- **90.7 Tests, docs og udgivelse:**
+  - Jest og PHPUnit for temaer, gamle værdier og FallbackStyles;
+  - ADR-154, features, CHANGELOG og oversættelser;
+  - review og testpakke. Tag først efter OK på stg og grøn CI.
 
 ---
 
