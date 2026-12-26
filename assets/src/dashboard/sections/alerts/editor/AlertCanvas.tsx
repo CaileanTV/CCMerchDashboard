@@ -6,9 +6,10 @@
  * "free" the image and the texts are, each in its own box, and the alert box
  * follows them (onConvert). Switching to "free" keeps the elements where
  * they were drawn.
- * The toolbar below sends a test alert, undoes and redoes, zooms, switches
- * the grid and the preview's sound, and plays the alert as the overlay
- * does. Read-only, it is the preview of saved designs.
+ * The toolbar below chooses the stage's background, zooms and switches the
+ * grid and the preview's sound; the designer's bar sends a test alert,
+ * undoes and plays the alert as the overlay does (phase 91). Read-only, it
+ * is the preview of saved designs.
  */
 import {
 	useCallback,
@@ -19,6 +20,9 @@ import {
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { KeyboardEvent, PointerEvent } from 'react';
+
+import { StageBackgrounds } from '../../../components/StudioTools';
+import type { StageBackground } from '../../../components/StudioTools';
 
 import '../../../../overlay/animations.css';
 import '../../../../overlay/textfill.css';
@@ -269,15 +273,14 @@ interface Props {
 		settings: OverlaySettings,
 		layout: OverlayLayout
 	) => void;
-	readonly canUndo?: boolean;
-	readonly canRedo?: boolean;
-	readonly onUndo?: () => void;
-	readonly onRedo?: () => void;
-	/** Sends a test alert to the overlay. */
-	readonly onTest?: () => void;
-	readonly testing?: boolean;
-	/** Changes when the preview should play (the animation section's button). */
+	/** Changes when the preview should play (the bar's and the animation section's button). */
 	readonly playRequest?: number;
+	/** Told when the preview starts and stops playing. */
+	readonly onPlaying?: ( playing: boolean ) => void;
+	/** The stage's background (phase 91); the checkerboard when left out. */
+	readonly background?: StageBackground;
+	/** Chooses the background; without it the toolbar has no choice. */
+	readonly onBackground?: ( background: StageBackground ) => void;
 	/** The alert box followed the elements of "free", or "free" got the elements' drawn boxes (part of the current step). */
 	readonly onConvert?: ( next: {
 		settings: OverlaySettings;
@@ -290,26 +293,23 @@ interface Props {
 /**
  * The canvas.
  *
- * @param props             Props.
- * @param props.settings    Settings.
- * @param props.layout      Layout.
- * @param props.look        The look the renderer draws.
- * @param props.sample      The sample texts.
- * @param props.sound       The preview's sound URL.
- * @param props.readOnly    Without handles and toolbar.
- * @param props.onBegin     A drag starts.
- * @param props.onLive      Live change while dragging.
- * @param props.onEnd       A drag ends.
- * @param props.onChange    A change outside a drag.
- * @param props.canUndo     Whether a step can be undone.
- * @param props.canRedo     Whether a step can be redone.
- * @param props.onUndo      Undoes a step.
- * @param props.onRedo      Redoes a step.
- * @param props.onTest      Sends a test alert.
- * @param props.testing     Whether a test alert is being sent.
- * @param props.playRequest Changes when the preview should play.
- * @param props.onConvert   The alert box or the free boxes followed the drawing.
- * @param props.lookKey     Which look is edited.
+ * @param props              Props.
+ * @param props.settings     Settings.
+ * @param props.layout       Layout.
+ * @param props.look         The look the renderer draws.
+ * @param props.sample       The sample texts.
+ * @param props.sound        The preview's sound URL.
+ * @param props.readOnly     Without handles and toolbar.
+ * @param props.onBegin      A drag starts.
+ * @param props.onLive       Live change while dragging.
+ * @param props.onEnd        A drag ends.
+ * @param props.onChange     A change outside a drag.
+ * @param props.playRequest  Changes when the preview should play.
+ * @param props.onPlaying    Told when the preview plays and stops.
+ * @param props.background   The stage's background.
+ * @param props.onBackground Chooses the background.
+ * @param props.onConvert    The alert box or the free boxes followed the drawing.
+ * @param props.lookKey      Which look is edited.
  */
 export function AlertCanvas( {
 	settings,
@@ -322,13 +322,10 @@ export function AlertCanvas( {
 	onLive,
 	onEnd,
 	onChange,
-	canUndo = false,
-	canRedo = false,
-	onUndo,
-	onRedo,
-	onTest,
-	testing = false,
 	playRequest = 0,
+	onPlaying,
+	background = 'transparent',
+	onBackground,
 	onConvert,
 	lookKey = '',
 }: Props ) {
@@ -513,7 +510,9 @@ export function AlertCanvas( {
 		] );
 	}, [ elements, look, muted, playing, sample, sound ] );
 
-	// The animation section's "Play" button.
+	useEffect( () => onPlaying?.( playing ), [ playing, onPlaying ] );
+
+	// The bar's and the animation section's "Play" button.
 	const lastRequest = useRef( playRequest );
 
 	useEffect( () => {
@@ -645,7 +644,7 @@ export function AlertCanvas( {
 	const zoomIndex = ZOOMS.indexOf( zoom );
 
 	return (
-		<div className="merchboard-alert-canvas">
+		<div className="merchboard-alert-canvas" data-background={ background }>
 			<div className="merchboard-alert-canvas__viewport" ref={ wrap }>
 				{ /* The 1920 × 1080 screen; the handles lie on top of it. */ }
 				<div
@@ -775,39 +774,12 @@ export function AlertCanvas( {
 					role="toolbar"
 					aria-label={ __( 'Canvas', 'merchboard' ) }
 				>
-					<button
-						type="button"
-						className="merchboard-alert-canvas__tool is-primary"
-						onClick={ onTest }
-						disabled={ testing || onTest === undefined }
-					>
-						{ __( 'Test alert', 'merchboard' ) }
-					</button>
-					<button
-						type="button"
-						className="merchboard-alert-canvas__tool"
-						onClick={ play }
-						disabled={ playing }
-					>
-						{ __( 'Play', 'merchboard' ) }
-					</button>
-					<span className="merchboard-alert-canvas__divider" />
-					<button
-						type="button"
-						className="merchboard-alert-canvas__tool"
-						onClick={ onUndo }
-						disabled={ ! canUndo }
-					>
-						{ __( 'Undo', 'merchboard' ) }
-					</button>
-					<button
-						type="button"
-						className="merchboard-alert-canvas__tool"
-						onClick={ onRedo }
-						disabled={ ! canRedo }
-					>
-						{ __( 'Redo', 'merchboard' ) }
-					</button>
+					{ onBackground !== undefined && (
+						<StageBackgrounds
+							value={ background }
+							onChange={ onBackground }
+						/>
+					) }
 					<span className="merchboard-alert-canvas__divider" />
 					<button
 						type="button"

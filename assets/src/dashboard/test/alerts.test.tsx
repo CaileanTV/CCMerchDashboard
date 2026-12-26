@@ -417,6 +417,7 @@ describe( 'AlertsSection', () => {
 			rendered?.container.querySelector( 'input[readonly]' )
 		).toBeNull();
 
+		click( button( 'More actions' ) );
 		click( button( 'Browser source' ) );
 		const url = () =>
 			rendered?.container.querySelector< HTMLInputElement >(
@@ -452,6 +453,7 @@ describe( 'AlertsSection', () => {
 		const confirm = jest.spyOn( window, 'confirm' );
 
 		await show();
+		click( button( 'More actions' ) );
 		click( button( 'Browser source' ) );
 
 		confirm.mockReturnValueOnce( false );
@@ -477,41 +479,54 @@ describe( 'AlertsSection', () => {
 		confirm.mockRestore();
 	} );
 
-	it( 'opens with "Merch alert" open and "Position, size and style" folded at the bottom', async () => {
+	it( 'opens with the tool "Merch alert" chosen and "Position" last in the rail (phase 91)', async () => {
 		mockApi( {
 			[ `GET ${ PATH }` ]: () => response( 200, body( URL_A ) ),
 		} );
 
 		await show();
 
-		const toggles = Array.from(
+		const tabs = Array.from(
 			rendered?.container.querySelectorAll< HTMLButtonElement >(
-				'.merchboard-alert-panel--panel > .merchboard-alert-panel__heading > .merchboard-alert-panel__toggle'
+				'.merchboard-studio__rail [role="tab"]'
 			) ?? []
 		);
-		const state = Object.fromEntries(
-			toggles.map( ( toggle ) => [
-				toggle.textContent,
-				toggle.getAttribute( 'aria-expanded' ),
-			] )
-		);
+		const shown = () =>
+			Array.from(
+				rendered?.container.querySelectorAll< HTMLElement >(
+					'.merchboard-studio__section'
+				) ?? []
+			)
+				.filter( ( section ) => ! section.hidden )
+				.map(
+					( section ) =>
+						section.querySelector(
+							'.merchboard-studio__panel-title'
+						)?.textContent
+				);
 
-		expect( toggles.map( ( toggle ) => toggle.textContent ) ).toEqual( [
+		expect( tabs.map( ( tab ) => tab.textContent ) ).toEqual( [
 			'Merch alert',
 			'Variations',
-			'Read-out (TTS)',
+			'Read-out',
 			'Text',
 			'Animation',
-			'Position, size and style',
+			'Position',
 		] );
-		expect( state ).toEqual( {
-			'Merch alert': 'true',
-			Variations: 'false',
-			'Read-out (TTS)': 'false',
-			Text: 'false',
-			Animation: 'false',
-			'Position, size and style': 'false',
-		} );
+		expect(
+			tabs.map( ( tab ) => tab.getAttribute( 'aria-selected' ) )
+		).toEqual( [ 'true', 'false', 'false', 'false', 'false', 'false' ] );
+		expect( shown() ).toEqual( [ 'Merch alert' ] );
+		// The sections' own panels have no fold of their own in the rail.
+		expect(
+			rendered?.container.querySelector(
+				'.merchboard-alert-panel--panel'
+			)
+		).toBeNull();
+
+		click( button( 'Position' ) );
+		expect( shown() ).toEqual( [ 'Position, size and style' ] );
+		click( button( 'Merch alert' ) );
 
 		// Every group of fields folds open and shut too.
 		const image = button( 'Product image' );
@@ -643,7 +658,7 @@ describe( 'AlertsSection', () => {
 		} );
 
 		await show();
-		click( button( 'Position, size and style' ) );
+		click( button( 'Position' ) );
 		click( button( 'Centre the alert' ) );
 
 		expect( field( 'X' )?.value ).toBe( '542' );
@@ -839,6 +854,7 @@ describe( 'AlertsSection', () => {
 			'Save current design'
 		);
 
+		click( button( 'More actions' ) );
 		click( button( 'Designs' ) );
 		await flush();
 		expect( rendered?.container.textContent ).toContain(

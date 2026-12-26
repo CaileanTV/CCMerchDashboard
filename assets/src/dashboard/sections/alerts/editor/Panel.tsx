@@ -2,10 +2,15 @@
  * The side panel's building blocks (alert designer 2.0, ADR-088): a panel
  * that folds open and shut, a section inside it, and tabs. Each is a button
  * with aria-expanded or a tab list, so they work with the keyboard and a
- * screen reader.
+ * screen reader. In the designer's tool rail (phase 91) a panel of the side
+ * bar is its tab's whole content: it is shown open without its own heading,
+ * since the tab's panel is headed with its name.
  */
-import { useId, useState } from '@wordpress/element';
+import { createContext, useContext, useId, useState } from '@wordpress/element';
 import type { KeyboardEvent, ReactNode } from 'react';
+
+/** Whether the panels are inside the tool rail's tabs. */
+export const PanelRail = createContext( false );
 
 /**
  * A panel of the side bar.
@@ -29,6 +34,16 @@ export function Panel( {
 } ) {
 	const id = useId();
 	const [ open, setOpen ] = useState( defaultOpen );
+	const inRail = useContext( PanelRail );
+
+	if ( inRail && level === 'panel' ) {
+		return (
+			<div className="merchboard-alert-panel merchboard-alert-panel--rail">
+				{ children }
+			</div>
+		);
+	}
+
 	const Heading = { panel: 'h2', section: 'h3', group: 'h4' }[
 		level
 	] as 'h2';

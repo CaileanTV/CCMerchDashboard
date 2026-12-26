@@ -21,7 +21,17 @@ export type ToolIconName =
 	| 'forward'
 	| 'backward'
 	| 'duplicate'
-	| 'delete';
+	| 'delete'
+	// The overlay designers (phase 91).
+	| 'variations'
+	| 'voice'
+	| 'animation'
+	| 'position'
+	| 'design'
+	| 'pill'
+	| 'timing'
+	| 'palette'
+	| 'play';
 
 const PATHS: Readonly< Record< ToolIconName, readonly string[] > > = {
 	product: [ 'M8 3 3 6l2 4 2-1v11h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0Z' ],
@@ -44,6 +54,34 @@ const PATHS: Readonly< Record< ToolIconName, readonly string[] > > = {
 	backward: [ 'M12 5v14', 'm6 13 6 6 6-6' ],
 	duplicate: [ 'M8 8h12v12H8Z', 'M4 16V4h12' ],
 	delete: [ 'M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13' ],
+	variations: [ 'M4 4h7v7H4Z', 'M13 13h7v7h-7Z', 'M13 7h7', 'M4 17h7' ],
+	voice: [
+		'M11 5 6 9H3v6h3l5 4Z',
+		'M16 9a4 4 0 0 1 0 6',
+		'M19 6a8 8 0 0 1 0 12',
+	],
+	animation: [
+		'M5 19c4-1 6-5 7-9s3-6 7-6',
+		'M5 5h.01',
+		'M9 5h.01',
+		'M19 19h.01',
+	],
+	position: [ 'M4 4h16v16H4Z', 'M4 9h16', 'M9 9v11' ],
+	design: [
+		'M4 4h7v9H4Z',
+		'M13 4h7v5h-7Z',
+		'M13 11h7v9h-7Z',
+		'M4 15h7v5H4Z',
+	],
+	pill: [ 'M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8Z' ],
+	timing: [ 'M12 5a8 8 0 1 1 0 16 8 8 0 0 1 0-16Z', 'M12 9v4l2 2', 'M9 2h6' ],
+	palette: [
+		'M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.5-4-8-9-8Z',
+		'M7.5 11h.01',
+		'M11 7.5h.01',
+		'M16 8.5h.01',
+	],
+	play: [ 'M7 4v16l13-8Z' ],
 };
 
 /**

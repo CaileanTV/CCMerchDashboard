@@ -119,22 +119,54 @@ export function VariationsSection( {
 }
 
 /**
- * The variation being edited: its name, conditions and sound, and the way
- * back to the default.
+ * Which variation is edited, above the canvas, and the way back to the
+ * default (phase 91: seen whichever tool is open).
+ *
+ * @param props           Props.
+ * @param props.variation The variation.
+ * @param props.onBack    Back to editing the default.
+ */
+export function VariationBanner( {
+	variation,
+	onBack,
+}: {
+	readonly variation: Variation;
+	readonly onBack: () => void;
+} ) {
+	return (
+		<p className="merchboard-alert-variation__editing">
+			<span>
+				{ sprintf(
+					/* translators: %s: name of the variation. */
+					__( 'Editing: %s', 'merchboard' ),
+					variation.name || __( 'Unnamed', 'merchboard' )
+				) }
+			</span>
+			<button
+				type="button"
+				className="merchboard-button merchboard-button--secondary merchboard-button--sm"
+				onClick={ onBack }
+			>
+				{ __( 'Back to the default', 'merchboard' ) }
+			</button>
+		</p>
+	);
+}
+
+/**
+ * The variation being edited: its name, conditions and sound.
  *
  * @param props            Props.
  * @param props.variation  The variation.
  * @param props.audio      The sounds (the library); null when not available.
  * @param props.categories The product categories conditions can name.
  * @param props.onChange   Saves the variation.
- * @param props.onBack     Back to editing the default.
  */
 export function VariationHeader( {
 	variation,
 	audio,
 	categories,
 	onChange,
-	onBack,
 }: {
 	readonly variation: Variation;
 	readonly audio: AlertsAudio | null;
@@ -143,7 +175,6 @@ export function VariationHeader( {
 		readonly name: string;
 	} >;
 	readonly onChange: ( variation: Variation ) => void;
-	readonly onBack: () => void;
 } ) {
 	const conditions = variation.conditions;
 	const sound =
@@ -158,20 +189,6 @@ export function VariationHeader( {
 
 	return (
 		<div className="merchboard-alert-variation">
-			<p className="merchboard-alert-variation__editing">
-				{ sprintf(
-					/* translators: %s: name of the variation. */
-					__( 'Editing: %s', 'merchboard' ),
-					variation.name || __( 'Unnamed', 'merchboard' )
-				) }
-				<button
-					type="button"
-					className="merchboard-button merchboard-button--secondary merchboard-button--sm"
-					onClick={ onBack }
-				>
-					{ __( 'Back to the default', 'merchboard' ) }
-				</button>
-			</p>
 			<Field label={ __( 'Name of the variation', 'merchboard' ) }>
 				{ ( control ) => (
 					<input

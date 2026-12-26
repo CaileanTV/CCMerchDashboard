@@ -198,6 +198,68 @@ describe( 'the merch ad and !merch (ADR-113)', () => {
 		).toBe( SAVED.preview_url );
 	} );
 
+	it( 'is built like the product designer: tools in a rail, the saved state in the bar (phase 91)', async () => {
+		const { container } = await show( {
+			[ `GET ${ PATH }` ]: () => response( 200, SAVED ),
+			[ `GET ${ PRODUCTS }` ]: () => listResponse( [], 0, 1 ),
+		} );
+
+		const tabs = Array.from(
+			container.querySelectorAll< HTMLButtonElement >(
+				'.merchboard-studio__rail [role="tab"]'
+			)
+		);
+		const status = () =>
+			container.querySelector( '.merchboard-studio__status' )
+				?.textContent;
+		const panel = () =>
+			container.querySelector< HTMLElement >(
+				'.merchboard-studio__panel'
+			);
+		const visible = () =>
+			Array.from(
+				container.querySelectorAll< HTMLElement >(
+					'.merchboard-studio__section'
+				)
+			).filter( ( section ) => ! section.hidden ).length;
+
+		expect( tabs.map( ( tab ) => tab.textContent ) ).toEqual( [
+			'Design',
+			'Products',
+			'Pill',
+			'Timing',
+			'Look',
+		] );
+		expect( visible() ).toBe( 1 );
+		expect( status() ).toBe( 'Saved' );
+		expect(
+			container.querySelector( '.merchboard-studio__stage iframe' )
+		).not.toBeNull();
+
+		// A tool opens its panel (on a phone a sheet that "Close" folds away).
+		click( tabs[ 3 ] ?? null );
+		expect( tabs[ 3 ]?.getAttribute( 'aria-selected' ) ).toBe( 'true' );
+		expect( panel()?.dataset.open ).toBe( 'true' );
+		expect( container.textContent ).toContain( 'Timing and animation' );
+		const close = Array.from(
+			container.querySelectorAll< HTMLElement >(
+				'.merchboard-studio__section'
+			)
+		)
+			.find( ( section ) => ! section.hidden )
+			?.querySelector( '.merchboard-studio__sheet-close' );
+		click( close ?? null );
+		expect( panel()?.dataset.open ).toBe( 'false' );
+
+		click( container.querySelector( '#merchboard-merch-ad-enabled' ) );
+		expect( status() ).toBe( 'Not saved' );
+		expect( container.textContent ).toContain(
+			'The preview shows the saved ad. Save to see your changes.'
+		);
+		click( container.querySelector( '#merchboard-merch-ad-enabled' ) );
+		expect( status() ).toBe( 'Saved' );
+	} );
+
 	it( 'saves !merch and shows what the chat sees', async () => {
 		const { container, requests } = await show(
 			{

@@ -2861,6 +2861,46 @@ input:disabled + .merchboard-sounds__upload {
 	}
 }
 
+// The merch ad as a studio (phase 91): narrower choices in the tool panel
+// and the preview as large as the work table.
+.merchboard-studio .merchboard-merch-ad-designs {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.merchboard-studio .merchboard-merch-ad-grid {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+}
+
+.merchboard-merch-ad-studio .merchboard-community-campaign {
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.merchboard-studio .merchboard-merch-ad-preview {
+	max-width: min(100%, calc((100vh - 17rem) * 16 / 9));
+	margin-inline: auto;
+	box-shadow: var(--merchboard-shadow-pop);
+}
+
+.merchboard-merch-ad-empty {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 16 / 9;
+	max-width: 48rem;
+	margin: 0 auto;
+	color: var(--merchboard-text-muted);
+	background: var(--merchboard-surface);
+	border: 1px dashed var(--merchboard-border-strong);
+	border-radius: var(--merchboard-radius);
+}
+
+.merchboard-merch-ad-note {
+	margin: 0;
+	text-align: center;
+}
+
 .merchboard-merch-ad-preview {
 	position: relative;
 	max-width: 48rem;
@@ -4350,11 +4390,9 @@ input:disabled + .merchboard-sounds__upload {
 	margin: var(--merchboard-space-3) 0 0;
 }
 
-/* Alert designer 2.0 (phase 31, ADR-088): a top bar, the side panel on the
-   left and the canvas on the right; on narrow screens the panel is above. */
-// The editor takes the page's whole width, as one box (the owner's wish
-// 2026-11-03): the bar on top, the side panel and the canvas below it.
-.merchboard-main:has(.merchboard-alert-editor) {
+// The overlay designers (alert designer 2.0, ADR-088; merch ad) take the
+// page's whole width since phase 91 (ADR-155); their bar names the page.
+.merchboard-main:has(.merchboard-studio) {
 	max-width: none;
 	padding-top: var(--merchboard-space-4);
 
@@ -4376,79 +4414,346 @@ input:disabled + .merchboard-sounds__upload {
 	display: none;
 }
 
-.merchboard-alert-editor {
+// The overlay designers (phase 91, ADR-155), built like the product
+// designer: a bar, a rail of tools with one panel at a time and the stage
+// on a dotted work table. On a phone the rail is a bar at the bottom.
+.merchboard-studio {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--merchboard-space-4);
 	min-width: 0;
 }
 
-.merchboard-alert-editor__box {
-	display: grid;
-	min-width: 0;
-	overflow: hidden;
+.merchboard-studio__bar {
+	position: sticky;
+	top: 0;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--merchboard-space-2) var(--merchboard-space-4);
+	align-items: center;
+	padding: var(--merchboard-space-2) var(--merchboard-space-3);
 	background: var(--merchboard-surface);
 	border: 1px solid var(--merchboard-border);
 	border-radius: var(--merchboard-radius);
 	box-shadow: var(--merchboard-shadow);
 }
 
-.merchboard-alert-editor__bar {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--merchboard-space-3);
-	align-items: center;
-	justify-content: space-between;
-	padding: var(--merchboard-space-3) var(--merchboard-space-4);
-	color: var(--merchboard-on-inverse);
-	background: var(--merchboard-inverse-surface);
-}
-
-.merchboard-alert-editor__title {
+.merchboard-studio__title {
+	flex: 1 1 10rem;
+	min-width: 0;
 	margin: 0;
+	overflow: hidden;
 	font-size: var(--merchboard-text-lg);
+	color: var(--merchboard-heading);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.merchboard-alert-editor__bar-actions {
-	display: flex;
+// Whether the work is saved, as a small pill.
+.merchboard-studio__status {
+	display: inline-flex;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+	min-height: 2rem;
+	padding: 0 var(--merchboard-space-3);
+	margin: 0;
+	font-size: var(--merchboard-text-sm);
+	font-weight: 500;
+	color: var(--merchboard-text-muted);
+	background: var(--merchboard-surface-muted);
+	border-radius: var(--merchboard-radius-full);
+
+	&::before {
+		flex: none;
+		width: 7px;
+		height: 7px;
+		content: "";
+		background: currentcolor;
+		border-radius: 50%;
+	}
+
+	&.is-saved {
+		color: var(--merchboard-success);
+		background: var(--merchboard-success-bg);
+	}
+
+	&.is-invalid,
+	&.is-error {
+		color: var(--merchboard-danger);
+		background: var(--merchboard-danger-bg);
+	}
+}
+
+.merchboard-studio__bar-group {
+	display: inline-flex;
 	flex-wrap: wrap;
 	gap: var(--merchboard-space-2);
 	align-items: center;
 }
 
-.merchboard-alert-editor__bar-button {
-	padding: var(--merchboard-space-1) var(--merchboard-space-3);
-	font: inherit;
-	font-size: var(--merchboard-text-sm);
-	color: var(--merchboard-on-inverse);
-	cursor: pointer;
-	background: transparent;
-	border: 1px solid var(--merchboard-on-inverse);
-	border-radius: var(--merchboard-radius-full);
-
-	&[aria-expanded="true"] {
-		color: var(--merchboard-inverse-surface);
-		background: var(--merchboard-on-inverse);
-	}
-
-	&:focus-visible {
-		outline: 2px solid var(--merchboard-focus-on-inverse);
-		outline-offset: 2px;
-	}
+.merchboard-studio__bar-group--main {
+	margin-left: auto;
 }
 
-.merchboard-alert-editor__status {
-	margin: 0;
-	font-size: var(--merchboard-text-sm);
-	opacity: 0.85;
-}
-
-.merchboard-alert-editor__drawer {
+// "Help", "Browser source" and "Designs" open here, under the bar.
+.merchboard-studio__drawer {
 	display: grid;
 	gap: var(--merchboard-space-3);
 	min-width: 0;
 	padding: var(--merchboard-space-4);
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-lg);
+	box-shadow: var(--merchboard-shadow-sm);
+}
+
+.merchboard-studio__body {
+	display: grid;
+	grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
+	gap: var(--merchboard-space-4);
+	align-items: start;
+
+	@media (max-width: 960px) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.merchboard-studio__tools {
+	position: sticky;
+	top: 5rem;
+	display: grid;
+	grid-template-columns: 4.75rem minmax(0, 1fr);
+	min-height: 24rem;
+	max-height: calc(100vh - 6rem);
+	overflow: hidden;
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius);
+	box-shadow: var(--merchboard-shadow-sm);
+}
+
+.merchboard-studio__rail {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: var(--merchboard-space-1);
 	background: var(--merchboard-surface-muted);
-	border-bottom: 1px solid var(--merchboard-border);
+}
+
+.merchboard-studio__tab {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-1);
+	align-items: center;
+	padding: var(--merchboard-space-2) var(--merchboard-space-1);
+	font: inherit;
+	font-size: var(--merchboard-text-xs);
+	line-height: 1.2;
+	text-align: center;
+	color: var(--merchboard-text-muted);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--merchboard-radius-sm);
+
+	&:hover {
+		color: var(--merchboard-heading);
+	}
+
+	&[aria-selected="true"] {
+		font-weight: 600;
+		color: var(--merchboard-selected-text);
+		background: var(--merchboard-selected-bg);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--merchboard-focus);
+		outline-offset: -2px;
+	}
+}
+
+// The panel scrolls on its own beside the stage.
+.merchboard-studio__panel {
+	min-width: 0;
+	padding: var(--merchboard-space-3);
+	overflow-y: auto;
+}
+
+.merchboard-studio__section {
+	display: grid;
+	gap: var(--merchboard-space-3);
+	min-width: 0;
+}
+
+.merchboard-studio__panel-head {
+	display: flex;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+	justify-content: space-between;
+}
+
+.merchboard-studio__panel-title {
+	margin: 0;
+	font-size: var(--merchboard-text-md);
+	font-weight: 600;
+	color: var(--merchboard-heading);
+}
+
+.merchboard-studio__drawer-close,
+.merchboard-studio__sheet-close {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	padding: 0 var(--merchboard-space-4);
+	font: inherit;
+	font-weight: 500;
+	color: var(--merchboard-heading);
+	cursor: pointer;
+	background: var(--merchboard-surface-muted);
+	border: 0;
+	border-radius: var(--merchboard-radius-full);
+
+	&:focus-visible {
+		outline: 2px solid var(--merchboard-focus);
+		outline-offset: 2px;
+	}
+}
+
+.merchboard-studio__sheet-close {
+	display: none;
+}
+
+.merchboard-studio__stage {
+	display: grid;
+	gap: var(--merchboard-space-3);
+	min-width: 0;
+}
+
+// The dotted work table the overlay lies on, as in a drawing program.
+.merchboard-studio__table {
+	min-width: 0;
+	padding: var(--merchboard-space-6) var(--merchboard-space-4);
+	background-color: var(--merchboard-surface-muted);
+	background-image: radial-gradient(var(--merchboard-border-strong) 1px, transparent 1.5px);
+	background-size: 18px 18px;
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-lg);
+}
+
+// A row of choices that look like one control (the stage's background).
+.merchboard-studio__segment {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	background: var(--merchboard-surface-muted);
+	border-radius: var(--merchboard-radius-full);
+
+	button {
+		min-height: 2.25rem;
+		padding: 0 var(--merchboard-space-3);
+		font: inherit;
+		font-size: var(--merchboard-text-sm);
+		color: var(--merchboard-text-muted);
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: var(--merchboard-radius-full);
+
+		&[aria-pressed="true"] {
+			font-weight: 600;
+			color: var(--merchboard-heading);
+			background: var(--merchboard-surface);
+			box-shadow: var(--merchboard-shadow-sm);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--merchboard-focus);
+			outline-offset: 1px;
+		}
+	}
+}
+
+// On a phone the rail is a bar at the bottom and the panel a sheet above it.
+@media (max-width: 960px) {
+
+	.merchboard-studio {
+		padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.merchboard-studio__tools {
+		position: static;
+		display: block;
+		min-height: 0;
+		max-height: none;
+		overflow: visible;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	.merchboard-studio__rail {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 30;
+		flex-direction: row;
+		justify-content: space-around;
+		padding: var(--merchboard-space-1) var(--merchboard-space-2) calc(var(--merchboard-space-1) + env(safe-area-inset-bottom, 0px));
+		overflow-x: auto;
+		background: var(--merchboard-surface);
+		border-top: 1px solid var(--merchboard-border);
+		box-shadow: var(--merchboard-shadow-pop);
+	}
+
+	.merchboard-studio__tab {
+		flex: 1 0 3.75rem;
+		min-height: 52px;
+	}
+
+	.merchboard-studio__panel {
+		position: fixed;
+		inset: auto 0 calc(4.25rem + env(safe-area-inset-bottom, 0px));
+		z-index: 29;
+		max-height: 62vh;
+		padding: var(--merchboard-space-4);
+		background: var(--merchboard-surface);
+		border-top: 1px solid var(--merchboard-border);
+		border-radius: var(--merchboard-radius-lg) var(--merchboard-radius-lg) 0 0;
+		box-shadow: var(--merchboard-shadow-pop);
+
+		&[data-open="false"] {
+			display: none;
+		}
+	}
+
+	.merchboard-studio__sheet-close {
+		display: inline-flex;
+	}
+
+	.merchboard-studio__bar-group--main {
+		width: 100%;
+		margin-left: 0;
+	}
+}
+
+// Focus mode, as in the product designer: the whole width on a big screen;
+// the menu stays one click away in the top bar.
+@media (min-width: $merchboard-lg) {
+
+	.merchboard-layout:has(.merchboard-studio) {
+
+		.merchboard-sidebar {
+			display: none;
+		}
+
+		.merchboard-topbar__menu-button {
+			display: inline-block !important;
+		}
+
+		.merchboard-mobile-nav:not([hidden]) {
+			display: block !important;
+		}
+	}
 }
 
 .merchboard-alert-editor__help {
@@ -4465,40 +4770,11 @@ input:disabled + .merchboard-sounds__upload {
 	border-radius: var(--merchboard-radius-sm);
 }
 
-.merchboard-alert-editor__main {
+// A section's own panel in the tool rail (phase 91): open, no heading.
+.merchboard-alert-panel--rail {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	align-items: start;
-
-	@media (min-width: $merchboard-lg) {
-		grid-template-columns: minmax(20rem, 26rem) minmax(0, 1fr);
-	}
-}
-
-// The side panel scrolls on its own beside the canvas on wide screens.
-.merchboard-alert-editor__side {
-	display: grid;
-	align-content: start;
-	min-width: 0;
-	border-bottom: 1px solid var(--merchboard-border);
-
-	@media (min-width: $merchboard-lg) {
-		max-height: calc(100vh - 12rem);
-		overflow-y: auto;
-		border-right: 1px solid var(--merchboard-border);
-		border-bottom: 0;
-	}
-}
-
-.merchboard-alert-editor__stage {
-	min-width: 0;
-	padding: var(--merchboard-space-4);
-	background: var(--merchboard-surface-muted);
-
-	@media (min-width: $merchboard-lg) {
-		position: sticky;
-		top: 0;
-	}
+	gap: var(--merchboard-space-3);
+	border-bottom: 0;
 }
 
 // A panel of the side bar and a section inside it.
@@ -4870,12 +5146,45 @@ html:has(.merchboard-alert-editor) {
 	border: 1px solid var(--merchboard-border);
 	border-radius: var(--merchboard-radius);
 
-	&.has-grid {
+	// The grid lies over the chosen background (phase 91).
+	&.has-grid::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
 		background-image:
 			linear-gradient(var(--merchboard-border-strong) 1px, transparent 1px),
 			linear-gradient(90deg, var(--merchboard-border-strong) 1px, transparent 1px);
 		background-size: var(--alert-grid) var(--alert-grid);
 	}
+}
+
+// The stage's backgrounds (phase 91): a dark stream, a light one, or the
+// checkerboard above (OBS sees through the overlay).
+.merchboard-alert-canvas[data-background="stream"] .merchboard-alert-canvas__stage {
+	background:
+		radial-gradient(60% 80% at 75% 30%, var(--merchboard-stage-stream-glow), transparent 65%),
+		var(--merchboard-stage-stream);
+}
+
+.merchboard-alert-canvas[data-background="light"] .merchboard-alert-canvas__stage {
+	background: var(--merchboard-stage-light);
+}
+
+// In the designer the screen lies on the dotted work table, as large as the
+// height allows with the bar and the toolbar on the screen.
+.merchboard-studio .merchboard-alert-canvas__viewport {
+	max-width: min(100%, calc((100vh - 17rem) * 16 / 9 + 2rem));
+	padding: var(--merchboard-space-6) var(--merchboard-space-4);
+	background-color: var(--merchboard-surface-muted);
+	background-image: radial-gradient(var(--merchboard-border-strong) 1px, transparent 1.5px);
+	background-size: 18px 18px;
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-lg);
+}
+
+.merchboard-studio .merchboard-alert-canvas__stage {
+	box-shadow: var(--merchboard-shadow-pop);
 }
 
 .merchboard-alert-canvas__screen {
@@ -4988,7 +5297,7 @@ html:has(.merchboard-alert-editor) {
 	padding: var(--merchboard-space-1);
 	background: var(--merchboard-surface);
 	border: 1px solid var(--merchboard-border);
-	border-radius: var(--merchboard-radius);
+	border-radius: var(--merchboard-radius-full);
 	box-shadow: var(--merchboard-shadow);
 }
 
@@ -5011,12 +5320,6 @@ html:has(.merchboard-alert-editor) {
 	&[aria-pressed="true"] {
 		color: var(--merchboard-selected-text);
 		background: var(--merchboard-selected-bg);
-	}
-
-	&.is-primary {
-		font-weight: 600;
-		color: var(--merchboard-on-inverse);
-		background: var(--merchboard-primary);
 	}
 
 	&:disabled {
@@ -5064,22 +5367,25 @@ html:has(.merchboard-alert-editor) {
 	gap: var(--merchboard-space-1);
 }
 
+// The variation's name, conditions and sound (the Variations tool).
 .merchboard-alert-variation {
 	display: grid;
 	gap: var(--merchboard-space-3);
-	padding: var(--merchboard-space-4);
-	background: var(--merchboard-selected-bg);
-	border-bottom: 1px solid var(--merchboard-border);
 }
 
+// Which variation is edited, above the canvas (phase 91).
 .merchboard-alert-variation__editing {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--merchboard-space-2);
 	align-items: center;
 	justify-content: space-between;
+	padding: var(--merchboard-space-2) var(--merchboard-space-2) var(--merchboard-space-2) var(--merchboard-space-4);
 	margin: 0;
 	font-weight: 600;
+	color: var(--merchboard-selected-text);
+	background: var(--merchboard-selected-bg);
+	border-radius: var(--merchboard-radius-full);
 }
 
 .merchboard-alert-variation__categories {

@@ -36,6 +36,10 @@
 	--merchboard-surface: #fff;
 	--merchboard-surface-muted: #f7f8f9;
 	--merchboard-mockup-ground: #fff; // Behind a product photo, as on its finished image, in both themes.
+	// The overlay designers' stage (phase 91), the same in both themes.
+	--merchboard-stage-stream: #121b22;
+	--merchboard-stage-stream-glow: #2c5d6b;
+	--merchboard-stage-light: #e3e9ec;
 	--merchboard-border: #e4e7ea; // Decorative separators only.
 	--merchboard-border-hover: #bbced5; // A card or control under the pointer (decorative).
 	--merchboard-border-strong: #7f8a94; // >= 3:1: control boundaries, essential graphics.
@@ -221,6 +225,9 @@
 	--merchboard-surface: #1b222a;
 	--merchboard-surface-muted: #222a33;
 	--merchboard-mockup-ground: #fff;
+	--merchboard-stage-stream: #121b22;
+	--merchboard-stage-stream-glow: #2c5d6b;
+	--merchboard-stage-light: #e3e9ec;
 	--merchboard-border: #2c3641;
 	--merchboard-border-hover: #46606a;
 	--merchboard-border-strong: #6e7a86;

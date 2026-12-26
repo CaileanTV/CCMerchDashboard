@@ -1,8 +1,9 @@
 /**
- * The alert designer (alert designer 2.0, ADR-088): a top bar, the side
- * panel and the canvas. The owner's choice 2026-11-03: in the style of
- * StreamElements, not a copy. "Merch alert" is open from the start with its
- * sections below it; "Position, size and style" is at the bottom.
+ * The alert designer (alert designer 2.0, ADR-088), built like the product
+ * designer since phase 91 (ADR-155): a bar with the frequent actions (undo,
+ * play, test alert) and the rare ones under "More", a rail of tools with one
+ * panel at a time ("Merch alert" first, "Position" last) and the canvas on a
+ * dotted work table. On a phone the tools are a bar at the bottom.
  *
  * Every change is one undo step (a drag is one step) and is saved
  * automatically a moment after the last one (AUTOSAVE_DELAY); invalid
@@ -21,6 +22,13 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import type { ApiError } from '../../../api/client';
 import { ApiErrorState } from '../../../components/ApiErrorState';
+import { Button } from '../../../components/Button';
+import { StudioTools } from '../../../components/StudioTools';
+import type {
+	StageBackground,
+	StudioTab,
+} from '../../../components/StudioTools';
+import { IconButton, MoreMenu } from '../../designer/EditorChrome';
 import { NUMBER_FIELDS, TEMPLATE_MAX_LENGTH } from '../../../types/alerts';
 import type {
 	AlertFontOption,
@@ -43,6 +51,7 @@ import {
 } from './AlertPanels';
 import type { EditorFields } from './AlertPanels';
 import { lookOf, sampleParts } from './look';
+import { PanelRail } from './Panel';
 import {
 	canAddVariation,
 	followBox,
@@ -50,7 +59,11 @@ import {
 	variationView,
 	writeVariation,
 } from './variations';
-import { VariationHeader, VariationsSection } from './VariationsPanel';
+import {
+	VariationBanner,
+	VariationHeader,
+	VariationsSection,
+} from './VariationsPanel';
 
 /** Waiting time after the last change before it is saved (ms). */
 export const AUTOSAVE_DELAY = 800;
@@ -127,6 +140,9 @@ interface Document {
 
 /** Drawers of the top bar. */
 type Drawer = 'source' | 'designs' | 'help' | null;
+
+/** The tools of the rail. */
+type Tool = 'merch' | 'variations' | 'tts' | 'text' | 'animation' | 'position';
 
 interface Props {
 	readonly settings: OverlaySettings;
@@ -214,6 +230,12 @@ export function AlertEditor( {
 	const [ drawer, setDrawer ] = useState< Drawer >( null );
 	const [ testing, setTesting ] = useState( false );
 	const [ playRequest, setPlayRequest ] = useState( 0 );
+	const [ playing, setPlaying ] = useState( false );
+	const [ tool, setTool ] = useState< Tool >( 'merch' );
+	// The phone's sheet; on a big screen the panel is always shown.
+	const [ sheet, setSheet ] = useState( false );
+	const [ background, setBackground ] =
+		useState< StageBackground >( 'stream' );
 	const saved = useRef( JSON.stringify( { settings, layout } ) );
 	const latest = useRef( doc.value );
 	const saving = useRef( false );
@@ -423,198 +445,300 @@ export function AlertEditor( {
 		]
 	);
 
-	const drawerButton = ( which: Exclude< Drawer, null >, label: string ) => (
-		<button
-			type="button"
-			className="merchboard-alert-editor__bar-button"
-			aria-expanded={ drawer === which }
-			onClick={ () => setDrawer( drawer === which ? null : which ) }
-		>
-			{ label }
-		</button>
-	);
+	const choose = ( next: Tool ) => {
+		setTool( next );
+		setSheet( true );
+	};
+
+	const moreItems = [
+		{
+			id: 'help',
+			label: __( 'Help', 'merchboard' ),
+			onSelect: () => setDrawer( 'help' ),
+		},
+		...( browserSource === null
+			? []
+			: [
+					{
+						id: 'source',
+						label: __( 'Browser source', 'merchboard' ),
+						onSelect: () => setDrawer( 'source' ),
+					},
+				] ),
+		...( designs === null
+			? []
+			: [
+					{
+						id: 'designs',
+						label: __( 'Designs', 'merchboard' ),
+						onSelect: () => setDrawer( 'designs' ),
+					},
+				] ),
+	];
+
+	const drawerTitle = {
+		help: __( 'Help', 'merchboard' ),
+		source: __( 'Browser source', 'merchboard' ),
+		designs: __( 'Designs', 'merchboard' ),
+	};
+
+	const tabs: ReadonlyArray< StudioTab< Tool > > = [
+		{
+			key: 'merch',
+			label: __( 'Merch alert', 'merchboard' ),
+			icon: 'product',
+			content: (
+				<MerchAlertPanel
+					fields={ fields }
+					sounds={ variation === undefined ? sounds : null }
+					isDefault={ variation === undefined }
+				/>
+			),
+		},
+		{
+			key: 'variations',
+			label: __( 'Variations', 'merchboard' ),
+			icon: 'variations',
+			content:
+				variation === undefined ? (
+					<VariationsSection
+						variations={ overlayValues.variations }
+						canAdd={ canAddVariation( overlayValues ) }
+						onAdd={ () => {
+							const added = newVariation(
+								overlayValues,
+								doc.value.layout,
+								sprintf(
+									/* translators: %d: number of the variation. */
+									__( 'Variation %d', 'merchboard' ),
+									overlayValues.variations.length + 1
+								)
+							);
+							setVariations( [
+								...overlayValues.variations,
+								added,
+							] );
+							setEditing( added.id );
+						} }
+						onEdit={ setEditing }
+						onChange={ setVariations }
+					/>
+				) : (
+					<VariationHeader
+						variation={ variation }
+						audio={ audio }
+						categories={ audio?.categories ?? [] }
+						onChange={ ( next ) =>
+							setVariations(
+								overlayValues.variations.map( ( item ) =>
+									item.id === next.id ? next : item
+								)
+							)
+						}
+					/>
+				),
+		},
+		{
+			key: 'tts',
+			label: __( 'Read-out', 'merchboard' ),
+			title: __( 'Read-out (TTS)', 'merchboard' ),
+			icon: 'voice',
+			content: (
+				<TtsSection fields={ fields } available={ ttsAvailable } />
+			),
+		},
+		{
+			key: 'text',
+			label: __( 'Text', 'merchboard' ),
+			icon: 'text',
+			content: (
+				<TextSection
+					fields={ fields }
+					fonts={ fonts }
+					fontApproved={ fontApproved }
+				/>
+			),
+		},
+		{
+			key: 'animation',
+			label: __( 'Animation', 'merchboard' ),
+			icon: 'animation',
+			content: (
+				<AnimationSection
+					fields={ fields }
+					images={ images }
+					onSaved={ onSaved }
+					notify={ notify }
+					onPlay={ () => setPlayRequest( ( count ) => count + 1 ) }
+				/>
+			),
+		},
+		{
+			key: 'position',
+			label: __( 'Position', 'merchboard' ),
+			title: __( 'Position, size and style', 'merchboard' ),
+			icon: 'position',
+			content: <PositionPanel fields={ fields } />,
+		},
+	];
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Undo and redo for the whole editor; every control has its own keys.
-		<div className="merchboard-alert-editor" onKeyDown={ keys }>
+		<div
+			className="merchboard-alert-editor merchboard-studio"
+			onKeyDown={ keys }
+		>
 			{ controls }
-			<div className="merchboard-alert-editor__box">
-				<div className="merchboard-alert-editor__bar">
-					<h2 className="merchboard-alert-editor__title">
-						{ __( 'Alert designer', 'merchboard' ) }
-					</h2>
-					<div className="merchboard-alert-editor__bar-actions">
-						{ drawerButton( 'help', __( 'Help', 'merchboard' ) ) }
-						{ browserSource !== null &&
-							drawerButton(
-								'source',
-								__( 'Browser source', 'merchboard' )
-							) }
-						{ designs !== null &&
-							drawerButton(
-								'designs',
-								__( 'Designs', 'merchboard' )
-							) }
-						<p
-							className="merchboard-alert-editor__status"
-							role="status"
-							aria-live="polite"
+			<div className="merchboard-studio__bar">
+				<h2 className="merchboard-studio__title">
+					{ __( 'Alert designer', 'merchboard' ) }
+				</h2>
+				<p
+					className={ `merchboard-studio__status is-${ status }` }
+					role="status"
+					aria-live="polite"
+				>
+					{ statusText( status ) }
+				</p>
+				<div className="merchboard-studio__bar-group">
+					<IconButton
+						icon="undo"
+						label={ __( 'Undo', 'merchboard' ) }
+						onClick={ doc.undo }
+						disabled={ ! doc.canUndo }
+					/>
+					<IconButton
+						icon="redo"
+						label={ __( 'Redo', 'merchboard' ) }
+						onClick={ doc.redo }
+						disabled={ ! doc.canRedo }
+					/>
+					<MoreMenu items={ moreItems } />
+				</div>
+				<div className="merchboard-studio__bar-group merchboard-studio__bar-group--main">
+					<Button
+						variant="secondary"
+						size="sm"
+						disabled={ playing }
+						onClick={ () =>
+							setPlayRequest( ( count ) => count + 1 )
+						}
+					>
+						{ __( 'Play', 'merchboard' ) }
+					</Button>
+					<Button
+						size="sm"
+						isBusy={ testing }
+						onClick={ () => void test() }
+					>
+						{ __( 'Test alert', 'merchboard' ) }
+					</Button>
+				</div>
+			</div>
+			{ drawer !== null && (
+				<div
+					className="merchboard-studio__drawer"
+					role="region"
+					aria-label={ drawerTitle[ drawer ] }
+				>
+					<div className="merchboard-studio__panel-head">
+						<h2 className="merchboard-studio__panel-title">
+							{ drawerTitle[ drawer ] }
+						</h2>
+						<button
+							type="button"
+							className="merchboard-studio__drawer-close"
+							onClick={ () => setDrawer( null ) }
 						>
-							{ statusText( status ) }
-						</p>
+							{ __( 'Close', 'merchboard' ) }
+						</button>
 					</div>
+					{ drawer === 'help' && (
+						<div className="merchboard-alert-editor__help">
+							<p>
+								{ __(
+									'Design the alert on the canvas: drag it to place it and its corners to size it; in the layout Free, drag the image and the texts one by one. Change what it shows and how with the tools beside it. Everything is saved automatically, and your open overlay reloads with the new look.',
+									'merchboard'
+								) }
+							</p>
+							<p>
+								{ __(
+									'Play shows the alert here with its animations; Test alert sends one to your overlay in OBS.',
+									'merchboard'
+								) }
+							</p>
+						</div>
+					) }
+					{ drawer === 'source' && browserSource }
+					{ drawer === 'designs' && designs }
 				</div>
-				{ drawer !== null && (
-					<div className="merchboard-alert-editor__drawer">
-						{ drawer === 'help' && (
-							<div className="merchboard-alert-editor__help">
-								<p>
-									{ __(
-										'Design the alert on the right: drag it to place it and its corners to size it; in the layout Free, drag the image and the texts one by one. Change what it shows and how in the panel on the left. Everything is saved automatically, and your open overlay reloads with the new look.',
-										'merchboard'
-									) }
-								</p>
-								<p>
-									{ __(
-										'Play shows the alert here with its animations; Test alert sends one to your overlay in OBS.',
-										'merchboard'
-									) }
-								</p>
-							</div>
-						) }
-						{ drawer === 'source' && browserSource }
-						{ drawer === 'designs' && designs }
-					</div>
-				) }
-				{ saveError !== null && <ApiErrorState error={ saveError } /> }
-				{ Object.keys( errors ).length > 0 && (
-					<ul
-						className="merchboard-alert-editor__errors"
-						role="alert"
-					>
-						{ Object.values( errors ).map( ( message ) => (
-							<li key={ message }>{ message }</li>
-						) ) }
-					</ul>
-				) }
-				<div className="merchboard-alert-editor__main">
-					<aside
-						className="merchboard-alert-editor__side"
-						aria-label={ __( 'Alert settings', 'merchboard' ) }
-					>
-						{ variation !== undefined && (
-							<VariationHeader
-								variation={ variation }
-								audio={ audio }
-								categories={ audio?.categories ?? [] }
-								onChange={ ( next ) =>
-									setVariations(
-										overlayValues.variations.map(
-											( item ) =>
-												item.id === next.id
-													? next
-													: item
-										)
-									)
-								}
-								onBack={ () => setEditing( '' ) }
-							/>
-						) }
-						<MerchAlertPanel
-							fields={ fields }
-							sounds={ variation === undefined ? sounds : null }
-							isDefault={ variation === undefined }
+			) }
+			{ saveError !== null && <ApiErrorState error={ saveError } /> }
+			{ Object.keys( errors ).length > 0 && (
+				<ul className="merchboard-alert-editor__errors" role="alert">
+					{ Object.values( errors ).map( ( message ) => (
+						<li key={ message }>{ message }</li>
+					) ) }
+				</ul>
+			) }
+			<div className="merchboard-studio__body">
+				<PanelRail.Provider value>
+					<StudioTools
+						label={ __( 'Alert settings', 'merchboard' ) }
+						tabs={ tabs }
+						active={ tool }
+						open={ sheet }
+						onSelect={ choose }
+						onClose={ () => setSheet( false ) }
+					/>
+				</PanelRail.Provider>
+				<section
+					className="merchboard-studio__stage"
+					aria-label={ __( 'Canvas', 'merchboard' ) }
+				>
+					{ variation !== undefined && (
+						<VariationBanner
+							variation={ variation }
+							onBack={ () => setEditing( '' ) }
 						/>
-						{ variation === undefined && (
-							<VariationsSection
-								variations={ overlayValues.variations }
-								canAdd={ canAddVariation( overlayValues ) }
-								onAdd={ () => {
-									const added = newVariation(
-										overlayValues,
-										doc.value.layout,
-										sprintf(
-											/* translators: %d: number of the variation. */
-											__( 'Variation %d', 'merchboard' ),
-											overlayValues.variations.length + 1
-										)
-									);
-									setVariations( [
-										...overlayValues.variations,
-										added,
-									] );
-									setEditing( added.id );
-								} }
-								onEdit={ setEditing }
-								onChange={ setVariations }
-							/>
-						) }
-						<TtsSection
-							fields={ fields }
-							available={ ttsAvailable }
-						/>
-						<TextSection
-							fields={ fields }
-							fonts={ fonts }
-							fontApproved={ fontApproved }
-						/>
-						<AnimationSection
-							fields={ fields }
-							images={ images }
-							onSaved={ onSaved }
-							notify={ notify }
-							onPlay={ () =>
-								setPlayRequest( ( count ) => count + 1 )
-							}
-						/>
-						<PositionPanel fields={ fields } />
-					</aside>
-					<section
-						className="merchboard-alert-editor__stage"
-						aria-label={ __( 'Canvas', 'merchboard' ) }
-					>
-						<AlertCanvas
-							settings={ values }
-							layout={ view.layout }
-							look={ look }
-							sample={ sample }
-							sound={ sound }
-							onBegin={ doc.checkpoint }
-							onLive={ ( nextSettings, nextLayout ) =>
-								doc.live( apply( nextSettings, nextLayout ) )
-							}
-							onEnd={ doc.settle }
-							onChange={ ( nextSettings, nextLayout ) =>
-								doc.set( apply( nextSettings, nextLayout ) )
-							}
-							canUndo={ doc.canUndo }
-							canRedo={ doc.canRedo }
-							onUndo={ doc.undo }
-							onRedo={ doc.redo }
-							onTest={ () => void test() }
-							testing={ testing }
-							playRequest={ playRequest }
-							lookKey={ editingId }
-							onConvert={ ( next ) => {
-								const converted = apply(
-									next.settings,
-									next.layout
-								);
+					) }
+					<AlertCanvas
+						settings={ values }
+						layout={ view.layout }
+						look={ look }
+						sample={ sample }
+						sound={ sound }
+						onBegin={ doc.checkpoint }
+						onLive={ ( nextSettings, nextLayout ) =>
+							doc.live( apply( nextSettings, nextLayout ) )
+						}
+						onEnd={ doc.settle }
+						onChange={ ( nextSettings, nextLayout ) =>
+							doc.set( apply( nextSettings, nextLayout ) )
+						}
+						playRequest={ playRequest }
+						onPlaying={ setPlaying }
+						background={ background }
+						onBackground={ setBackground }
+						lookKey={ editingId }
+						onConvert={ ( next ) => {
+							const converted = apply(
+								next.settings,
+								next.layout
+							);
 
-								// It follows the drawing (ADR-109): part of the current step, and
-								// on its own it is saved with the creator's next change.
-								if (
-									JSON.stringify( doc.value ) ===
-									saved.current
-								) {
-									saved.current = JSON.stringify( converted );
-								}
+							// It follows the drawing (ADR-109): part of the current step, and
+							// on its own it is saved with the creator's next change.
+							if (
+								JSON.stringify( doc.value ) === saved.current
+							) {
+								saved.current = JSON.stringify( converted );
+							}
 
-								doc.live( converted );
-							} }
-						/>
-					</section>
-				</div>
+							doc.live( converted );
+						} }
+					/>
+				</section>
 			</div>
 		</div>
 	);
