@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-26T13:43:02+00:00\n"
+"PO-Revision-Date: 2026-12-26T14:06:34+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -23110,9 +23110,8 @@ msgid "Your profit is %s. Customers pay only the price without profit, and you e
 msgstr "Din fortjeneste er %s. Kunderne betaler kun prisen uden fortjeneste, og du tjener ikke noget på produktet. Vil du lægge produktet op uden fortjeneste?"
 
 #: build/dashboard.js:110
-#: build/dashboard.js:170
-msgid "Send for approval"
-msgstr "Send til godkendelse"
+msgid "Set price and send for approval"
+msgstr "Sæt pris og send til godkendelse"
 
 #: build/dashboard.js:110
 msgid "Main product image in the shop"
@@ -25217,6 +25216,10 @@ msgstr "Adgangskode"
 #: build/dashboard.js:170
 msgid "Change your password"
 msgstr "Skift din adgangskode"
+
+#: build/dashboard.js:170
+msgid "Send for approval"
+msgstr "Send til godkendelse"
 
 #: build/dashboard.js:170
 msgid "Sales per week (incl. VAT)"
