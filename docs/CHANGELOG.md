@@ -4,6 +4,18 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-26
+
+Nyt udseende. Ingen databaseændringer.
+
+- **Ændret:** dashboardet ligner CCMerch.dk (fase 90, ADR-154): fonten Jost (ligger i pluginnet og hentes aldrig fra Google), petrol som hovedfarve, skiferblå overskrifter, runde knapper og kort med 16 px hjørner. Login- og tilmeldingssiden har samme farver og skrift.
+- **Ændret:** temaerne er nu Lys, Mørk og Følg enheden, valgt med tre kort under Profil. De fem farvede mørke temaer udgår; et gemt farvet mørkt tema vises som Mørk uden at creatoren skal gøre noget.
+- **Ændret:** menuen har navn og "Log ud" nederst, og topbaren har menu, logo og klokke.
+- **Tilføjet:** Overblik har et velkomstbånd med status, rabatkoden bag et øje (den vises først, når man klikker) og "Lav et nyt design". Nøgletallene viser ændringen mod forrige periode og en lille søjlerække. Der er en graf over salg pr. dag med forrige periode stiplet, "Bedst sælgende", "Kræver opmærksomhed" (afviste designs og kladder) og "Seneste ordrer".
+- **Ændret:** produktdesigneren har fået ny opbygning. Værktøjerne står som ikoner, og Lag er et værktøj for sig. De sjældne handlinger ligger i en ⋯-menu, og det valgte element har en værktøjslinje over lærredet. Sider, farver og zoom står under lærredet. På store skærme viger sidemenuen for designeren, og på telefon er værktøjerne en bundlinje med panelet som et ark.
+- **Ændret:** pris og fortjeneste (inkl. moms, samme beregning) sættes i "Send til godkendelse". Designerens højre kolonne viser kun kundens pris; uden fortjeneste står der, at prisen er udregnet fra grundprisen.
+- **Ændret:** Produkter vises som kort som i shoppen.
+
 ## [2.22.0] - 2026-12-23
 
 Ny funktion. Ingen databaseændringer.

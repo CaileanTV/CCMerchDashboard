@@ -562,6 +562,16 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 89.1–89.3 bygget (ADR-153): billede pr. model i butikken og kataloget, tests og docs.
 - [ ] Testpakke på stg sammen med fase 86–88; CI grøn; tag `v2.22.0` efter projektejerens OK.
 
+### Fase 90 – Et udseende som CCMerch.dk med Lys og Mørk (ADR-154, version 2.23.0, projektejerens ønske 2026-12-26)
+
+- [x] Forslag og klikbar mockup; projektejeren godkendte hele fasen 2026-12-26 med to krav: priser i designeren er inkl. moms, og rabatkoden på forsiden skjules bag et øje.
+- [x] 90.2–90.3 farver, Jost og temaerne Lys, Mørk og Følg enheden (1b595309).
+- [x] 90.4–90.5 skallen og Overblik (c52dda95).
+- [x] 90.6 produktdesigneren (0f253603) og pris og fortjeneste i "Send til godkendelse" efter projektejerens valg (213dc514).
+- [x] 90.7 Produkter som kort og tilmeldingssiden (e7ba125f).
+- [x] 90.8 oversættelser, docs, eget review (en ventende sletning lå over produktnavnet; rettet) og versions-bump 2.23.0.
+- [ ] Testpakke på stg; CI grøn; tag `v2.23.0` efter projektejerens OK. 2.22.0 venter stadig på sin egen stg-test.
+
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 
 - [x] Koden er den samme som 2.20.0; testpakken 2.21.0 blev aldrig udgivet, og dens indhold er fjernet. Versions-bump 2.21.1, så stg med testpakken 2.21.0 kan opdateres.
