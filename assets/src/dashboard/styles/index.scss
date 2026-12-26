@@ -3186,11 +3186,11 @@ input:disabled + .merchboard-sounds__upload {
 
 .merchboard-product-designer__body {
 	display: grid;
-	grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr) minmax(18rem, 21rem);
+	grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr) minmax(17rem, 21rem);
 	gap: var(--merchboard-space-4);
 	align-items: start;
 
-	@media (max-width: 1360px) {
+	@media (max-width: 1199px) {
 		grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
 	}
 
@@ -3210,7 +3210,7 @@ input:disabled + .merchboard-sounds__upload {
 	gap: var(--merchboard-space-4);
 	min-width: 0;
 
-	@media (max-width: 1360px) {
+	@media (max-width: 1199px) {
 		grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
 		grid-column: 1 / -1;
 		align-items: start;
@@ -5730,6 +5730,65 @@ html:has(.merchboard-alert-editor) {
 			z-index: var(--merchboard-z-nav);
 			margin-right: -16rem;
 			box-shadow: var(--merchboard-shadow-pop);
+		}
+
+		// The designers fit the screen (stg test of 2.24.0): the page does not
+		// scroll, only a long tool panel or the right column scrolls in
+		// itself, and the work table is no taller than the space left. The
+		// height left below the top bar (65px), the bar and the gaps.
+		$work-height: calc(100dvh - 65px - 6.75rem);
+
+		.merchboard-main {
+			padding: var(--merchboard-space-4) var(--merchboard-space-6);
+		}
+
+		.merchboard-product-designer__bar,
+		.merchboard-studio__bar {
+			position: static;
+		}
+
+		.merchboard-product-designer__left,
+		.merchboard-studio__tools {
+			position: sticky;
+			top: calc(65px + var(--merchboard-space-4));
+		}
+
+		.merchboard-product-designer__tools,
+		.merchboard-studio__tools {
+			height: #{$work-height};
+			min-height: 20rem;
+			max-height: none;
+		}
+
+		.merchboard-product-designer__panel {
+			min-height: 0;
+			overflow-y: auto;
+		}
+
+		// Room for the element's toolbar above and the sides, colours and
+		// zoom below.
+		.merchboard-product-designer__viewport {
+			max-height: calc(#{$work-height} - 7.5rem);
+		}
+
+		.merchboard-merch-ad-studio {
+			margin-top: 0;
+		}
+
+		// Room for the table's padding, the note and the OBS card below.
+		.merchboard-studio .merchboard-merch-ad-preview {
+			max-width: min(100%, calc((#{$work-height} - 18rem) * 16 / 9));
+		}
+
+		@media (min-width: 1200px) {
+
+			.merchboard-product-designer__inspector {
+				position: sticky;
+				top: calc(65px + var(--merchboard-space-4));
+				max-height: #{$work-height};
+				padding-right: 2px;
+				overflow-y: auto;
+			}
 		}
 
 		.merchboard-topbar__menu-button {

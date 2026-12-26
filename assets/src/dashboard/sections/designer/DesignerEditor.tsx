@@ -476,7 +476,12 @@ function Editor( props: EditorProps ) {
 		primaryImage: draft.primaryImage,
 	} );
 	const [ stageError, setStageError ] = useState( false );
-	const [ displayWidth, setDisplayWidth ] = useState( DISPLAY_WIDTH );
+	// The free space beside the tools: width, and height where the CSS caps
+	// the work table (the designer fits the screen on a big one).
+	const [ space, setSpace ] = useState( {
+		width: DISPLAY_WIDTH,
+		height: Number.POSITIVE_INFINITY,
+	} );
 	const viewport = useRef< HTMLDivElement | null >( null );
 	const canvasElement = useRef< HTMLCanvasElement | null >( null );
 	const stage = useRef< FabricStage | null >( null );
@@ -675,6 +680,20 @@ function Editor( props: EditorProps ) {
 	const hex =
 		base.colors.find( ( color ) => color.key === previewColor )?.hex ??
 		'#ffffff';
+	const displayWidth = Math.round(
+		Math.min(
+			DISPLAY_LIMITS[ 1 ],
+			Math.max(
+				DISPLAY_LIMITS[ 0 ],
+				view === undefined
+					? space.width
+					: Math.min(
+							space.width,
+							( space.height * view.width ) / view.height
+						)
+			)
+		)
+	);
 	const displayHeight =
 		view === undefined
 			? 0
@@ -904,26 +923,36 @@ function Editor( props: EditorProps ) {
 			return undefined;
 		}
 
-		const observer = new ResizeObserver( () => {
+		const measureSpace = () => {
 			const style = getComputedStyle( element );
-			const free =
+			const width =
 				element.clientWidth -
 				parseFloat( style.paddingLeft ) -
 				parseFloat( style.paddingRight );
+			// "none" (small screens) leaves the height free.
+			const cap = parseFloat( style.maxHeight );
+			const height = Number.isFinite( cap )
+				? cap -
+					parseFloat( style.paddingTop ) -
+					parseFloat( style.paddingBottom )
+				: Number.POSITIVE_INFINITY;
 
-			setDisplayWidth(
-				Math.round(
-					Math.min(
-						DISPLAY_LIMITS[ 1 ],
-						Math.max( DISPLAY_LIMITS[ 0 ], free )
-					)
-				)
+			setSpace( ( current ) =>
+				current.width === width && current.height === height
+					? current
+					: { width, height }
 			);
-		} );
+		};
+		const observer = new ResizeObserver( measureSpace );
 
 		observer.observe( element );
+		// The cap follows the window's height, also when the width stays.
+		window.addEventListener( 'resize', measureSpace );
 
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			window.removeEventListener( 'resize', measureSpace );
+		};
 	}, [] );
 
 	// The canvas, loaded with Fabric only now.
