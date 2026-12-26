@@ -354,12 +354,12 @@ Den indloggede brugers dashboard-tema. Adgang som de øvrige `/me`-routes (`Crea
 **Body** (JSON eller form):
 
 ```json
-{ "theme": "dark-blue" }
+{ "theme": "dark" }
 ```
 
 eller `{ "theme": null }`.
 
-- **`theme`:** præcis én af `light`, `dark-black`, `dark-green`, `dark-blue`, `dark-red`, `dark-pink` (ADR-043), eller `null`.
+- **`theme`:** præcis én af `light` og `dark` (fase 90, ADR-154), eller `null`. De gamle værdier `dark-black`, `dark-green`, `dark-blue`, `dark-red` og `dark-pink` (ADR-043) afvises nu med 400; en gemt gammel værdi læses som `dark`.
 - **`null`:** sletter user meta `merchboard_dashboard_theme`, så dashboardet følger systemets `prefers-color-scheme` igen. Intet om systemets valg gemmes.
 - **Kun body'en tæller:** query-parametre og andre felter (`user_id`, `creator_id` …) ignoreres. Der skrives kun for `get_current_user_id()`.
 - **Ugyldig værdi:** 400 `rest_invalid_param` (argument-skemaet: forkert type eller ukendt tema) eller 400 `merchboard_invalid_preferences` med `data.fields.theme = "invalid"` (`theme` mangler, eller værdien afvises af endpointets egen kontrol). Intet gemmes, og input ekkoes ikke. `required` bruges ikke i skemaet, fordi WordPress behandler `null` som manglende.
@@ -368,7 +368,7 @@ eller `{ "theme": null }`.
 **Svar** → 200: den gemte værdi, læst tilbage efter skrivningen:
 
 ```json
-{ "theme": "dark-blue" }
+{ "theme": "dark" }
 ```
 
 eller `{ "theme": null }`.
@@ -505,6 +505,8 @@ Uden parametre er perioden altså de seneste 30 dage inklusive i dag, dag for da
 | `products` | Grupperet på parent-produkt (`product_id`; varianter samles under deres produkt), sorteret efter `net_sales` faldende og derefter `product_id`. Højst 100 pr. valuta; totalerne omfatter altid alle produkter |
 | `products[].name` | Produktets aktuelle navn som ren tekst, når det findes; ellers ledgerens `item_name`-snapshot fra produktets seneste række i perioden (ADR-039 P6). `product_id` 0 er gruppen af rækker uden produkt: den slås aldrig op og får snapshot-navnet. Tomt navn: "Unknown product" (oversat) |
 | `truncated` | `true`, når valutaen har mere end 100 produkter i perioden |
+
+Dashboardets Overblik læser `products` siden fase 90 og viser "Bedst sælgende" efter `units` (kun produkter med salg). Det sender `GET /me/sales` uden parametre og derefter samme antal dage lige før (`from`/`to`, `interval=day`) for "mod forrige periode".
 
 ### Caching af `/me/sales`
 

@@ -8727,3 +8727,9 @@ Projektejeren ønskede et moderne selvbetjeningsudtryk, der minder om butikken C
 ## Consequences
 - En creator, der havde valgt et farvet mørkt tema, ser Mørk uden at gøre noget.
 - Logoer lavet til de mørke temaer (ADR-103) vises på Mørk som før.
+- Fallback-siderne og tilmeldingssiden kører uden scripts med en CSP uden `font-src`. Den tillader nu `font-src 'self'`, så pluginnets egen Jost kan indlæses; andre værter er stadig udelukket.
+
+**Statusnote 2026-12-26 (projektejerens valg under byggeriet):**
+- Rabatkoden i Overbliks velkomstbånd står aldrig åben. Den vises bag et øje og hentes først, når creatoren klikker; der oprettes aldrig en kode derfra.
+- Priser og fortjeneste i designeren er inkl. moms, og beregningen er uændret. "Pris og fortjeneste" og "Pris pr. farve" sættes i "Send til godkendelse", så højre kolonne ikke fylder så meget i højden. Kolonnen viser kun kundens pris i én linje; uden fortjeneste står der, at prisen er udregnet fra grundprisen.
+- I designeren viger sidemenuen helt på store skærme i stedet for at blive en ikonliste.

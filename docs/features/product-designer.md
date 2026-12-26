@@ -37,7 +37,7 @@ Planlagt (fase 30, version 1.5.0; plan godkendt 2026-10-28). 30.1 (ADR'er og pla
 ## Designeren i dashboardet (trin 30.8)
 - Sektionen **Designer** vises kun, når designeren er slået til under Settings.
 - "Design et nyt produkt" viser de aktive grundprodukter; et design starter som kladde med grundproduktets navn, første farve og alle størrelser.
-- Værktøjer: **Produkt** (navn, farver, "Design pr. farve", syninger og størrelser; fortjeneste og kundens pris står i kortet "Pris og fortjeneste" ved lærredet), **Tekst** (godkendte Google Fonts, tykkelse, kursiv, justering, farve), **Former** (rektangel, cirkel, trekant), **Kliparts**, **Upload** (egne billeder, PNG/JPG/WebP) og **Lag** (rækkefølge, skjul, lås, slet).
+- Værktøjer: **Produkt** (navn, farver, "Design pr. farve", syninger og størrelser; kundens pris står i én linje i højre kolonne; fortjenesten sættes i "Send til godkendelse", fase 90), **Tekst** (godkendte Google Fonts, tykkelse, kursiv, justering, farve), **Former** (rektangel, cirkel, trekant), **Kliparts**, **Upload** (egne billeder, PNG/JPG/WebP) og **Lag** (rækkefølge, skjul, lås, slet).
 - Over lærredet: sider, forhåndsvisningsfarve, zoom, fortryd/gentag og "Gem kladde". Delete sletter det valgte element; Ctrl+Z/Ctrl+Y fortryder og gentager.
 - Indsendelse: se nedenfor (trin 30.9).
 
@@ -131,7 +131,8 @@ Designer har to faner. "Mine designs" vises først, når creatoren har designs; 
 ## Designeren i creator-dashboardet (2026-10-31)
 - Siden hedder Produktdesigner i menuen og har ingen synlig overskrift.
 - Editoren fylder hele bredden: en topbjælke med gem og send, værktøjer til venstre, produktet i midten og til højre valgt element, trådfarver, pris og fortjeneste og vejen fra design til butik. Canvasset følger den plads, det har, og ligger på hvid baggrund som det færdige produktbillede.
-- Fortjenesten sættes i boksen "Pris og fortjeneste", der altid er synlig og viser grundpris, ekstra områder, fortjeneste og kundens pris.
+- Fortjenesten sættes i boksen "Pris og fortjeneste", der viser grundpris, ekstra områder, fortjeneste og kundens pris inkl. moms. Siden fase 90 (ADR-154) står den i dialogen "Send til godkendelse" sammen med "Pris pr. farve", og "Tilbage og sæt fortjeneste" sætter fokus i feltet der. Under designet viser højre kolonne kun kundens pris; uden fortjeneste står der, at prisen er udregnet fra grundprisen.
+- **Opbygning (fase 90):** ikonliste med værktøjerne (Lag er et værktøj for sig), en bar med Fortryd/Gentag, ⋯-menu, "Gem kladde", "Se det færdige produkt" og "Send til godkendelse", en værktøjslinje over lærredet for det valgte element og sider, farver og zoom under et prikket arbejdsbord. På telefon er værktøjerne en bundlinje, og panelet åbner som et ark.
 - Creatoren får at vide, at de færdige mockups oprettes automatisk, før vi kan godkende designet, og at vi giver svar, også hvis det ikke fremstår korrekt, eller der er andre fejl.
 - Produktdesigneren har egne CSS-klasser (`merchboard-product-designer`). Den delte tidligere rodklasse med OBS-overlaydesigneren og blev klippet til en mørk 16:9-boks.
 

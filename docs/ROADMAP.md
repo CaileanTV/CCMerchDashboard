@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
-| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), godkendt 2026-12-26 og under bygning (2.23.0). Nye faser får næste ledige nummer (91). Næste beslutning får ADR-155 |
+| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), bygget og bumpet til 2.23.0 (2026-12-26); venter på testpakke og stg-test. Nye faser får næste ledige nummer (91). Næste beslutning får ADR-155 |
 
 ---
 
@@ -81,7 +81,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 ## Fase 90 – Nyt visuelt udtryk som CCMerch.dk (projektejerens ønske 2026-12-26)
 
-**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"), under bygning. Udgives som 2.23.0, fordi 2.22.0 stadig venter på stg-test. Projektejerens to krav ved godkendelsen: fortjenesten i designeren er inkl. moms (som i dag), og rabatkoden på Overblik er skjult, indtil man trykker på øjet.
+**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"), bygget 2026-12-26. Udgives som 2.23.0, fordi 2.22.0 stadig venter på stg-test. Projektejerens to krav ved godkendelsen: fortjenesten i designeren er inkl. moms (som i dag), og rabatkoden på Overblik er skjult, indtil man trykker på øjet.
 
 **Ønsket:** "et moderne selvbetjening/dashboard look, som minder mere om selve CCMerch.dk men stadig have muligheden for darkmode - måske ikke med de forskellige farver".
 
@@ -144,12 +144,13 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
     - siderne er knapper uden billeder;
     - fortjenesten har intet skyder-felt;
     - "Fra design til butik" har stadig tre trin.
-- **90.7 De øvrige sider:**
+- ✅ **90.7 De øvrige sider** (e7ba125f):
   - Produkter som shoppens produktkort;
   - tabeller, formularer og Community/Alerts følger de nye farver og former;
   - tilmeldingssiden og loginsiden (ADR-042) får samme farver og skrift.
   - Overlays og Twitch-panelet, som seerne ser, er uden for fasen.
-- **90.8 Tests, docs og udgivelse:**
+  - Bygget: Produkter er kort med et billede på 96 px, fordi `/me/products` kun sender et lille billede (150 px). Et større billede kræver et nyt felt og nævnes her først. Tabeller, formularer, Community og Alerts følger med gennem de fælles tokens. Tilmeldingssiden indlæser Jost selv, og dens CSP tillader `font-src 'self'`.
+- ✅ **90.8 Tests, docs og udgivelse** (bygget og bumpet til 2.23.0; testpakke, stg-test og tag mangler):
   - Jest og PHPUnit for temaer, gamle værdier og FallbackStyles;
   - ADR-154, features, CHANGELOG og oversættelser;
   - review og testpakke. Tag først efter OK på stg og grøn CI.

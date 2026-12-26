@@ -122,7 +122,7 @@ assets/src/dashboard/
 ├── sections/orders/         # OrdersSection (GET /me/orders, fase 19)
 ├── sections/payouts/        # PayoutsSection, PayoutRequestForm, GiftCardReveal, SettlementDocumentView, texts.ts (/me/payouts, fase 23)
 ├── sections/profile/        # ProfileSection (formular), DiscountCodeCard (creatorens egen rabatkode, skjult indtil "Vis rabatkode"; GET /me/discount-code, ADR-068; "Nulstil og generér ny rabatkode" med bekræftelse på siden, POST /me/discount-code/reset, ADR-078), ThemeSettings (temavælger, fase 21), validation.ts (klientregler og fejltekster), platforms.ts (platformnavne)
-├── theme/                   # themes.ts: de seks temaer, navne (i18n), læs/sæt data-theme på <html> (fase 21)
+├── theme/                   # themes.ts: Lys og Mørk, navne (i18n), læs/sæt data-theme på <html> (fase 21, ADR-154)
 ├── styles/                  # _tokens.scss, index.scss (kun .merchboard-*-selektorer)
 ├── testing/                 # setup.ts, helpers.tsx (render/act, fixtures), api.ts (apiFetch-dobbelt: mockApi, response)
 └── test/                    # Jest-tests (*.test.ts/tsx)
@@ -157,70 +157,51 @@ assets/src/dashboard/
 
 ## Design system
 
-Mål: moderne, roligt SaaS-udtryk og konsistens frem for mange varianter. Alle værdier er CSS custom properties på dokumentets rod (`:root`, ✅ fase 21 trin 3). Temaerne overstyrer dem med `[data-theme]` uden at røre komponenterne (✅ fase 21 trin 4, ADR-043; se [Temaer](#temaer--fase-21-trin-4-adr-043)). Alle selektorer har prefix `merchboard-`. Der er ingen globale element-selektorer uden for `.merchboard-app` og intet CSS-framework.
+Mål: moderne, roligt SaaS-udtryk og konsistens frem for mange varianter. Alle værdier er CSS custom properties på dokumentets rod (`:root`, ✅ fase 21 trin 3). Det mørke tema overstyrer dem med `[data-theme="dark"]` uden at røre komponenterne (✅ fase 90, ADR-154; se [Temaer](#temaer--fase-90-adr-154)). Alle selektorer har prefix `merchboard-`. Der er ingen globale element-selektorer uden for `.merchboard-app` og intet CSS-framework.
 
 ### Tokens (✅ fase 13 i `styles/_tokens.scss`; semantiske roller ✅ fase 21 trin 3)
 
 | Gruppe | Tokens |
 | --- | --- |
 | Farver | Kun semantiske roller (ingen rå palette; komponenter må ikke bruge farve-literaler, `DesignTokensTest` håndhæver det). **Flader:** `bg`, `surface`, `surface-muted`, `border` (dekorativ), `border-strong` (≥ 3:1). **Tekst:** `text`, `text-muted`, `text-subtle`. **Accent (tema-afhængig):** `primary`, `primary-hover`, `on-primary`, `link`, `selected-bg`, `selected-text`. **Neutral interaktion:** `hover-bg`. **Fokus:** `focus`, `focus-on-inverse`. **Kontroller:** `control-bg`, `control-border`. **Status (stabile, uafhængige af accenten):** `success`, `warning`, `danger`, `info` (+ `-bg`), `on-danger`. **Negative værdier:** `negative` (stabil, hverken accent eller danger). **Inverse:** `inverse-surface`, `on-inverse` (toast). **Øvrige:** `skeleton`, `chart-series`, `chart-negative`, `chart-baseline`. Alle med præfiks `--merchboard-`. Siderne uden bundle (no-access og "unavailable") bruger samme navne med Light-værdierne fra `Modules/Dashboard/FallbackStyles`. |
-| Typografi | System font stack (`system-ui, -apple-system, "Segoe UI", Roboto, …`) i v1. Skal der bruges en brand-font, **self-hostes** den. Ingen Google Fonts-CDN (GDPR, jf. dansk/EU-praksis) til dashboardets egen typografi. Eneste undtagelse: de alert-fonte, en administrator har godkendt, indlæses fra Google Fonts i Alerts-sektionens forhåndsvisning og på overlay-siden (ADR-067, med GDPR-forbehold). Skala: 12 / 14 (body) / 16 / 20 / 24 px, line-height 1.5, vægte 400/500/600. |
+| Typografi | Jost (fase 90, ADR-154), self-hostet i `assets/fonts/` (woff2, latin og latin-ext, OFL-licensen ligger ved siden af) med `system-ui, -apple-system, "Segoe UI", Roboto, …` som reserve. Den hentes aldrig fra Google. Ingen Google Fonts-CDN (GDPR, jf. dansk/EU-praksis) til dashboardets egen typografi. Eneste undtagelse: de alert-fonte, en administrator har godkendt, indlæses fra Google Fonts i Alerts-sektionens forhåndsvisning og på overlay-siden (ADR-067, med GDPR-forbehold). Skala: 12 / 14 (body) / 16 / 20 / 24 px, line-height 1.5, vægte 400/500/600. |
 | Spacing | 4px-grid: `--merchboard-space-1` (4) … `--merchboard-space-12` (48) |
-| Radius | `--merchboard-radius-sm` 6px, `--merchboard-radius` 10px, `--merchboard-radius-lg` 16px, `--merchboard-radius-full` |
-| Skygge | `--merchboard-shadow-sm`, `--merchboard-shadow` (dæmpede) |
+| Radius | `--merchboard-radius-sm` 8px, `--merchboard-radius` 12px, `--merchboard-radius-lg` 16px (kort), `--merchboard-radius-full` (knapper som piller, chips) |
+| Skygge | `--merchboard-shadow-sm`, `--merchboard-shadow` (dæmpede), `--merchboard-shadow-hover` (kort under markøren) og `--merchboard-shadow-pop` (menuer og den svævende værktøjslinje) |
 | Breakpoints | `lg` 1024 i brug (mobile-first `min-width`). `sm` 640, `md` 768 og `xl` 1280 tilføjes, når de bruges. |
 | Z-index | `--merchboard-z-nav` 100. Dropdown, modal og toast tilføjes med komponenterne. |
 | Motion | `--merchboard-motion` 150ms ease-out. `prefers-reduced-motion` slår transitions og animationer fra. |
 
-### Temaer (✅ fase 21 trin 4, ADR-043)
+### Temaer (✅ fase 90, ADR-154)
 
-Seks temaer i ét stylesheet (`styles/_tokens.scss`), uden separate filer, runtime-afhængigheder, CDN eller eksterne fonte:
+To temaer i ét stylesheet (`styles/_tokens.scss`) i CCMerch.dk's udtryk: Jost, petrol som hovedfarve, skiferblå overskrifter, lyse grå flader og tynde kanter. ADR-154 afløser de seks farvetemaer fra ADR-043.
 
-- **Light** er `:root` (standard, `color-scheme: light`).
-- **De fem mørke temaer** er `:root[data-theme="dark-black|dark-green|dark-blue|dark-red|dark-pink"]` (præcis de værdier, ADR-044 gemmer; ingen aliaser). Hver er en SCSS-mixin, der overstyrer alle farvetokens.
-- **Fælles mørke roller:** `merchboard-dark-roles` giver de stabile roller (success, warning, danger, info og deres `-bg`, `on-danger`, `negative`, `focus`, `focus-on-inverse`), inverse flader, skygger og `color-scheme: dark` (native kontroller og scrollbars), ens i alle mørke temaer.
-- **Intet eksplicit valg:** `@media (prefers-color-scheme: dark)` på `:root:not([data-theme])` giver Dark Black uden JS. Et eksplicit `data-theme` (også `light`) vinder altid, fordi reglen kun gælder uden attributten.
+- **Lys** er `:root` (standard, `color-scheme: light`).
+- **Mørk** er `:root[data-theme="dark"]` via mixin'en `merchboard-theme-dark`. De stabile roller (status, `negative`, fokus, inverse flader, skygger og `color-scheme: dark`) ligger i `merchboard-dark-roles`.
+- **Følg enheden:** uden `data-theme` giver `@media (prefers-color-scheme: dark)` på `:root:not([data-theme])` det mørke tema uden JS. Et eksplicit `data-theme` (også `light`) vinder altid.
+- **Gamle værdier:** `dark-black`, `dark-green`, `dark-blue`, `dark-red` og `dark-pink` læses som `dark` (`ThemePreference::FORMER_DARK`) og gemmes som `dark`, næste gang creatoren vælger. Der er ingen migration.
 - **Komponenter** kender ingen temanavne; temalogik findes kun i tokenfilen.
-- **Persistence (✅ fase 21 trin 5, ADR-044):** `ShellController` læser brugerens user meta `merchboard_dashboard_theme` (`ThemePreference`) og sætter `data-theme` på `<html>` i `shell.php`, før stylesheetet indlæses. Så er første maling allerede i det valgte tema, uden blink. Uden et gyldigt valg sættes ingen attribut, og CSS følger systemet. Der er intet bootstrap-felt: klienten læser valget fra attributten (`theme/themes.ts`). Fallback-siderne (no-access og "unavailable") forbliver Light.
-- **Logo (✅ fase 21 trin 6, ADR-042):** headeren viser bootstrap-feltet `logo` (`Brand` i `app/layout/Layout.tsx`).
-  - **Admin-logo:** erstatter sitenavnet og har sitenavnet som `alt`.
-  - **Default-logoet:** et mærke ved siden af sitenavnet med `alt=""`.
-  - **Fallback:** uden logo, eller hvis billedet ikke kan indlæses (`onError`), vises kun sitenavnet, så der aldrig er et brudt billede.
-  - **Logo-pladen:** `.merchboard-logo` bruger tokenet `--merchboard-logo-plate` (transparent på Light, `#f8fafc` på alle mørke temaer); billedet beholder sine egne farver.
-  - **Validering:** `bootstrap.ts` kræver en URL på samme origin og positive heltalsstørrelser; et ugyldigt logo bliver `null` uden at vælte resten af konfigurationen.
-- **Vælger (✅ fase 21 trin 5):** kortet "Appearance" ("Udseende") på Profile-siden (`sections/profile/ThemeSettings.tsx`), uden for profilformularen, så temaet gemmes for sig og ikke venter på, at profilen indlæses. Profile er den eneste personlige indstillingsside, og der findes ingen Settings-sektion.
-  - **Kontrol:** en native `<select>` via `Field` (label "Theme"/"Tema", hjælpetekst og fokus fra designsystemet) med "System default" ("Systemstandard", `null`) og de seks temaer ved navn (Lys, Mørk sort, Mørk grøn, Mørk blå, Mørk rød, Mørk pink). Den interne værdi er temaets maskinværdi. Det valgte vises som tekst, ikke kun som farve.
-  - **Gem (`hooks/useThemePreference.ts`):** et valg sættes straks på `<html>` og gemmes med `PATCH /me/preferences`. Der er højst ét request ad gangen, og et valg, der laves imens, venter; kun det nyeste ventende valg sendes bagefter. Serverens sidste skrivning er derfor altid brugerens sidste valg, og et overhalet svar ændrer intet.
-  - **Fejl:** fejler det sidste request, sættes det senest gemte tema tilbage (ingen falsk gemt tilstand), og `ApiErrorState` viser fejlen med "Try again". Succes giver `Toast` "Theme saved." ("Temaet er gemt.").
-  - **Ingen** localStorage, sessionStorage, cookie eller bootstrap-felt.
+- **Persistence (ADR-044):** `ShellController` sætter brugerens valg (`merchboard_dashboard_theme`) som `data-theme` på `<html>` i `shell.php`, før stylesheetet indlæses, så første maling er i det rigtige tema. Fallback-siderne (no-access, "unavailable" og tilmeldingen) er Lys.
+- **Logo (ADR-042/103):** `Brand` i `app/layout/Layout.tsx` viser admin-logoet eller sitenavnet; `--merchboard-logo-plate` er transparent på Lys og en lys plade på Mørk, så logoet beholder sine farver.
+- **Vælger:** under Profil (`sections/profile/ThemeSettings.tsx`) er der tre kort som radioknapper med et lille billede af temaet: Lys, Mørk og Følg enheden. Valget sættes straks på `<html>` og gemmes med `PATCH /me/preferences` (`hooks/useThemePreference.ts`); højst ét request ad gangen, og fejler det, sættes det senest gemte tema tilbage.
 
-| Tema | bg | surface | text | primary (accent) | on-primary | link |
-| --- | --- | --- | --- | --- | --- | --- |
-| Light | `#f8fafc` | `#fff` | `#0f172a` | `#4f46e5` | `#fff` | `#4338ca` |
-| Dark Black | `#0b0c0e` | `#16181b` | `#e6e8eb` | `#9aa3f2` | `#0b0c0e` | `#aab2f5` |
-| Dark Green | `#0b1310` | `#132019` | `#e3ece7` | `#6dbb94` | `#0b1310` | `#7fc7a2` |
-| Dark Blue | `#0a1120` | `#121b2e` | `#e2e8f2` | `#7aa7e8` | `#0a1120` | `#8db4ec` |
-| Dark Red | `#150c0d` | `#211415` | `#f0e4e5` | `#e9c6c8` (afdæmpet rosa) | `#150c0d` | `#edcdcf` |
-| Dark Pink | `#140c11` | `#20141b` | `#f1e4ec` | `#ebbbe0` (afdæmpet pink) | `#140c11` | `#efc5e6` |
+| Tema | bg | surface | text | overskrift | primary | on-primary | link | fokus |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Lys | `#f2f4f5` | `#fff` | `#484f56` | `#313d4d` | `#05707a` | `#fff` | `#05707a` | `#05707a` |
+| Mørk | `#12171d` | `#1b222a` | `#e6ebee` | `#f1f4f6` | `#4fb8c0` | `#0a2326` | `#74cad0` | `#74cad0` |
 
-**Logo-plade:** `--merchboard-logo-plate` er transparent på Light og `#f8fafc` på de fem mørke temaer (fælles mørk rolle). `DesignTokensTest` kræver, at pladen står ≥ 3:1 mod bg og surface i alle mørke temaer.
+**Stabile roller:** danger `#b91c1c` (Lys) og `#f87171` (Mørk); negative `#8a8a8a` (Lys) og `#7a7a7a` (Mørk).
 
-**Login (ADR-042):** `assets/css/login.css` spejler Light og Dark Black (under `prefers-color-scheme: dark`) med de samme tokennavne; `DesignTokensTest` holder værdierne i takt.
+**Login og fallback-sider (ADR-042):** `assets/css/login.css` spejler Lys og Mørk (under `prefers-color-scheme: dark`) og indlæser Jost fra `../fonts/`. `FallbackStyles` bruger Lys-værdierne. Tilmeldingssiden indlæser Jost selv; dens CSP tillader `font-src 'self'`.
 
-**Stabile mørke roller:** danger `#f87171` (på danger `#1a0707`), success `#6ccf96`, warning `#e8b94a`, info `#93b8f5`, negative `#7a7a7a` (neutral), fokus `#a5b4fc`. Light: danger `#b91c1c`, negative `#64748b`, fokus `#4f46e5`.
+**Verifikation:** `tests/Unit/Modules/Dashboard/DesignTokensTest.php` kontrollerer begge temaer: kontrastpar (tekst ≥ 4,5:1; UI, fokus og grafik ≥ 3:1), OKLab ΔE ≥ 15 mellem primary, danger og negative, at Mørk overstyrer alle farvetokens, at de stabile roller kun står i `merchboard-dark-roles`, og at login.css og FallbackStyles holder takt. `BrandingTest` tillader kun pluginnets egne Jost-filer i login.css. Skærmbilleder i lyst og mørkt tema på 1440 og 390 px er set i fase 90.
 
-**Dark Red og Dark Pink:** trin 1's accenter (`#e09a9e`, `#e3a0c3`) lå for tæt på danger (OKLab ΔE 9,4 og 12,7 mod den mørke danger `#f87171`; kravet er ≥ 15) og er erstattet af accenter med lav kroma. Temaets karakter bæres af de tonede flader. Danger og fejl har altid tekst.
+### Skallen og siderne (✅ fase 90)
 
-**Verifikation:** `tests/Unit/Modules/Dashboard/DesignTokensTest.php` kontrollerer statisk alle seks temaer:
-
-- 36 kontrastpar pr. tema (tekst ≥ 4,5:1; UI, fokus og grafik ≥ 3:1);
-- ΔE ≥ 15 for accent mod danger og negative, negative mod danger og graf-serie mod negativ;
-- at hvert mørkt tema overstyrer alle farvetokens;
-- at de stabile roller ikke afledes af accenten;
-- regression mod trin 1-accenterne;
-- de uændrede Light-værdier.
-
-Det er verifikation på token-niveau. **Visuel verifikation i en browser mangler** (ingen browser til rådighed).
+- **Skallen:** hvid sidemenu med runde menupunkter (det aktive er tonet petrol) og navn og "Log ud" nederst (`UserFoot`); topbaren har menuknap, logo og klokke og bliver hængende.
+- **Overblik:** et skiferblåt velkomstbånd med status, rabatkoden skjult bag et øje (hentes først ved klik, `GET /me/discount-code`; der oprettes aldrig en kode) og "Lav et nyt design". Nøgletal med "mod forrige periode" (samme længde, dagen før; under 5 ordrer står "var X" i stedet for en procent) og en lille søjlerække. Salg pr. dag som søjler med forrige periode stiplet, "Bedst sælgende" fra `products` i `/me/sales`, "Kræver opmærksomhed" (afviste designs og kladder med en knap) og "Seneste ordrer".
+- **Produktdesigneren:** på store skærme viger sidemenuen for designeren ("Menu" står i topbaren). Baren har "Mine designs", navnet, Fortryd og Gentag, en ⋯-menu med de sjældne handlinger, "Gem kladde", "Se det færdige produkt" og "Send til godkendelse". Værktøjerne står som ikoner i en lodret liste med Lag som eget værktøj. Det valgte element får en værktøjslinje over lærredet (fremad, bagud, Fyld/Tilpas for billeder, dupliker, slet), og sider, farver og zoom står under et prikket arbejdsbord. Pris og fortjeneste sættes i "Send til godkendelse"; højre kolonne viser kun kundens pris i én linje. På telefon er værktøjerne en bundlinje, og panelet åbner som et ark.
+- **Produkter:** kort som i shoppen (billede, navn, kollektion, status, pris, lager og profit), der løfter sig ved hover.
 
 ### Komponenter
 
