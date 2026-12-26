@@ -99,7 +99,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - produktkort med 16 px hjørner, der løfter sig ved hover;
 - fokusring i petrol.
 
-**Mockup:** `runs/2026-12-26-visual-refresh/mockup/index.html` i den lokale runtime-mappe uden for repoet. Den viser Overblik, Produkter og Profil i lyst og mørkt tema på computer, tablet og telefon. Al tekst i begge temaer er kontrastmålt til mindst 4,5:1, og streger og kanter til mindst 3:1.
+**Mockup:** `runs/2026-12-26-visual-refresh/mockup/index.html` i den lokale runtime-mappe uden for repoet. Den viser Overblik, Produkter, Profil og Produktdesigneren i lyst og mørkt tema på computer, tablet og telefon. Al tekst i begge temaer er kontrastmålt til mindst 4,5:1, og streger og kanter til mindst 3:1.
 
 **Trin (forslag):**
 - ✅ **90.1 Undersøgelse og mockup:** brandet er hentet fra de offentlige sider. Farverne er målt i lyst og mørkt tema, og mockuppen er bygget og set på 1440, 1024 og 390 px.
@@ -124,12 +124,22 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
   - en søjlegraf over nettosalg pr. dag, hvor forrige periode er en stiplet linje;
   - "Kræver handling", hvor der står en knap ved hvert punkt (afviste designs og manglende stamdata), seneste ordrer og bedst sælgende.
   - Kun med de data, der allerede findes i `/me`-endpoints. Kræver et tal et nyt felt, nævnes det her først.
-- **90.6 De øvrige sider:**
+- **90.6 Produktdesigneren** (projektejerens ønske 2026-12-26: "få designeren til at blive mere moderne"). Alle funktioner beholdes; det er kun opbygningen, der ændres:
+  - **fokus:** når designeren er åben, bliver sidemenuen til en smal ikonliste, og designeren får sin egen bar. Baren har "Mine designs", produktnavnet, som kan rettes direkte, status, "Gemt", Fortryd og Gentag, "Se det færdige produkt" og "Send til godkendelse";
+  - **handlinger:** de sjældne handlinger samles i en menu (⋯): Gem kladde, Kopiér design, Brug på et andet produkt, Hent design fra et andet produkt og Slet produkt;
+  - **værktøjer:** de står i en lodret liste med ikoner (Produkt, Tekst, Former, Kliparts, Upload, Baggrund og Lag), og hvert værktøj har ét panel ved siden af. Lag bliver et værktøj for sig;
+  - **værktøjslinje på lærredet:** det valgte element får en svævende linje over lærredet med de hyppige valg. Til tekst er det font, størrelse, farve, fed, kursiv, justering, fremad/bagud, dupliker og slet. Til billeder er det Fyld printfladen, Tilpas og Fjern baggrund;
+  - **lærredet:** det har en prikket baggrund med lys bag produktet. Siderne vises som små billeder under det, og ved siden af står forhåndsvisningsfarverne og zoom med printfladens mål;
+  - **højre kolonne:** detaljer om det valgte element (eller en genvej til Tekst og Upload, når intet er valgt), "Pris og fortjeneste" med skyder og kundens pris og "Fra design til butik" som fire trin, der viser, hvor man er;
+  - **"Send til godkendelse":** viser en kort opsummering (produkt, farver, størrelser og kundens pris), før designet sendes;
+  - **telefon:** værktøjerne bliver en fast bundlinje, og panelet åbner som et ark nedefra.
+  - Byggeriet sker i den eksisterende `DesignerEditor.tsx` uden ændringer i designmodellen, printfiler eller REST. Hvis en del kræver mere end flytning af eksisterende kontroller, nævnes det her, før den bygges.
+- **90.7 De øvrige sider:**
   - Produkter som shoppens produktkort;
-  - tabeller, formularer, designeren og Community/Alerts følger de nye farver og former;
+  - tabeller, formularer og Community/Alerts følger de nye farver og former;
   - tilmeldingssiden og loginsiden (ADR-042) får samme farver og skrift.
   - Overlays og Twitch-panelet, som seerne ser, er uden for fasen.
-- **90.7 Tests, docs og udgivelse:**
+- **90.8 Tests, docs og udgivelse:**
   - Jest og PHPUnit for temaer, gamle værdier og FallbackStyles;
   - ADR-154, features, CHANGELOG og oversættelser;
   - review og testpakke. Tag først efter OK på stg og grøn CI.
