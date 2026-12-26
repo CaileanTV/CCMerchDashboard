@@ -391,7 +391,9 @@ describe( 'the design model', () => {
 		expect( quotePrice( '150.0000', 'fixed', '10', 2, 0 ) ).toBe( 160 );
 		expect( quotePrice( '150.0000', 'fixed', '10', 2 ) ).toBe( 160 );
 		expect( quotePrice( '150.0000', 'fixed', '-1', 2 ) ).toBeNull();
-		expect( quotePrice( '150.0000', 'fixed', '', 2 ) ).toBeNull();
+		expect( quotePrice( '150.0000', 'fixed', '', 2 ) ).toBe( 150 );
+		expect( quotePrice( '150.0000', 'percent', ' ', 2 ) ).toBe( 150 );
+		expect( quotePrice( '150.0000', 'fixed', 'abc', 2 ) ).toBeNull();
 	} );
 
 	it( 'includes the most expensive area and prices the others as large or small', () => {

@@ -21,6 +21,7 @@ Nyt udseende. Ingen databaseændringer. Afløser testpakken 2.23.0, som ikke ble
 - **Rettet (testen på stg af 2.24.0):** på PC åbnede "Menu" i designerne telefonens menu i fuld bredde over siden. Nu lægger den sidemenuen hen over designeren fra venstre; et klik udenfor, Escape eller et valg i menuen lukker den.
 - **Rettet (testen på stg af 2.24.0):** i designerne skulle man scrolle både på siden og i panelerne. På PC fylder de tre designere nu skærmens højde, og siden scroller ikke. Kun et langt værktøjspanel eller produktdesignerens højre kolonne scroller for sig. Produktet på lærredet skaleres også efter højden, og produktdesigneren har tre kolonner ned til 1200 px.
 - **Ændret:** produktdesignerens knap "Send til godkendelse" hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes i dialogen.
+- **Ændret:** et tomt felt "Din fortjeneste" regnes som 0 kr. Prisen vises med det samme i stedet for "–" og "Angiv en fortjeneste på mindst 0.", og kladden gemmes med fortjeneste 0.
 
 ## [2.22.0] - 2026-12-23
 

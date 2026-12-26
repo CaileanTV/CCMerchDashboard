@@ -1464,8 +1464,9 @@ export function moveObject(
 /**
  * The customer's price for a base price and a profit, as the server
  * computes it (DesignerPrices::compute): the base price rounded up, the
- * profit half away from zero, both to the store precision; null when the
- * value is not a number of at least 0.
+ * profit half away from zero, both to the store precision; an empty value is
+ * a profit of 0 (2.24.0 stg test); null when the value is not a number of at
+ * least 0.
  *
  * @param basePrice Base price as a decimal string.
  * @param kind      `percent` of the base price or `fixed` amount.
@@ -1484,7 +1485,6 @@ export function quotePrice(
 	const base = Number( basePrice ) + extra;
 
 	if (
-		value.trim() === '' ||
 		! Number.isFinite( parsed ) ||
 		parsed < 0 ||
 		! Number.isFinite( base )

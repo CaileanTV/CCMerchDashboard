@@ -1584,7 +1584,8 @@ function Editor( props: EditorProps ) {
 			sizes,
 			extras: extraValues,
 			profitKind,
-			profitValue,
+			// An empty profit is 0 (2.24.0 stg test).
+			profitValue: profitValue.trim() === '' ? '0' : profitValue,
 			// A drawn image, or a provider's or environment photo in a chosen colour (step 57.22; a live product's copied to its draft too).
 			primaryImage:
 				imageChoices.some(
@@ -3373,6 +3374,7 @@ function PricePanel( props: {
 						ref={ props.profitRef }
 						className="merchboard-input"
 						inputMode="decimal"
+						placeholder="0"
 						value={ props.profitValue }
 						onChange={ ( event ) =>
 							props.onProfitValue( event.target.value )
