@@ -186,6 +186,10 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - alertdesigneren har ikke en svævende linje for det valgte element, fordi alerten flyttes og centreres under Placering som før;
 - baggrundsvalget gælder kun alertdesigneren. Merch-reklamens forhåndsvisning har sin egen stream-baggrund.
 
+**Rettet efter testen på stg af 2.24.0 (projektejeren 2026-12-26):**
+- på PC åbnede "Menu" i designerne telefonens menu i fuld bredde over siden. Nu lægger "Menu" den almindelige sidemenu hen over designeren fra venstre, og designeren beholder sin størrelse. Menuen lukker med "Luk menu", Escape, et klik udenfor eller et valg i menuen. Det gælder alle tre designere; telefonens menu bruges kun på små skærme;
+- produktdesignerens knap og dialog hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes der (fase 90).
+
 ---
 
 ## Åbne punkter fra færdige faser

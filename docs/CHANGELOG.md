@@ -18,6 +18,8 @@ Nyt udseende. Ingen databaseændringer. Afløser testpakken 2.23.0, som ikke ble
 - **Ændret:** alertdesigneren er bygget som produktdesigneren (fase 91, ADR-155). Baren har status, Fortryd og Gentag, en ⋯-menu med Hjælp, Browserkilde og Designs, Afspil og Test alert. Værktøjerne (Merch alert, Variationer, Oplæsning, Tekst, Animation og Placering) står som ikoner med ét panel ad gangen. Lærredet ligger på et arbejdsbord og kan vises på en mørk stream, lyst eller gennemsigtigt. Den variation, der rettes, står over lærredet. Det gælder også den globale alert og standard-overlays i wp-admin.
 - **Ændret:** merch-reklamen er bygget på samme måde. Baren har "Vis reklamen i min stream", Gemt/Ikke gemt, "Vis nu" og "Gem". Værktøjerne er Design, Produkter, Pille, Timing og Udseende, og forhåndsvisningen ligger på arbejdsbordet med OBS-linket under. "Nyt link" ligger under ⋯.
 - **Rettet (testen på stg af 2.23.0):** menugrupperne Alerts og Community Features kunne ikke lukkes igen.
+- **Rettet (testen på stg af 2.24.0):** på PC åbnede "Menu" i designerne telefonens menu i fuld bredde over siden. Nu lægger den sidemenuen hen over designeren fra venstre; et klik udenfor, Escape eller et valg i menuen lukker den.
+- **Ændret:** produktdesignerens knap "Send til godkendelse" hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes i dialogen.
 
 ## [2.22.0] - 2026-12-23
 
