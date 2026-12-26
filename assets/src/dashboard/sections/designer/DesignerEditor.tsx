@@ -136,6 +136,8 @@ import type { MoveDirection } from './MoveDesign';
 import { SubmitDialog } from './SubmitDialog';
 import { storedChoiceColor } from './ProviderImages';
 import { LayerList } from './LayerList';
+import { IconButton, MoreMenu, ObjectToolbar, ToolIcon } from './EditorChrome';
+import type { MoreMenuItem } from './EditorChrome';
 import { ClipartPaints } from './ClipartPaints';
 import { NumberField, PlacementButtons } from './ObjectPlacement';
 import {
@@ -165,7 +167,13 @@ import { photoAssets, threadObject, threadSide } from './threads';
 import type { ThreadedSide, ThreadPlan } from './threads';
 
 type Tab =
-	'product' | 'text' | 'shapes' | 'cliparts' | 'uploads' | 'background';
+	| 'product'
+	| 'text'
+	| 'shapes'
+	| 'cliparts'
+	| 'uploads'
+	| 'background'
+	| 'layers';
 
 /** The canvas at zoom 1 until the space for it is known (CSS px). */
 const DISPLAY_WIDTH = 560;
@@ -434,6 +442,8 @@ function Editor( props: EditorProps ) {
 	const [ measure, setMeasure ] = useState< StageMeasure | null >( null );
 	const [ zoom, setZoom ] = useState< number >( 1 );
 	const [ tab, setTab ] = useState< Tab >( 'product' );
+	// Phones (phase 90): the tool's panel opens as a sheet over the canvas.
+	const [ sheet, setSheet ] = useState( false );
 	const [ images, setImages ] = useState< ReadonlyMap< number, string > >(
 		new Map()
 	);
@@ -1849,7 +1859,65 @@ function Editor( props: EditorProps ) {
 					},
 				]
 			: [] ),
+		{ id: 'layers', label: __( 'Layers', 'merchboard' ) },
 	];
+	const tabLabel = tabs.find( ( entry ) => entry.id === tab )?.label ?? '';
+	const more: MoreMenuItem[] = [
+		...( product.live === null
+			? []
+			: [
+					{
+						id: 'discard',
+						label: __( 'Cancel the change', 'merchboard' ),
+						onSelect: () => void discard(),
+						disabled: discarding || impersonating,
+					},
+				] ),
+		{
+			id: 'copy',
+			label: __( 'Copy design', 'merchboard' ),
+			onSelect: () => void copy(),
+			disabled: copying || saving || sending,
+		},
+		...( canMove( overview.bases, base.id )
+			? [
+					{
+						id: 'from',
+						label: __(
+							'Get the design from another product',
+							'merchboard'
+						),
+						onSelect: () => void move( 'from' ),
+						disabled: saving || sending || copying,
+					},
+					{
+						id: 'to',
+						label: __( 'Use on another product', 'merchboard' ),
+						onSelect: () => void move( 'to' ),
+						disabled: saving || sending || copying,
+					},
+				]
+			: [] ),
+		...( impersonating
+			? []
+			: [
+					{
+						id: 'delete',
+						label: __( 'Delete product', 'merchboard' ),
+						onSelect: () => onDelete( fullName ),
+						danger: true,
+					},
+				] ),
+	];
+	let selectedName = '';
+
+	if ( selectedObject?.type === 'text' ) {
+		selectedName = __( 'Text', 'merchboard' );
+	} else if ( selectedObject?.type === 'image' ) {
+		selectedName = __( 'Image', 'merchboard' );
+	} else if ( selectedObject !== null ) {
+		selectedName = __( 'Shape', 'merchboard' );
+	}
 
 	return (
 		// The key handler serves the canvas (Delete, undo and redo); every control keeps its own keys.
@@ -1863,95 +1931,24 @@ function Editor( props: EditorProps ) {
 					{ fullName }
 				</strong>
 				<div className="merchboard-product-designer__bar-group">
-					<Button
-						variant="secondary"
-						size="sm"
+					<IconButton
+						icon="undo"
+						label={ __( 'Undo', 'merchboard' ) }
 						onClick={ history.undo }
 						disabled={ ! history.canUndo }
-					>
-						{ __( 'Undo', 'merchboard' ) }
-					</Button>
-					<Button
-						variant="secondary"
-						size="sm"
+					/>
+					<IconButton
+						icon="redo"
+						label={ __( 'Redo', 'merchboard' ) }
 						onClick={ history.redo }
 						disabled={ ! history.canRedo }
-					>
-						{ __( 'Redo', 'merchboard' ) }
-					</Button>
-					<Labelled
-						className="merchboard-product-designer__zoom"
-						before
-						label={ <>{ __( 'Zoom', 'merchboard' ) }</> }
-					>
-						{ ( id ) => (
-							<select
-								id={ id }
-								className="merchboard-input"
-								value={ zoom }
-								onChange={ ( event ) =>
-									setZoom( Number( event.target.value ) )
-								}
-							>
-								{ ZOOMS.map( ( value ) => (
-									<option key={ value } value={ value }>
-										{ `${ Math.round( value * 100 ) } %` }
-									</option>
-								) ) }
-							</select>
-						) }
-					</Labelled>
+					/>
+					<MoreMenu items={ more } />
 				</div>
-				<div className="merchboard-product-designer__bar-group">
-					{ product.live === null ? null : (
-						<Button
-							variant="ghost"
-							onClick={ () => void discard() }
-							isBusy={ discarding }
-							disabled={ impersonating }
-						>
-							{ __( 'Cancel the change', 'merchboard' ) }
-						</Button>
-					) }
+				<div className="merchboard-product-designer__bar-group merchboard-product-designer__bar-group--main">
 					<Button
 						variant="ghost"
-						onClick={ () => void copy() }
-						isBusy={ copying }
-						disabled={ saving || sending }
-					>
-						{ __( 'Copy design', 'merchboard' ) }
-					</Button>
-					{ canMove( overview.bases, base.id ) ? (
-						<>
-							<Button
-								variant="ghost"
-								onClick={ () => void move( 'from' ) }
-								disabled={ saving || sending || copying }
-							>
-								{ __(
-									'Get the design from another product',
-									'merchboard'
-								) }
-							</Button>
-							<Button
-								variant="ghost"
-								onClick={ () => void move( 'to' ) }
-								disabled={ saving || sending || copying }
-							>
-								{ __( 'Use on another product', 'merchboard' ) }
-							</Button>
-						</>
-					) : null }
-					{ impersonating ? null : (
-						<Button
-							variant="ghost"
-							onClick={ () => onDelete( fullName ) }
-						>
-							{ __( 'Delete product', 'merchboard' ) }
-						</Button>
-					) }
-					<Button
-						variant="secondary"
+						size="sm"
 						onClick={ () => void save() }
 						isBusy={ saving }
 						disabled={ ! dirty && ! saving }
@@ -1962,7 +1959,8 @@ function Editor( props: EditorProps ) {
 					</Button>
 					{ ! base.preview && ! scenePreview ? null : (
 						<Button
-							variant="ghost"
+							variant="secondary"
+							size="sm"
 							onClick={ () => setFinished( true ) }
 							disabled={ sending || saving || finished }
 						>
@@ -1970,6 +1968,7 @@ function Editor( props: EditorProps ) {
 						</Button>
 					) }
 					<Button
+						size="sm"
 						onClick={ () => setConfirming( true ) }
 						isBusy={ sending }
 						disabled={ sending || saving }
@@ -2197,16 +2196,36 @@ function Editor( props: EditorProps ) {
 									role="tab"
 									aria-selected={ tab === entry.id }
 									className="merchboard-product-designer__tab"
-									onClick={ () => setTab( entry.id ) }
+									onClick={ () => {
+										setTab( entry.id );
+										setSheet( true );
+									} }
 								>
-									{ entry.label }
+									<ToolIcon name={ entry.id } />
+									<span className="merchboard-product-designer__tab-label">
+										{ entry.label }
+									</span>
 								</button>
 							) ) }
 						</div>
 						<div
 							className="merchboard-product-designer__panel"
 							role="tabpanel"
+							aria-label={ tabLabel }
+							data-open={ sheet ? 'true' : 'false' }
 						>
+							<div className="merchboard-product-designer__panel-head">
+								<h2 className="merchboard-product-designer__panel-title">
+									{ tabLabel }
+								</h2>
+								<button
+									type="button"
+									className="merchboard-product-designer__sheet-close"
+									onClick={ () => setSheet( false ) }
+								>
+									{ __( 'Close', 'merchboard' ) }
+								</button>
+							</div>
 							{ tab === 'product' ? (
 								<ProductPanel
 									base={ base }
@@ -2345,25 +2364,220 @@ function Editor( props: EditorProps ) {
 									/>
 								</div>
 							) : null }
+							{ tab === 'layers' ? (
+								<LayerList
+									objects={ objects }
+									imageName={ ( id ) =>
+										assetLookup( id )?.name
+									}
+									selected={ selected }
+									onSelect={ setSelected }
+									onChange={ ( id, fields ) =>
+										setObjects(
+											updateObject( objects, id, fields )
+										)
+									}
+									onMove={ ( id, direction ) =>
+										setObjects(
+											moveObject( objects, id, direction )
+										)
+									}
+									onDuplicate={ duplicate }
+									onRemove={ remove }
+								/>
+							) : null }
 						</div>
 					</div>
-					<LayerList
-						objects={ objects }
-						imageName={ ( id ) => assetLookup( id )?.name }
-						selected={ selected }
-						onSelect={ setSelected }
-						onChange={ ( id, fields ) =>
-							setObjects( updateObject( objects, id, fields ) )
-						}
-						onMove={ ( id, direction ) =>
-							setObjects( moveObject( objects, id, direction ) )
-						}
-						onDuplicate={ duplicate }
-						onRemove={ remove }
-					/>
 				</div>
 
 				<div className="merchboard-product-designer__stage-column">
+					{ selectedObject === null ? null : (
+						<ObjectToolbar name={ selectedName }>
+							<IconButton
+								icon="forward"
+								label={ __( 'Forward', 'merchboard' ) }
+								onClick={ () =>
+									setObjects(
+										moveObject(
+											objects,
+											selectedObject.id,
+											1
+										)
+									)
+								}
+							/>
+							<IconButton
+								icon="backward"
+								label={ __( 'Backward', 'merchboard' ) }
+								onClick={ () =>
+									setObjects(
+										moveObject(
+											objects,
+											selectedObject.id,
+											-1
+										)
+									)
+								}
+							/>
+							<IconButton
+								icon="duplicate"
+								label={ __( 'Duplicate', 'merchboard' ) }
+								onClick={ () => duplicate( selectedObject.id ) }
+							/>
+							<IconButton
+								icon="delete"
+								label={ __( 'Delete', 'merchboard' ) }
+								danger
+								onClick={ () => remove( selectedObject.id ) }
+							/>
+						</ObjectToolbar>
+					) }
+					<div
+						className="merchboard-product-designer__viewport"
+						ref={ viewport }
+					>
+						<div
+							className="merchboard-product-designer__stage"
+							style={ {
+								width: displayWidth * zoom,
+								height: displayHeight * zoom,
+							} }
+						>
+							<TemplateLayers
+								view={ view }
+								images={ images }
+								color={ hex }
+								colorKey={ previewColor }
+								part="under"
+							/>
+							<div className="merchboard-product-designer__canvas">
+								<canvas
+									ref={ canvasElement }
+									aria-label={ sprintf(
+										/* translators: %s: side name, e.g. "Front". */ __(
+											'Design of the side %s',
+											'merchboard'
+										),
+										view.name
+									) }
+								/>
+							</div>
+							<div className="merchboard-product-designer__over">
+								<TemplateLayers
+									view={ view }
+									images={ images }
+									color={ hex }
+									colorKey={ previewColor }
+									part="over"
+								/>
+							</div>
+							<div
+								className="merchboard-product-designer__area"
+								style={ {
+									overflow:
+										trim === null ? undefined : 'hidden',
+									left:
+										( view.area.x / view.width ) *
+										displayWidth *
+										zoom,
+									top:
+										( view.area.y / view.height ) *
+										displayHeight *
+										zoom,
+									width:
+										( view.area.width / view.width ) *
+										displayWidth *
+										zoom,
+									height:
+										( view.area.height / view.height ) *
+										displayHeight *
+										zoom,
+								} }
+							>
+								{ guideLines( view.guides ).map( ( x ) => (
+									<span
+										key={ x }
+										className="merchboard-product-designer__guide"
+										style={ { left: `${ x * 100 }%` } }
+										aria-hidden="true"
+									/>
+								) ) }
+								{ shownModel === undefined ||
+								modelFrame === null ? null : (
+									<ModelOverlay
+										model={ shownModel }
+										frame={ modelFrame }
+										guide={
+											shownModel.guide
+												? images.get(
+														shownModel.guide.asset
+													)
+												: undefined
+										}
+									/>
+								) }
+								{ trim === null ? null : (
+									<div
+										className="merchboard-product-designer__trim"
+										style={ {
+											left: `${ trim.left * 100 }%`,
+											top: `${ trim.top * 100 }%`,
+											width: `${ trim.width * 100 }%`,
+											height: `${ trim.height * 100 }%`,
+										} }
+									/>
+								) }
+							</div>
+							{ view.guides.length === 0 ? null : (
+								<GuideViews
+									view={ view }
+									images={ images }
+									room={
+										( ( view.height -
+											view.area.y -
+											view.area.height ) /
+											view.height ) *
+										displayHeight *
+										zoom
+									}
+									style={ {
+										left:
+											( view.area.x / view.width ) *
+											displayWidth *
+											zoom,
+										top:
+											( ( view.area.y +
+												view.area.height ) /
+												view.height ) *
+											displayHeight *
+											zoom,
+										width:
+											( view.area.width / view.width ) *
+											displayWidth *
+											zoom,
+									} }
+								/>
+							) }
+							{ measure === null ? null : (
+								<span
+									className="merchboard-product-designer__measure"
+									style={ {
+										left: measure.left,
+										top: measure.top,
+									} }
+								>
+									{ cmText(
+										sizeInCm(
+											measure.width,
+											measure.height,
+											view.dpi
+										),
+										locale
+									) }
+								</span>
+							) }
+						</div>
+					</div>
 					<div
 						className="merchboard-product-designer__sides"
 						role="group"
@@ -2643,152 +2857,28 @@ function Editor( props: EditorProps ) {
 									/>
 								) ) }
 						</span>
-					</div>
-					<div
-						className="merchboard-product-designer__viewport"
-						ref={ viewport }
-					>
-						<div
-							className="merchboard-product-designer__stage"
-							style={ {
-								width: displayWidth * zoom,
-								height: displayHeight * zoom,
-							} }
+						<Labelled
+							className="merchboard-product-designer__zoom"
+							before
+							label={ <>{ __( 'Zoom', 'merchboard' ) }</> }
 						>
-							<TemplateLayers
-								view={ view }
-								images={ images }
-								color={ hex }
-								colorKey={ previewColor }
-								part="under"
-							/>
-							<div className="merchboard-product-designer__canvas">
-								<canvas
-									ref={ canvasElement }
-									aria-label={ sprintf(
-										/* translators: %s: side name, e.g. "Front". */ __(
-											'Design of the side %s',
-											'merchboard'
-										),
-										view.name
-									) }
-								/>
-							</div>
-							<div className="merchboard-product-designer__over">
-								<TemplateLayers
-									view={ view }
-									images={ images }
-									color={ hex }
-									colorKey={ previewColor }
-									part="over"
-								/>
-							</div>
-							<div
-								className="merchboard-product-designer__area"
-								style={ {
-									overflow:
-										trim === null ? undefined : 'hidden',
-									left:
-										( view.area.x / view.width ) *
-										displayWidth *
-										zoom,
-									top:
-										( view.area.y / view.height ) *
-										displayHeight *
-										zoom,
-									width:
-										( view.area.width / view.width ) *
-										displayWidth *
-										zoom,
-									height:
-										( view.area.height / view.height ) *
-										displayHeight *
-										zoom,
-								} }
-							>
-								{ guideLines( view.guides ).map( ( x ) => (
-									<span
-										key={ x }
-										className="merchboard-product-designer__guide"
-										style={ { left: `${ x * 100 }%` } }
-										aria-hidden="true"
-									/>
-								) ) }
-								{ shownModel === undefined ||
-								modelFrame === null ? null : (
-									<ModelOverlay
-										model={ shownModel }
-										frame={ modelFrame }
-										guide={
-											shownModel.guide
-												? images.get(
-														shownModel.guide.asset
-													)
-												: undefined
-										}
-									/>
-								) }
-								{ trim === null ? null : (
-									<div
-										className="merchboard-product-designer__trim"
-										style={ {
-											left: `${ trim.left * 100 }%`,
-											top: `${ trim.top * 100 }%`,
-											width: `${ trim.width * 100 }%`,
-											height: `${ trim.height * 100 }%`,
-										} }
-									/>
-								) }
-							</div>
-							{ view.guides.length === 0 ? null : (
-								<GuideViews
-									view={ view }
-									images={ images }
-									room={
-										( ( view.height -
-											view.area.y -
-											view.area.height ) /
-											view.height ) *
-										displayHeight *
-										zoom
+							{ ( id ) => (
+								<select
+									id={ id }
+									className="merchboard-input"
+									value={ zoom }
+									onChange={ ( event ) =>
+										setZoom( Number( event.target.value ) )
 									}
-									style={ {
-										left:
-											( view.area.x / view.width ) *
-											displayWidth *
-											zoom,
-										top:
-											( ( view.area.y +
-												view.area.height ) /
-												view.height ) *
-											displayHeight *
-											zoom,
-										width:
-											( view.area.width / view.width ) *
-											displayWidth *
-											zoom,
-									} }
-								/>
-							) }
-							{ measure === null ? null : (
-								<span
-									className="merchboard-product-designer__measure"
-									style={ {
-										left: measure.left,
-										top: measure.top,
-									} }
 								>
-									{ cmText(
-										sizeInCm(
-											measure.width,
-											measure.height,
-											view.dpi
-										),
-										locale
-									) }
-								</span>
+									{ ZOOMS.map( ( value ) => (
+										<option key={ value } value={ value }>
+											{ `${ Math.round( value * 100 ) } %` }
+										</option>
+									) ) }
+								</select>
 							) }
-						</div>
+						</Labelled>
 					</div>
 					{ stageError ? (
 						<Alert tone="danger">

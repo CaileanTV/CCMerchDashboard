@@ -3196,7 +3196,7 @@ input:disabled + .merchboard-sounds__upload {
 
 .merchboard-product-designer__tools {
 	display: grid;
-	grid-template-columns: 5.5rem minmax(0, 1fr);
+	grid-template-columns: 4.75rem minmax(0, 1fr);
 	min-height: 24rem;
 	overflow: hidden;
 	background: var(--merchboard-surface);
@@ -3214,9 +3214,15 @@ input:disabled + .merchboard-sounds__upload {
 }
 
 .merchboard-product-designer__tab {
+	display: flex;
+	flex-direction: column;
+	gap: var(--merchboard-space-1);
+	align-items: center;
 	padding: var(--merchboard-space-2) var(--merchboard-space-1);
 	font: inherit;
-	font-size: var(--merchboard-text-sm);
+	font-size: var(--merchboard-text-xs);
+	line-height: 1.2;
+	text-align: center;
 	color: var(--merchboard-text-muted);
 	cursor: pointer;
 	background: none;
@@ -3434,11 +3440,15 @@ input:disabled + .merchboard-sounds__upload {
 	display: grid;
 	max-width: 100%;
 	max-height: calc(100vh - 8rem);
-	padding: var(--merchboard-space-3);
+	padding: var(--merchboard-space-8) var(--merchboard-space-4);
 	overflow: auto;
-	background: var(--merchboard-surface-muted);
+
+	// A dotted work table (phase 90), as in a drawing program.
+	background-color: var(--merchboard-surface-muted);
+	background-image: radial-gradient(var(--merchboard-border-strong) 1px, transparent 1.5px);
+	background-size: 18px 18px;
 	border: 1px solid var(--merchboard-border);
-	border-radius: var(--merchboard-radius);
+	border-radius: var(--merchboard-radius-lg);
 }
 
 .merchboard-product-designer__stage {
@@ -3449,7 +3459,7 @@ input:disabled + .merchboard-sounds__upload {
 	// As on the finished product image, also in the dark theme.
 	background: var(--merchboard-mockup-ground);
 	border-radius: var(--merchboard-radius-sm);
-	box-shadow: var(--merchboard-shadow);
+	box-shadow: var(--merchboard-shadow-pop);
 }
 
 .merchboard-product-designer__layer {
@@ -5020,4 +5030,256 @@ html:has(.merchboard-alert-editor) {
 	line-height: 1.4;
 	white-space: nowrap;
 	pointer-events: none;
+}
+
+// The product designer's frame (phase 90): icon buttons, the "More" menu,
+// the selected element's toolbar and, on phones, tools in a bottom bar with
+// their panel as a sheet.
+.merchboard-tool-icon {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.6;
+}
+
+.merchboard-tool-icon--more {
+	stroke-width: 3;
+}
+
+.merchboard-icon-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	color: var(--merchboard-heading);
+	cursor: pointer;
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-full);
+	transition: border-color var(--merchboard-motion), background-color var(--merchboard-motion);
+
+	.merchboard-tool-icon {
+		width: 20px;
+		height: 20px;
+	}
+
+	&:hover:not(:disabled) {
+		background: var(--merchboard-surface-muted);
+		border-color: var(--merchboard-border-hover);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.45;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--merchboard-focus);
+		outline-offset: 2px;
+	}
+
+	&--danger {
+		color: var(--merchboard-danger);
+	}
+}
+
+.merchboard-more {
+	position: relative;
+}
+
+.merchboard-more__list {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	z-index: 20;
+	display: grid;
+	gap: 2px;
+	min-width: 17rem;
+	padding: var(--merchboard-space-1);
+	margin: 0;
+	list-style: none;
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-lg);
+	box-shadow: var(--merchboard-shadow-pop);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.merchboard-more__item {
+	width: 100%;
+	padding: var(--merchboard-space-2) var(--merchboard-space-3);
+	font: inherit;
+	color: var(--merchboard-heading);
+	text-align: left;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--merchboard-radius-sm);
+
+	&:hover:not(:disabled) {
+		background: var(--merchboard-surface-muted);
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.5;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--merchboard-focus);
+		outline-offset: -2px;
+	}
+
+	&--danger {
+		color: var(--merchboard-danger);
+	}
+}
+
+.merchboard-product-designer__bar-group--main {
+	margin-left: auto;
+}
+
+.merchboard-product-designer__panel-head {
+	display: flex;
+	gap: var(--merchboard-space-2);
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: var(--merchboard-space-3);
+}
+
+.merchboard-product-designer__panel-title {
+	margin: 0;
+	font-size: var(--merchboard-text-md);
+	font-weight: 600;
+	color: var(--merchboard-heading);
+}
+
+.merchboard-product-designer__sheet-close {
+	display: none;
+}
+
+.merchboard-product-designer__stage-column > .merchboard-product-designer__sides {
+	justify-content: center;
+}
+
+.merchboard-object-toolbar {
+	display: inline-flex;
+	gap: 2px;
+	align-items: center;
+	justify-self: center;
+	padding: var(--merchboard-space-1) var(--merchboard-space-1) var(--merchboard-space-1) var(--merchboard-space-4);
+	background: var(--merchboard-surface);
+	border: 1px solid var(--merchboard-border);
+	border-radius: var(--merchboard-radius-full);
+	box-shadow: var(--merchboard-shadow-pop);
+
+	.merchboard-icon-button {
+		border-color: transparent;
+	}
+}
+
+.merchboard-object-toolbar__name {
+	margin-right: var(--merchboard-space-2);
+	font-size: var(--merchboard-text-sm);
+	font-weight: 600;
+	color: var(--merchboard-heading);
+}
+
+@media (max-width: 960px) {
+
+	.merchboard-product-designer {
+		padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+	}
+
+	.merchboard-product-designer__tools {
+		display: block;
+		min-height: 0;
+		overflow: visible;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	.merchboard-product-designer__tabs {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 30;
+		flex-direction: row;
+		justify-content: space-around;
+		padding: var(--merchboard-space-1) var(--merchboard-space-2) calc(var(--merchboard-space-1) + env(safe-area-inset-bottom, 0px));
+		overflow-x: auto;
+		background: var(--merchboard-surface);
+		border-top: 1px solid var(--merchboard-border);
+		box-shadow: var(--merchboard-shadow-pop);
+	}
+
+	.merchboard-product-designer__tab {
+		flex: 1 0 3.75rem;
+		min-height: 52px;
+	}
+
+	.merchboard-product-designer__panel {
+		position: fixed;
+		inset: auto 0 calc(4.25rem + env(safe-area-inset-bottom, 0px));
+		z-index: 29;
+		max-height: 62vh;
+		padding: var(--merchboard-space-4);
+		overflow-y: auto;
+		background: var(--merchboard-surface);
+		border-top: 1px solid var(--merchboard-border);
+		border-radius: var(--merchboard-radius-lg) var(--merchboard-radius-lg) 0 0;
+		box-shadow: var(--merchboard-shadow-pop);
+
+		&[data-open="false"] {
+			display: none;
+		}
+	}
+
+	.merchboard-product-designer__sheet-close {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 var(--merchboard-space-4);
+		font: inherit;
+		font-weight: 500;
+		color: var(--merchboard-heading);
+		cursor: pointer;
+		background: var(--merchboard-surface-muted);
+		border: 0;
+		border-radius: var(--merchboard-radius-full);
+	}
+
+	.merchboard-product-designer__bar-group--main {
+		width: 100%;
+		margin-left: 0;
+	}
+}
+
+// Focus mode (phase 90): the designer gets the whole width on a big
+// screen; the menu stays one click away in the top bar.
+@media (min-width: $merchboard-lg) {
+
+	.merchboard-layout:has(.merchboard-product-designer) {
+
+		.merchboard-sidebar {
+			display: none;
+		}
+
+		.merchboard-topbar__menu-button {
+			display: inline-block !important;
+		}
+
+		.merchboard-mobile-nav:not([hidden]) {
+			display: block !important;
+		}
+	}
 }
