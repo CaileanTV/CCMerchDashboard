@@ -202,8 +202,8 @@ describe( 'ThemeSettings', () => {
 	it( 'shows the Danish names through i18n', () => {
 		setLocaleData(
 			{
-				Light: [ 'Lys' ],
-				Dark: [ 'Mørk' ],
+				'colour theme\u0004Light': [ 'Lys' ],
+				'colour theme\u0004Dark': [ 'Mørk' ],
 				'Follow your device': [ 'Følg enheden' ],
 				Theme: [ 'Tema' ],
 			},

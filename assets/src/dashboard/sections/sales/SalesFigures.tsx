@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import type { ReactNode } from 'react';
 
 import { ProfitValue } from '../../components/ProfitValue';
@@ -39,12 +39,20 @@ function DeltaLine( {
 		);
 	}
 
-	let direction: string = __( 'Unchanged', 'merchboard' );
+	let direction: string = _x(
+		'Unchanged',
+		'change from the previous period',
+		'merchboard'
+	);
 
 	if ( change.kind === 'up' ) {
-		direction = __( 'Up', 'merchboard' );
+		direction = _x( 'Up', 'change from the previous period', 'merchboard' );
 	} else if ( change.kind === 'down' ) {
-		direction = __( 'Down', 'merchboard' );
+		direction = _x(
+			'Down',
+			'change from the previous period',
+			'merchboard'
+		);
 	}
 
 	let arrow = '';

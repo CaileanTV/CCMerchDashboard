@@ -148,7 +148,13 @@ function ProductCard( {
 					</div>
 				</dl>
 			</div>
-			<div className="merchboard-product-card__actions">
+			<div
+				className={
+					product.removalPending && ! product.designer
+						? 'merchboard-product-card__actions merchboard-product-card__actions--note'
+						: 'merchboard-product-card__actions'
+				}
+			>
 				<RemovalCell product={ product } onRequest={ onRequest } />
 			</div>
 		</article>

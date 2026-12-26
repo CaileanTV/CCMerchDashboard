@@ -1785,6 +1785,13 @@
 	color: var(--merchboard-heading);
 }
 
+.merchboard-product-card__body .merchboard-product__collection {
+	margin: 0;
+	font-size: var(--merchboard-text-sm);
+	color: var(--merchboard-text-muted);
+	opacity: 1;
+}
+
 .merchboard-product-card__facts {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
@@ -1821,6 +1828,14 @@
 	font-size: var(--merchboard-text-xs);
 	color: var(--merchboard-text-muted);
 	text-align: right;
+}
+
+// A waiting removal is a line under the facts, never over the name.
+.merchboard-product-card__actions--note {
+	position: static;
+	grid-column: 2;
+	max-width: none;
+	text-align: left;
 }
 
 .merchboard-product__image {

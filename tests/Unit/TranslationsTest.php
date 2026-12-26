@@ -23,6 +23,8 @@ final class TranslationsTest extends TestCase {
 
 	/**
 	 * Entries of a PO/POT file: msgid → list of msgstr (one per plural form).
+	 * A string with a context is keyed as WordPress's script JSON keys it:
+	 * the context, U+0004 and the msgid.
 	 *
 	 * @param string $file File.
 	 * @return array<string, array<int, string>>
@@ -38,7 +40,7 @@ final class TranslationsTest extends TestCase {
 			$key    = null;
 
 			foreach ( explode( "\n", $block ) as $line ) {
-				if ( 1 === preg_match( '/^(msgid|msgid_plural|msgstr(?:\[\d\])?) "(.*)"$/', $line, $m ) ) {
+				if ( 1 === preg_match( '/^(msgctxt|msgid|msgid_plural|msgstr(?:\[\d\])?) "(.*)"$/', $line, $m ) ) {
 					$key            = $m[1];
 					$fields[ $key ] = stripcslashes( $m[2] );
 				} elseif ( null !== $key && 1 === preg_match( '/^"(.*)"$/', $line, $m ) ) {
@@ -50,7 +52,8 @@ final class TranslationsTest extends TestCase {
 				continue;
 			}
 
-			$entries[ $fields['msgid'] ] = array_values( array_filter( $fields, static fn( string $field ): bool => str_starts_with( $field, 'msgstr' ), ARRAY_FILTER_USE_KEY ) );
+			$id             = isset( $fields['msgctxt'] ) ? $fields['msgctxt'] . "\u{0004}" . $fields['msgid'] : $fields['msgid'];
+			$entries[ $id ] = array_values( array_filter( $fields, static fn( string $field ): bool => str_starts_with( $field, 'msgstr' ), ARRAY_FILTER_USE_KEY ) );
 		}
 
 		return $entries;

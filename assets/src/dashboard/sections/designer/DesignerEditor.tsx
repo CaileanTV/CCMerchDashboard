@@ -19,7 +19,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 
 import {
@@ -2489,7 +2489,11 @@ function Editor( props: EditorProps ) {
 											)
 										}
 									>
-										{ __( 'Fill', 'merchboard' ) }
+										{ _x(
+											'Fill',
+											'an image in the print area',
+											'merchboard'
+										) }
 									</button>
 									<button
 										type="button"
@@ -2505,7 +2509,11 @@ function Editor( props: EditorProps ) {
 											)
 										}
 									>
-										{ __( 'Fit', 'merchboard' ) }
+										{ _x(
+											'Fit',
+											'an image in the print area',
+											'merchboard'
+										) }
 									</button>
 								</>
 							) : null }

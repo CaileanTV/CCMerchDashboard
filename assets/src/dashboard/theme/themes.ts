@@ -8,7 +8,7 @@
  * storage. The server validates every value again; this list only drives the
  * selector and the attribute.
  */
-import { __ } from '@wordpress/i18n';
+import { _x } from '@wordpress/i18n';
 
 /** The themes, in display order (ThemePreference::THEMES). */
 export const THEMES = [ 'light', 'dark' ] as const;
@@ -33,9 +33,9 @@ export function isTheme( value: unknown ): value is Theme {
 export function themeLabel( theme: Theme ): string {
 	switch ( theme ) {
 		case 'light':
-			return __( 'Light', 'merchboard' );
+			return _x( 'Light', 'colour theme', 'merchboard' );
 		case 'dark':
-			return __( 'Dark', 'merchboard' );
+			return _x( 'Dark', 'colour theme', 'merchboard' );
 	}
 }
 
