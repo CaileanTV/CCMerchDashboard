@@ -914,7 +914,7 @@ describe( 'DesignerSection', () => {
 		await flush();
 		click( button( rendered, 'Edit' ) );
 		await flush();
-		click( button( rendered, 'Send for approval' ) );
+		click( button( rendered, 'Set price and send for approval' ) );
 		expect( document.body.textContent ).toContain( 'sent with 2 images' );
 
 		// The price and profit are set in the dialog (phase 90).
@@ -932,7 +932,7 @@ describe( 'DesignerSection', () => {
 		await flush();
 		expect(
 			document.querySelector( '[role="dialog"] h2' )?.textContent
-		).toBe( 'Send for approval' );
+		).toBe( 'Set price and send for approval' );
 		expect( requests.length ).toBe( before0 );
 		const profitField = document.querySelector(
 			'[role="dialog"] input[inputmode="decimal"]'
@@ -966,7 +966,9 @@ describe( 'DesignerSection', () => {
 
 		click( button( rendered, 'Withdraw and edit' ) );
 		await flush();
-		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
+		expect(
+			button( rendered, 'Set price and send for approval' )
+		).not.toBeNull();
 
 		// A template layer that cannot be fetched: nothing is sent.
 		layer = false;
@@ -980,7 +982,7 @@ describe( 'DesignerSection', () => {
 		click( button( rendered, 'Edit' ) );
 		await flush();
 		const before = requests.length;
-		click( button( rendered, 'Send for approval' ) );
+		click( button( rendered, 'Set price and send for approval' ) );
 		click( dialogButton( 'Send' ) );
 		click( dialogButton( 'Yes, send without profit' ) );
 		await flush();
@@ -1052,7 +1054,9 @@ describe( 'DesignerSection', () => {
 		const text = rendered.container.textContent ?? '';
 		expect( text ).toContain( 'You are changing a product in the shop' );
 		expect( text ).toContain( 'Use a sharper logo.' );
-		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
+		expect(
+			button( rendered, 'Set price and send for approval' )
+		).not.toBeNull();
 	} );
 
 	it( "lets the administrator send in the creator's name while viewing as the creator", async () => {
@@ -1091,7 +1095,9 @@ describe( 'DesignerSection', () => {
 		await flush();
 
 		// Phase 64 (owner's decision 2026-12-01): sending is allowed and logged with the administrator.
-		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
+		expect(
+			button( rendered, 'Set price and send for approval' )
+		).not.toBeNull();
 		expect( rendered.container.textContent ).toContain(
 			"sent in the creator's name and logged as sent by you"
 		);

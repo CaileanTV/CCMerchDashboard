@@ -4736,26 +4736,6 @@ input:disabled + .merchboard-sounds__upload {
 	}
 }
 
-// Focus mode, as in the product designer: the whole width on a big screen;
-// the menu stays one click away in the top bar.
-@media (min-width: $merchboard-lg) {
-
-	.merchboard-layout:has(.merchboard-studio) {
-
-		.merchboard-sidebar {
-			display: none;
-		}
-
-		.merchboard-topbar__menu-button {
-			display: inline-block !important;
-		}
-
-		.merchboard-mobile-nav:not([hidden]) {
-			display: block !important;
-		}
-	}
-}
-
 .merchboard-alert-editor__help {
 	display: grid;
 	gap: var(--merchboard-space-3);
@@ -5734,22 +5714,26 @@ html:has(.merchboard-alert-editor) {
 	}
 }
 
-// Focus mode (phase 90): the designer gets the whole width on a big
-// screen; the menu stays one click away in the top bar.
+// Focus mode (phase 90, 91): the designers get the whole width on a big
+// screen. "Menu" in the top bar shows and hides the sidebar beside them;
+// the phone's menu over the page is never used there (stg test of 2.24.0).
 @media (min-width: $merchboard-lg) {
 
-	.merchboard-layout:has(.merchboard-product-designer) {
+	.merchboard-layout:has(.merchboard-product-designer, .merchboard-studio) {
 
-		.merchboard-sidebar {
+		&:not(.is-menu-open) .merchboard-sidebar {
 			display: none;
+		}
+
+		// Over the designer at the left, so it keeps its size.
+		.merchboard-sidebar {
+			z-index: var(--merchboard-z-nav);
+			margin-right: -16rem;
+			box-shadow: var(--merchboard-shadow-pop);
 		}
 
 		.merchboard-topbar__menu-button {
 			display: inline-block !important;
-		}
-
-		.merchboard-mobile-nav:not([hidden]) {
-			display: block !important;
 		}
 	}
 }

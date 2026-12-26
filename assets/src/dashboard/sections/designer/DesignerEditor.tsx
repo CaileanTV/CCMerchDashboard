@@ -2025,7 +2025,10 @@ function Editor( props: EditorProps ) {
 						isBusy={ sending }
 						disabled={ sending || saving }
 					>
-						{ __( 'Send for approval', 'merchboard' ) }
+						{ __(
+							'Set price and send for approval',
+							'merchboard'
+						) }
 					</Button>
 				</div>
 			</div>

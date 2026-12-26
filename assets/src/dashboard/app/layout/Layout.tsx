@@ -18,6 +18,7 @@ export interface LayoutProps {
 }
 
 const MOBILE_NAV_ID = 'merchboard-mobile-nav';
+const SIDEBAR_ID = 'merchboard-sidebar';
 const MAIN_ID = 'merchboard-main';
 
 /**
@@ -117,7 +118,9 @@ function UserFoot( {
  * App frame: skip link, top bar (menu button below lg, logo and/or site
  * name, notification bell), sidebar (lg and up), off-canvas navigation
  * (below lg) with the creator's name and "Log out" at their foot, and the
- * main region.
+ * main region. In the designers' focus mode (lg and up) the menu button
+ * shows and hides the sidebar instead (`is-menu-open`); the off-canvas
+ * navigation is only for small screens.
  */
 export function Layout( {
 	title,
@@ -128,6 +131,8 @@ export function Layout( {
 	const config = useConfig();
 	const [ menuOpen, setMenuOpen ] = useState( false );
 	const menuButton = useRef< HTMLButtonElement >( null );
+	const sidebar = useRef< HTMLDivElement >( null );
+	const mobileNav = useRef< HTMLElement >( null );
 
 	useEffect( () => {
 		if ( ! menuOpen ) {
@@ -140,15 +145,38 @@ export function Layout( {
 				menuButton.current?.focus();
 			}
 		};
+		// A click outside the menu closes it (the sidebar lies over the
+		// designers on a big screen).
+		const onPointerDown = ( event: PointerEvent ) => {
+			const target = event.target;
+			if (
+				target instanceof Node &&
+				! menuButton.current?.contains( target ) &&
+				! sidebar.current?.contains( target ) &&
+				! mobileNav.current?.contains( target )
+			) {
+				setMenuOpen( false );
+			}
+		};
 		document.addEventListener( 'keydown', onKeyDown );
+		document.addEventListener( 'pointerdown', onPointerDown );
 
-		return () => document.removeEventListener( 'keydown', onKeyDown );
+		return () => {
+			document.removeEventListener( 'keydown', onKeyDown );
+			document.removeEventListener( 'pointerdown', onPointerDown );
+		};
 	}, [ menuOpen ] );
 
 	const closeMenu = () => setMenuOpen( false );
 
 	return (
-		<div className="merchboard-layout">
+		<div
+			className={
+				menuOpen
+					? 'merchboard-layout is-menu-open'
+					: 'merchboard-layout'
+			}
+		>
 			<a className="merchboard-skip-link" href={ `#${ MAIN_ID }` }>
 				{ __( 'Skip to content', 'merchboard' ) }
 			</a>
@@ -158,7 +186,7 @@ export function Layout( {
 					type="button"
 					className="merchboard-topbar__menu-button"
 					aria-expanded={ menuOpen }
-					aria-controls={ MOBILE_NAV_ID }
+					aria-controls={ `${ MOBILE_NAV_ID } ${ SIDEBAR_ID }` }
 					onClick={ () => setMenuOpen( ( open ) => ! open ) }
 				>
 					{ menuOpen
@@ -200,6 +228,7 @@ export function Layout( {
 				</div>
 			) }
 			<nav
+				ref={ mobileNav }
 				id={ MOBILE_NAV_ID }
 				className="merchboard-mobile-nav"
 				aria-label={ __( 'Dashboard', 'merchboard' ) }
@@ -215,9 +244,16 @@ export function Layout( {
 				/>
 			</nav>
 			<div className="merchboard-layout__body">
-				<div className="merchboard-sidebar">
+				<div
+					ref={ sidebar }
+					id={ SIDEBAR_ID }
+					className="merchboard-sidebar"
+				>
 					<nav aria-label={ __( 'Dashboard', 'merchboard' ) }>
-						<Navigation sections={ config.sections } />
+						<Navigation
+							sections={ config.sections }
+							onNavigate={ closeMenu }
+						/>
 					</nav>
 					<UserFoot
 						creatorName={ creatorName }

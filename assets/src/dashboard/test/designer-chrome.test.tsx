@@ -186,7 +186,9 @@ describe( 'the designer frame', () => {
 		expect( toggle?.ownerDocument.activeElement ).toBe( toggle );
 
 		// Save and send stay in the bar itself.
-		expect( button( rendered, 'Send for approval' ) ).not.toBeNull();
+		expect(
+			button( rendered, 'Set price and send for approval' )
+		).not.toBeNull();
 		expect( button( rendered, 'Saved' ) ).not.toBeNull();
 	} );
 

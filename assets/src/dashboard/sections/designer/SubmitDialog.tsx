@@ -203,7 +203,7 @@ export function SubmitDialog( props: SubmitDialogProps ) {
 		<Dialog
 			key="choose"
 			wide
-			title={ __( 'Send for approval', 'merchboard' ) }
+			title={ __( 'Set price and send for approval', 'merchboard' ) }
 			closeLabel={ __( 'Cancel', 'merchboard' ) }
 			onClose={ props.onCancel }
 			actions={

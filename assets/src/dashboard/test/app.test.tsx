@@ -179,7 +179,7 @@ describe( 'dashboard app', () => {
 		const mobileNav = container.querySelector( '#merchboard-mobile-nav' );
 
 		expect( button?.getAttribute( 'aria-controls' ) ).toBe(
-			'merchboard-mobile-nav'
+			'merchboard-mobile-nav merchboard-sidebar'
 		);
 		expect( button?.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
 		expect( mobileNav?.hasAttribute( 'hidden' ) ).toBe( true );
@@ -199,6 +199,36 @@ describe( 'dashboard app', () => {
 		click( button );
 		click( container.querySelector( '#merchboard-mobile-nav a' ) );
 		expect( button?.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+	} );
+
+	it( 'shows the sidebar over the designers on a big screen and closes it on a click outside', async () => {
+		const container = await renderApp();
+		const layout = container.querySelector( '.merchboard-layout' );
+		const button = container.querySelector< HTMLButtonElement >(
+			'.merchboard-topbar__menu-button'
+		);
+		const pointerDown = ( target: Element | null ) =>
+			act( () => {
+				target?.dispatchEvent(
+					new MouseEvent( 'pointerdown', { bubbles: true } )
+				);
+			} );
+
+		expect( layout?.classList.contains( 'is-menu-open' ) ).toBe( false );
+		click( button );
+		expect( layout?.classList.contains( 'is-menu-open' ) ).toBe( true );
+
+		// Inside the sidebar it stays open; outside it closes.
+		pointerDown( container.querySelector( '#merchboard-sidebar a' ) );
+		expect( layout?.classList.contains( 'is-menu-open' ) ).toBe( true );
+		pointerDown( container.querySelector( '#merchboard-main' ) );
+		expect( layout?.classList.contains( 'is-menu-open' ) ).toBe( false );
+		expect( button?.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+
+		// A link in the sidebar closes it too.
+		click( button );
+		click( container.querySelector( '#merchboard-sidebar a' ) );
+		expect( layout?.classList.contains( 'is-menu-open' ) ).toBe( false );
 	} );
 
 	it( 'renders server values as text, never as HTML', async () => {

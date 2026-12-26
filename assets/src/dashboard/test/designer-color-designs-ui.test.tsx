@@ -315,7 +315,7 @@ describe( 'colour designs in the editor', () => {
 		// Back shows the price again (phase 90); Send asks once more.
 		expect(
 			document.querySelector( '[role="dialog"] h2' )?.textContent
-		).toBe( 'Send for approval' );
+		).toBe( 'Set price and send for approval' );
 		await act( async () => {
 			button( 'Send' )?.click();
 			await Promise.resolve();
