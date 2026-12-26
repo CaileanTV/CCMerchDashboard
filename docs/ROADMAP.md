@@ -188,7 +188,8 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 
 **Rettet efter testen på stg af 2.24.0 (projektejeren 2026-12-26):**
 - på PC åbnede "Menu" i designerne telefonens menu i fuld bredde over siden. Nu lægger "Menu" den almindelige sidemenu hen over designeren fra venstre, og designeren beholder sin størrelse. Menuen lukker med "Luk menu", Escape, et klik udenfor eller et valg i menuen. Det gælder alle tre designere; telefonens menu bruges kun på små skærme;
-- produktdesignerens knap og dialog hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes der (fase 90).
+- produktdesignerens knap og dialog hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes der (fase 90);
+- man skulle scrolle både på siden og i panelerne. Fra 1024 px fylder designerne nu højden under topbaren, så siden ikke scroller. Kun et langt værktøjspanel eller produktdesignerens højre kolonne scroller for sig. Lærredet skaleres efter både bredde og højde. Tjekket på skærmbilleder ved 1280×720, 1440×900, 1920×1080 og 2560×1440.
 
 ---
 
