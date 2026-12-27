@@ -571,7 +571,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 90.7 Produkter som kort og tilmeldingssiden (e7ba125f).
 - [x] 90.8 oversættelser, docs, eget review (en ventende sletning lå over produktnavnet; rettet) og versions-bump 2.23.0.
 - [x] Stg-test af 2.23.0 (2026-12-26): menugrupperne Alerts og Community Features kunne ikke lukkes; rettet i 1f6a28ba med en test, der sikrer, at `[hidden]` altid skjuler.
-- [ ] Udgives som 2.24.0 sammen med fase 91; 2.23.0 tagges ikke. 2.22.0 venter stadig på sin egen stg-test.
+- [ ] Udgives som 3.0.0 sammen med fase 91 og 92; 2.23.0 og 2.24.0 tagges ikke. 2.22.0 venter stadig på sin egen stg-test.
 
 ### Fase 91 – Overlay-designerne som produktdesigneren (ADR-155, version 2.24.0, projektejerens ønske 2026-12-26)
 
@@ -580,7 +580,14 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 91.2 alertdesigneren: bar med status, Fortryd/Gentag, ⋯, Afspil og Test alert; værktøjer i skinnen; baggrundsvalg på lærredet; variationen over lærredet.
 - [x] 91.3 merch-reklamen: bar med kontakt, Gemt/Ikke gemt, Vis nu og Gem; værktøjer i skinnen; forhåndsvisning på arbejdsbordet med OBS-linket under.
 - [x] 91.4 tests, docs, oversættelser og versions-bump 2.24.0.
-- [ ] Testpakke på stg; CI grøn; tag `v2.24.0` efter projektejerens OK.
+- [ ] Udgives som 3.0.0 sammen med fase 90 og 92.
+
+### Fase 92 – Tag en creator af hjemmesiden (ADR-156, version 3.0.0, projektejerens ønske 2026-12-27)
+
+- [x] Projektejeren godkendte planen: afvises ved åbne præmier, og 2.24.0 går op i 3.0.0.
+- [x] 92.1–92.5 bygget: kernen, butikken, spærringerne, admin og creatorens boks og notifikation.
+- [x] Tests, oversættelser, docs og versions-bump 3.0.0.
+- [ ] CI grøn; testpakke på stg; tag `v3.0.0` efter projektejerens OK.
 
 ### Version 2.21.1 – samme funktioner som 2.20.0 (projektejerens ønske 2026-12-23)
 

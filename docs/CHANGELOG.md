@@ -4,9 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
-## [2.24.0] - 2026-12-26
+## [3.0.0] - 2026-12-27
 
-Nyt udseende. Ingen databaseændringer. Afløser testpakken 2.23.0, som ikke blev udgivet.
+Nyt udseende (fase 90 og 91), og en creator kan tages af hjemmesiden (fase 92). Ingen databaseændringer. Afløser testpakkerne 2.23.0 og 2.24.0, som ikke blev udgivet.
+
+- **Tilføjet:** en administrator kan tage en creator af hjemmesiden og sætte dem tilbage (fase 92, ADR-156). Creatorens produkter bliver kladder, kategorien skjules for kunderne og fører til butikken, og rabatkoden er på pause. Merch-reklamen, `!merch`, Twitch-panelet, sub-rabatten og nye giveaways og gifts stopper. Intet slettes, og kun det, der var i butikken, kommer tilbage. Ordrer, saldo og udbetalinger er uændrede. Det afvises, mens der er åbne giveaways, gifts eller præmier, der ikke er brugt.
+- **Tilføjet:** creatoren får besked (klokke og mail) med en valgfri note, ser det øverst i dashboardet og kan anmode om at gå live igen.
+- **Ændret:** en creator, der ikke er live, kan ikke selv lægge et skjult design i butikken.
 
 - **Ændret:** dashboardet ligner CCMerch.dk (fase 90, ADR-154): fonten Jost (ligger i pluginnet og hentes aldrig fra Google), petrol som hovedfarve, skiferblå overskrifter, runde knapper og kort med 16 px hjørner. Login- og tilmeldingssiden har samme farver og skrift.
 - **Ændret:** temaerne er nu Lys, Mørk og Følg enheden, valgt med tre kort under Profil. De fem farvede mørke temaer udgår; et gemt farvet mørkt tema vises som Mørk uden at creatoren skal gøre noget.
