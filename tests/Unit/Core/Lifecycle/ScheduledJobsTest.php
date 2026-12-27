@@ -40,6 +40,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\PrintfulGuides;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulModelPhotos;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Core\Lifecycle\Uninstaller;
+use MerchBoard\Modules\WooCommerce\GoLive\CreatorShopVisibility;
 use MerchBoard\Modules\WooCommerce\Sales\SalesBackfillScheduler;
 use MerchBoard\Tests\Unit\Support\InMemoryOptions;
 use MerchBoard\Tests\Unit\Support\RecordingLogger;
@@ -57,6 +58,7 @@ final class ScheduledJobsTest extends TestCase {
 		self::assertSame( SalesBackfillScheduler::HOOK, ScheduledJobs::SALES_BACKFILL_HOOK );
 		self::assertSame( array( DesignerFees::HOOK, DesignerApply::HOOK, DesignerRepricing::HOOK, DesignerTagSync::HOOK, DesignerNameSeparator::HOOK, MetaCatalogExclusion::HOOK, DesignerRetirement::HOOK, PrintfulMockups::HOOK, GelatoMockups::HOOK, ProdigiMockups::HOOK, ProdigiMockups::PREVIEW_HOOK, CatalogImport::HOOK, CatalogPhotos::HOOK, CatalogPhotos::RETRY_HOOK, PrintifyCatalog::HOOK, PrintifyMockups::HOOK, PrintifyMockups::PREVIEW_HOOK, DesignerStitchedRefresh::HOOK, DesignerStitchedRefresh::ALL_HOOK, GelatoStitchedPreviews::CLEANUP_HOOK, GelatoStitchedPreviews::DELETE_HOOK, DesignerWeightSync::HOOK, DesignerWeightSync::FILL_HOOK, DesignerVariantSync::HOOK, DesignerBaseRename::HOOK, DesignerCloseUpCleanup::HOOK, PrintifyModelPhotos::HOOK, PrintifyShapes::HOOK, PrintfulGuides::HOOK, PrintfulModelPhotos::HOOK ), ScheduledJobs::DESIGNER_HOOKS );
 		self::assertSame( array( GiftDraws::DRAW_HOOK, GiftDraws::EXPIRE_HOOK, GiftDraws::CONFIRM_HOOK, GiftDraws::REMIND_HOOK, Giveaways::CHARGE_HOOK, Giveaways::EXPIRE_HOOK ), ScheduledJobs::COMMUNITY_HOOKS );
+		self::assertSame( array( CreatorShopVisibility::HOOK ), ScheduledJobs::CREATOR_HOOKS );
 	}
 
 	public function test_only_the_backfill_hook_is_cancelled(): void {

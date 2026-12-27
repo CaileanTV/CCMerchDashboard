@@ -121,6 +121,11 @@ class DesignerShop {
 			self::refuse( DesignerException::NOT_LIVE );
 		}
 
+		// Everything of a creator who is off the website is hidden, and comes back with them (ADR-156).
+		if ( $published && ! $creator->is_live() ) {
+			self::refuse( DesignerException::CREATOR_OFFLINE );
+		}
+
 		$proof = $this->guard->for_row( $product ) ?? self::refuse( DesignerException::NOT_LIVE );
 
 		if ( $published ) {

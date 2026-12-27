@@ -13,6 +13,7 @@ use InvalidArgumentException;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
+use MerchBoard\Modules\WooCommerce\GoLive\CreatorShopVisibility;
 use MerchBoard\Modules\WooCommerce\Pricing\PricingMath;
 use WC_Product_Attribute;
 use WC_Product_Simple;
@@ -767,6 +768,8 @@ class WooCommerceDesignerWriter {
 	 * @throws DatabaseException When it cannot be saved.
 	 */
 	public function unpublish( GuardedProduct $product ): void {
+		// On purpose: it stays out when a creator who is off the website comes back (ADR-156).
+		delete_post_meta( $product->wc_product_id, CreatorShopVisibility::HIDDEN_KEY );
 		$parent = wc_get_product( $product->wc_product_id );
 
 		if ( ( $parent instanceof WC_Product_Variable || $parent instanceof WC_Product_Simple ) && 'draft' !== $parent->get_status( 'edit' ) ) {

@@ -55,6 +55,7 @@ final class CreatorTypes {
 			self::agreement_updated(),
 			self::live_approved(),
 			self::live_declined(),
+			self::taken_offline(),
 			self::pricing_changed(),
 			self::vat_changed(),
 			self::billing_details_changed(),
@@ -1473,6 +1474,36 @@ final class CreatorTypes {
 				array(),
 				null,
 				array( __( 'Reason', 'merchboard' ), $d->text( 'note' ) ),
+				__( 'Open your dashboard', 'merchboard' ),
+				'',
+				self::closing()
+			)
+		);
+	}
+
+	/**
+	 * An administrator took the creator off the website (ADR-156), maybe with
+	 * a note.
+	 */
+	private static function taken_offline(): NotificationType {
+		return self::type(
+			'account_taken_offline',
+			'account',
+			static fn(): string => __( 'Shop taken off the website', 'merchboard' ),
+			static fn(): string => __( 'When an administrator takes the creator\'s shop off the website, with an optional note.', 'merchboard' ),
+			true,
+			true,
+			true,
+			'',
+			array( 'note' => 'As agreed, we have closed your shop.' ),
+			static fn(): string => __( 'Your shop is no longer on the website. Your balance and your sales are unchanged.', 'merchboard' ),
+			static fn( NotificationData $d ): EmailMessage => new EmailMessage(
+				__( 'Your shop is no longer on the website', 'merchboard' ),
+				__( 'Your shop is no longer on the website', 'merchboard' ),
+				array( __( 'We have taken your shop off the website: your products, your category and your discount code are no longer shown or usable. Nothing is deleted. Your sales and your balance are unchanged, and you can still log in and request a payout. If you want your shop back, you can ask to go live from your dashboard.', 'merchboard' ) ),
+				array(),
+				null,
+				'' === $d->text( 'note' ) ? null : array( __( 'Note from us', 'merchboard' ), $d->text( 'note' ) ),
 				__( 'Open your dashboard', 'merchboard' ),
 				'',
 				self::closing()

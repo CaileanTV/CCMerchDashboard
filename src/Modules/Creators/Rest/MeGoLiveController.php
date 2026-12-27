@@ -96,11 +96,16 @@ final class MeGoLiveController extends RestController {
 
 				$status  = $this->requests->status( $creator );
 				$request = $status['request'];
+				$offline = $status['offline'];
 
 				$response = new WP_REST_Response(
 					array(
 						'live'      => $status['live'],
 						'agreement' => $status['agreement'],
+						'offline'   => null === $offline ? null : array(
+							'note'  => $offline['note'],
+							'since' => mysql_to_rfc3339( $offline['at'] ),
+						),
 						'request'   => null === $request ? null : array(
 							'status'       => $request['status'],
 							'note'         => $request['note'],

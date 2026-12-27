@@ -134,6 +134,7 @@ Hvorfor både rolle **og** record? Rollen gør adgang synlig og håndterbar med 
 | WP-bruger slettes ✅ fase 8 | WP-bruger slettes → creator bevares → `user_id = NULL` → `status = inactive` → audit-records (systemhandling, actor NULL). Uanset hvorfra brugeren slettes (wp-admin, WP-CLI, REST, andre plugins). Detaljer i [DATABASE.md](DATABASE.md#relationen-til-wordpress-brugeren). |
 | Creatoren opretter sig selv ✅ (fase 32, trin 32.4, ADR-091) | Pluginet opretter en WP-bruger **uden rolle** og en record (`active`, ikke live). Rollen `merchboard_creator` gives først, når e-mailen er bekræftet. Ubekræftede oprettelser slettes efter 7 dage. Audit: `creator_signed_up`, `creator_signup_verified`. |
 | Godkend go-live ✅ (fase 32, trin 32.5, ADR-091) | `awaiting_live` sættes til 0 én gang; kategorien oprettes, og ventende designs kommer i butikken. Før det når creatoren aldrig butikken. Audit: `go_live_approved`. |
+| Tag af hjemmesiden og tilbage ✅ (fase 92, ADR-156) | `awaiting_live` sættes til 1; produkter, kategori og rabatkode forsvinder for kunderne, men creatoren beholder login, saldo og udbetaling. Kan fortrydes. Audit: `creator_taken_offline`, `creator_back_online`. |
 
 Statusmodellen er bevidst minimal: `active` og `inactive` (ADR-020, [DATABASE.md](DATABASE.md#statusmodel)). Et separat "arkiveret"-tilstand tilføjes kun, hvis en fase får et konkret behov.
 

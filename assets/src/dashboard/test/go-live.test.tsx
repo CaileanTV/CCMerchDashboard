@@ -32,12 +32,23 @@ function button( label: string ): HTMLButtonElement | null {
 describe( 'parseGoLive', () => {
 	it( 'accepts the documented shape only', () => {
 		expect(
-			parseGoLive( { live: false, agreement: true, request: null } )
-		).toEqual( { live: false, agreement: true, request: null } );
+			parseGoLive( {
+				live: false,
+				agreement: true,
+				offline: null,
+				request: null,
+			} )
+		).toEqual( {
+			live: false,
+			agreement: true,
+			offline: null,
+			request: null,
+		} );
 		expect(
 			parseGoLive( {
 				live: false,
 				agreement: true,
+				offline: null,
 				request: { status: 'odd', note: '', requested_at: '' },
 			} )
 		).toBeNull();
@@ -48,7 +59,12 @@ describe( 'GoLiveNotice', () => {
 	it( 'shows nothing to a creator who is live', async () => {
 		mockApi( {
 			[ `GET ${ PATH }` ]: () =>
-				response( 200, { live: true, agreement: true, request: null } ),
+				response( 200, {
+					live: true,
+					agreement: true,
+					offline: null,
+					request: null,
+				} ),
 		} );
 		rendered = render( <GoLiveNotice /> );
 		await flush();
@@ -60,11 +76,17 @@ describe( 'GoLiveNotice', () => {
 		let agreement = false;
 		const requests = mockApi( {
 			[ `GET ${ PATH }` ]: () =>
-				response( 200, { live: false, agreement, request: null } ),
+				response( 200, {
+					live: false,
+					agreement,
+					offline: null,
+					request: null,
+				} ),
 			[ `POST ${ PATH }` ]: () =>
 				response( 200, {
 					live: false,
 					agreement: true,
+					offline: null,
 					request: {
 						status: 'pending',
 						note: '',
@@ -106,6 +128,7 @@ describe( 'GoLiveNotice', () => {
 				response( 200, {
 					live: false,
 					agreement: true,
+					offline: null,
 					request: {
 						status: 'declined',
 						note: 'Add one more design first.',
@@ -120,5 +143,48 @@ describe( 'GoLiveNotice', () => {
 			'Add one more design first.'
 		);
 		expect( button( 'Ask again to go live' )?.disabled ).toBe( false );
+	} );
+
+	it( 'tells a creator who is off the website, with the note and the way back', async () => {
+		mockApi( {
+			[ `GET ${ PATH }` ]: () =>
+				response( 200, {
+					live: false,
+					agreement: true,
+					offline: {
+						note: 'As agreed.',
+						since: '2026-12-27T12:00:00+00:00',
+					},
+					// The request that once made them live.
+					request: {
+						status: 'approved',
+						note: '',
+						requested_at: '2026-11-05T12:00:00+00:00',
+					},
+				} ),
+		} );
+		rendered = render( <GoLiveNotice /> );
+		await flush();
+
+		const text = rendered.container.textContent ?? '';
+		expect( text ).toContain( 'Your shop is not on the website' );
+		expect( text ).toContain( 'on 2026-12-27.' );
+		expect( text ).toContain( 'As agreed.' );
+		expect( text ).not.toContain( 'You are not live yet' );
+		expect( button( 'Ask to go live' )?.disabled ).toBe( false );
+	} );
+
+	it( 'refuses an answer without a valid offline state', () => {
+		expect(
+			parseGoLive( { live: false, agreement: true, request: null } )
+		).toBeNull();
+		expect(
+			parseGoLive( {
+				live: false,
+				agreement: true,
+				offline: { note: 1, since: '' },
+				request: null,
+			} )
+		).toBeNull();
 	} );
 } );

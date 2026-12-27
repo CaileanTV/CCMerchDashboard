@@ -8767,3 +8767,30 @@ Efter fase 90 så produktdesigneren moderne ud. Alertdesigneren var en lang ræk
 - Den globale alert og standard-overlays i wp-admin bruger samme designer og får samme opbygning.
 - En levende forhåndsvisning af merch-reklamen før man gemmer kræver produktbillederne i dashboardet. Den er ikke bygget og kræver en ny beslutning.
 - Testene finder værktøjerne som faner, og browserkilden og designs bag ⋯.
+
+# ADR-156: En creator kan tages af hjemmesiden og sættes tilbage (fase 92)
+
+## Date
+2026-12-27
+
+## Status
+Accepteret af projektejeren 2026-12-27 ("Ja, godkendt – byg hele fase 92 som 3.0.0"). Supplerer ADR-091 (go-live).
+
+## Context
+Go-live gik kun én vej. En creator, der ikke længere ønskede merchandise, kunne deaktiveres (login lukkes, men produkterne bliver i butikken) eller slettes (koblingerne fjernes for altid). Der manglede en vej, der fjerner creatoren fra hjemmesiden, bevarer pengene og kan fortrydes.
+
+## Decision
+1. **Tilstanden** er `awaiting_live = 1` som før go-live, plus creator-meta `offline` (`{at, note}`), der skelner "taget af" fra "aldrig live". Ingen ny tabel eller kolonne.
+2. **Produkterne** bliver kladder. Hvert skjult produkt får mærket `_merchboard_offline` = `<creator-id>:<status før>`. Kun mærkede produkter, der stadig er kladder og stadig er creatorens, kommer tilbage. Kollektioner med kun creatorens designs følger med. Tager creatoren eller administratoren imens et design ud med vilje, fjernes mærket.
+3. **Jobbet er styret af tilstanden**, ikke af kaldet: det får butikken til at passe med, om creatoren er live, og kan køres igen og igen. De første 10 sekunder køres med det samme, resten i baggrunden (Action Scheduler) under en lås pr. creator med højst 5 forsøg. Offentliggøres et produkt på en anden måde imens, skjules det igen.
+4. **Kategorien** ændres ikke. Den og dens underkategorier filtreres fra i kundernes lister og klassiske menuer, og dens side omdirigerer til butikken (302). Et produkts egne kategorier og WordPress' hierarki filtreres aldrig, fordi de svar gemmes.
+5. **Rabatkoden** afvises i kurven, så længe creatoren er af hjemmesiden, og er den samme bagefter. En ordre, der har koden, beholder den.
+6. **Åbne præmier blokerer:** giveaways, der ikke er afsluttet, gifts, der ikke er udtrukket, og koder, der ikke er brugt. En kode, ingen vil bruge, afsluttes ved at lægge kuponen i papirkurven. Der tjekkes igen, efter creatoren er taget af, og er noget begyndt imens, sættes creatoren tilbage.
+7. **Tilbage** kommer creatoren med knappen eller ved at få en ny anmodning godkendt. Kategori, forsidegruppe, tillæg og kode er dem fra før; formularen spørger ikke om dem. Creatoren skal være aktiv.
+8. **Uændret:** login, salg, saldo, bilag og udbetalinger.
+
+## Consequences
+- Et gift, der er bestilt, men først betalt efter creatoren er taget af, bliver stadig oprettet. Det er sjældent og accepteret, for kunden har betalt.
+- Links skrevet i hånden i temaet eller i Elementor til kategorien fører til butikken, men forsvinder ikke af sig selv.
+- En ekstern sidecache skal tømmes, før kunderne ser ændringen.
+- Produktsider svarer 404, mens produktet er en kladde.

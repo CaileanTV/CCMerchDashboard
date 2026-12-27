@@ -209,6 +209,17 @@ final class GoLivePage {
 		echo '</p>';
 
 		$this->form_open( 'approve', $row['id'] );
+
+		if ( null !== $this->service->offline( $creator->id ) ) {
+			echo '<p class="description">' . esc_html__( 'The creator was taken off the website. Approving brings back the same category, markup, discount code and products.', 'merchboard' ) . '</p>';
+			submit_button( __( 'Approve and go live', 'merchboard' ), 'primary', 'submit', false );
+			echo '</form>';
+			$this->render_decline( $row['id'] );
+			echo '</div>';
+
+			return;
+		}
+
 		echo '<p><label>' . esc_html__( 'Category name', 'merchboard' ) . ' <input type="text" name="category" required maxlength="191" value="' . esc_attr( $creator->display_name ) . '"></label> ';
 		echo '<label>' . esc_html__( 'Markup (%)', 'merchboard' ) . ' <input type="text" name="markup" required inputmode="decimal" size="6" value="0"></label> ';
 		$this->front_group_select( $creator->id );
@@ -217,10 +228,20 @@ final class GoLivePage {
 		submit_button( __( 'Approve and go live', 'merchboard' ), 'primary', 'submit', false );
 		echo '</form>';
 
-		$this->form_open( 'decline', $row['id'] );
+		$this->render_decline( $row['id'] );
+		echo '</div>';
+	}
+
+	/**
+	 * The form that declines a request.
+	 *
+	 * @param int $id Request.
+	 */
+	private function render_decline( int $id ): void {
+		$this->form_open( 'decline', $id );
 		echo '<p><label>' . esc_html__( 'Note to the creator', 'merchboard' ) . '<br><textarea name="note" rows="2" cols="60" maxlength="500" required></textarea></label></p>';
 		submit_button( __( 'Decline', 'merchboard' ), 'secondary', 'submit', false );
-		echo '</form></div>';
+		echo '</form>';
 	}
 
 	/**

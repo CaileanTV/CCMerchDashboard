@@ -437,6 +437,25 @@ final class GiftRepository {
 	}
 
 	/**
+	 * How many of a creator's bought gifts somebody still waits for (ADR-156):
+	 * not drawn or claimed yet, or with a code that is not used and whose
+	 * coupon still exists. Gifts of giveaways are counted by their giveaway.
+	 *
+	 * @param int $creator_id Creator.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function count_unsettled( int $creator_id ): int {
+		$wpdb  = $this->wpdb;
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i g LEFT JOIN %i p ON p.ID = g.coupon_id AND p.post_status = %s WHERE g.creator_id = %d AND g.giveaway_id IS NULL AND ( g.status IN (%s, %s, %s) OR ( g.status IN (%s, %s) AND g.claimed_order_id IS NULL AND p.ID IS NOT NULL ) )', $this->table(), $wpdb->posts, 'publish', $creator_id, Gift::WAITING, Gift::ENTERING, Gift::WON, Gift::CLAIMED, Gift::RETURNED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Own table; the state right now.
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not count the open gifts.' );
+		}
+
+		return (int) $count;
+	}
+
+	/**
 	 * Deletes a creator's finished gifts (creator deletion): cancelled ones
 	 * and claimed ones whose code was used. A code not used yet keeps its
 	 * gift, so it still works.

@@ -402,3 +402,4 @@ Printfilerne sendes som signerede URL'er, der udløber efter højst en time, og 
   - versioner og accepter får kun tilføjelser;
   - "Se som creator" kan ikke acceptere.
 - **Go-live og kategorioprettelse** kræver `merchboard_manage_creators` og nonce. Kategorinavnet renses.
+- **Tag af hjemmesiden og tilbage (fase 92, ADR-156)** kræver `merchboard_manage_creators` og en nonce bundet til creatoren. Noten renses som ren tekst (højst 500 tegn), escapes ved visning og står aldrig i audit-loggen.

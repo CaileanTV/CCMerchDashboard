@@ -2341,6 +2341,24 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		}
 	}
 
+	public function test_a_creator_who_is_off_the_website_puts_nothing_in_the_shop(): void {
+		$product  = $this->live_product();
+		$creators = new CreatorRepository( $this->wpdb );
+		$this->as_creator();
+		$creators->take_offline( $this->creator->id );
+		$offline = $creators->find( $this->creator->id );
+		self::assertNotNull( $offline );
+
+		$this->shop()->set_published( $offline, $product, false );
+
+		try {
+			$this->shop()->set_published( $offline, $product, true );
+			self::fail( 'Refused until the creator is back (ADR-156).' );
+		} catch ( DesignerException $e ) {
+			self::assertSame( DesignerException::CREATOR_OFFLINE, $e->reason() );
+		}
+	}
+
 	public function test_a_product_from_the_shop_moves_to_the_deleted_designs_and_keeps_what_orders_need(): void {
 		$product = $this->live_product();
 		$version = (int) ( $this->products->live( $product )['id'] ?? 0 );

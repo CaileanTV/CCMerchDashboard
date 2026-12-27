@@ -467,13 +467,19 @@ final class CreatorsAdminPage {
 	}
 
 	/**
-	 * Status label in the list, marking a creator archived by an uninstall
+	 * Status label in the list, marking a creator who is not live in the shop
+	 * (ADR-091, ADR-156) and one archived by an uninstall
 	 * (ADR-059; also after a manual reactivation, which is not supported).
 	 *
 	 * @param Creator $creator Creator.
 	 */
 	public static function list_status_label( Creator $creator ): string {
 		$label = self::status_label( $creator->status );
+
+		if ( ! $creator->is_live() && ! $creator->is_deleted() ) {
+			/* translators: %s: status, e.g. "Active". */
+			$label = sprintf( __( '%s · not live', 'merchboard' ), $label );
+		}
 
 		/* translators: %s: status, e.g. "Inactive". */
 		return RestoredHistory::is_archived( $creator->id ) ? sprintf( __( '%s (archived on uninstall)', 'merchboard' ), $label ) : $label;

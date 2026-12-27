@@ -14,6 +14,7 @@ I gang (fase 32, ADR-091–094). 32.2 (live-status og spærringer) og 32.3 (afta
   - efter den første adgangskode åbner MitCCMerch.
 - **Før go-live:** profil, kategoriforslag, designs og alerts virker, men intet vises i butikken. Et kategoriforslag, admin har godkendt, står som "Godkendt – vises, når din shop går live." og skrives på kategorien ved go-live (ADR-101). Oplæsning åbner først efter go-live. Et godkendt design står som "Godkendt – kommer i butikken, når du er live".
 - **"Anmod om at gå live"**: kræver accept af den gældende aftale. Status: venter, godkendt, eller afvist med note og mulighed for at anmode igen.
+- **Taget af hjemmesiden (fase 92, ADR-156):** boksen siger, at shoppen ikke er på hjemmesiden, med dato og administratorens note. Login, salg, saldo og udbetaling virker som før. Creatoren kan anmode om at gå live igen, men kan ikke selv lægge et design i butikken imens.
 - **Ny væsentlig aftaleversion:** creatoren accepterer igen, før der kan anmodes om go-live eller udbetaling.
 
 ## Admin functionality

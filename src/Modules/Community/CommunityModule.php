@@ -250,6 +250,16 @@ final class CommunityModule implements Module {
 		// The customer's Twitch account and tiers on the administrator's order page.
 		( new TwitchSubOrderInfo( static fn( int $creator_id ): string => $container->get( CreatorRepository::class )->find( $creator_id )->display_name ?? '' ) )->register();
 		( new CommunityDashboardSection() )->register();
+		// What must end before a creator can be taken off the website (ADR-156).
+		add_filter(
+			'merchboard_creator_open_prizes',
+			static fn( mixed $open, mixed $creator_id = 0 ): mixed => is_int( $creator_id ) ? array(
+				'giveaways' => $container->get( GiveawayRepository::class )->count_open( $creator_id ),
+				'gifts'     => $container->get( GiftRepository::class )->count_unsettled( $creator_id ),
+			) : $open,
+			10,
+			2
+		);
 		// The shop-wide switches (ADR-108) and the test mode of a creator's gifting, on the
 		// creator's edit page (administrators).
 		add_action(
@@ -318,6 +328,7 @@ final class CommunityModule implements Module {
 			static fn( Container $c ): MerchAdView => new MerchAdView(
 				$c->get( MerchAdRepository::class ),
 				static fn( int $creator_id, int $limit ): array => $c->get( CreatorProducts::class )->newest( $creator_id, $limit ),
+				// Nothing for a creator who is off the website: the products are drafts (ADR-156).
 				static fn( int $product_id ): ?array => self::panel_product( $c->get( DesignCollections::class ), $product_id, 'woocommerce_single' )
 			)
 		);
@@ -344,7 +355,7 @@ final class CommunityModule implements Module {
 			static fn( Container $c ): MerchCommand => new MerchCommand(
 				$c->get( MerchCommandRepository::class ),
 				static fn( int $creator_id ): string => self::collection_url( $c, $creator_id ),
-				static fn( int $creator_id, ChatPlatform $platform, string $message ): bool => self::send( $c, $creator_id, $message, $platform ),
+				static fn( int $creator_id, ChatPlatform $platform, string $message ): bool => self::in_shop( $c, $creator_id ) && self::send( $c, $creator_id, $message, $platform ),
 				$c->get( Logger::class )
 			)
 		);
@@ -422,7 +433,8 @@ final class CommunityModule implements Module {
 				static function ( string $channel_id ) use ( $c ): ?int {
 					$channel = $c->get( ChatbotChannelRepository::class )->find_by_broadcaster( ChatPlatform::Twitch, $channel_id );
 
-					return null !== $channel && $channel->connected() ? $channel->creator_id : null;
+					// Not for a creator who is off the website (ADR-156).
+					return null !== $channel && $channel->connected() && self::in_shop( $c, $channel->creator_id ) ? $channel->creator_id : null;
 				},
 				static fn( int $creator_id ): string => $c->get( CreatorRepository::class )->find( $creator_id )->display_name ?? '',
 				static fn( int $creator_id, int $limit ): array => $c->get( CreatorProducts::class )->newest( $creator_id, $limit ),
@@ -552,7 +564,8 @@ final class CommunityModule implements Module {
 				$c->get( GiftingSettingsRepository::class ),
 				$c->get( GiftRepository::class ),
 				static fn( int $product_id ): ?int => $c->get( DesignCollections::class )->is_collection( $product_id ) ? null : $c->get( ProductCreatorLink::class )->creator_id( $product_id ),
-				static fn( int $creator_id ): ?bool => self::live( $c, $creator_id ),
+				// Live on Twitch, and on the website (ADR-156).
+				static fn( int $creator_id ): ?bool => self::in_shop( $c, $creator_id ) ? self::live( $c, $creator_id ) : null,
 				static function ( Gift $gift, int $of ) use ( $c ): void {
 					$c->get( GiftDraws::class )->paid( $gift, $of );
 				},
@@ -630,7 +643,7 @@ final class CommunityModule implements Module {
 				$c->get( GiveawayRepository::class ),
 				$c->get( GiftRepository::class ),
 				$c->get( GiftDraws::class ),
-				static fn( int $product_id, int $creator_id, int $variation_id = 0 ): ?array => $c->get( GiveawayCost::class )->quote( $product_id, $creator_id, $variation_id ),
+				static fn( int $product_id, int $creator_id, int $variation_id = 0 ): ?array => ! self::in_shop( $c, $creator_id ) ? null : $c->get( GiveawayCost::class )->quote( $product_id, $creator_id, $variation_id ),
 				$c->get( PayoutBalances::class ),
 				$c->get( PayoutRepository::class ),
 				$c->get( PayoutAdjustmentRepository::class ),
@@ -697,6 +710,10 @@ final class CommunityModule implements Module {
 	private static function giveaway_products( Container $c, int $creator_id ): array {
 		$products = array();
 		$ids      = array();
+
+		if ( ! self::in_shop( $c, $creator_id ) ) {
+			return array();
+		}
 
 		$all   = $c->get( CreatorProducts::class );
 		$pages = (int) ceil( $all->count( $creator_id ) / Pagination::MAX_PER_PAGE );
@@ -832,6 +849,21 @@ final class CommunityModule implements Module {
 		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
 
 		return $product instanceof WC_Product ? (string) $product->get_name() : '';
+	}
+
+	/**
+	 * Whether a creator is live in the shop (ADR-156), not on Twitch. A failed
+	 * read counts as not.
+	 *
+	 * @param Container $c          Container.
+	 * @param int       $creator_id Creator.
+	 */
+	private static function in_shop( Container $c, int $creator_id ): bool {
+		try {
+			return true === $c->get( CreatorRepository::class )->find( $creator_id )?->is_live();
+		} catch ( DatabaseException ) {
+			return false;
+		}
 	}
 
 	/**

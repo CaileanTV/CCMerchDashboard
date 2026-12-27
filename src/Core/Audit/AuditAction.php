@@ -879,6 +879,17 @@ enum AuditAction: string {
 	case GoLiveDeclined = 'go_live_declined';
 
 	/**
+	 * An administrator took a creator off the website (ADR-156). The note to
+	 * the creator is kept with the creator, never in the log.
+	 */
+	case CreatorTakenOffline = 'creator_taken_offline';
+
+	/**
+	 * An administrator put a creator back on the website (ADR-156).
+	 */
+	case CreatorBackOnline = 'creator_back_online';
+
+	/**
 	 * A higher price of a base product was planned 14 days ahead (ADR-094).
 	 * Context: base_id, base_name, applies_at.
 	 */

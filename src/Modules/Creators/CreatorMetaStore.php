@@ -131,9 +131,16 @@ final class CreatorMetaStore {
 	public const THANK_YOU_NOTE = 'thank_you_note';
 
 	/**
+	 * Set while an administrator has taken the creator off the website (phase
+	 * 92, ADR-156): `{ at, note }`, UTC time and the note to the creator.
+	 * Written by GoLiveRequests only.
+	 */
+	public const OFFLINE = 'offline';
+
+	/**
 	 * Whitelisted meta keys.
 	 */
-	private const KEYS = array( self::BILLING_DETAILS, self::BILLING_SUBMISSION, self::BILLING_CONFIRMED, self::BILLING_CPR, self::BALANCE_NOTIFIED, self::ALERT_SOUND_LIMITS, self::ALERT_DESIGNS, self::ALERT_API_ACCESS, self::FRONT_GROUP, self::TWITCH_SUB_DISCOUNT, self::TWITCH_GIFTING, self::TWITCH_EXTENSION, self::MERCH_AD, self::MERCH_COMMAND, self::THANK_YOU_NOTE );
+	private const KEYS = array( self::BILLING_DETAILS, self::BILLING_SUBMISSION, self::BILLING_CONFIRMED, self::BILLING_CPR, self::BALANCE_NOTIFIED, self::ALERT_SOUND_LIMITS, self::ALERT_DESIGNS, self::ALERT_API_ACCESS, self::FRONT_GROUP, self::TWITCH_SUB_DISCOUNT, self::TWITCH_GIFTING, self::TWITCH_EXTENSION, self::MERCH_AD, self::MERCH_COMMAND, self::THANK_YOU_NOTE, self::OFFLINE );
 
 	/**
 	 * Constructor.

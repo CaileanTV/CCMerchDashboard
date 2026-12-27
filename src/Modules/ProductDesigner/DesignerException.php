@@ -167,6 +167,9 @@ final class DesignerException extends RuntimeException {
 
 	public const NOT_LIVE = 'not_live';
 
+	/** The creator is off the website (ADR-156). */
+	public const CREATOR_OFFLINE = 'creator_offline';
+
 	public const BASE_RETIRED = 'base_retired';
 
 	public const PRINTFUL_TOKEN = 'printful_token';

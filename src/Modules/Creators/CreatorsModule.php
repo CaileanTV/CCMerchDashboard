@@ -41,6 +41,7 @@ use MerchBoard\Core\Database\TransactionSupport;
 use MerchBoard\Core\Logging\Logger;
 use MerchBoard\Core\Module;
 use MerchBoard\Modules\Creators\Admin\CreatorAdminActions;
+use MerchBoard\Modules\Creators\Admin\CreatorOfflineSection;
 use MerchBoard\Modules\Creators\Admin\CreatorsAdminPage;
 use MerchBoard\Modules\Creators\Admin\CreatorUserSearch;
 use MerchBoard\Modules\Creators\Admin\UserProfileSection;
@@ -108,6 +109,7 @@ final class CreatorsModule implements Module {
 				$container->get( SignupSettingsSection::class )->register();
 				$container->get( AgreementSettingsSection::class )->register();
 				$container->get( GoLivePage::class )->register();
+				$container->get( CreatorOfflineSection::class )->register();
 			}
 		);
 
@@ -135,6 +137,7 @@ final class CreatorsModule implements Module {
 		$container->set( GoLiveRepository::class, static fn( Container $c ): GoLiveRepository => new GoLiveRepository( $c->get( wpdb::class ) ) );
 		$container->set( GoLiveRequests::class, static fn( Container $c ): GoLiveRequests => new GoLiveRequests( $c->get( GoLiveRepository::class ), $c->get( CreatorRepository::class ), $c->get( Agreement::class ), static fn(): GoLiveShop => $c->get( GoLiveShop::class ), $c->get( AuditTrail::class ), $c->get( Transaction::class ), $c->get( CreatorMetaStore::class ) ) );
 		$container->set( GoLivePage::class, static fn( Container $c ): GoLivePage => new GoLivePage( $c->get( GoLiveRequests::class ), $c->get( GoLiveRepository::class ), $c->get( CreatorRepository::class ), $c->get( SignupRepository::class ), $c->get( AgreementRepository::class ), $c->get( GoLiveShop::class ), $c->get( Logger::class ) ) );
+		$container->set( CreatorOfflineSection::class, static fn( Container $c ): CreatorOfflineSection => new CreatorOfflineSection( $c->get( GoLiveRequests::class ), $c->get( Logger::class ) ) );
 		$container->set( MeGoLiveController::class, static fn( Container $c ): MeGoLiveController => new MeGoLiveController( $c->get( CreatorContext::class ), $c->get( GoLiveRequests::class ), $c->get( Logger::class ) ) );
 		add_filter(
 			ApprovalsPage::FILTER,

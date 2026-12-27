@@ -3,6 +3,8 @@
  * to a creator who signed up and is not live. They prepare their shop and
  * ask to go live once the agreement is accepted; then the request waits,
  * or a declined one shows the administrator's note and can be sent again.
+ * A creator an administrator took off the website (ADR-156) sees that
+ * instead, with the note, and asks to come back in the same way.
  */
 import { useCallback, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -77,16 +79,51 @@ export function GoLiveNotice() {
 
 	const asked = current.request;
 	const pending = asked?.status === 'pending';
+	const offline = current.offline;
 
 	return (
 		<div className="merchboard-go-live-notice">
-			<Card title={ __( 'You are not live yet', 'merchboard' ) }>
-				<p>
-					{ __(
-						'Prepare your shop: your profile, your category and your designs. Nothing is shown in the shop until we have approved your request to go live.',
-						'merchboard'
-					) }
-				</p>
+			<Card
+				title={
+					offline === null
+						? __( 'You are not live yet', 'merchboard' )
+						: __( 'Your shop is not on the website', 'merchboard' )
+				}
+			>
+				{ offline !== null && (
+					<>
+						<p>
+							{ sprintf(
+								/* translators: %s: date the shop was taken off the website. */
+								__(
+									'We took your shop off the website on %s. Your products, your category and your discount code are hidden, but nothing is deleted. Your sales and your balance are unchanged, and you can still request a payout.',
+									'merchboard'
+								),
+								offline.since.slice( 0, 10 )
+							) }
+						</p>
+						{ offline.note !== '' && (
+							<Alert tone="info">
+								{ __( 'Note from us:', 'merchboard' ) }{ ' ' }
+								{ offline.note }
+							</Alert>
+						) }
+						<p>
+							{ __(
+								'Do you want your shop back? Ask to go live, and everything returns when we have approved it.',
+								'merchboard'
+							) }
+						</p>
+					</>
+				) }
+				{ offline === null && (
+					<p>
+						{ __(
+							'Prepare your shop: your profile, your category and your designs. Nothing is shown in the shop until we have approved your request to go live.',
+							'merchboard'
+						) }
+					</p>
+				) }
 				{ pending && asked !== null && (
 					<Alert tone="info">
 						{ sprintf(

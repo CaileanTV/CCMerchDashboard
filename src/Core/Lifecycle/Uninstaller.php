@@ -142,6 +142,13 @@ final class Uninstaller {
 	public const COLLECTION_RELEASED_META = '_merchboard_not_collection';
 
 	/**
+	 * The unprotected mark of a product hidden while its creator is off the
+	 * website (ADR-156); Modules\WooCommerce\GoLive\CreatorShopVisibility::HIDDEN_KEY
+	 * is this constant.
+	 */
+	public const OFFLINE_META = '_merchboard_offline';
+
+	/**
 	 * The unprotected meta of a collection with the designs each request put
 	 * in it (ADR-120).
 	 */
@@ -497,7 +504,7 @@ final class Uninstaller {
 	 * API. Idempotent: WordPress reports false when there was nothing to delete.
 	 */
 	private function remove_product_meta(): void {
-		foreach ( array_merge( ProtectedProductMeta::KEYS, array( self::DESIGNER_PENDING_META, self::COLLECTION_TOKEN_META, self::COLLECTION_RELEASED_META, self::COLLECTION_ADDED_META ) ) as $key ) {
+		foreach ( array_merge( ProtectedProductMeta::KEYS, array( self::DESIGNER_PENDING_META, self::COLLECTION_TOKEN_META, self::COLLECTION_RELEASED_META, self::COLLECTION_ADDED_META, self::OFFLINE_META ) ) as $key ) {
 			delete_post_meta_by_key( $key );
 		}
 	}

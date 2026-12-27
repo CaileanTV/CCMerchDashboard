@@ -31,6 +31,12 @@ final class GoLiveException extends RuntimeException {
 	public const SHOP_UNAVAILABLE = 'shop_unavailable';
 	public const CATEGORY_FAILED  = 'category_failed';
 	public const FRONT_GROUP      = 'invalid_front_group';
+	// Taking a creator off the website and back (ADR-156).
+	public const NOT_FOUND       = 'creator_not_found';
+	public const ALREADY_OFFLINE = 'already_offline';
+	public const NOTE_TOO_LONG   = 'note_too_long';
+	public const PRIZES_OPEN     = 'prizes_open';
+	public const INACTIVE        = 'creator_inactive';
 
 	/**
 	 * Constructor.

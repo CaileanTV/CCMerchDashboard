@@ -534,6 +534,7 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 
 	public function test_unpublish_makes_the_product_a_draft_once(): void {
 		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee', '', 'publish' );
+		Functions\expect( 'delete_post_meta' )->twice()->with( 10, '_merchboard_offline' );
 
 		$this->writer()->unpublish( new GuardedProduct( 3, 10, 7 ) );
 		$this->writer()->unpublish( new GuardedProduct( 3, 10, 7 ) );

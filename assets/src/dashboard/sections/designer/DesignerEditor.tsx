@@ -3874,6 +3874,8 @@ function InShop( props: DesignerEditorProps ) {
 	const shown = shownPrice( currency );
 	const [ moving, setMoving ] = useState( false );
 	const [ failed, setFailed ] = useState( false );
+	/** Refused because the creator is off the website (ADR-156). */
+	const [ offline, setOffline ] = useState( false );
 	const [ image, setImage ] = useState( live.primaryImage ?? '' );
 	const [ imaging, setImaging ] = useState( false );
 
@@ -3894,11 +3896,14 @@ function InShop( props: DesignerEditorProps ) {
 	const move = async () => {
 		setMoving( true );
 		setFailed( false );
+		setOffline( false );
 		const result = await setShopPublished( product.id, hidden );
 		setMoving( false );
 
 		if ( result.ok ) {
 			onProduct( result.data );
+		} else if ( result.error.reason === 'creator_offline' ) {
+			setOffline( true );
 		} else {
 			setFailed( true );
 		}
@@ -3942,6 +3947,14 @@ function InShop( props: DesignerEditorProps ) {
 				<Alert tone="danger">
 					{ __(
 						'That did not work. Please try again.',
+						'merchboard'
+					) }
+				</Alert>
+			) : null }
+			{ offline ? (
+				<Alert tone="warning">
+					{ __(
+						'Your shop is not on the website, so no product can be put in it. Ask to go live from your overview.',
 						'merchboard'
 					) }
 				</Alert>

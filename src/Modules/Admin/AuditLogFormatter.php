@@ -205,6 +205,8 @@ final class AuditLogFormatter {
 			AuditAction::GoLiveRequested => __( 'Creator asked to go live', 'merchboard' ),
 			AuditAction::GoLiveApproved => __( 'Creator went live', 'merchboard' ),
 			AuditAction::GoLiveDeclined => __( 'Request to go live declined', 'merchboard' ),
+			AuditAction::CreatorTakenOffline => __( 'Creator taken off the website', 'merchboard' ),
+			AuditAction::CreatorBackOnline => __( 'Creator back on the website', 'merchboard' ),
 			AuditAction::DesignerPriceScheduled => __( 'Price increase of a base product planned', 'merchboard' ),
 			AuditAction::DesignerPriceScheduleCancelled => __( 'Planned price increase cancelled', 'merchboard' ),
 			AuditAction::DesignerPriceApplied => __( 'Planned base price set', 'merchboard' ),

@@ -213,6 +213,26 @@ final class GoLiveTest extends IntegrationTestCase {
 		self::assertFalse( ( new CreatorRepository( $this->wpdb ) )->find( $creator->id )?->is_live() );
 	}
 
+	public function test_a_creator_who_is_off_the_website_sees_why_and_asks_again(): void {
+		$creator = $this->asked();
+		$this->requests( true )->approve( $this->pending_id( $creator->id ), 'Nova', '20', FrontGroup::CREATOR );
+		$this->requests()->take_offline( $creator->id, 'As agreed.' );
+
+		wp_set_current_user( $this->user );
+		$shown = $this->call( 'GET' )->get_data();
+		self::assertSame( array( false, 'As agreed.', 'approved' ), array( $shown['live'], $shown['offline']['note'] ?? null, $shown['request']['status'] ?? null ) );
+		self::assertNotSame( '', $shown['offline']['since'] ?? '' );
+		self::assertSame( 'pending', $this->call( 'POST' )->get_data()['request']['status'] ?? null, 'Asking to come back.' );
+
+		wp_set_current_user( 1 );
+		self::assertSame( GoLiveRequests::PROVISIONED, $this->requests( true )->approve( $this->pending_id( $creator->id ), '', '', FrontGroup::CREATOR ) );
+		self::assertCount( 1, ( new CreatorCategoryRepository( $this->wpdb ) )->for_creator( $creator->id ), 'The same category.' );
+		self::assertSame( 2000, ( new CreatorMarkupRepository( $this->wpdb ) )->find( $creator->id )?->bps, 'The same markup (ADR-156).' );
+
+		wp_set_current_user( $this->user );
+		self::assertSame( array( true, null ), array( $this->call( 'GET' )->get_data()['live'], $this->call( 'GET' )->get_data()['offline'] ) );
+	}
+
 	public function test_approving_needs_the_capability(): void {
 		$creator = $this->asked();
 		$id      = $this->pending_id( $creator->id );

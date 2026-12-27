@@ -172,32 +172,54 @@ final class CreatorRepository {
 	}
 
 	/**
-	 * Marks a creator who signed up as live in the shop (ADR-091). Only once:
-	 * a creator who is live already is left as is.
+	 * Marks a creator as live in the shop (ADR-091). A creator who is live
+	 * already is left as is.
 	 *
 	 * @param int $id Creator id.
 	 * @return bool Whether the creator went live now.
 	 * @throws InvalidArgumentException|DatabaseException When the id is invalid or the update fails.
 	 */
 	public function go_live( int $id ): bool {
+		return $this->set_awaiting( $id, false );
+	}
+
+	/**
+	 * Marks a live creator as not live (ADR-156).
+	 *
+	 * @param int $id Creator id.
+	 * @return bool Whether the creator was live until now.
+	 * @throws InvalidArgumentException|DatabaseException When the id is invalid or the update fails.
+	 */
+	public function take_offline( int $id ): bool {
+		return $this->set_awaiting( $id, true );
+	}
+
+	/**
+	 * Changes whether the creator waits to be live, only from the other value.
+	 *
+	 * @param int  $id       Creator id.
+	 * @param bool $awaiting Whether the creator is not live.
+	 * @throws InvalidArgumentException|DatabaseException When the id is invalid or the update fails.
+	 */
+	private function set_awaiting( int $id, bool $awaiting ): bool {
 		self::assert_positive_id( $id, 'Creator id' );
 
 		$updated = $this->wpdb->update(
 			$this->table(),
 			array(
-				'awaiting_live' => 0,
+				'awaiting_live' => $awaiting ? 1 : 0,
 				'updated_at'    => current_time( 'mysql', true ),
 			),
 			array(
 				'id'            => $id,
-				'awaiting_live' => 1,
+				'awaiting_live' => $awaiting ? 0 : 1,
 			),
 			array( '%d', '%s' ),
 			array( '%d', '%d' )
 		);
 
 		if ( false === $updated ) {
-			throw new DatabaseException( 'Could not mark the creator as live.' );
+			throw new DatabaseException( 'Could not change whether the creator is live.' );
 		}
 
 		return 1 === $updated;

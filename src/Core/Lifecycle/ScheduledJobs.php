@@ -71,6 +71,14 @@ final class ScheduledJobs {
 	public const COMMUNITY_HOOKS = array( 'merchboard_gift_draw', 'merchboard_gift_expire', 'merchboard_gift_confirm', 'merchboard_gift_remind', 'merchboard_giveaway_charge', 'merchboard_giveaway_expire' );
 
 	/**
+	 * Action Scheduler hook that hides or shows the products of a creator who
+	 * is taken off the website or put back (Modules\WooCommerce\GoLive\
+	 * CreatorShopVisibility::HOOK; a test keeps them equal, ADR-156). Cancelled
+	 * on uninstall with the opt-in.
+	 */
+	public const CREATOR_HOOKS = array( 'merchboard_creator_shop_visibility' );
+
+	/**
 	 * Cancels the pending backfill pages; never throws.
 	 */
 	public static function cancel_sales_backfill(): void {
@@ -94,7 +102,7 @@ final class ScheduledJobs {
 			return;
 		}
 
-		foreach ( array_merge( self::ALERT_HOOKS, self::NOTIFICATION_HOOKS, self::DESIGNER_HOOKS, self::COMMUNITY_HOOKS ) as $hook ) {
+		foreach ( array_merge( self::ALERT_HOOKS, self::NOTIFICATION_HOOKS, self::DESIGNER_HOOKS, self::COMMUNITY_HOOKS, self::CREATOR_HOOKS ) as $hook ) {
 			try {
 				as_unschedule_all_actions( $hook );
 			} catch ( Throwable ) {

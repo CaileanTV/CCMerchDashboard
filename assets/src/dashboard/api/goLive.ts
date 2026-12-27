@@ -13,6 +13,12 @@ export interface GoLiveState {
 	readonly live: boolean;
 	/** Whether the agreement allows asking (accepted, or none to accept). */
 	readonly agreement: boolean;
+	/** Set while an administrator has taken the creator off the website (ADR-156). */
+	readonly offline: {
+		/** The administrator's note ('' for none). */
+		readonly note: string;
+		readonly since: string;
+	} | null;
 	readonly request: {
 		readonly status: GoLiveRequestStatus;
 		/** The administrator's note of a declined request ('' otherwise). */
@@ -41,8 +47,28 @@ export function parseGoLive( body: unknown ): GoLiveState | null {
 		return null;
 	}
 
+	const off = body.offline;
+
+	if (
+		off !== null &&
+		( ! isRecord( off ) ||
+			typeof off.note !== 'string' ||
+			typeof off.since !== 'string' )
+	) {
+		return null;
+	}
+
+	const state = {
+		live: body.live,
+		agreement: body.agreement,
+		offline:
+			off === null
+				? null
+				: { note: off.note as string, since: off.since as string },
+	};
+
 	if ( body.request === null ) {
-		return { live: body.live, agreement: body.agreement, request: null };
+		return { ...state, request: null };
 	}
 
 	const asked = body.request;
@@ -57,8 +83,7 @@ export function parseGoLive( body: unknown ): GoLiveState | null {
 	}
 
 	return {
-		live: body.live,
-		agreement: body.agreement,
+		...state,
 		request: {
 			status: asked.status as GoLiveRequestStatus,
 			note: asked.note,

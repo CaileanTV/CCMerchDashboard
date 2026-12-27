@@ -22,10 +22,15 @@ use MerchBoard\Core\Security\ProtectedProductMeta;
 use MerchBoard\Modules\Access\CreatorContext;
 use MerchBoard\Modules\Creators\Agreement\Agreement;
 use MerchBoard\Modules\Creators\GoLive\GoLiveShop;
+use MerchBoard\Modules\Creators\GoLive\GoLiveRequests;
+use MerchBoard\Modules\WooCommerce\GoLive\CreatorShopVisibility;
+use MerchBoard\Modules\WooCommerce\GoLive\OfflineCreators;
 use MerchBoard\Modules\WooCommerce\GoLive\WooCommerceGoLiveShop;
 use MerchBoard\Modules\Creators\CreatorMetaStore;
 use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\Creators\CreatorRepository;
+use MerchBoard\Modules\Creators\CreatorStatus;
+use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Modules\WooCommerce\Admin\CategorySyncActions;
 use MerchBoard\Modules\WooCommerce\Admin\CategorySyncScreen;
 use MerchBoard\Modules\WooCommerce\Admin\CreatorCategoriesActions;
@@ -190,6 +195,74 @@ final class WooCommerceModule implements Module {
 	 */
 	public function id(): string {
 		return 'woocommerce';
+	}
+
+	/**
+	 * Registers what happens in the shop when a creator is taken off the
+	 * website and put back (phase 92, ADR-156): every request, as products can
+	 * be published and jobs run anywhere.
+	 *
+	 * @param Container $container Shared service container.
+	 */
+	private static function register_offline_creators( Container $container ): void {
+		$container->set( OfflineCreators::class, static fn( Container $c ): OfflineCreators => new OfflineCreators( $c->get( wpdb::class ), $c->get( Logger::class ) ) );
+		$container->set(
+			CreatorShopVisibility::class,
+			static fn( Container $c ): CreatorShopVisibility => new CreatorShopVisibility(
+				$c->get( wpdb::class ),
+				$c->get( CreatorRepository::class ),
+				$c->get( JobQueue::class ),
+				new NamedLock( $c->get( wpdb::class ) ),
+				static fn( int $creator_id ): array => array_values( array_filter( $c->get( DesignCollections::class )->all(), static fn( int $id ): bool => $c->get( CollectionRequests::class )->is_creators( $creator_id, $id ) ) ),
+				$c->get( Logger::class )
+			)
+		);
+		$container->get( OfflineCreators::class )->register();
+
+		$sync = static function ( mixed $creator_id, mixed $attempt = 0 ) use ( $container ): void {
+			$container->get( CreatorShopVisibility::class )->sync( $creator_id, $attempt );
+		};
+		add_action( CreatorShopVisibility::HOOK, $sync, 10, 2 );
+		add_action( GoLiveRequests::TAKEN_OFFLINE, $sync );
+		add_action( GoLiveRequests::WENT_LIVE, $sync );
+		// Products put in the category meanwhile get their creator now, as after a reactivation.
+		add_action(
+			GoLiveRequests::WENT_LIVE,
+			static function ( mixed $creator_id ) use ( $container ): void {
+				$container->get( CategoryReconciliationHooks::class )->creator_status_changed( $creator_id, CreatorStatus::Active->value, CreatorStatus::Inactive->value );
+			}
+		);
+		add_action(
+			'transition_post_status',
+			static function ( mixed $new_status, mixed $old_status = '', mixed $post = null ) use ( $container ): void {
+				$container->get( CreatorShopVisibility::class )->published( $new_status, $old_status, $post );
+			},
+			60,
+			3
+		);
+		add_filter( 'woocommerce_duplicate_product_exclude_meta', static fn( mixed $keys ): mixed => $container->get( CreatorShopVisibility::class )->not_copied( $keys ) );
+		// What the administrator sees before taking a creator off the website.
+		add_filter(
+			'merchboard_creator_shop_presence',
+			static function ( mixed $presence, mixed $creator_id = 0 ) use ( $container ): mixed {
+				if ( ! is_int( $creator_id ) ) {
+					return $presence;
+				}
+
+				try {
+					return array(
+						'products' => $container->get( CreatorShopVisibility::class )->count( $creator_id ),
+						'code'     => $container->get( CreatorCodeRepository::class )->active_for_creator( $creator_id )->code ?? '',
+					);
+				} catch ( DatabaseException $e ) {
+					$container->get( Logger::class )->error( 'What a creator has in the shop could not be read.', $e->context() );
+
+					return $presence;
+				}
+			},
+			10,
+			2
+		);
 	}
 
 	/**
@@ -417,6 +490,7 @@ final class WooCommerceModule implements Module {
 				$container->get( CollectionTypeChanges::class )->register();
 			}
 		);
+		self::register_offline_creators( $container );
 		$container->set( CollectionOverview::class, static fn( Container $c ): CollectionOverview => new CollectionOverview( $c->get( DesignCollections::class ), $c->get( CollectionRequests::class ), $c->get( CollectionRequestRepository::class ), $c->get( CreatorProducts::class ) ) );
 		$container->set( MeCollectionsController::class, static fn( Container $c ): MeCollectionsController => new MeCollectionsController( $c->get( CreatorContext::class ), $c->get( CollectionRequests::class ), $c->get( CollectionOverview::class ), $c->get( Logger::class ) ) );
 		$container->set(
