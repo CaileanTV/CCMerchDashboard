@@ -1900,7 +1900,7 @@ function Editor( props: EditorProps ) {
 						id: 'discard',
 						label: __( 'Cancel the change', 'merchboard' ),
 						onSelect: () => void discard(),
-						disabled: discarding || impersonating,
+						disabled: discarding,
 					},
 				] ),
 		{
@@ -1928,16 +1928,12 @@ function Editor( props: EditorProps ) {
 					},
 				]
 			: [] ),
-		...( impersonating
-			? []
-			: [
-					{
-						id: 'delete',
-						label: __( 'Delete product', 'merchboard' ),
-						onSelect: () => onDelete( fullName ),
-						danger: true,
-					},
-				] ),
+		{
+			id: 'delete',
+			label: __( 'Delete product', 'merchboard' ),
+			onSelect: () => onDelete( fullName ),
+			danger: true,
+		},
 	];
 	// Price, profit and price per colour are set when the design is sent
 	// (phase 90): the right column keeps only the customer's price.

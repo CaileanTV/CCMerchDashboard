@@ -4157,6 +4157,8 @@ Ingen schema-migration. User meta `merchboard_impersonating`; slettes ved opt-in
 
 **Statusnote 2026-12-01 (fase 64, version 2.9.0, projektejerens beslutning):** under "Se som creator" må admin sende et design og dets filer til godkendelse i creatorens navn (tidligere afvist fra trin 30.9, ADR-080). Designet lander i den normale kø under Forslag. Audit-loggen har admin som aktør og `impersonating` i konteksten (pkt. 7), og creatoren får den sædvanlige kvittering. Slet, "Annullér ændringen", butik til/fra og hovedbillede er fortsat afvist, ligesom pkt. 5.
 
+**Statusnote 2026-12-27 (version 3.0.1, projektejerens beslutning, ændrer noten ovenfor):** under "Se som creator" må admin alt det i produktdesigneren, som creatoren selv må: også hovedbillede, butik til/fra, "Annullér ændringen", slet og slet for altid. Grunden er, at projektejeren hjælper creators med at flytte produkter fra gamle til nye. Audit-loggen har admin som aktør og `impersonating` i konteksten (pkt. 7). Pkt. 5 (penge, forbindelser og hemmeligheder) og de senere spærringer uden for produktdesigneren gælder stadig.
+
 ## Related
 ADR-007, ADR-022, ADR-023, ADR-026, ADR-073.
 

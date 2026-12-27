@@ -24,6 +24,7 @@ use MerchBoard\Modules\WooCommerce\Sales\CountedOrderStatuses;
 use MerchBoard\Core\Database\Tables;
 use MerchBoard\Core\Database\Transaction;
 use MerchBoard\Core\Logging\Logger;
+use MerchBoard\Core\Security\ImpersonationSession;
 use MerchBoard\Core\Security\ProtectedProductMeta;
 use MerchBoard\Core\Settings\Settings;
 use MerchBoard\Modules\Access\CreatorContext;
@@ -483,6 +484,46 @@ final class DesignerReviewTest extends IntegrationTestCase {
 			self::fail( 'Another creator\'s product.' );
 		} catch ( DesignerException $e ) {
 			self::assertSame( DesignerException::DESIGN_UNKNOWN, $e->reason() );
+		}
+	}
+
+	public function test_an_administrator_viewing_as_the_creator_decides_in_their_name(): void {
+		$product = $this->live_product();
+		$shop    = $this->shop();
+		wp_set_current_user( 1 );
+		update_user_meta(
+			1,
+			ImpersonationSession::META,
+			array(
+				'creator_id' => $this->creator->id,
+				'started_at' => time(),
+				'expires_at' => time() + 600,
+				'token'      => ImpersonationSession::token(),
+			)
+		);
+
+		try {
+			self::assertSame( $this->creator->id, ImpersonationSession::creator_id() );
+
+			$shop->set_primary_image( $this->creator, $product, 'front:sand' );
+			self::assertSame( 'front:sand', $this->products->live( $product )['primary_image'] ?? null );
+
+			$shop->set_published( $this->creator, $product, false );
+			$shop->set_published( $this->creator, $product, true );
+			self::assertCount( 1, $this->audit( 'designer_product_hidden' ) );
+			self::assertCount( 1, $this->audit( 'designer_product_published' ) );
+
+			$this->submissions->change( $this->creator, $product );
+			$shop->discard( $this->creator, $product );
+			self::assertNull( $this->products->draft( $product ) );
+
+			$shop->remove( $this->creator, $product );
+			self::assertSame( 'deleted', $this->products->product( $product )['status'] ?? null );
+
+			$shop->purge( $this->creator, $product );
+			self::assertSame( 'purged', $this->products->product( $product )['status'] ?? null );
+		} finally {
+			delete_user_meta( 1, ImpersonationSession::META );
 		}
 	}
 

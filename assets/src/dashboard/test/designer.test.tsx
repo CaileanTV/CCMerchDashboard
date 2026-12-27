@@ -1103,6 +1103,8 @@ describe( 'DesignerSection', () => {
 		expect( rendered.container.textContent ).toContain(
 			"sent in the creator's name and logged as sent by you"
 		);
+		// Version 3.0.1 (owner's decision 2026-12-27): deleting too.
+		expect( button( rendered, 'Delete product' ) ).not.toBeNull();
 	} );
 } );
 

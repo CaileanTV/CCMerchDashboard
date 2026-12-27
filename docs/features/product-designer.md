@@ -767,7 +767,7 @@ Planen (ADR-080–082):
 ## Permissions
 - Admin: `merchboard_manage_designer`.
 - Creator: `CreatorContext` (ADR-007); kun egne produkter og filer.
-- Under "Se som creator" kan kladder redigeres og (fra fase 64, projektejerens beslutning 2026-12-01) indsendes i creatorens navn. Audit-loggen har admin som aktør og `impersonating` i konteksten.
+- Under "Se som creator" kan kladder redigeres og (fra fase 64, projektejerens beslutning 2026-12-01) indsendes i creatorens navn. Fra 3.0.1 (projektejerens beslutning 2026-12-27) kan administratoren alt det i designeren, som creatoren selv kan, også skifte produktbillede, tage produkter ud af og ind i butikken, annullere en ændring og slette. Audit-loggen har admin som aktør og `impersonating` i konteksten.
 
 ## Known limitations
 - Kopper vises fladt (ingen perspektiv eller kurve).

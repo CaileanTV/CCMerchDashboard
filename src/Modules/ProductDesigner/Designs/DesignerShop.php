@@ -13,7 +13,6 @@ use MerchBoard\Core\Audit\AuditAction;
 use MerchBoard\Core\Audit\AuditTrail;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\Transaction;
-use MerchBoard\Core\Security\ImpersonationSession;
 use MerchBoard\Modules\Creators\Creator;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProductRepository;
 use MerchBoard\Modules\ProductDesigner\DesignerException;
@@ -41,7 +40,9 @@ defined( 'ABSPATH' ) || exit;
  *   files stay: orders point at them, and a sale that is not settled yet
  *   needs its creator.
  *
- * An administrator viewing as a creator cannot do these.
+ * An administrator viewing as a creator does them in the creator's name (the
+ * owner's decision 2026-12-27, version 3.0.1; refused until then); the audit
+ * trail names the administrator (ADR-075).
  */
 class DesignerShop {
 
@@ -274,10 +275,6 @@ class DesignerShop {
 	 * @throws DatabaseException When it cannot be stored.
 	 */
 	public function purge( Creator $creator, int $product ): void {
-		if ( null !== ImpersonationSession::creator_id() ) {
-			self::refuse( DesignerException::NOT_AUTHORIZED );
-		}
-
 		$row = $this->products->product( $product );
 
 		if ( null === $row || $creator->id !== (int) $row['creator_id'] || DesignerProductRepository::DELETED !== $row['status'] ) {
@@ -328,19 +325,15 @@ class DesignerShop {
 	}
 
 	/**
-	 * The creator's product. Viewing as a creator cannot decide for them.
+	 * The creator's product.
 	 *
 	 * @param Creator $creator The creator.
 	 * @param int     $product Designer product.
 	 * @return array<string, mixed>
-	 * @throws DesignerException When it is unknown, or an administrator views as the creator.
+	 * @throws DesignerException When it is unknown.
 	 * @throws DatabaseException When it cannot be read.
 	 */
 	private function row( Creator $creator, int $product ): array {
-		if ( null !== ImpersonationSession::creator_id() ) {
-			self::refuse( DesignerException::NOT_AUTHORIZED );
-		}
-
 		return $this->products->find( $creator->id, $product ) ?? self::refuse( DesignerException::DESIGN_UNKNOWN );
 	}
 

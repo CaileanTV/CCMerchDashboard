@@ -35,7 +35,7 @@ defined( 'ABSPATH' ) || exit;
  * creator is the one the caller resolved through CreatorContext (ADR-007);
  * every product is looked up with the creator, so another creator's product
  * is "not found". An administrator viewing as a creator (ADR-075) may edit
- * drafts; submitting (DesignerSubmissions, step 30.9) is refused to them.
+ * drafts, submit them (phase 64) and decide like the creator (DesignerShop).
  *
  * A draft holds the title, description, chosen colours and sizes, the
  * profit (a percent of the base price or a fixed amount, incl. VAT, never

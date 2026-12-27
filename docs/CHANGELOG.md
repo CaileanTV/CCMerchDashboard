@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-27
+
+Rettelse. Ingen databaseændringer.
+
+- **Rettet:** under "Se som creator" kan en administrator nu alt det i produktdesigneren, som creatoren selv kan. Før blev det afvist med "Det lykkedes ikke. Prøv igen." at skifte produktbillede, sætte et produkt som kladde eller tilbage i butikken, annullere en ændring og slette. Loggen viser, at det var administratoren. Udbetalinger, aftalen, stamdata, forbindelser til platforme og hemmelige nøgler er stadig creatorens egne.
+
 ## [3.0.0] - 2026-12-27
 
 Nyt udseende (fase 90 og 91), og en creator kan tages af hjemmesiden (fase 92). Ingen databaseændringer. Afløser testpakkerne 2.23.0 og 2.24.0, som ikke blev udgivet.
