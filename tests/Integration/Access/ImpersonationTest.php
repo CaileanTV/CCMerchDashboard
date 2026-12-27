@@ -292,7 +292,7 @@ final class ImpersonationTest extends IntegrationTestCase {
 		self::assertStringContainsString( CreatorsAdminPage::NOTICE_ARG . '=' . ImpersonationActions::ENDED_NOTICE, $actions->end( $end ) );
 		self::assertNull( ImpersonationSession::creator_id() );
 
-		$start['creator']  = (string) $this->service( CreatorService::class )->create( 'Ghost', CreatorStatus::Active, null )->id;
+		$start['creator']  = (string) $this->service( CreatorService::class )->create( 'Ghost', CreatorStatus::Inactive, null )->id;
 		$start['_wpnonce'] = wp_create_nonce( ImpersonationActions::START . '_' . $start['creator'] );
 		self::assertStringContainsString( CreatorsAdminPage::NOTICE_ARG . '=' . ImpersonationException::UNAVAILABLE, $actions->start( $start ) );
 	}
