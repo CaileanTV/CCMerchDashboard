@@ -5449,8 +5449,8 @@ msgid "You are not allowed to view as a creator."
 msgstr "Du har ikke adgang til at se som en creator."
 
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:225
-msgid "You can only view as an active creator with a WordPress user."
-msgstr "Du kan kun se som en aktiv creator med en WordPress-bruger."
+msgid "You can only view as an active creator."
+msgstr "Du kan kun se som en aktiv creator."
 
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:226
 msgid "You no longer view as the creator."

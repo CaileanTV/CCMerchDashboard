@@ -240,10 +240,10 @@ final class CreatorsListTable extends WP_List_Table {
 		// Off the website and back (ADR-156): the section on the creator's page shows what it means and asks.
 		$actions['website'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $edit . '#' . CreatorOfflineSection::ANCHOR ), $item->is_live() ? esc_html__( 'Take off the website', 'merchboard' ) : esc_html__( 'On the website', 'merchboard' ) );
 
-		// "View as creator" (step 27.2, ADR-075): only an active creator with a user.
+		// "View as creator" (step 27.2, ADR-075): only an active creator.
 		$actions['delete'] = sprintf( '<a class="submitdelete" href="%1$s">%2$s</a>', esc_url( CreatorDeletionActions::confirm_url( $item->id ) ), esc_html__( 'Delete', 'merchboard' ) );
 
-		if ( CreatorStatus::Active === $item->status && null !== $item->user_id ) {
+		if ( CreatorStatus::Active === $item->status ) {
 			$actions['impersonate'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( ImpersonationActions::start_url( $item->id ) ), esc_html__( 'View as creator', 'merchboard' ) );
 		}
 

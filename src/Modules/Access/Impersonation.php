@@ -23,7 +23,8 @@ defined( 'ABSPATH' ) || exit;
 /**
  * "View as creator" (phase 27, step 27.2, ADR-075): an administrator with
  * `merchboard_manage_creators` opens the creator dashboard as an active
- * creator with a WordPress user sees it, and may act there (the project
+ * creator sees it, also one without a WordPress user (the owner's choice
+ * 2026-12-27, version 3.0.2), and may act there (the project
  * owner's choice 2026-10-25), for at most ImpersonationSession::TTL.
  *
  * The session is the administrator's user meta; CreatorContext::current()
@@ -69,8 +70,8 @@ class Impersonation {
 
 		$creator = $creator_id > 0 ? $this->creators->find( $creator_id ) : null;
 
-		// Only an active creator with a user: the dashboard is that user's view.
-		if ( null === $creator || ! $creator->is_active() || null === $creator->user_id ) {
+		// Only an active creator; one without a user can be helped too.
+		if ( null === $creator || ! $creator->is_active() ) {
 			self::refuse( ImpersonationException::UNAVAILABLE );
 		}
 

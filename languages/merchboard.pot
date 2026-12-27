@@ -5449,7 +5449,7 @@ msgid "You are not allowed to view as a creator."
 msgstr ""
 
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:225
-msgid "You can only view as an active creator with a WordPress user."
+msgid "You can only view as an active creator."
 msgstr ""
 
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:226

@@ -4159,6 +4159,8 @@ Ingen schema-migration. User meta `merchboard_impersonating`; slettes ved opt-in
 
 **Statusnote 2026-12-27 (version 3.0.1, projektejerens beslutning, ændrer noten ovenfor):** under "Se som creator" må admin alt det i produktdesigneren, som creatoren selv må: også hovedbillede, butik til/fra, "Annullér ændringen", slet og slet for altid. Grunden er, at projektejeren hjælper creators med at flytte produkter fra gamle til nye. Audit-loggen har admin som aktør og `impersonating` i konteksten (pkt. 7). Pkt. 5 (penge, forbindelser og hemmeligheder) og de senere spærringer uden for produktdesigneren gælder stadig.
 
+**Statusnote 2026-12-27 (version 3.0.2, projektejerens beslutning, ændrer pkt. 1):** creatoren behøver ikke længere en tilknyttet WordPress-bruger, så admin også kan hjælpe creators uden login. Creatoren skal stadig være aktiv.
+
 ## Related
 ADR-007, ADR-022, ADR-023, ADR-026, ADR-073.
 

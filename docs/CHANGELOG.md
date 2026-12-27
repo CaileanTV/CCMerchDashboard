@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-27
+
+Ingen databaseændringer.
+
+- **Ændret:** "Se som creator" virker nu også for aktive creators uden en tilknyttet WordPress-bruger, så en administrator kan rette deres produkter og oplysninger. En inaktiv creator skal stadig aktiveres først.
+
 ## [3.0.1] - 2026-12-27
 
 Rettelse. Ingen databaseændringer.

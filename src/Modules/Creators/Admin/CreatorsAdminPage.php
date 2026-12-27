@@ -222,7 +222,7 @@ final class CreatorsAdminPage {
 			CreatorDeletionException::NEEDS_WOOCOMMERCE => array( __( 'Nothing was deleted: products are linked to the creator, and WooCommerce must be active to remove the links.', 'merchboard' ), 'error' ),
 			CreatorDeletionException::BUSY             => array( __( 'Another creator is being deleted. Try again in a moment.', 'merchboard' ), 'error' ),
 			ImpersonationException::NOT_AUTHORIZED     => array( __( 'You are not allowed to view as a creator.', 'merchboard' ), 'error' ),
-			ImpersonationException::UNAVAILABLE        => array( __( 'You can only view as an active creator with a WordPress user.', 'merchboard' ), 'error' ),
+			ImpersonationException::UNAVAILABLE        => array( __( 'You can only view as an active creator.', 'merchboard' ), 'error' ),
 			ImpersonationActions::ENDED_NOTICE         => array( __( 'You no longer view as the creator.', 'merchboard' ), 'success' ),
 			'error'                                    => array( __( 'A technical error occurred. Please check the creator and try again later.', 'merchboard' ), 'error' ),
 			default                                    => null,
@@ -360,7 +360,7 @@ final class CreatorsAdminPage {
 		}
 
 		// "View as creator" (step 27.2, ADR-075): the dashboard as this creator sees it, acting as the creator.
-		if ( null !== $creator && $creator->is_active() && null !== $creator->user_id ) {
+		if ( null !== $creator && $creator->is_active() ) {
 			echo '<p><a class="button" href="' . esc_url( ImpersonationActions::start_url( $creator->id ) ) . '">' . esc_html__( 'View as creator', 'merchboard' ) . '</a> ';
 			echo '<span class="description">' . esc_html__( 'Opens the creator dashboard as this creator sees it, for one hour. What you change there is changed for the creator and logged with your name. Payouts, gift card codes, connecting chatbots and new secrets stay the creator\'s own.', 'merchboard' ) . '</span></p>';
 		}

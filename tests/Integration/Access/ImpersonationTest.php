@@ -168,13 +168,11 @@ final class ImpersonationTest extends IntegrationTestCase {
 		self::assertNull( $this->impersonation()->end( Impersonation::ENDED_BY_ADMIN ), 'Ending again does nothing.' );
 	}
 
-	public function test_only_administrators_and_only_active_creators_with_a_user(): void {
+	public function test_only_administrators_and_only_active_creators(): void {
 		wp_set_current_user( $this->nova_user );
 		self::assertSame( ImpersonationException::NOT_AUTHORIZED, $this->refusal( $this->nova ), 'A creator can never view as another creator.' );
 
 		wp_set_current_user( 1 );
-		$no_user = $this->service( CreatorService::class )->create( 'Orion', CreatorStatus::Active, null )->id;
-		self::assertSame( ImpersonationException::UNAVAILABLE, $this->refusal( $no_user ) );
 		self::assertSame( ImpersonationException::UNAVAILABLE, $this->refusal( 999999 ) );
 		$this->service( CreatorService::class )->set_status( $this->nova, CreatorStatus::Inactive );
 		self::assertSame( ImpersonationException::UNAVAILABLE, $this->refusal( $this->nova ) );
@@ -185,6 +183,18 @@ final class ImpersonationTest extends IntegrationTestCase {
 		wp_set_current_user( $this->nova_user );
 		self::assertNull( ImpersonationSession::creator_id() );
 		delete_user_meta( $this->nova_user, ImpersonationSession::META );
+	}
+
+	public function test_an_active_creator_without_a_user_can_be_viewed(): void {
+		$orion = $this->service( CreatorService::class )->create( 'Orion', CreatorStatus::Active, null )->id;
+
+		$this->impersonation()->start( $orion );
+
+		self::assertSame( $orion, $this->service( CreatorContext::class )->current()?->id );
+		self::assertNotSame( array(), $this->service( DashboardSections::class )->for_current_user() );
+		self::assertSame( 200, $this->call( 'POST', '/merchboard/v1/me/test-change', array() )->get_status() );
+		self::assertSame( $orion, json_decode( (string) $this->last_row()['context'], true )['impersonating'] ?? null );
+		self::assertSame( $orion, $this->impersonation()->end( Impersonation::ENDED_BY_ADMIN ) );
 	}
 
 	public function test_a_deactivated_creator_or_an_expired_session_ends_the_view(): void {
