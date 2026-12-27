@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 (senest 2.20.0 med fase 81–84; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | 86 (Printfuls telefoncovers pr. model med kant og sikker zone), 87 (kopiér designs mellem koblede covers), 88 (Printful-mockups vælges på grundproduktet) og 89 (Printful-billeder pr. telefonmodel), alle i 2.22.0 |
-| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), bygget og bumpet til 2.23.0 (2026-12-26); stg-testen fandt en fejl i menuen (rettet i 1f6a28ba). 91 (alertdesigneren og merch-reklamen som produktdesigneren) udgives sammen med fase 90 og menu-rettelsen som 2.24.0. Nye faser får næste ledige nummer (92). Næste beslutning får ADR-156 |
+| Kommende | 90 (nyt visuelt udtryk som CCMerch.dk med lyst og mørkt tema), bygget og bumpet til 2.23.0 (2026-12-26); stg-testen fandt en fejl i menuen (rettet i 1f6a28ba). 91 (alertdesigneren og merch-reklamen som produktdesigneren) udgives sammen med fase 90 og menu-rettelsen som 2.24.0. 92 (tag en creator af hjemmesiden, "ikke live") er planlagt til 3.0.0 og venter på godkendelse. Nye faser får næste ledige nummer (93). Næste beslutning får ADR-157 (156 er reserveret til fase 92) |
 
 ---
 
@@ -191,6 +191,42 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 - produktdesignerens knap og dialog hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes der (fase 90);
 - et tomt felt "Din fortjeneste" regnes som 0 kr. i prisen og når kladden gemmes;
 - man skulle scrolle både på siden og i panelerne. Fra 1024 px fylder designerne nu højden under topbaren, så siden ikke scroller. Kun et langt værktøjspanel eller produktdesignerens højre kolonne scroller for sig. Lærredet skaleres efter både bredde og højde. Tjekket på skærmbilleder ved 1280×720, 1440×900, 1920×1080 og 2560×1440.
+
+---
+
+## Fase 92 – Tag en creator af hjemmesiden ("ikke live") (projektejerens ønske 2026-12-27, version 3.0.0)
+
+**Status:** plan, venter på projektejerens godkendelse. Intet er bygget.
+
+**Ønsket:** en administrator skal direkte kunne sætte en creator tilbage til "ikke live", så creatoren fjernes fra hjemmesiden, fx når de ikke længere ønsker merchandise hos os.
+
+**I dag:** go-live går kun én vej (`awaiting_live` 1 → 0), og spærringerne stopper kun nye ting. Produkter, der allerede er i butikken, bliver der, og creatoren kan selv sætte et skjult design i butikken igen. "Deaktivér" lukker creatorens adgang, men fjerner ikke produkterne fra butikken. "Slet" fjerner koblingerne for altid.
+
+**Sådan skal det virke:**
+
+| | Ikke live (ny) | Deaktivér | Slet |
+| --- | --- | --- | --- |
+| Produkter og kategori på hjemmesiden | Skjult | Uændret | Uændret i butikken, koblingen fjernes |
+| Creatorens login, saldo og udbetaling | Virker | Lukket | Lukket |
+| Kan fortrydes | Ja, alt kommer tilbage | Ja | Nej |
+
+- **Produkter:** alle creatorens offentliggjorte produkter bliver kladder, både designerprodukter og andre produkter koblet til creatoren. Det huskes, hvilke der var offentlige, så kun de kommer tilbage. Intet slettes, og koblingerne bevares.
+- **Kategori:** bevares med banner og tekster, men vises ikke i menuer, lister og på forsiden. Kategoriens adresse sender kunden til butikkens forside (midlertidig omdirigering).
+- **Rabatkode og community:** rabatkoden sættes på pause og kommer tilbage som den samme kode. Merch-reklamen, `!merch`, Twitch-udvidelsen, sub-rabatten, nye giveaways og nye gifts stopper, så længe creatoren ikke er live.
+- **Penge og ordrer:** eksisterende ordrer, fortjeneste, bilag og udbetalinger røres ikke.
+- **Creatoren:** får besked med administratorens valgfri note, kan stadig logge ind og kan anmode om at gå live igen.
+
+**Trin:**
+- **92.1 Kernen:** vejen til "ikke live" og tilbage i go-live-servicen med ret (`merchboard_manage_creators`), transaktion og audit. Lager til de skjulte produkter (migration 66). ADR-156.
+- **92.2 Butikken:** produkter skjules og gendannes i bidder i baggrunden, så mange produkter ikke giver timeout; et afbrudt job fortsætter. Kategorien og rabatkoden som ovenfor. Et produkt, der er slettet eller ændret imens, røres ikke ved gendannelsen.
+- **92.3 Spærringer:** creatoren kan ikke selv sætte et design i butikken, når de ikke er live. Gennemgang af alle steder, der offentliggør eller viser noget for kunderne, også baggrundsjobs og community-funktionerne.
+- **92.4 Admin:** "Tag af hjemmesiden" og "Sæt live igen" på creatorens side og i creatorlisten, som viser "Ikke live". Før bekræftelsen vises antal produkter, rabatkoden og åbne giveaways og gifts samt et felt til noten.
+- **92.5 Creatoren:** boksen i dashboardet siger, at shoppen er taget af hjemmesiden, i stedet for "Du er ikke live endnu", og viser noten. Ny notifikation (klokke og mail).
+- **92.6 Tests, docs og udgivelse:** Jest, unit- og integrationstests, oversættelser, review og testpakke. Tag først efter OK på stg og grøn CI.
+
+**Skal afgøres af projektejeren:**
+1. Åbne giveaways og gifts samt vundne præmier, der ikke er indløst. Forslag: "Tag af hjemmesiden" afvises, til de er afsluttet, så ingen vinder står med en præmie, der ikke kan bruges.
+2. Om 2.24.0 går op i 3.0.0 (fase 90–92) i stedet for at blive tagget for sig selv.
 
 ---
 
