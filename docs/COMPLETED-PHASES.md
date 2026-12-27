@@ -2585,6 +2585,151 @@ Designs med formlinks (`shape:<placering>`) på et grundprodukt med formsider fi
   - flyt/zoom fra formens tilpasning følger med som udgangspunkt;
 - en kladde, der ikke kan flyttes (fx en model er væk ved re-import), beholder sin gamle version og vises som før.
 
+## Fase 90 – Nyt visuelt udtryk som CCMerch.dk ✅ (projektejerens ønske 2026-12-26; ADR-154; 2.23.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"), bygget 2026-12-26. Udgivet i 3.0.0 sammen med fase 91 og 92. Projektejerens to krav ved godkendelsen: fortjenesten i designeren er inkl. moms (som i dag), og rabatkoden på Overblik er skjult, indtil man trykker på øjet.
+
+**Ønsket:** "et moderne selvbetjening/dashboard look, som minder mere om selve CCMerch.dk men stadig have muligheden for darkmode - måske ikke med de forskellige farver".
+
+**Projektejerens valg 2026-12-26:**
+- kilden er de offentlige sider på ccmerch.dk, ikke stg (stg's udseende er ikke korrekt);
+- tre valg: lyst tema, mørkt tema og "Følg enheden", der er standard;
+- de fire farvetemaer (grøn, blå, rød og pink) fjernes. Creators, der har valgt et af dem, får det mørke tema;
+- plan og klikbar mockup først.
+
+**Brandet fra ccmerch.dk:**
+- skriften Jost;
+- petrol #05707A som hovedfarve og skiferblå #313D4D til overskrifter og det mørke bånd;
+- lyse grå flader og tynde kanter;
+- runde "pille"-knapper;
+- produktkort med 16 px hjørner, der løfter sig ved hover;
+- fokusring i petrol.
+
+**Mockup:** `runs/2026-12-26-visual-refresh/mockup/index.html` i den lokale runtime-mappe uden for repoet. Den viser Overblik, Produkter, Profil og Produktdesigneren i lyst og mørkt tema på computer, tablet og telefon. Al tekst i begge temaer er kontrastmålt til mindst 4,5:1, og streger og kanter til mindst 3:1.
+
+**Trin:**
+- ✅ **90.1 Undersøgelse og mockup:** brandet er hentet fra de offentlige sider. Farverne er målt i lyst og mørkt tema, og mockuppen er bygget og set på 1440, 1024 og 390 px.
+- ✅ **90.2 Farver og skrift** (1b595309):
+  - `_tokens.scss` får de nye værdier for lyst og mørkt tema og de nye roller: overskrift, bånd, blød og svag hovedfarve, kant ved hover og tooltip. Navnene `--merchboard-*` beholdes, så komponenterne følger med uden at blive skrevet om;
+  - Jost ligger i pluginnet (woff2, latin og latin-ext, OFL-licens med i pakken) og hentes aldrig fra Google;
+  - FallbackStyles og testen, der holder dem i takt, opdateres.
+- ✅ **90.3 Temaer** (1b595309):
+  - `ThemePreference::THEMES` og `themes.ts` bliver `light` og `dark`;
+  - de gamle mørke værdier (`dark-black`, `dark-green` osv.) læses som `dark` og gemmes som `dark`, næste gang creatoren vælger. Der kommer ingen migration;
+  - temavalget under Profil bliver tre kort: Lys, Mørk og Følg enheden;
+  - ADR-154 afløser farvetemaerne i ADR-043.
+- ✅ **90.4 Skallen** (c52dda95):
+  - en hvid sidemenu med runde menupunkter, hvor det aktive punkt er tonet petrol, og navn og "Log ud" nederst;
+  - en topbar, der bliver hængende;
+  - knapper som piller, kort med 16 px hjørner og chips til status;
+  - formularfelter og fokusring som i shoppen;
+  - logo-pladen fra ADR-042/103 bevares.
+- ✅ **90.5 Overblik** (c52dda95):
+  - et skiferblåt velkomstbånd med status og "Lav et nyt design";
+  - nøgletal med "mod forrige" og en lille søjlerække;
+  - en søjlegraf over nettosalg pr. dag, hvor forrige periode er en stiplet linje;
+  - "Kræver handling", hvor der står en knap ved hvert punkt (afviste designs og manglende stamdata), seneste ordrer og bedst sælgende.
+  - Kun med de data, der allerede findes i `/me`-endpoints. Kræver et tal et nyt felt, nævnes det her først.
+  - Bygget: "Bedst sælgende" bruger `products`, som `/me/sales` allerede sender. Rabatkoden på forsiden er skjult bag et øje og hentes først ved klik (projektejerens krav 2026-12-26).
+- ✅ **90.6 Produktdesigneren** (0f253603, 213dc514; projektejerens ønske 2026-12-26: "få designeren til at blive mere moderne"). Alle funktioner beholdes; det er kun opbygningen, der ændres:
+  - **fokus:** når designeren er åben, bliver sidemenuen til en smal ikonliste, og designeren får sin egen bar. Baren har "Mine designs", produktnavnet, som kan rettes direkte, status, "Gemt", Fortryd og Gentag, "Se det færdige produkt" og "Send til godkendelse";
+  - **handlinger:** de sjældne handlinger samles i en menu (⋯): Gem kladde, Kopiér design, Brug på et andet produkt, Hent design fra et andet produkt og Slet produkt;
+  - **værktøjer:** de står i en lodret liste med ikoner (Produkt, Tekst, Former, Kliparts, Upload, Baggrund og Lag), og hvert værktøj har ét panel ved siden af. Lag bliver et værktøj for sig;
+  - **værktøjslinje på lærredet:** det valgte element får en svævende linje over lærredet med de hyppige valg. Til tekst er det font, størrelse, farve, fed, kursiv, justering, fremad/bagud, dupliker og slet. Til billeder er det Fyld printfladen, Tilpas og Fjern baggrund;
+  - **lærredet:** det har en prikket baggrund med lys bag produktet. Siderne vises som små billeder under det, og ved siden af står forhåndsvisningsfarverne og zoom med printfladens mål;
+  - **højre kolonne:** detaljer om det valgte element (eller en genvej til Tekst og Upload, når intet er valgt), "Pris og fortjeneste" med skyder og kundens pris og "Fra design til butik" som fire trin, der viser, hvor man er;
+  - **"Send til godkendelse":** viser en kort opsummering (produkt, farver, størrelser og kundens pris), før designet sendes;
+  - **telefon:** værktøjerne bliver en fast bundlinje, og panelet åbner som et ark nedefra.
+  - Byggeriet sker i den eksisterende `DesignerEditor.tsx` uden ændringer i designmodellen, printfiler eller REST. Hvis en del kræver mere end flytning af eksisterende kontroller, nævnes det her, før den bygges.
+  - **Projektejerens valg 2026-12-26:** "Pris og fortjeneste" og "Pris pr. farve" sættes i "Send til godkendelse"-dialogen, så højre kolonne ikke fylder så meget i højden. Kolonnen viser kun én linje med kundens pris inkl. moms. Er der ingen fortjeneste endnu, står der, at prisen er udregnet fra grundprisen. Beregningen og spørgsmålet ved 0 kr. er uændrede.
+  - **Bygget anderledes end planen** (kun flytning af eksisterende kontroller):
+    - sidemenuen skjules helt på store skærme i stedet for at blive en ikonliste. "Menu" står i topbaren;
+    - "Gem kladde" bliver i baren, fordi den bruges ofte;
+    - navn og status står stadig i værktøjet Produkt;
+    - værktøjslinjen på lærredet har fremad/bagud, dupliker og slet, og Fyld/Tilpas til billeder. Skrift, farve og "Fjern baggrund" bliver under "Valgt element";
+    - siderne er knapper uden billeder;
+    - fortjenesten har intet skyder-felt;
+    - "Fra design til butik" har stadig tre trin.
+- ✅ **90.7 De øvrige sider** (e7ba125f):
+  - Produkter som shoppens produktkort;
+  - tabeller, formularer og Community/Alerts følger de nye farver og former;
+  - tilmeldingssiden og loginsiden (ADR-042) får samme farver og skrift.
+  - Overlays og Twitch-panelet, som seerne ser, er uden for fasen.
+  - Bygget: Produkter er kort med et billede på 96 px, fordi `/me/products` kun sender et lille billede (150 px). Et større billede kræver et nyt felt og nævnes her først. Tabeller, formularer, Community og Alerts følger med gennem de fælles tokens. Tilmeldingssiden indlæser Jost selv, og dens CSP tillader `font-src 'self'`.
+- ✅ **90.8 Tests, docs og udgivelse** (bygget og bumpet til 2.23.0; stg-testen 2026-12-26 fandt, at menugrupperne Alerts og Community Features ikke kunne lukkes, rettet i 1f6a28ba. Udgivet i 3.0.0; 2.23.0 blev ikke tagget):
+  - Jest og PHPUnit for temaer, gamle værdier og FallbackStyles;
+  - ADR-154, features, CHANGELOG og oversættelser;
+  - review og testpakke. Tag først efter OK på stg og grøn CI.
+
+## Fase 91 – Overlay-designerne som produktdesigneren ✅ (projektejerens ønske 2026-12-26; ADR-155; 2.24.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 91 som 2.24.0"), bygget 2026-12-26. Udgivet i 3.0.0 sammen med fase 90 og 92; hverken 2.23.0 eller 2.24.0 blev tagget.
+
+**Ønsket:** "Kan vi få opdateret overlay designeren til også at blive moderne".
+
+**Projektejerens valg 2026-12-26:**
+- både alertdesigneren og merch-reklamen;
+- bygget som produktdesigneren;
+- mockup først (`runs/2026-12-26-overlay-designer/mockup/index.html` i den lokale runtime-mappe uden for repoet).
+
+**Trin:**
+- ✅ **91.1 Fælles skelet:** `StudioTools` er en skinne med ikonfaner og ét panel ad gangen. På telefon bliver skinnen en bundlinje, og panelet åbner som et ark med "Luk". Panelerne forbliver monteret, så felterne beholder deres værdier og hører til formularen. Fokusvisning skjuler sidemenuen på store skærme som i produktdesigneren (ADR-155).
+- ✅ **91.2 Alertdesigneren:**
+  - en bar med titel, gemt-status som pille, Fortryd og Gentag, en ⋯-menu (Hjælp, Browserkilde og Designs), Afspil og Test alert;
+  - værktøjerne Merch alert, Variationer, Oplæsning, Tekst, Animation og Placering. Sektionernes egne paneler vises åbne uden fold i skinnen;
+  - lærredet ligger på det prikkede arbejdsbord, med valg af baggrund (Stream, Lys og Gennemsigtig) samt zoom, gitter og lyd under det;
+  - den variation, der rettes, står over lærredet med "Tilbage til standard".
+- ✅ **91.3 Merch-reklamen:**
+  - en bar med kontakten "Vis reklamen i min stream", status (Gemt / Ikke gemt), ⋯ (Nyt link), "Vis nu" og "Gem";
+  - værktøjerne Design, Produkter, Pille, Timing og Udseende;
+  - forhåndsvisningen ligger på arbejdsbordet med OBS-linket under.
+- ✅ **91.4 Tests, docs og udgivelse:** Jest for skinnen, faneorden, ark og gemt-status; ADR-155, features, CHANGELOG og oversættelser; bump til 2.24.0 og testpakke. Tag først efter OK på stg og grøn CI.
+
+**Bygget anderledes end mockuppen:**
+- merch-reklamens forhåndsvisning er stadig den gemte reklame (som i dag) og opdateres, når man gemmer. Under den står "Gem for at se dine ændringer", når der er ændringer. En levende forhåndsvisning kræver produktbillederne i dashboardet og nævnes her først, hvis den ønskes;
+- alertdesigneren har ikke en svævende linje for det valgte element, fordi alerten flyttes og centreres under Placering som før;
+- baggrundsvalget gælder kun alertdesigneren. Merch-reklamens forhåndsvisning har sin egen stream-baggrund.
+
+**Rettet efter testen på stg af 2.24.0 (projektejeren 2026-12-26):**
+- på PC åbnede "Menu" i designerne telefonens menu i fuld bredde over siden. Nu lægger "Menu" den almindelige sidemenu hen over designeren fra venstre, og designeren beholder sin størrelse. Menuen lukker med "Luk menu", Escape, et klik udenfor eller et valg i menuen. Det gælder alle tre designere; telefonens menu bruges kun på små skærme;
+- produktdesignerens knap og dialog hedder nu "Sæt pris og send til godkendelse", fordi prisen sættes der (fase 90);
+- et tomt felt "Din fortjeneste" regnes som 0 kr. i prisen og når kladden gemmes;
+- man skulle scrolle både på siden og i panelerne. Fra 1024 px fylder designerne nu højden under topbaren, så siden ikke scroller. Kun et langt værktøjspanel eller produktdesignerens højre kolonne scroller for sig. Lærredet skaleres efter både bredde og højde. Tjekket på skærmbilleder ved 1280×720, 1440×900, 1920×1080 og 2560×1440.
+
+## Fase 92 – Tag en creator af hjemmesiden ("ikke live") ✅ (projektejerens ønske 2026-12-27; ADR-156; version 3.0.0, tagget på 05e7d861)
+
+**Status:** godkendt af projektejeren 2026-12-27 ("Ja, godkendt – byg hele fase 92 som 3.0.0") og bygget samme dag. Tagget `v3.0.0` på 05e7d861 den 2026-12-27 efter projektejerens OK på stg og grøn CI; udkastets ZIP er identisk med den testede pakke (sha256 `c1077f66…`).
+
+**Ønsket:** en administrator skal direkte kunne sætte en creator tilbage til "ikke live", så creatoren fjernes fra hjemmesiden, fx når de ikke længere ønsker merchandise hos os.
+
+**I dag:** go-live går kun én vej (`awaiting_live` 1 → 0), og spærringerne stopper kun nye ting. Produkter, der allerede er i butikken, bliver der, og creatoren kan selv sætte et skjult design i butikken igen. "Deaktivér" lukker creatorens adgang, men fjerner ikke produkterne fra butikken. "Slet" fjerner koblingerne for altid.
+
+**Sådan skal det virke:**
+
+| | Ikke live (ny) | Deaktivér | Slet |
+| --- | --- | --- | --- |
+| Produkter og kategori på hjemmesiden | Skjult | Uændret | Uændret i butikken, koblingen fjernes |
+| Creatorens login, saldo og udbetaling | Virker | Lukket | Lukket |
+| Kan fortrydes | Ja, alt kommer tilbage | Ja | Nej |
+
+- **Produkter:** alle creatorens offentliggjorte produkter bliver kladder, både designerprodukter og andre produkter koblet til creatoren. Det huskes, hvilke der var offentlige, så kun de kommer tilbage. Intet slettes, og koblingerne bevares.
+- **Kategori:** bevares med banner og tekster, men vises ikke i menuer, lister og på forsiden. Kategoriens adresse sender kunden til butikkens forside (midlertidig omdirigering).
+- **Rabatkode og community:** rabatkoden sættes på pause og kommer tilbage som den samme kode. Merch-reklamen, `!merch`, Twitch-udvidelsen, sub-rabatten, nye giveaways og nye gifts stopper, så længe creatoren ikke er live.
+- **Penge og ordrer:** eksisterende ordrer, fortjeneste, bilag og udbetalinger røres ikke.
+- **Creatoren:** får besked med administratorens valgfri note, kan stadig logge ind og kan anmode om at gå live igen.
+
+**Trin:**
+- ✅ **92.1 Kernen:** vejen til "ikke live" og tilbage i go-live-servicen med ret (`merchboard_manage_creators`), transaktion og audit. De skjulte produkter huskes med et mærke på hvert produkt, så ingen migration er nødvendig. ADR-156.
+- ✅ **92.2 Butikken:** produkter skjules og gendannes i bidder i baggrunden, så mange produkter ikke giver timeout; et afbrudt job fortsætter. Kategorien og rabatkoden som ovenfor. Et produkt, der er slettet eller ændret imens, røres ikke ved gendannelsen.
+- ✅ **92.3 Spærringer:** creatoren kan ikke selv sætte et design i butikken, når de ikke er live. Gennemgang af alle steder, der offentliggør eller viser noget for kunderne, også baggrundsjobs og community-funktionerne.
+- ✅ **92.4 Admin:** "Tag af hjemmesiden" og "Sæt live igen" på creatorens side og i creatorlisten, som viser "Ikke live". Før bekræftelsen vises antal produkter, rabatkoden og åbne giveaways og gifts samt et felt til noten.
+- ✅ **92.5 Creatoren:** boksen i dashboardet siger, at shoppen er taget af hjemmesiden, i stedet for "Du er ikke live endnu", og viser noten. Ny notifikation (klokke og mail).
+- ✅ **92.6 Tests, docs og udgivelse:** Jest, unit- og integrationstests, oversættelser, review og bump til 3.0.0 (05e7d861). Testet på stg af projektejeren, CI grøn og tagget 2026-12-27.
+
+**Afgjort af projektejeren 2026-12-27:**
+1. "Tag af hjemmesiden" afvises, til åbne giveaways, gifts og præmier er afsluttet, så ingen vinder står med en præmie, der ikke kan bruges.
+2. 2.24.0 går op i 3.0.0 (fase 90–92) og tagges ikke for sig selv.
+
 ## Community Features (MitCCMerch): punkt 1–3, bygget
 
 Flyttet fra "Senere" i ROADMAP.md 2026-12-08. Projektejerens model og valg for de tre første Community Features; de er bygget i fase 43–47 (se ovenfor). Punkt 4 og 5 står stadig i ROADMAP.md.
