@@ -16,6 +16,8 @@
 
 **CI og docs (projektejerens valg 2026-11-08):** en commit eller pull request, der kun ændrer `docs/**` eller `.md`-filer, starter ingen CI (`paths-ignore` i `.github/workflows/ci.yml`). Et tag kører altid alle checks gennem `release.yml`, før det pakkes.
 
+**CI i dele (projektejerens ønske 2026-12-27):** integrationstestene kører som 8 jobs ved siden af hinanden, hver med sin egen maskine og database, i stedet for ét job på ca. 38 minutter. `bin/integration-shards.mjs` fordeler testfilerne efter antal tests, og en Node-test sikrer, at hver fil kører i præcis én del. PHP-syntaks, PHPCS, PHPStan og PHPUnit er også hvert sit job. En del kan køres for sig: `node bin/integration.mjs --shard=2/8`. En fejl i én del stopper ikke de andre. Nye testfiler kommer automatisk med.
+
 **Unit-tests fra fase 2:** `Container`, `Autoloader` (inkl. afvisning af path traversal i klassenavne), `Requirements` (versionstjek og escaped notice kun for admins) og `Plugin` (hooks, modul-boot, validering af filter-output, idempotens og HPOS-erklæring i separat proces). Kør med `npm test`.
 
 **Unit-tests fra fase 3 (databasefundament):**

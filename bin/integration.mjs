@@ -14,7 +14,7 @@
  *   Nothing is installed as a service, and the run aborts if the port is in use
  *   instead of connecting to whatever listens there.
  *
- * Usage: node bin/integration.mjs [phpunit arguments]
+ * Usage: node bin/integration.mjs [--shard=<part>/<parts>] [phpunit arguments]
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -23,8 +23,16 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { shardFiles, testFiles } from './integration-shards.mjs';
+
 const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '..' );
-const phpunitArgs = process.argv.slice( 2 );
+const phpunitArgs = process.argv
+	.slice( 2 )
+	.flatMap( ( arg ) =>
+		arg.startsWith( '--shard=' )
+			? shardFiles( testFiles( root ), arg.slice( '--shard='.length ) )
+			: [ arg ]
+	);
 
 const MARIADB = {
 	version: '10.11.19',

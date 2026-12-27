@@ -24,9 +24,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Independent checks, beside each other (each job is a machine of its own).
   php:
-    name: PHP (lint + static analysis)
+    name: PHP (${{ matrix.check.name }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check:
+          - name: syntax
+            run: find . -path ./vendor -prune -o -path ./node_modules -prune -o -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
+          - name: PHPCS
+            run: composer lint
+          - name: PHPStan
+            run: composer analyse
+          - name: PHPUnit
+            run: composer test
     steps:
       - uses: actions/checkout@v5
 
@@ -40,21 +53,18 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
-      - name: PHP syntax check
-        run: find . -path ./vendor -prune -o -path ./node_modules -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: ${{ matrix.check.name }}
+        run: ${{ matrix.check.run }}
 
-      - name: PHPCS (WordPress Coding Standards)
-        run: composer lint
-
-      - name: PHPStan
-        run: composer analyse
-
-      - name: PHPUnit
-        run: composer test
-
+  # In parts, each with its own machine and database: about 38 minutes in one
+  # job. bin/integration-shards.mjs puts every test file in exactly one part.
   integration:
-    name: PHP integration (MySQL)
+    name: PHP integration (MySQL, ${{ matrix.shard }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']
     steps:
       - uses: actions/checkout@v5
 
@@ -77,7 +87,7 @@ jobs:
           mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION()'
 
       - name: Integration tests (real WordPress + MySQL)
-        run: node bin/integration.mjs
+        run: node bin/integration.mjs --shard=${{ matrix.shard }}
         env:
           MERCHBOARD_TEST_DB_HOST: 127.0.0.1
           MERCHBOARD_TEST_DB_PORT: '3306'
