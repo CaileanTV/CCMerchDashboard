@@ -2585,6 +2585,69 @@ Designs med formlinks (`shape:<placering>`) på et grundprodukt med formsider fi
   - flyt/zoom fra formens tilpasning følger med som udgangspunkt;
 - en kladde, der ikke kan flyttes (fx en model er væk ved re-import), beholder sin gamle version og vises som før.
 
+## Fase 86 – Printfuls telefoncovers pr. model med Printfuls egne skabeloner ✅ (projektejerens ønske 2026-12-23; ADR-150; 2.22.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** bygget 2026-12-23 (ADR-150) i 4bad65bf, review-rettelser 5c20e6d8, bump til 2.22.0 i 973fa347. Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0`.
+
+**Problemet (stg-test 2026-12-23):** Printfuls covers, fx Tough Case for iPhone, bliver importeret med én side pr. form af printfeltet, og hver side viser Printfuls skabelon for den første model i formen. Skyggerne passer derfor ikke til den valgte model.
+
+**Projektejerens valg 2026-12-23:**
+- alle Printfuls covers: Tough, Snap, Clear og MagSafe til iPhone og Samsung;
+- én side med alle modeller, ramme pr. model, zoom og flyt, som Printify i fase 84 (ADR-146);
+- **vi tegner ikke selv** ("Jeg syntes ikke vi skal tegne det selv"): hver model viser Printfuls egen skabelon for netop den model (kanten skraveret, den sikre zone stiplet, kamerahullet gråt);
+- vores egne labels ved stregerne: "Sikkert printområde" for enden af den stiplede linje ud til siden og "Kant på cover" ved det skraverede felt. Ingen udbydernavne;
+- ingen ✓/⚠-tjek pr. model på Printfuls covers;
+- ingen stor kasse med alle modelnumre: en dropdown skifter mellem modellernes overlay;
+- covers, der allerede er importeret, lægges sammen til én modelside, og kladder flyttes med.
+
+**Trin:**
+- ✅ **86.1 Import:** Printfuls covers (størrelser, der er telefonmodeller, som `PrintifyCatalog::phones()`) får én modelside pr. placering med hver models printmål som format. Arket beholder skabelonens form (plads til labels), men den første models skabelon bliver ikke et lag. `ModelFrames::is_model_side` gælder også Printful. Hele modelnavne (60 tegn) som hos Printify.
+- ✅ **86.2 Skabeloner pr. model:** jobbet `PrintfulGuides` læser produktets skabeloner én gang (GET) og henter hver models egen skabelon fra Printfuls filserver. En skabelon, hvis printfelt ikke er gennemsigtigt (et foto af produktet), springes over. Skabelonen skæres til printfeltet og gemmes som vores egen fil. Den stiplede linje ud til siden og de skraverede kanter findes i billedet. Starter efter en import, når varianterne ændres, og med knappen "Hent skabeloner igen".
+- ✅ **86.3 Overlay:** designeren viser modellens skabelon over rammen med labels ved stregerne. Ingen tjek. Skabelonen kommer aldrig i print- eller mockupfiler.
+- ✅ **86.4 Mockups:** Printfuls mockups af en modelside får den første valgte models variant og printfilen skåret til modellens ramme (signeret URL med `size`). Printfilen pr. ordrelinje skæres allerede pr. model (fase 84).
+- ✅ **86.5 Sammenlægning:** knappen "Læg sammen til én side med modeller" lægger et cover importeret før 2.22.0 sammen. Printmålene hentes fra Printful, og den første models skabelonlag slettes.
+- ✅ **86.6 Tests, docs og udgivelse:** tests, ADR-150, docs, oversættelser, review og bump til 2.22.0 (973fa347); testpakke. Tag først efter OK på stg og grøn CI.
+
+## Fase 87 – Kopiér designs mellem koblede covers ✅ (projektejerens ønske 2026-12-23; ADR-151; 2.22.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** bygget 2026-12-23 (ADR-151). Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0`.
+
+**Ønsket:** "kopiere designs mellem f.eks. forskellige tough covers, så man ikke skal starte helt forfra".
+
+**Projektejerens valg 2026-12-23:**
+- kun samme slags cover (Tough til Tough, Snap til Snap), gerne på tværs af udbydere;
+- designet fylder det nye cover ("Fyld"), centreret; kanterne kan beskæres lidt;
+- admin vælger, hvilke covers der kobles sammen ("så vi er sikker på det er de rigtige produkter"): en covergruppe pr. grundprodukt;
+- med i 2.22.0.
+
+**Trin:**
+- ✅ **87.1 Covergruppe i admin:** feltet "Covergruppe" under "Koblede covers" på grundprodukter med modelsider (Printify og Printful). Covers med samme navn er koblet; listen viser, hvilke covers designs kan kopieres til og fra. Gemmes i leverandørdata (`cover_group`), ingen migration, og bevares ved en ny import.
+- ✅ **87.2 Kopiér:** fase 74's "Brug på et andet produkt" og "Hent design fra et andet produkt" gælder også koblede covers og andre designs på samme cover. Modelsiden fylder målets modelside med baggrundsfarve og modellernes rammer; farvedesigns følger med.
+- ✅ **87.3 Designeren:** knapperne vises på et cover, der er koblet til et andet åbent cover. Dialogen og beskeden taler om covers, ikke broderi. Creators ser kun et token for gruppen, aldrig admins navn.
+- ✅ **87.4 Tests og docs:** unit- og Jest-tests, ADR-151, API, featuredokument, CHANGELOG og oversættelser.
+
+## Fase 88 – Printful-mockups vælges på grundproduktet ✅ (projektejerens ønske 2026-12-23; ADR-152; 2.22.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** bygget 2026-12-23 (ADR-152). Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0`.
+
+**Baggrund (stg-test af 2.22.0):** billederne af Tough Case for Samsung fejlede, fordi hver model har sine egne id'er for de samme mockups. Projektejerens ønsker: "flyttet mockup på printful produkter ind på produktet, så vi henter præcis hvilke mockups vi kan lave for det specifikke produkt" og "automatisk at vælge det rigtige ID kun ud fra navnet".
+
+**Trin:**
+- ✅ **88.1 Id ud fra navnet:** hver valgt mockup sendes som den stil med samme placering, kategori og vinkel, som opgavens varianter har (billeder af det blanke produkt, designs' mockups og "Se det færdige produkt"). Stile uden begrænsning bruges kun af modeller uden egne (d71be180, a3364663).
+- ✅ **88.2 Valg på grundproduktet:** sektionen "Mockups" læser Printfuls mockups for produktet (gemt et døgn) og viser hvert navn én gang med "på X af Y størrelser". Admin krydser af og gemmer når som helst; rækkefølgen sættes under. Importformularen viser ikke længere listen; importen starter med standardvalget.
+- ✅ **88.3 Tests og docs:** unit-tests på Printfuls rigtige opbygning, ADR-152, ADMIN, CHANGELOG og oversættelser.
+
+## Fase 89 – Printful-billeder pr. telefonmodel ✅ (projektejerens ønske 2026-12-24; ADR-153; 2.22.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
+
+**Status:** bygget 2026-12-24 (ADR-153). Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0`.
+
+**Baggrund (stg-test af 2.22.0):** "det ligner lidt at den på covers kun laver mockup til en "størrelse" og ikke til samtlige forskellige varianter". Mockups af et Printful-cover blev kun lavet af den første valgte model (ADR-150), og billederne af det blanke produkt af én variant pr. farve. Projektejerens valg: "Som Printify" (ADR-144) og "Med i 2.22.0".
+
+**Trin:**
+- ✅ **89.1 Butikken:** et design på et Printful-cover får en ekstra opgave pr. valgt model ud over den første. Den viser modellens variant af hver farve med printfilen i modellens ramme og hovedmockuppen (den første i rækkefølgen) med modellens egen stil-id. Billedet bliver modellens variationers billede; produktbillede og galleri er uændrede. Højst 3 opgaver ad gangen, og først når farvernes billeder er lavet. En model, Printful afviser, får farvens billede som før.
+- ✅ **89.2 Kataloget:** jobbet `PrintfulModelPhotos` laver et blankt billede af hver model og farve, én model ad gangen, og creatorens katalog får "Se en model". Det startes, når importen er færdig, når hovedmockuppen eller varianterne ændres, og med "Hent billederne fra udbyderen". Admin ser "Katalogbilleder pr. model: X af Y modeller" under "Mockups".
+- ✅ **89.3 Tests og docs:** unit-tests, ADR-153, API, featuredokument, ADMIN, CHANGELOG og oversættelser.
+
 ## Fase 90 – Nyt visuelt udtryk som CCMerch.dk ✅ (projektejerens ønske 2026-12-26; ADR-154; 2.23.0 blev aldrig tagget og er udgivet i 3.0.0, tagget på 05e7d861)
 
 **Status:** godkendt af projektejeren 2026-12-26 ("Ja, godkendt – byg hele fase 90"), bygget 2026-12-26. Udgivet i 3.0.0 sammen med fase 91 og 92. Projektejerens to krav ved godkendelsen: fortjenesten i designeren er inkl. moms (som i dag), og rabatkoden på Overblik er skjult, indtil man trykker på øjet.

@@ -542,25 +542,25 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Projektejerens valg 2026-12-23: vi tegner ikke selv, Printfuls egen skabelon pr. model, labels ved stregerne, ingen tjek, dropdown i stedet for en liste.
 - [x] 86.1–86.5 bygget (ADR-150): modelside ved import, jobbet `PrintfulGuides`, overlay med labels, mockups pr. model og sammenlægning af gamle covers.
 - [x] Review: 6 fund rettet i 5c20e6d8 (et job afløst af et nyt sletter ikke de viste skabeloner, én fejlende fil stopper ikke resten, kun sidens placering, placeringen fra den første model med skabelon, rammens egen dpi, gamle printfiler sendes hele). To fund afvist: en import opretter altid et nyt grundprodukt, så gamle størrelsesnavne omdøbes aldrig; sammenlægningen sletter den første models skabelonlag, ligesom fase 84 sletter de andre siders lag, og shoppens produkter har deres egne filer. Versions-bump 2.22.0.
-- [ ] Testpakke på stg; CI grøn; tag `v2.22.0` efter projektejerens OK.
+- [x] Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0` (2.22.0 blev ikke tagget).
 
 ### Fase 87 – Kopiér designs mellem koblede covers (version 2.22.0, projektejerens ønske 2026-12-23)
 
 - [x] Projektejerens valg: kun samme slags cover (gerne på tværs af udbydere), "Fyld", admin kobler covers med en covergruppe, med i 2.22.0.
 - [x] 87.1–87.4 bygget (ADR-151): covergruppe i admin, kopiering via fase 74's knapper, tekster om covers, tests og docs.
-- [ ] Testpakke på stg sammen med fase 86; CI grøn; tag `v2.22.0` efter projektejerens OK.
+- [x] Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0` (2.22.0 blev ikke tagget).
 
 ### Fase 88 – Printful-mockups vælges på grundproduktet (version 2.22.0, projektejerens ønske 2026-12-23)
 
 - [x] Stg-fund: Tough Case for Samsung afvist ("style_ids … not available for catalog variant"). Id vælges ud fra navnet (d71be180, a3364663), afprøvet på Printfuls rigtige svar for produkt 686.
 - [x] 88.2–88.3 bygget (ADR-152): valg af mockups på grundproduktet, tests og docs.
-- [ ] Testpakke på stg sammen med fase 86 og 87; CI grøn; tag `v2.22.0` efter projektejerens OK.
+- [x] Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0` (2.22.0 blev ikke tagget).
 
 ### Fase 89 – Printful-billeder pr. telefonmodel (version 2.22.0, projektejerens ønske 2026-12-24)
 
 - [x] Stg-fund: mockups af Printful-covers blev kun lavet af én model.
 - [x] 89.1–89.3 bygget (ADR-153): billede pr. model i butikken og kataloget, tests og docs.
-- [ ] Testpakke på stg sammen med fase 86–88; CI grøn; tag `v2.22.0` efter projektejerens OK.
+- [x] Testet på stg og bekræftet af projektejeren 2026-12-27; udgivet i `v3.0.0` (2.22.0 blev ikke tagget).
 
 ### Fase 90 – Et udseende som CCMerch.dk med Lys og Mørk (ADR-154, version 2.23.0, projektejerens ønske 2026-12-26)
 
@@ -571,7 +571,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] 90.7 Produkter som kort og tilmeldingssiden (e7ba125f).
 - [x] 90.8 oversættelser, docs, eget review (en ventende sletning lå over produktnavnet; rettet) og versions-bump 2.23.0.
 - [x] Stg-test af 2.23.0 (2026-12-26): menugrupperne Alerts og Community Features kunne ikke lukkes; rettet i 1f6a28ba med en test, der sikrer, at `[hidden]` altid skjuler.
-- [x] Udgivet i 3.0.0 sammen med fase 91 og 92; 2.23.0 og 2.24.0 blev ikke tagget. Koden fra 2.22.0 (fase 86–89) er også med i `v3.0.0`, men dens egen stg-test er ikke bekræftet.
+- [x] Udgivet i 3.0.0 sammen med fase 91 og 92; 2.23.0 og 2.24.0 blev ikke tagget. Koden fra 2.22.0 (fase 86–89) er også med i `v3.0.0` og er testet på stg.
 
 ### Fase 91 – Overlay-designerne som produktdesigneren (ADR-155, version 2.24.0, projektejerens ønske 2026-12-26)
 
