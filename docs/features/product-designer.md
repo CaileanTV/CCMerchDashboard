@@ -377,6 +377,10 @@ Når størrelserne er telefonmodeller, er "farverne" en finish (Glossy, Matte), 
 
 Et design på et mobilcover har altid alle grundproduktets telefonmodeller. `DesignerVariations::every_size()` afgør det, `DesignerVariations::sizes()` tilføjer dem i `DesignerDrafts`, og `DesignerSubmissions::submit()` afviser en kladde uden dem med `design_stale`. REST giver `every_size`, og designeren viser antallet af modeller i stedet for en liste med valg. Admin vælger stadig modellerne, når grundproduktet importeres. Dropdownen "Telefonmodel" over lærredet er kun visning og justering pr. model.
 
+## Telefonmodellen på hovedbilledet (ADR-160, 3.0.3, 2026-12-28)
+
+Creatoren vælger modellen i `MainModel` (under "Telefonmodeller" og i "Sæt pris og send til godkendelse", hvor billederne laves igen ved et skift). Valget gemmes som den første af versionens `sizes`, for udbydernes farvebilleder laves altid på den første størrelse. `DesignerVariations::sizes()` bevarer den. Listen viser kun modeller, der er importeret i alle designets finish. Et nyt design starter på grundproduktets faste størrelse, hvis der er en. Har grundproduktet en fast størrelse, åbner produktet i butikken på hovedbilledets model.
+
 ## Printfuls clear covers (ADR-158, 3.0.3, 2026-12-28)
 
 Clear covers (iPhone, Samsung og MagSafe) importeres som én modelside som de andre Printful-covers, men er deres eget grundprodukt med deres eget design. Printful har kun et gennemsigtigt billede af hver telefon (`role: primary`, `overlay`), og det bruges som modellens skabelon: hele coveret med kant, knapper og kamera ligger over designet, også uden for printområdet (`box` på skabelonen), og det hvide omkring er gjort gråt. Arket er printområdet med luft til coverets kant. Siden er ikke `flat`, så printfilen er en PNG, der beholder det gennemsigtige. Har et UV-trykt cover ingen sådanne billeder, måles det på et foto som før. Clear covers importeret før 3.0.3 kan ikke lægges sammen og skal importeres igen.

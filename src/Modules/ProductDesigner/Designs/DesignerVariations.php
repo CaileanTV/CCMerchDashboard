@@ -167,7 +167,9 @@ final class DesignerVariations {
 	/**
 	 * The sizes a design gets, in the base product's order: the chosen ones
 	 * it offers, or all of them where every size is always included
-	 * (every_size()).
+	 * (every_size()). There the creator's first one stays first: it is the
+	 * phone model the main image shows (ADR-160), for the providers photograph
+	 * a design's first size.
 	 *
 	 * @param mixed                     $chosen   Chosen sizes.
 	 * @param BaseProduct               $base     Base product.
@@ -177,7 +179,13 @@ final class DesignerVariations {
 	public static function sizes( mixed $chosen, BaseProduct $base, ?array $provider ): array {
 		$chosen = array_filter( is_array( $chosen ) ? $chosen : array(), 'is_string' );
 
-		return array_values( self::every_size( $base, $provider ) ? $base->sizes : array_intersect( $base->sizes, $chosen ) );
+		if ( ! self::every_size( $base, $provider ) ) {
+			return array_values( array_intersect( $base->sizes, $chosen ) );
+		}
+
+		$main = array_slice( array_intersect( $chosen, $base->sizes ), 0, 1 );
+
+		return array_values( array_unique( array_merge( $main, $base->sizes ) ) );
 	}
 
 	/**

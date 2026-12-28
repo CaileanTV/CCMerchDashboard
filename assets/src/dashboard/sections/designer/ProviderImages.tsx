@@ -60,6 +60,8 @@ export interface ProviderImagesProps {
 	readonly prepare: () => Promise< string | null >;
 	readonly selected: string | null;
 	readonly onSelect: ( value: string ) => void;
+	/** Called when photos start and stop being made. */
+	readonly onBusy?: ( busy: boolean ) => void;
 	/** Wait between two looks (tests). */
 	readonly pollMs?: number;
 	/** What is offered when the photos cannot be made. */
@@ -103,7 +105,7 @@ function failure( reason: string | undefined ): string {
  * @param props Props.
  */
 export function ProviderImages( props: ProviderImagesProps ) {
-	const { product, colors, prepare, selected, onSelect } = props;
+	const { product, colors, prepare, selected, onSelect, onBusy } = props;
 	const pollMs = props.pollMs ?? POLL_MS;
 	const first = colors[ 0 ]?.key ?? '';
 	const [ color, setColor ] = useState( () => {
@@ -135,6 +137,8 @@ export function ProviderImages( props: ProviderImagesProps ) {
 	const busy = Object.values( loaded ).some(
 		( state ) => state.status === 'loading'
 	);
+
+	useEffect( () => onBusy?.( busy ), [ busy, onBusy ] );
 
 	// One colour at a time: a new start would replace the photos being made.
 	useEffect( () => {

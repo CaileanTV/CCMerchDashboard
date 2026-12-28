@@ -8863,3 +8863,20 @@ Besluttet af projektejeren 2026-12-28 ("man altid skal vælge alle modeller ... 
 ## Consequences
 - Versioner i butikken og versioner, der venter på godkendelse, ændres ikke, før produktet ændres og sendes igen.
 - Et cover med en side pr. printmål (importeret før modelsiderne) kræver et design på hver side.
+
+# ADR-160: Creatoren vælger telefonmodellen på hovedbilledet
+
+## Date
+2026-12-28
+
+## Status
+Ønsket af projektejeren 2026-12-28. Supplerer ADR-153 og ADR-159.
+
+## Decision
+1. Hovedbilledets model er den første af versionens størrelser. Udbyderne fotograferer allerede den første størrelse, så der er ingen ny kolonne og ingen databaseændring.
+2. Alle modeller laves stadig, og butikken viser dem i grundproduktets rækkefølge. Hver models variation har sit eget billede.
+3. Kun modeller, der er importeret i alle designets finish, kan vælges, så hver finish får sit billede.
+4. Har grundproduktet en fast størrelse, starter nye designs på den, og produktet åbner i butikken på hovedbilledets model.
+
+## Consequences
+- Et produkt i butikken skifter model ved "Ændr design" og en ny godkendelse, for billederne skal laves igen.

@@ -15,6 +15,7 @@ import { designsOf, partOf, shifted } from './design-model';
 import type { DesignDocument } from './design-model';
 import { ImagePicker } from './ImagePicker';
 import type { ImageChoice } from './ImagePicker';
+import { MainModel } from './MainModel';
 import { ProviderImages } from './ProviderImages';
 import type { ProviderImagesProps } from './ProviderImages';
 import { IconButton } from './LayerList';
@@ -111,6 +112,9 @@ export interface SubmitDialogProps {
 	readonly colors: readonly string[];
 	readonly onColors: ( value: readonly string[] ) => void;
 	readonly design?: DesignDocument;
+	/** The sizes, on a phone case the main image's model first (ADR-160). */
+	readonly sizes?: readonly string[];
+	readonly onSizes?: ( value: readonly string[] ) => void;
 	/** The mockups the main image can be (ADR-096). */
 	readonly images: readonly ImageChoice[];
 	/** The main image; null for the first colour's first side. */
@@ -154,6 +158,8 @@ export interface SubmitDialogProps {
  */
 export function SubmitDialog( props: SubmitDialogProps ) {
 	const [ step, setStep ] = useState< 'choose' | 'zero-profit' >( 'choose' );
+	const [ photographing, setPhotographing ] = useState( false );
+	const { sizes, onSizes } = props;
 	const drawn =
 		props.images.length > 1 ? (
 			<ImagePicker
@@ -248,11 +254,28 @@ export function SubmitDialog( props: SubmitDialogProps ) {
 										'merchboard'
 									) }
 						</p>
+						{ sizes === undefined ||
+						onSizes === undefined ? null : (
+							<MainModel
+								base={ props.base }
+								colors={ props.colors }
+								sizes={ sizes }
+								onSizes={ onSizes }
+								disabled={ photographing }
+							/>
+						) }
 						{ props.provider === undefined ? (
 							drawn
 						) : (
 							<ProviderImages
+								// Another model's photos are made anew.
+								key={
+									props.base.everySize === true
+										? sizes?.[ 0 ]
+										: undefined
+								}
 								{ ...props.provider }
+								onBusy={ setPhotographing }
 								selected={ props.image }
 								onSelect={ props.onImage }
 								fallback={ drawn }

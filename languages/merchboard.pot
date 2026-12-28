@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T01:36:24+00:00\n"
+"POT-Creation-Date: 2026-12-28T01:50:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: merchboard\n"
@@ -13326,12 +13326,12 @@ msgstr ""
 msgid "A creator changed a designer product in the shop. The shop keeps the approved version until you approve the change."
 msgstr ""
 
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:646
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:647
 msgid "(copy)"
 msgstr ""
 
 #. translators: %d: the number of the copy (2 or more).
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:650
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:651
 #, php-format
 msgid "(copy %d)"
 msgstr ""
@@ -23217,6 +23217,10 @@ msgstr ""
 
 #: build/dashboard.js:111
 msgid "The design could not be fetched. Please try again."
+msgstr ""
+
+#: build/dashboard.js:111
+msgid "Phone model on the main image"
 msgstr ""
 
 #: build/dashboard.js:111

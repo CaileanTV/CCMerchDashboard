@@ -593,6 +593,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 
 - [x] Reglen på serveren (nye, gemte, kopierede og indsendte designs), låst valg i designeren, tests, docs, oversættelse og versions-bump.
 - [x] Alle telefonmodeller er altid med på et design (ADR-159, projektejerens ønske 2026-12-28).
+- [x] Creatoren vælger telefonmodellen på hovedbilledet (ADR-160, projektejerens ønske 2026-12-28).
 - [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
 - [ ] CI grøn; testpakke på stg (importér clear covers igen); tag `v3.0.3` efter projektejerens OK.
 

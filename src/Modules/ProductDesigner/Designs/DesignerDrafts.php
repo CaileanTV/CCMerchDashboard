@@ -141,7 +141,8 @@ class DesignerDrafts {
 						DesignerNames::prefix( $creator->display_name, $base->name ),
 						$base->description,
 						$this->colors_of( array( $first ), $base ),
-						$base->sizes,
+						// ADR-160: a phone case's main image starts on the model the base product shows first.
+						$this->sizes_of( array_merge( array( $base->default_size ), $base->sizes ), $base ),
 						'fixed',
 						0,
 						array(

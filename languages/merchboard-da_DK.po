@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-28T01:36:33+00:00\n"
+"PO-Revision-Date: 2026-12-28T01:50:15+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -13326,12 +13326,12 @@ msgstr "Ændring af designer-produkt fra %s til godkendelse"
 msgid "A creator changed a designer product in the shop. The shop keeps the approved version until you approve the change."
 msgstr "En creator har ændret et designer-produkt i butikken. Butikken beholder den godkendte version, indtil du godkender ændringen."
 
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:646
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:647
 msgid "(copy)"
 msgstr "(kopi)"
 
 #. translators: %d: the number of the copy (2 or more).
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:650
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:651
 #, php-format
 msgid "(copy %d)"
 msgstr "(kopi %d)"
@@ -23218,6 +23218,10 @@ msgstr "Designet kunne ikke bruges på det produkt. Prøv igen."
 #: build/dashboard.js:111
 msgid "The design could not be fetched. Please try again."
 msgstr "Designet kunne ikke hentes. Prøv igen."
+
+#: build/dashboard.js:111
+msgid "Phone model on the main image"
+msgstr "Telefonmodel på hovedbilledet"
 
 #: build/dashboard.js:111
 msgid "You have made the most photos for today, so the drawn images are shown instead. You can still send your design."

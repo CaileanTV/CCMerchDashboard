@@ -10,6 +10,7 @@ Ingen databaseændringer.
 
 - **Ændret:** mobilcovers har altid alle "farver" (finish, fx Glossy og Matte), så kunden kan vælge (ADR-157). Creatoren kan ikke slå nogen fra. En telefonmodel kan kun købes i de finish (og med den skærmbeskyttelse), den er importeret i. Reglen gælder nye designs, kopier og kladder, når de gemmes. Produkter i butikken får den manglende finish, næste gang de ændres og godkendes.
 - **Ændret:** et design på et mobilcover laves altid til alle importerede telefonmodeller (ADR-159). Creatoren vælger ikke længere modeller; designeren viser kun, hvor mange der er med. Kladder får de manglende modeller, når de åbnes og gemmes.
+- **Tilføjet:** creatoren kan vælge, hvilken telefonmodel produktets hovedbillede i butikken viser (ADR-160). Valget står under "Telefonmodeller" og ved hovedbilledet, når designet sendes til godkendelse.
 - **Rettet:** Printfuls clear covers importeres med hver models rigtige designområde (ADR-158). Før blev printområdet målt på ét foto og brugt til alle modeller. Nu har de én side, hvor ét design passer til alle modeller, og hver model viser hele sit cover med kant, knapper og kamera oven på designet på en grå baggrund. Printfilen beholder det gennemsigtige. Clear covers, der er importeret før, skal importeres igen.
 - **Rettet:** designet fylder nu hele printområdet på mockups af Printfuls telefoncovers. Før var det op til 1,2 % for lille, så der kunne ses en smal tom stribe til højre og i bunden. Printfilerne var rigtige.
 

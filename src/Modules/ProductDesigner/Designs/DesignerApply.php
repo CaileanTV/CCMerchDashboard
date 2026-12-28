@@ -372,6 +372,11 @@ class DesignerApply {
 		// Phase 59: what the shop shows first.
 		$defaults = DesignerDefaults::of( $base, $chosen, $in_order, is_string( $version['primary_image'] ?? null ) ? $version['primary_image'] : null );
 
+		// ADR-160: a phone case that opens on a model opens on the one of its main image.
+		if ( '' !== $defaults['size'] && DesignerVariations::every_size( $base, $provider ) && in_array( $sizes[0] ?? null, $in_order, true ) ) {
+			$defaults['size'] = (string) $sizes[0];
+		}
+
 		return new DesignerContent(
 			(string) $version['title'],
 			(string) $version['description'],

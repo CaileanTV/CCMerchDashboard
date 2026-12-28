@@ -138,6 +138,7 @@ import type { MoveDirection } from './MoveDesign';
 import { SubmitDialog } from './SubmitDialog';
 import { storedChoiceColor } from './ProviderImages';
 import { LayerList } from './LayerList';
+import { MainModel } from './MainModel';
 import { IconButton, MoreMenu, ObjectToolbar, ToolIcon } from './EditorChrome';
 import type { MoreMenuItem } from './EditorChrome';
 import { ClipartPaints } from './ClipartPaints';
@@ -2101,6 +2102,8 @@ function Editor( props: EditorProps ) {
 					base={ base }
 					colors={ colors }
 					onColors={ setColors }
+					sizes={ sizes }
+					onSizes={ setSizes }
 					design={ whole }
 					images={ imageChoices }
 					image={ primaryImage }
@@ -4397,6 +4400,12 @@ export function ProductPanel( props: ProductPanelProps ) {
 							base.sizes.length
 						) }
 					</p>
+					<MainModel
+						base={ base }
+						colors={ props.colors }
+						sizes={ props.sizes }
+						onSizes={ props.onSizes }
+					/>
 				</div>
 			) : (
 				<fieldset className="merchboard-product-designer__options">

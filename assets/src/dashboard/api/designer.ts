@@ -1351,7 +1351,8 @@ function parseBase( value: unknown ): DesignerBase | null {
 }
 
 /**
- * A draft's sizes: on a phone case every model (ADR-159).
+ * A draft's sizes: on a phone case every model (ADR-159), the one of the
+ * main image first (ADR-160).
  *
  * @param base  The base product.
  * @param sizes The draft's sizes.
@@ -1360,7 +1361,50 @@ export function draftSizes(
 	base: DesignerBase,
 	sizes: readonly string[]
 ): readonly string[] {
-	return base.everySize === true ? base.sizes : sizes;
+	if ( base.everySize !== true ) {
+		return sizes;
+	}
+
+	const main = sizes.find( ( size ) => base.sizes.includes( size ) );
+
+	return main === undefined ? base.sizes : withMainModel( base, main );
+}
+
+/**
+ * A phone case's sizes with the model of the main image first (ADR-160).
+ *
+ * @param base The base product.
+ * @param main The model.
+ */
+export function withMainModel(
+	base: DesignerBase,
+	main: string
+): readonly string[] {
+	return [ main, ...base.sizes.filter( ( size ) => size !== main ) ];
+}
+
+/**
+ * The models the main image can show: those made in every chosen colour, so
+ * each colour has its photo; all of them when none is.
+ *
+ * @param base   The base product.
+ * @param colors The chosen colours.
+ */
+export function mainModels(
+	base: DesignerBase,
+	colors: readonly string[]
+): readonly string[] {
+	const pairs = base.pairs ?? null;
+	const made =
+		pairs === null
+			? base.sizes
+			: base.sizes.filter( ( size ) =>
+					colors.every( ( color ) =>
+						pairs[ color ]?.includes( size )
+					)
+				);
+
+	return made.length === 0 ? base.sizes : made;
 }
 
 /**

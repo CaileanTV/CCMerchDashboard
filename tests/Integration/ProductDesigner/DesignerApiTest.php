@@ -719,6 +719,7 @@ final class DesignerApiTest extends IntegrationTestCase {
 
 		self::assertSame( array( 'sand', 'black' ), $saved['colors'], 'One left out is put back.' );
 		self::assertSame( array( 'iPhone 15', 'iPhone 16' ), $saved['sizes'], 'So is a model (ADR-159).' );
+		self::assertSame( array( 'iPhone 16', 'iPhone 15' ), $this->data( $this->call( 'PUT', $route, array( 'sizes' => array( 'iPhone 16' ) ) + $draft ) )['draft']['sizes'], 'The model of the main image stays first (ADR-160).' );
 
 		// A draft from before the rule cannot be sent until it is saved again.
 		$this->execute( 'UPDATE %i SET colors = %s WHERE design_product_id = %d', $this->table( Tables::DESIGNER_VERSIONS ), '["sand"]', $product );

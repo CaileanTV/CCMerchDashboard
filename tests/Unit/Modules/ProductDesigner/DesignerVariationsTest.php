@@ -129,6 +129,9 @@ final class DesignerVariationsTest extends TestCase {
 		self::assertTrue( DesignerVariations::every_size( $case, null ), 'Also a clear case with one finish.' );
 		self::assertSame( array( 'iPhone 15', 'iPhone 15 Pro' ), DesignerVariations::sizes( array( 'iPhone 15' ), $case, null ) );
 
+		self::assertSame( array( 'iPhone 15 Pro', 'iPhone 15' ), DesignerVariations::sizes( array( 'Unknown', 'iPhone 15 Pro' ), $case, null ), 'The main image\'s model stays first (ADR-160).' );
+		self::assertSame( array( 'iPhone 15', 'iPhone 15 Pro' ), DesignerVariations::sizes( null, $case, null ) );
+
 		$other = self::base( 'printify' );
 
 		self::assertFalse( DesignerVariations::every_size( $other, null ) );
