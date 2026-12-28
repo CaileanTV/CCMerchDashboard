@@ -700,7 +700,7 @@ final class DesignerApiTest extends IntegrationTestCase {
 		$this->execute( 'UPDATE %i SET sizes = %s WHERE id = %d', $this->table( Tables::DESIGNER_BASES ), '["iPhone 15","iPhone 16"]', $this->base );
 		wp_set_current_user( $this->user );
 
-		$made    = $this->data( $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base, 'color' => 'sand' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short body.
+		$made    = (array) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base, 'color' => 'sand' ) )->get_data(); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short body.
 		$product = (int) $made['id'];
 		$route   = '/merchboard/v1/me/designer/products/' . $product;
 
