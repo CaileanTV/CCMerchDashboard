@@ -106,6 +106,29 @@ describe( 'a model template', () => {
 		).not.toBeNull();
 	} );
 
+	it( 'shows a whole clear case, also outside the print area', () => {
+		const box = { x: -0.25, y: -0.125, width: 1.5, height: 1.25 };
+		const guide = parseGuide( { asset: 41, line: null, box } );
+
+		expect( guide?.box ).toEqual( box );
+		expect(
+			parseGuide( { asset: 41, box: { ...box, width: 0 } } )
+		).not.toHaveProperty( 'box' );
+
+		const image = show(
+			<ModelOverlay
+				model={ { ...MODEL, guide } }
+				frame={ { x: 0, y: 0, width: 1, height: 1 } }
+				guide="data:image/png;base64,AA=="
+			/>
+		).querySelector( 'img' );
+
+		expect( image?.style.left ).toBe( '-25%' );
+		expect( image?.style.top ).toBe( '-12.5%' );
+		expect( image?.style.width ).toBe( '150%' );
+		expect( image?.style.height ).toBe( '125%' );
+	} );
+
 	it( 'has no checks', () => {
 		const container = show(
 			<ModelControls

@@ -142,6 +142,26 @@ final class PrintfulGuidesTest extends TestCase {
 		self::assertFalse( $guide['edges'] );
 	}
 
+	public function test_a_clear_case_is_kept_whole_with_its_edges_outside_the_print_area(): void {
+		$image = self::template( false, false );
+		// The case's edge, outside the print area.
+		imagefilledrectangle( $image, 90, 40, 99, 359, (int) imagecolorallocatealpha( $image, 40, 40, 40, 0 ) );
+
+		$guide = PrintfulGuides::guide( $image, array( 'overlay' => true ) + self::ROW );
+
+		self::assertNotNull( $guide );
+		self::assertNull( $guide['line'] );
+		self::assertEqualsWithDelta( array( -0.14, -28 / 300, 1.28, 356 / 300 ), array_values( $guide['box'] ?? array() ), 0.0001, 'Shares of the print area.' );
+
+		$kept = imagecreatefromstring( $guide['png'] );
+
+		self::assertNotFalse( $kept );
+		self::assertSame( array( 256, 356 ), array( imagesx( $kept ), imagesy( $kept ) ) );
+		self::assertSame( 0x282828, imagecolorat( $kept, 20, 200 ), 'The edge is there.' );
+		self::assertSame( 127, ( imagecolorat( $kept, 128, 250 ) >> 24 ) & 127, 'The back is see-through.' );
+		self::assertSame( 0xCBD2DC, imagecolorat( $kept, 2, 200 ), 'The white around it is greyed.' );
+	}
+
 	public function test_a_clear_case_s_overlays_are_its_templates_when_it_has_no_others(): void {
 		$overlay = array(
 			'catalog_variant_ids'  => array( 11 ),

@@ -715,11 +715,17 @@ final class DesignerApiTest extends IntegrationTestCase {
 			)
 		);
 
-		self::assertSame( array( 'sand', 'black' ), $this->data( $this->call( 'PUT', $route, $draft ) )['draft']['colors'], 'One left out is put back.' );
+		$saved = $this->data( $this->call( 'PUT', $route, $draft ) )['draft'];
+
+		self::assertSame( array( 'sand', 'black' ), $saved['colors'], 'One left out is put back.' );
+		self::assertSame( array( 'iPhone 15', 'iPhone 16' ), $saved['sizes'], 'So is a model (ADR-159).' );
 
 		// A draft from before the rule cannot be sent until it is saved again.
 		$this->execute( 'UPDATE %i SET colors = %s WHERE design_product_id = %d', $this->table( Tables::DESIGNER_VERSIONS ), '["sand"]', $product );
 		self::assertSame( array( 400, 'design_stale' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ) );
+		self::assertSame( 200, $this->call( 'PUT', $route, $draft )->get_status() );
+		$this->execute( 'UPDATE %i SET sizes = %s WHERE design_product_id = %d', $this->table( Tables::DESIGNER_VERSIONS ), '["iPhone 15"]', $product );
+		self::assertSame( array( 400, 'design_stale' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ), 'A model is missing (ADR-159).' );
 		self::assertSame( 200, $this->call( 'PUT', $route, $draft )->get_status() );
 		self::assertSame( array( 400, 'submission_files' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ), 'Only its files are missing.' );
 	}

@@ -6,7 +6,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { ProductPanel } from '../sections/designer/DesignerEditor';
-import { draftColors } from '../api/designer';
+import { draftColors, draftSizes } from '../api/designer';
 import type { DesignerBase } from '../api/designer';
 
 jest.mock( '@wordpress/api-fetch', () => ( {
@@ -102,6 +102,28 @@ describe( 'the finishes of a phone case', () => {
 		expect( document.body.textContent ).toContain(
 			'Phone cases always come in all of these'
 		);
+	} );
+
+	it( 'has no choice of models: every one is always included', async () => {
+		const product = {
+			...base( true ),
+			sizes: [ 'iPhone 15', 'iPhone 15 Pro' ],
+			everySize: true,
+		};
+
+		expect( draftSizes( product, [ 'iPhone 15' ] ) ).toEqual(
+			product.sizes
+		);
+		expect(
+			draftSizes( { ...product, everySize: false }, [ 'iPhone 15' ] )
+		).toEqual( [ 'iPhone 15' ] );
+
+		await boxes( product, [ 'glossy', 'matte' ] );
+
+		expect(
+			document.body.querySelectorAll( 'input[type="checkbox"]' )
+		).toHaveLength( 2 );
+		expect( document.body.textContent ).toContain( 'for all 2 models' );
 	} );
 
 	it( 'leaves the colours of other products to the creator', async () => {

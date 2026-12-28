@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T00:17:21+00:00\n"
+"POT-Creation-Date: 2026-12-28T01:36:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: merchboard\n"
@@ -1158,7 +1158,7 @@ msgid "Collection request: #%s"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:425
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "A new collection"
 msgstr ""
 
@@ -1358,7 +1358,7 @@ msgid "Already in the ledger"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:565
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Not counted"
 msgstr ""
 
@@ -1392,26 +1392,26 @@ msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:592
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1257
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Sale"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:593
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1258
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Refund"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:594
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1259
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Reversal"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogFormatter.php:595
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:497
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1260
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Correction"
 msgstr ""
 
@@ -1451,7 +1451,7 @@ msgstr ""
 #: src/Modules/Admin/AuditLogFormatter.php:863
 #: src/Modules/Admin/OverviewPage.php:137
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Inactive"
 msgstr ""
 
@@ -1586,7 +1586,7 @@ msgstr ""
 #: src/Modules/Creators/Admin/CreatorsAdminPage.php:466
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3491
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:218
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Active"
 msgstr ""
 
@@ -1725,14 +1725,14 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:208
 #: build/dashboard.js:80
 #: build/dashboard.js:111
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "From"
 msgstr ""
 
 #: src/Modules/Admin/AuditLogPage.php:256
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:208
 #: build/dashboard.js:111
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "To"
 msgstr ""
 
@@ -1859,7 +1859,7 @@ msgstr ""
 
 #: src/Modules/Admin/OverviewPage.php:192
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:425
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Available"
 msgstr ""
 
@@ -1990,7 +1990,7 @@ msgstr ""
 #: build/dashboard.js:80
 #: build/dashboard.js:82
 #: build/dashboard.js:87
-#: build/dashboard.js:168
+#: build/dashboard.js:169
 msgid "Save"
 msgstr ""
 
@@ -2040,7 +2040,7 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "None"
 msgstr ""
 
@@ -2379,7 +2379,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: build/dashboard.js:61
 #: build/dashboard.js:84
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Name"
 msgstr ""
 
@@ -2404,7 +2404,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorCategoriesSection.php:205
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:401
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:188
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Actions"
 msgstr ""
 
@@ -2430,7 +2430,7 @@ msgstr[1] ""
 #: build/base-products-admin.js:32
 #: build/dashboard.js:76
 #: build/dashboard.js:80
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Remove"
 msgstr ""
 
@@ -2479,7 +2479,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:918
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:212
 #: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:447
-#: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:820
+#: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:825
 msgid "Size"
 msgstr ""
 
@@ -3340,7 +3340,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:371
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:719
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:674
-#: build/dashboard.js:142
+#: build/dashboard.js:143
 msgid "Yes"
 msgstr ""
 
@@ -3365,7 +3365,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorPricingSection.php:371
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:719
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:675
-#: build/dashboard.js:142
+#: build/dashboard.js:143
 msgid "No"
 msgstr ""
 
@@ -3416,7 +3416,7 @@ msgid "Where people write about privacy and the terms. [EMAIL]"
 msgstr ""
 
 #: src/Modules/Alerts/Admin/CompanyDetailsSection.php:104
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "CVR number"
 msgstr ""
 
@@ -3427,7 +3427,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:762
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:836
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:688
-#: build/dashboard.js:142
+#: build/dashboard.js:143
 msgid "Not registered"
 msgstr ""
 
@@ -3439,9 +3439,9 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:300
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:765
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:840
-#: build/dashboard.js:137
-#: build/dashboard.js:145
-#: build/dashboard.js:148
+#: build/dashboard.js:138
+#: build/dashboard.js:146
+#: build/dashboard.js:149
 msgid "Address"
 msgstr ""
 
@@ -3550,7 +3550,7 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Font"
 msgstr ""
 
@@ -3683,9 +3683,9 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:372
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1017
 #: build/dashboard.js:27
-#: build/dashboard.js:126
-#: build/dashboard.js:128
-#: build/dashboard.js:147
+#: build/dashboard.js:127
+#: build/dashboard.js:129
+#: build/dashboard.js:148
 msgid "Order"
 msgstr ""
 
@@ -3817,7 +3817,7 @@ msgid "Terms of service"
 msgstr ""
 
 #: src/Modules/Alerts/Admin/YouTubeLegalTab.php:92
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Open"
 msgstr ""
 
@@ -4556,12 +4556,12 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:524
 #: build/dashboard.js:69
 #: build/dashboard.js:80
-#: build/dashboard.js:126
-#: build/dashboard.js:128
-#: build/dashboard.js:137
-#: build/dashboard.js:151
-#: build/dashboard.js:159
-#: build/dashboard.js:163
+#: build/dashboard.js:127
+#: build/dashboard.js:129
+#: build/dashboard.js:138
+#: build/dashboard.js:152
+#: build/dashboard.js:160
+#: build/dashboard.js:164
 msgid "Status"
 msgstr ""
 
@@ -4948,7 +4948,7 @@ msgstr ""
 #: build/dashboard.js:55
 #: build/dashboard.js:111
 #: build/dashboard.js:116
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Text"
 msgstr ""
 
@@ -4982,7 +4982,7 @@ msgid "Published versions"
 msgstr ""
 
 #: src/Modules/Creators/Admin/AgreementSettingsSection.php:192
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "None yet."
 msgstr ""
 
@@ -4994,7 +4994,7 @@ msgstr ""
 #: src/Modules/Creators/Admin/AgreementSettingsSection.php:197
 #: src/Modules/News/Admin/NewsAdminPage.php:223
 #: src/Modules/News/Admin/NewsAdminPage.php:415
-#: build/dashboard.js:163
+#: build/dashboard.js:164
 msgid "Published"
 msgstr ""
 
@@ -5172,7 +5172,7 @@ msgstr ""
 
 #: src/Modules/Creators/Admin/CategoryProposalsPage.php:274
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:520
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Proposed"
 msgstr ""
 
@@ -5634,7 +5634,7 @@ msgstr ""
 #: build/alerts-global-admin.js:19
 #: build/alerts-presets-admin.js:19
 #: build/dashboard.js:49
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Edit"
 msgstr ""
 
@@ -5660,8 +5660,8 @@ msgstr ""
 #: build/dashboard.js:50
 #: build/dashboard.js:61
 #: build/dashboard.js:111
-#: build/dashboard.js:121
-#: build/dashboard.js:161
+#: build/dashboard.js:122
+#: build/dashboard.js:162
 msgid "Delete"
 msgstr ""
 
@@ -6423,7 +6423,7 @@ msgid "Preview"
 msgstr ""
 
 #: src/Modules/News/Admin/NewsAdminPage.php:329
-#: build/dashboard.js:170
+#: build/dashboard.js:171
 msgid "Withdraw"
 msgstr ""
 
@@ -6457,9 +6457,9 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3493
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:88
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:133
-#: build/dashboard.js:121
-#: build/dashboard.js:128
-#: build/dashboard.js:159
+#: build/dashboard.js:122
+#: build/dashboard.js:129
+#: build/dashboard.js:160
 msgid "Draft"
 msgstr ""
 
@@ -6599,7 +6599,7 @@ msgstr ""
 
 #: src/Modules/Notifications/Admin/NotificationsAdminPage.php:261
 #: src/Modules/ProductDesigner/Wishes/ProductWishes.php:428
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Sent"
 msgstr ""
 
@@ -6674,7 +6674,7 @@ msgstr ""
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:272
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1166
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1244
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "PayPal"
 msgstr ""
 
@@ -6684,7 +6684,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:544
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1167
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1245
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Gift card"
 msgstr ""
 
@@ -6692,7 +6692,7 @@ msgstr ""
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:274
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1165
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1243
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Bank transfer"
 msgstr ""
 
@@ -6740,9 +6740,9 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:363
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:521
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:820
-#: build/dashboard.js:140
 #: build/dashboard.js:141
-#: build/dashboard.js:151
+#: build/dashboard.js:142
+#: build/dashboard.js:152
 msgid "Amount"
 msgstr ""
 
@@ -6752,7 +6752,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:295
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:363
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:522
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Method"
 msgstr ""
 
@@ -6853,7 +6853,7 @@ msgstr ""
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:927
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:961
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:356
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Collection"
 msgstr ""
 
@@ -6924,10 +6924,10 @@ msgstr ""
 #: build/dashboard.js:69
 #: build/dashboard.js:80
 #: build/dashboard.js:111
-#: build/dashboard.js:126
-#: build/dashboard.js:128
-#: build/dashboard.js:147
-#: build/dashboard.js:159
+#: build/dashboard.js:127
+#: build/dashboard.js:129
+#: build/dashboard.js:148
+#: build/dashboard.js:160
 msgid "Product"
 msgstr ""
 
@@ -7498,13 +7498,13 @@ msgstr ""
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:182
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:477
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1020
-#: build/dashboard.js:126
-#: build/dashboard.js:128
+#: build/dashboard.js:127
+#: build/dashboard.js:129
 msgid "Quantity"
 msgstr ""
 
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:182
-#: build/dashboard.js:160
+#: build/dashboard.js:161
 msgid "Price incl. VAT"
 msgstr ""
 
@@ -7574,7 +7574,7 @@ msgid "Ready for payout"
 msgstr ""
 
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:258
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Request a payout"
 msgstr ""
 
@@ -7709,7 +7709,7 @@ msgstr ""
 #: src/Modules/Notifications/Catalog/CreatorTypes.php:456
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1116
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1123
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Value"
 msgstr ""
 
@@ -7751,7 +7751,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:372
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:820
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:598
-#: build/dashboard.js:141
+#: build/dashboard.js:142
 msgid "Difference"
 msgstr ""
 
@@ -8055,7 +8055,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/DesignerNotifications.php:402
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:820
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:598
-#: build/dashboard.js:141
+#: build/dashboard.js:142
 msgid "Before"
 msgstr ""
 
@@ -9563,12 +9563,12 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1116
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2715
 #: build/dashboard.js:92
-#: build/dashboard.js:119
+#: build/dashboard.js:120
 msgid "Sizes"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:774
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Weight"
 msgstr ""
 
@@ -9587,7 +9587,7 @@ msgstr ""
 #: build/alerts-presets-admin.js:24
 #: build/dashboard.js:38
 #: build/dashboard.js:54
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Designs"
 msgstr ""
 
@@ -9674,8 +9674,8 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:904
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:148
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:160
-#: build/dashboard.js:125
-#: build/dashboard.js:171
+#: build/dashboard.js:126
+#: build/dashboard.js:172
 msgid "Description"
 msgstr ""
 
@@ -9721,12 +9721,12 @@ msgstr ""
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:211
 #: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1181
 #: src/Modules/ProductDesigner/Providers/ProdigiCatalog.php:1199
-#: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:820
+#: src/Modules/ProductDesigner/Shop/WooCommerceDesignerWriter.php:825
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Colour"
 msgstr ""
 
@@ -10040,7 +10040,7 @@ msgid "Sheet for the photos"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1241
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1494
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1539
 #: build/dashboard.js:97
 #: build/dashboard.js:119
 msgid "White"
@@ -10258,7 +10258,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2194
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2395
 #: build/dashboard.js:111
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "Show"
 msgstr ""
 
@@ -11481,8 +11481,8 @@ msgstr ""
 #: src/Modules/ProductDesigner/Admin/CampaignsPage.php:161
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:717
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:780
-#: build/dashboard.js:145
-#: build/dashboard.js:172
+#: build/dashboard.js:146
+#: build/dashboard.js:173
 msgid "Period"
 msgstr ""
 
@@ -11604,9 +11604,9 @@ msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:82
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:363
-#: build/dashboard.js:121
-#: build/dashboard.js:154
-#: build/dashboard.js:158
+#: build/dashboard.js:122
+#: build/dashboard.js:155
+#: build/dashboard.js:159
 msgid "In the shop"
 msgstr ""
 
@@ -11619,7 +11619,7 @@ msgid "In the shop, with a change waiting for approval"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/CreatorDesignsSection.php:85
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Waiting for approval"
 msgstr ""
 
@@ -11750,7 +11750,7 @@ msgid "Images without background are in the shop."
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/DesignerCutoutsPage.php:251
-#: build/dashboard.js:162
+#: build/dashboard.js:163
 msgid "No image"
 msgstr ""
 
@@ -12106,7 +12106,7 @@ msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: src/Modules/WooCommerce/Admin/CreatorCodeSection.php:208
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Code"
 msgstr ""
 
@@ -12566,7 +12566,7 @@ msgid "Choose all"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/ProdigiRegionPicker.php:83
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1496
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1541
 #: build/dashboard.js:119
 msgid "Clear"
 msgstr ""
@@ -12617,7 +12617,7 @@ msgstr ""
 
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:99
 #: src/Modules/ProductDesigner/Admin/ProductWishesPage.php:114
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Product wishes"
 msgstr ""
 
@@ -12766,7 +12766,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/DesignerNotifications.php:166
 #: src/Modules/ProductDesigner/DesignerNotifications.php:205
 #: src/Modules/ProductDesigner/DesignerNotifications.php:320
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Note"
 msgstr ""
 
@@ -12778,7 +12778,7 @@ msgstr ""
 #: src/Modules/ProductDesigner/DesignerNotifications.php:358
 #: src/Modules/ProductDesigner/DesignerNotifications.php:407
 #: src/Modules/ProductDesigner/DesignerNotifications.php:439
-#: build/dashboard.js:161
+#: build/dashboard.js:162
 msgid "Open the designer"
 msgstr ""
 
@@ -13387,7 +13387,7 @@ msgstr ""
 
 #. translators: %d: the number of a print area, 2 or more.
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:905
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1858
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1860
 msgid "Front"
 msgstr ""
 
@@ -13397,7 +13397,7 @@ msgstr ""
 msgid "Side %d"
 msgstr ""
 
-#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1495
+#: src/Modules/ProductDesigner/Providers/PrintfulCatalog.php:1540
 #: build/dashboard.js:97
 #: build/dashboard.js:119
 msgid "Black"
@@ -13595,35 +13595,35 @@ msgstr ""
 
 #. translators: %d: number of the environment photo, e.g. a poster on a wall.
 #: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1566
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1852
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1854
 #, php-format
 msgid "Environment %d"
 msgstr ""
 
 #. translators: %d: number of a photo of the product worn by a model.
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1854
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1856
 #, php-format
 msgid "Model %d"
 msgstr ""
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1859
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1861
 msgid "Back"
 msgstr ""
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1860
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1862
 msgid "Left side"
 msgstr ""
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1861
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1863
 msgid "Right side"
 msgstr ""
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1894
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1896
 #: src/Modules/ProductDesigner/Rest/MeWishesController.php:132
 msgid "The product designer is not available."
 msgstr ""
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1917
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1919
 #: src/Modules/ProductDesigner/Rest/MeWishesController.php:114
 msgid "The product designer refused the change."
 msgstr ""
@@ -13643,22 +13643,22 @@ msgid "none stored"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Wishes/ProductWishes.php:424
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Being considered"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Wishes/ProductWishes.php:425
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Being made"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Wishes/ProductWishes.php:426
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Not now"
 msgstr ""
 
 #: src/Modules/ProductDesigner/Wishes/ProductWishes.php:427
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Made"
 msgstr ""
 
@@ -13921,7 +13921,7 @@ msgid "This is a dry run. Nothing has been changed."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CategorySyncScreen.php:199
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Needs attention"
 msgstr ""
 
@@ -14109,7 +14109,7 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:113
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:128
-#: build/dashboard.js:156
+#: build/dashboard.js:157
 msgid "Collections"
 msgstr ""
 
@@ -14130,7 +14130,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:363
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:525
 #: src/Modules/WooCommerce/Admin/ProductRemovalsPage.php:166
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Requested"
 msgstr ""
 
@@ -14141,7 +14141,7 @@ msgstr ""
 
 #. translators: %s: collection name.
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:179
-#: build/dashboard.js:157
+#: build/dashboard.js:158
 #, php-format,js-format
 msgid "Add to %s"
 msgstr ""
@@ -14254,7 +14254,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:526
 #: src/Modules/WooCommerce/Admin/ProductRemovalsPage.php:194
 #: src/Modules/WooCommerce/Admin/ProductRemovalsPage.php:200
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Handled"
 msgstr ""
 
@@ -14267,7 +14267,7 @@ msgstr ""
 
 #. translators: %s: design names.
 #: src/Modules/WooCommerce/Admin/CollectionRequestsPage.php:365
-#: build/dashboard.js:155
+#: build/dashboard.js:156
 #, php-format,js-format
 msgid "Partly in the shop: %s"
 msgstr ""
@@ -14442,8 +14442,8 @@ msgstr ""
 #: build/dashboard.js:94
 #: build/dashboard.js:100
 #: build/dashboard.js:111
-#: build/dashboard.js:151
-#: build/dashboard.js:165
+#: build/dashboard.js:152
+#: build/dashboard.js:166
 msgid "Cancel"
 msgstr ""
 
@@ -15204,8 +15204,8 @@ msgstr ""
 #. translators: 1: menu group, e.g. "Alerts", 2: page in the group.
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:161
 #: build/dashboard.js:63
-#: build/dashboard.js:172
-#: build/dashboard.js:175
+#: build/dashboard.js:173
+#: build/dashboard.js:176
 #, php-format,js-format
 msgid "%1$s: %2$s"
 msgstr ""
@@ -15317,7 +15317,7 @@ msgstr ""
 
 #. translators: 1: first day, 2: last day (both included).
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:99
-#: build/dashboard.js:134
+#: build/dashboard.js:135
 #, php-format,js-format
 msgid "Last 30 days: %1$s – %2$s"
 msgstr ""
@@ -15327,34 +15327,34 @@ msgid "The shop's sales of this creator's products after discounts, including VA
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:109
-#: build/dashboard.js:134
+#: build/dashboard.js:135
 msgid "No sales in the last 30 days."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:115
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The figures are shown per currency and never added together."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:135
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "Sales (incl. VAT)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:135
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "Net sales (excl. VAT)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:140
-#: build/dashboard.js:131
+#: build/dashboard.js:132
 msgid "VAT is missing for some older sales in this period, so the amounts are shown excluding VAT."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:145
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:163
-#: build/dashboard.js:131
-#: build/dashboard.js:172
+#: build/dashboard.js:132
+#: build/dashboard.js:173
 msgid "Units"
 msgstr ""
 
@@ -15362,30 +15362,30 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:164
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:665
 #: src/Modules/WooCommerce/Dashboard/DashboardSectionRegistration.php:62
-#: build/dashboard.js:131
-#: build/dashboard.js:172
+#: build/dashboard.js:132
+#: build/dashboard.js:173
 msgid "Orders"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:153
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Sales per day (incl. VAT)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:153
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Net sales per day"
 msgstr ""
 
 #. translators: %s: currency code (e.g. DKK).
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:157
-#: build/dashboard.js:173
+#: build/dashboard.js:174
 #, php-format,js-format
 msgid "Sales, units and orders per period (%s)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/CreatorSalesSection.php:161
-#: build/dashboard.js:172
+#: build/dashboard.js:173
 msgid "Day"
 msgstr ""
 
@@ -15466,7 +15466,7 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:324
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:425
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:781
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Currency"
 msgstr ""
 
@@ -15524,7 +15524,7 @@ msgid "Order ID"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:398
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "All orders"
 msgstr ""
 
@@ -15596,8 +15596,8 @@ msgid "Ledger events"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:477
-#: build/dashboard.js:126
-#: build/dashboard.js:128
+#: build/dashboard.js:127
+#: build/dashboard.js:129
 msgid "Date"
 msgstr ""
 
@@ -15607,9 +15607,9 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:477
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:372
-#: build/dashboard.js:126
-#: build/dashboard.js:131
-#: build/dashboard.js:165
+#: build/dashboard.js:127
+#: build/dashboard.js:132
+#: build/dashboard.js:166
 msgid "Profit"
 msgstr ""
 
@@ -15625,10 +15625,10 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:719
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:676
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1246
-#: build/dashboard.js:126
-#: build/dashboard.js:142
-#: build/dashboard.js:148
-#: build/dashboard.js:162
+#: build/dashboard.js:127
+#: build/dashboard.js:143
+#: build/dashboard.js:149
+#: build/dashboard.js:163
 msgid "Unknown"
 msgstr ""
 
@@ -15786,7 +15786,7 @@ msgid "Complete"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/OrderHistoryPage.php:832
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Incomplete"
 msgstr ""
 
@@ -16112,7 +16112,7 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:372
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1019
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Type"
 msgstr ""
 
@@ -16148,7 +16148,7 @@ msgstr ""
 #: build/dashboard.js:95
 #: build/dashboard.js:106
 #: build/dashboard.js:111
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Close"
 msgstr ""
 
@@ -16170,10 +16170,10 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutRecalculationsPage.php:492
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1180
-#: build/dashboard.js:121
-#: build/dashboard.js:128
-#: build/dashboard.js:138
-#: build/dashboard.js:159
+#: build/dashboard.js:122
+#: build/dashboard.js:129
+#: build/dashboard.js:139
+#: build/dashboard.js:160
 msgid "Rejected"
 msgstr ""
 
@@ -16354,7 +16354,7 @@ msgid "CPR number: missing. The creator adds it in the creator dashboard; until 
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:271
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Master data for settlement documents"
 msgstr ""
 
@@ -16393,17 +16393,17 @@ msgid "Address, line 2"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:302
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Postcode"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:303
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "City"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:304
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Country"
 msgstr ""
 
@@ -16428,7 +16428,7 @@ msgid "Private person (CPR number with each payout)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutSettingsSections.php:344
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Save master data"
 msgstr ""
 
@@ -16668,9 +16668,9 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:722
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1179
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:821
-#: build/dashboard.js:138
-#: build/dashboard.js:147
+#: build/dashboard.js:139
 #: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Paid out"
 msgstr ""
 
@@ -16679,7 +16679,7 @@ msgid "Balance"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:425
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Outstanding"
 msgstr ""
 
@@ -16776,15 +16776,15 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:709
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:642
-#: build/dashboard.js:143
+#: build/dashboard.js:144
 msgid "Preliminary, not approved by an auditor or SKAT."
 msgstr ""
 
 #. translators: 1: number of the corrected document, 2: number of the original settlement document.
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:712
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:819
-#: build/dashboard.js:141
-#: build/dashboard.js:148
+#: build/dashboard.js:142
+#: build/dashboard.js:149
 msgid "Download PDF"
 msgstr ""
 
@@ -16794,19 +16794,19 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:716
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:638
-#: build/dashboard.js:145
+#: build/dashboard.js:146
 msgid "Issued"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:717
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:778
-#: build/dashboard.js:145
+#: build/dashboard.js:146
 msgid "Whole history"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:719
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:668
-#: build/dashboard.js:145
+#: build/dashboard.js:146
 msgid "VAT registered at issue"
 msgstr ""
 
@@ -16814,20 +16814,20 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:864
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:573
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:813
-#: build/dashboard.js:140
-#: build/dashboard.js:145
+#: build/dashboard.js:141
+#: build/dashboard.js:146
 msgid "Commission in the period"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:721
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:812
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Carried from earlier"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:723
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:839
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Carried forward"
 msgstr ""
 
@@ -16839,8 +16839,8 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:867
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:576
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:878
-#: build/dashboard.js:140
-#: build/dashboard.js:145
+#: build/dashboard.js:141
+#: build/dashboard.js:146
 msgid "Commission excl. VAT"
 msgstr ""
 
@@ -16849,8 +16849,8 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:869
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:578
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:880
-#: build/dashboard.js:141
-#: build/dashboard.js:146
+#: build/dashboard.js:142
+#: build/dashboard.js:147
 #, php-format,js-format
 msgid "VAT (%s %%)"
 msgstr ""
@@ -16859,8 +16859,8 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:870
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:579
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:881
-#: build/dashboard.js:141
-#: build/dashboard.js:146
+#: build/dashboard.js:142
+#: build/dashboard.js:147
 msgid "Commission incl. VAT"
 msgstr ""
 
@@ -16868,55 +16868,55 @@ msgstr ""
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:874
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:583
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:885
-#: build/dashboard.js:141
-#: build/dashboard.js:146
+#: build/dashboard.js:142
+#: build/dashboard.js:147
 msgid "Commission without VAT (not VAT registered when sold)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:746
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:921
-#: build/dashboard.js:146
+#: build/dashboard.js:147
 msgid "Commission of sales while not VAT registered, incl. VAT"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:747
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:922
-#: build/dashboard.js:146
+#: build/dashboard.js:147
 msgid "VAT deducted (not VAT registered when sold)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:748
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:923
-#: build/dashboard.js:146
+#: build/dashboard.js:147
 msgid "Commission of sales while not VAT registered, paid out"
 msgstr ""
 
 #. translators: %s: references of the recalculations, e.g. R2-000001.
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:754
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:818
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 #, php-format,js-format
 msgid "Adjustments (%s)"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:764
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:839
-#: build/dashboard.js:145
-#: build/dashboard.js:148
+#: build/dashboard.js:146
+#: build/dashboard.js:149
 msgid "Legal name"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:766
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:841
-#: build/dashboard.js:145
-#: build/dashboard.js:148
+#: build/dashboard.js:146
+#: build/dashboard.js:149
 msgid "CVR/SE no."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:767
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:844
-#: build/dashboard.js:145
-#: build/dashboard.js:148
+#: build/dashboard.js:146
+#: build/dashboard.js:149
 msgid "Issuer CVR no."
 msgstr ""
 
@@ -16946,18 +16946,18 @@ msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:820
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:598
-#: build/dashboard.js:141
+#: build/dashboard.js:142
 msgid "Corrected"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:842
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:712
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Issued by"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:843
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Issuer address"
 msgstr ""
 
@@ -17053,17 +17053,17 @@ msgid "The details cannot be shown. Please try again later."
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:998
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Registration number"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:999
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Account number"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1001
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "PayPal email address"
 msgstr ""
 
@@ -17169,7 +17169,7 @@ msgid "Reject request"
 msgstr ""
 
 #: src/Modules/WooCommerce/Admin/PayoutsPage.php:1178
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Pending"
 msgstr ""
 
@@ -17177,7 +17177,7 @@ msgstr ""
 #: build/dashboard.js:64
 #: build/dashboard.js:66
 #: build/dashboard.js:80
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Cancelled"
 msgstr ""
 
@@ -17190,7 +17190,7 @@ msgstr ""
 #. translators: 1: price as stored in the shop, 2: currency code (e.g. DKK).
 #: src/Modules/WooCommerce/Admin/PricingLabels.php:52
 #: build/dashboard.js:114
-#: build/dashboard.js:164
+#: build/dashboard.js:165
 #, php-format,js-format
 msgid "%1$s %2$s"
 msgstr ""
@@ -17497,25 +17497,25 @@ msgid "This gift card was issued as a creator payout. It can only be redeemed at
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/CvrLookup.php:289
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Denmark"
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:256
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Tax and reporting"
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:257
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "You are responsible for finding out about and meeting your own tax and reporting obligations to the Danish Tax Agency. Depending on your situation, this may include whether the amount must be included in your taxable income and whether you have VAT obligations. This document shows the payout and its basis according to the information registered in the system. It is not tax advice and has not been approved by an auditor or the Danish Tax Agency."
 msgstr ""
 
 #. translators: %s: document number.
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:358
-#: build/dashboard.js:142
 #: build/dashboard.js:143
 #: build/dashboard.js:144
+#: build/dashboard.js:145
 #, php-format,js-format
 msgid "Settlement document %s"
 msgstr ""
@@ -17569,7 +17569,7 @@ msgstr ""
 
 #. translators: 1: company name, 2: creator name.
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:651
-#: build/dashboard.js:145
+#: build/dashboard.js:146
 #, php-format,js-format
 msgid "Self-billing: issued by %1$s on behalf of %2$s."
 msgstr ""
@@ -17637,7 +17637,7 @@ msgid "VAT deducted from the payout"
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:958
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Settled sales"
 msgstr ""
 
@@ -17646,17 +17646,17 @@ msgid "No sales rows were settled with this document."
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1021
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Net"
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1022
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "VAT on the sale"
 msgstr ""
 
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1023
-#: build/dashboard.js:147
+#: build/dashboard.js:148
 msgid "Commission"
 msgstr ""
 
@@ -17666,7 +17666,7 @@ msgstr ""
 
 #. translators: 1: number of the correction document, 2: date, 3: reason.
 #: src/Modules/WooCommerce/Payouts/Settlements/SettlementPdf.php:1069
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 #, php-format,js-format
 msgid "Corrected by %1$s (%2$s): %3$s"
 msgstr ""
@@ -17702,7 +17702,7 @@ msgid "The creator could not be found."
 msgstr ""
 
 #: src/Modules/WooCommerce/Rest/MeCollectionsController.php:138
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Collections cannot be requested right now."
 msgstr ""
 
@@ -18102,7 +18102,7 @@ msgid "Log out"
 msgstr ""
 
 #: templates/dashboard/shell.php:48
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "Loading your dashboard…"
 msgstr ""
 
@@ -18374,7 +18374,7 @@ msgstr ""
 #: build/dashboard.js:33
 #: build/dashboard.js:46
 #: build/dashboard.js:111
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Uploading…"
 msgstr ""
 
@@ -18667,8 +18667,8 @@ msgstr ""
 #: build/alerts-global-admin.js:9
 #: build/alerts-presets-admin.js:9
 #: build/dashboard.js:39
-#: build/dashboard.js:126
-#: build/dashboard.js:128
+#: build/dashboard.js:127
+#: build/dashboard.js:129
 msgid "My designs"
 msgstr ""
 
@@ -18811,10 +18811,10 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
-#: build/dashboard.js:121
-#: build/dashboard.js:124
-#: build/dashboard.js:161
-#: build/dashboard.js:165
+#: build/dashboard.js:122
+#: build/dashboard.js:125
+#: build/dashboard.js:162
+#: build/dashboard.js:166
 #, js-format
 msgid "Delete %s"
 msgstr ""
@@ -19618,7 +19618,7 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Alignment"
 msgstr ""
 
@@ -19627,7 +19627,7 @@ msgstr ""
 #: build/base-products-admin.js:32
 #: build/dashboard.js:46
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Left"
 msgstr ""
 
@@ -19641,7 +19641,7 @@ msgstr ""
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Right"
 msgstr ""
 
@@ -19666,7 +19666,7 @@ msgstr ""
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
 #: build/dashboard.js:46
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Italic"
 msgstr ""
 
@@ -19878,7 +19878,7 @@ msgstr ""
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:18
 #: build/dashboard.js:48
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Opacity"
 msgstr ""
 
@@ -20176,8 +20176,8 @@ msgstr ""
 #: build/alerts-global-admin.js:24
 #: build/alerts-presets-admin.js:24
 #: build/dashboard.js:54
-#: build/dashboard.js:127
-#: build/dashboard.js:166
+#: build/dashboard.js:128
+#: build/dashboard.js:167
 #, js-format
 msgid "Use at most %d characters."
 msgstr ""
@@ -20815,7 +20815,7 @@ msgid "Measure from the model's template or photo: the outline is the printed pa
 msgstr ""
 
 #: build/dashboard.js:1
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Please accept our agreement first. You find it at the top of your dashboard."
 msgstr ""
 
@@ -20920,7 +20920,7 @@ msgid "This page could not be displayed."
 msgstr ""
 
 #: build/dashboard.js:3
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "Please reload the page."
 msgstr ""
 
@@ -20942,7 +20942,7 @@ msgstr ""
 
 #: build/dashboard.js:4
 #: build/dashboard.js:95
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Loading…"
 msgstr ""
 
@@ -21177,7 +21177,7 @@ msgstr ""
 #: build/dashboard.js:78
 #: build/dashboard.js:80
 #: build/dashboard.js:83
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Check this field."
 msgstr ""
 
@@ -21912,7 +21912,7 @@ msgid "Your own giveaway (link)"
 msgstr ""
 
 #: build/dashboard.js:68
-#: build/dashboard.js:163
+#: build/dashboard.js:164
 msgid "Price"
 msgstr ""
 
@@ -22695,7 +22695,7 @@ msgid "%d chosen"
 msgstr ""
 
 #: build/dashboard.js:87
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "You have no products yet."
 msgstr ""
 
@@ -22828,14 +22828,14 @@ msgstr ""
 #: build/dashboard.js:93
 #: build/dashboard.js:111
 #: build/dashboard.js:119
-#: build/dashboard.js:124
-#: build/dashboard.js:161
-#: build/dashboard.js:165
+#: build/dashboard.js:125
+#: build/dashboard.js:162
+#: build/dashboard.js:166
 msgid "Delete product"
 msgstr ""
 
 #: build/dashboard.js:93
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Send request"
 msgstr ""
 
@@ -22871,7 +22871,7 @@ msgid "The design moves to your deleted designs, where you can see it again or d
 msgstr ""
 
 #: build/dashboard.js:94
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "The request could not be sent. Try again in a minute."
 msgstr ""
 
@@ -23192,7 +23192,7 @@ msgstr ""
 
 #: build/dashboard.js:110
 #: build/dashboard.js:111
-#: build/dashboard.js:123
+#: build/dashboard.js:124
 msgid "Use on another product"
 msgstr ""
 
@@ -23258,12 +23258,12 @@ msgid "This side has no elements yet."
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Forward"
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Backward"
 msgstr ""
 
@@ -23338,7 +23338,7 @@ msgid "Gradient"
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Angle (°)"
 msgstr ""
 
@@ -23438,12 +23438,12 @@ msgid "The change could not be cancelled. Please try again."
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:122
+#: build/dashboard.js:123
 msgid "Copy design"
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "The design could not be copied. Please try again."
 msgstr ""
 
@@ -23522,7 +23522,7 @@ msgid "Upload an image"
 msgstr ""
 
 #: build/dashboard.js:111
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "The image is too large."
 msgstr ""
 
@@ -23931,12 +23931,12 @@ msgid "Find a colour"
 msgstr ""
 
 #: build/dashboard.js:119
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 msgid "Select all"
 msgstr ""
 
 #: build/dashboard.js:119
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 msgid "Select none"
 msgstr ""
 
@@ -23953,1565 +23953,1577 @@ msgid "You choose the order of the colours and the main product image when you s
 msgstr ""
 
 #: build/dashboard.js:119
+msgid "Phone models"
+msgstr ""
+
+#. translators: %d: how many phone models.
+#: build/dashboard.js:120
+#, js-format
+msgid "The design is always made for the %d model."
+msgid_plural "The design is always made for all %d models, so the customer can choose."
+msgstr[0] ""
+msgstr[1] ""
+
+#: build/dashboard.js:120
 msgid "Find a size"
 msgstr ""
 
 #. translators: 1: number of a poster format, 2: its aspect ratio, e.g. "2:3".
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 #, js-format
 msgid "Format %1$d · %2$s"
 msgstr ""
 
 #. translators: 1: value, e.g. "With", 2: what it adds to the base price.
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 #, js-format
 msgid "%1$s (+%2$s)"
 msgstr ""
 
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 msgid "Tick what customers can choose. The price of a value is added to the base price, and your profit is worked out as usual. A value only exists in the sizes that have it."
 msgstr ""
 
-#: build/dashboard.js:120
+#: build/dashboard.js:121
 msgid "Customers can choose every value. The price of a value is added to the base price, and your profit is worked out as usual. A value only exists in the sizes that have it."
 msgstr ""
 
 #. translators: 1: the variants the chosen colours and sizes make, 2: the most a product can have.
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 #, js-format
 msgid "%1$d variants of at most %2$d"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Centre"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Outline"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Outline colour"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Outline width"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Fill"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "This clipart is placed for you: its size cannot change. You can move it sideways."
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Fill the print area"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "Fit in the print area"
 msgstr ""
 
-#: build/dashboard.js:121
+#: build/dashboard.js:122
 msgid "In the shop · change in progress"
 msgstr ""
 
-#: build/dashboard.js:121
-#: build/dashboard.js:158
+#: build/dashboard.js:122
+#: build/dashboard.js:159
 msgid "Not in the shop"
 msgstr ""
 
-#: build/dashboard.js:121
-#: build/dashboard.js:159
+#: build/dashboard.js:122
+#: build/dashboard.js:160
 msgid "Approved · in the shop when you go live"
 msgstr ""
 
-#: build/dashboard.js:121
-#: build/dashboard.js:159
-msgid "Taken out of the shop"
-msgstr ""
-
-#. translators: %s: design title.
 #: build/dashboard.js:122
-#, js-format
-msgid "Copy %s as a new design"
+#: build/dashboard.js:160
+msgid "Taken out of the shop"
 msgstr ""
 
 #. translators: %s: design title.
 #: build/dashboard.js:123
 #, js-format
+msgid "Copy %s as a new design"
+msgstr ""
+
+#. translators: %s: design title.
+#: build/dashboard.js:124
+#, js-format
 msgid "Use %s on another product"
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Loading your wishes"
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Wish for a new product"
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Is there a product you would like to design on that is not in the catalog? Tell us, and we will look at it. You can follow your wishes and our answer below."
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Looking for ideas? See more products we can make:"
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "See the product range"
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "These are not all the products we can make. If you wish for something else, we are happy to hear about it and look into the options."
 msgstr ""
 
-#: build/dashboard.js:124
+#: build/dashboard.js:125
 msgid "Thank you! Your wish is sent."
 msgstr ""
 
 #. translators: %d: wishes a creator may send a day.
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 #, js-format
 msgid "You can send %d wishes a day. Try again tomorrow."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Tell us what kind of product you wish for."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Describe the product you wish for."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "The link must be a web address starting with https://."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "You have sent as many wishes as you can today. Try again tomorrow."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "The image must be a JPEG, PNG or WebP file."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "The designer is switched off."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "The wish could not be sent. Try again in a minute."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Kind of product"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "For example a zip hoodie, a phone case or a tote bag."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "What should it be like, and what would you put on it?"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Link (optional)"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "A page that shows a product like it."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Image (optional)"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "A photo or sketch of the product: JPEG, PNG or WebP. Only we see it."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "Send wish"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "My wishes"
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "You have not sent any wishes yet."
 msgstr ""
 
-#: build/dashboard.js:125
+#: build/dashboard.js:126
 msgid "With image"
 msgstr ""
 
 #. translators: %s: the new product's name.
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 #, js-format
 msgid "Made as \"%s\": you find it in the catalog."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Our answer:"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Loading the designer…"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "The design could not be started. Please try again."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Catalog"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Would you like some of your designs collected in one product, so customers choose between them instead of finding several products (for example several T-shirt designs)? Contact us, and we will put them together in one product. This works for every kind of product."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Designer"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "No designs yet."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Choose a product in the catalog and design it."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Open the catalog"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "The design could not be opened. Please try again."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Design a new product"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "No products to design yet."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Not available"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Profit is your share of what customers paid, including VAT, with the markup that applied when each order line was created. It is not your payout."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Incomplete: some sales lack the historical data needed to calculate profit, so no total is shown."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Unknown: the sales lack the historical data needed to calculate profit."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Refund recorded"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Order total:"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Your order lines"
 msgstr ""
 
-#: build/dashboard.js:126
-#: build/dashboard.js:128
+#: build/dashboard.js:127
+#: build/dashboard.js:129
 msgid "Unnamed product"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Notes"
 msgstr ""
 
-#: build/dashboard.js:126
-#: build/dashboard.js:128
+#: build/dashboard.js:127
+#: build/dashboard.js:129
 msgid "Loading orders…"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "There are no order lines on this page."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "You have no orders yet."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Orders with your products will appear here."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Refund recorded: at least one refund applies to this order line."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Not counted: the order does not currently count as a sale."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "Order pages"
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "This field is required."
 msgstr ""
 
-#: build/dashboard.js:126
+#: build/dashboard.js:127
 msgid "This text is too long."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "Enter a full https:// address on the platform, or just the user name."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "This cannot be changed on this shop."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The image is too large (at most 5 MB)."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "Use a JPG, PNG or WebP image."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The image could not be read."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The image is too small."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The image is too big (at most 4096 pixels wide and high)."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The logo must be square."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "This value is not valid."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "The shop's sales of your products after discounts, including VAT, excluding shipping and fees. It is not your payout."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "Sales figures are not available."
 msgstr ""
 
-#: build/dashboard.js:127
+#: build/dashboard.js:128
 msgid "No products sold in the period."
 msgstr ""
 
 #. translators: %s: number of units.
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 #, js-format
 msgid "%s pcs."
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Nothing needs your attention."
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Untitled design"
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Fix the design"
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Continue"
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "Latest orders"
 msgstr ""
 
-#: build/dashboard.js:128
+#: build/dashboard.js:129
 msgid "No orders yet."
-msgstr ""
-
-#. translators: %s: the previous period's value.
-#: build/dashboard.js:129
-#, js-format
-msgid "was %s"
-msgstr ""
-
-#: build/dashboard.js:129
-msgctxt "change from the previous period"
-msgid "Unchanged"
-msgstr ""
-
-#: build/dashboard.js:129
-msgctxt "change from the previous period"
-msgid "Up"
-msgstr ""
-
-#: build/dashboard.js:129
-msgctxt "change from the previous period"
-msgid "Down"
 msgstr ""
 
 #. translators: %s: the previous period's value.
 #: build/dashboard.js:130
 #, js-format
+msgid "was %s"
+msgstr ""
+
+#: build/dashboard.js:130
+msgctxt "change from the previous period"
+msgid "Unchanged"
+msgstr ""
+
+#: build/dashboard.js:130
+msgctxt "change from the previous period"
+msgid "Up"
+msgstr ""
+
+#: build/dashboard.js:130
+msgctxt "change from the previous period"
+msgid "Down"
+msgstr ""
+
+#. translators: %s: the previous period's value.
+#: build/dashboard.js:131
+#, js-format
 msgid "Previous period: %s"
 msgstr ""
 
 #. translators: %d: change in percent.
-#: build/dashboard.js:131
+#: build/dashboard.js:132
 #, js-format
 msgid "%d %%"
 msgstr ""
 
-#: build/dashboard.js:131
+#: build/dashboard.js:132
 msgid "vs previous period"
 msgstr ""
 
 #. translators: %s: "Sales (incl. VAT)" or "Net sales (excl. VAT)".
-#: build/dashboard.js:132
+#: build/dashboard.js:133
 #, js-format
 msgid "%s per day"
 msgstr ""
 
-#: build/dashboard.js:132
+#: build/dashboard.js:133
 msgid "This period"
 msgstr ""
 
-#: build/dashboard.js:132
+#: build/dashboard.js:133
 msgid "Previous period"
 msgstr ""
 
 #. translators: 1: first day, 2: last day.
-#: build/dashboard.js:133
+#: build/dashboard.js:134
 #, js-format
 msgid "Sales per day from %1$s to %2$s. The Sales page has the figures as a table."
 msgstr ""
 
-#: build/dashboard.js:134
+#: build/dashboard.js:135
 msgid "Sales of your products will appear here."
 msgstr ""
 
-#: build/dashboard.js:134
+#: build/dashboard.js:135
 msgid "Profit applies to the same 30 days as the sales figures."
 msgstr ""
 
-#: build/dashboard.js:134
+#: build/dashboard.js:135
 msgid "Loading key figures…"
 msgstr ""
 
 #. translators: %s: currency code.
-#: build/dashboard.js:135
+#: build/dashboard.js:136
 #, js-format
 msgid "Sales per day (%s)"
 msgstr ""
 
-#: build/dashboard.js:135
+#: build/dashboard.js:136
 msgid "Sales per day"
 msgstr ""
 
-#: build/dashboard.js:135
+#: build/dashboard.js:136
 msgid "See sales"
 msgstr ""
 
 #. translators: %s: currency code.
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 #, js-format
 msgid "Best sellers (%s)"
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "Best sellers"
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "You have no discount code yet."
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "Could not be shown. Try again."
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "Discount code:"
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "hidden"
 msgstr ""
 
-#: build/dashboard.js:136
-#: build/dashboard.js:165
+#: build/dashboard.js:137
+#: build/dashboard.js:166
 msgid "Hide discount code"
 msgstr ""
 
-#: build/dashboard.js:136
-#: build/dashboard.js:165
+#: build/dashboard.js:137
+#: build/dashboard.js:166
 msgid "Show discount code"
 msgstr ""
 
-#: build/dashboard.js:136
+#: build/dashboard.js:137
 msgid "Get it on your profile"
 msgstr ""
 
 #. translators: %s: creator display name.
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 #, js-format
 msgid "Welcome, %s"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Account status:"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Make a new design"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Edit profile"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your profile is still empty."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Add a description and links to your channels."
 msgstr ""
 
-#: build/dashboard.js:137
-#: build/dashboard.js:171
+#: build/dashboard.js:138
+#: build/dashboard.js:172
 msgid "Loading your profile…"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Key figures"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your profile"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Why do we need your CPR number?"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "When you are paid as a private person without a CVR number, we must report the payout to the Danish Tax Agency (eIndkomst) under section 4 of the Tax Reporting Act (skatteindberetningsloven), and the report needs your CPR number."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your data are safe:"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your CPR number is stored encrypted and used only to report your payouts. It is never shown on your settlement documents."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Our recommendation:"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Register a sole proprietorship (personligt ejet mindre virksomhed, PMV). It is free, and you then use its CVR number instead of your CPR number."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Name or company name"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your full legal name, or your company name if you are paid as a company."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Address, line 2 (optional)"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Eight digits (a CVR or SE number)."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Please fill in this field."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "This is too long."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "A CVR number is eight digits."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Please enter a valid CPR number (10 digits, written DDMMYY-XXXX)."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "The CPR number cannot be saved right now. Please contact us."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Please check this field."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your master data are saved. If something changes, correct it here."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Please fill in your master data. We need them for your settlement documents and before your first payout."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Loading your master data…"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Master data saved."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "I am a registered business with a CVR number"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Without a CVR number you are paid as a private person, and we need your CPR number."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "CPR number"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Your CPR number is stored encrypted and is not shown. Type it only to change it."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "10 digits, written DDMMYY-XXXX."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Filled in from the CVR register. Please check the details before you save them."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "No company was found with this CVR number. Please check it, or fill in the details yourself."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Too many lookups today. Please fill in the details yourself or try again tomorrow."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "The CVR register could not be reached right now. Please fill in the details yourself."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Fill in from the CVR number"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Disabled"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Expired"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Not usable"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "The gift card cannot be shown right now. Please try again later."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Show gift card"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Balance now"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Expires"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Hide code"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Show code"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "The code was copied."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "The code could not be copied. Show it and copy it by hand."
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Copy code"
 msgstr ""
 
-#: build/dashboard.js:137
+#: build/dashboard.js:138
 msgid "Hide gift card"
 msgstr ""
 
 #. translators: %s: payout id.
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 #, js-format
 msgid "Gift card of payout #%s. Anyone who has the code can use it; keep it to yourself."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Fill in all fields of the request."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Enter an amount greater than 0 with at most as many decimals as the shop uses."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "The amount is more than you can request right now."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Please add your CPR number to your master data below first."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Please fill in your master data for settlement documents below first."
 msgstr ""
 
-#: build/dashboard.js:138
+#: build/dashboard.js:139
 msgid "Your balance cannot be calculated right now, because some sales lack the data needed. No payout can be requested until it is known."
 msgstr ""
 
 #. translators: %d: maximum number of pending requests.
-#: build/dashboard.js:139
+#: build/dashboard.js:140
 #, js-format
 msgid "You already have %d pending requests. Wait until one is handled, or cancel one."
 msgstr ""
 
 #. translators: %d: maximum number of requests per 24 hours.
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 #, js-format
 msgid "You have made %d requests in the last 24 hours. Please try again later."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "This payout method is not available right now."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Check the payment details: a registration number has 4 digits, an account number 1–10 digits, and PayPal needs a valid email address."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Another payout of yours is being processed. Please try again in a moment."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "The request has already been handled, so it can no longer be cancelled."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "The request was not accepted."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "No payout method is available right now, so no payout can be requested. Please contact us."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "There is nothing to request yet. Your balance appears here once your sales have passed the holding period."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Your request has been sent. It is reserved until it is handled."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Available:"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Request the full available amount"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Payout method"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "4 digits"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "1–10 digits"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "You receive a gift card for the shop of the requested amount, without VAT. It appears here when we have created it. Treat its code like cash: anyone who has it can use it."
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Your payment details are encrypted, used only for this payout and deleted when it has been handled. Afterwards only a masked version is shown."
 msgstr ""
 
-#: build/dashboard.js:140
-#: build/dashboard.js:171
+#: build/dashboard.js:141
+#: build/dashboard.js:172
 msgid "Sending…"
 msgstr ""
 
-#: build/dashboard.js:140
+#: build/dashboard.js:141
 msgid "Request payout"
 msgstr ""
 
-#: build/dashboard.js:141
+#: build/dashboard.js:142
 msgid "The correction document does not change the original document or the completed payout. The difference is not settled automatically."
 msgstr ""
 
-#: build/dashboard.js:142
+#: build/dashboard.js:143
 msgid "The settlement document cannot be shown right now. Please try again later."
 msgstr ""
 
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Print or save as PDF"
 msgstr ""
 
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "The PDF cannot be downloaded right now. Please try again later."
 msgstr ""
 
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Requested, pending"
 msgstr ""
 
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Earned after the holding period"
 msgstr ""
 
-#: build/dashboard.js:148
+#: build/dashboard.js:149
 msgid "Reserved for giveaways"
 msgstr ""
 
 #. translators: %d: number of sales.
-#: build/dashboard.js:149
+#: build/dashboard.js:150
 #, js-format
 msgid "Your balance is unknown: %d sales lack the data needed to calculate your payout. No payout can be requested until this is resolved."
 msgstr ""
 
-#: build/dashboard.js:149
+#: build/dashboard.js:150
 msgid "Your balance"
 msgstr ""
 
 #. translators: %d: number of days.
-#: build/dashboard.js:150
+#: build/dashboard.js:151
 #, js-format
 msgid "Sales count after a holding period of %d days. Refunds count at once."
 msgstr ""
 
-#: build/dashboard.js:150
+#: build/dashboard.js:151
 msgid "All your sales count."
 msgstr ""
 
 #. translators: %s: date.
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 #, js-format
 msgid "Sales from %s count."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Payout methods: bank transfer and PayPal."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Bank transfer and PayPal are not available right now."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "You can also choose a gift card for the shop."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "You have no earnings to pay out yet."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "This request could not be found."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "The request could not be cancelled. Please try again in a moment."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Confirm cancellation"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Keep"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Cancel request"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Not yet"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "The request has been cancelled."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Your payout requests"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Loading your balance…"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Loading payout requests…"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "There are no payout requests on this page."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "You have no payout requests yet."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Payout request pages"
 msgstr ""
 
-#: build/dashboard.js:151
-#: build/dashboard.js:156
+#: build/dashboard.js:152
+#: build/dashboard.js:157
 msgid "Request a collection"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Give the collection a name."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "You can request collections when you are live in the shop."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "One of the products can no longer be collected. The list is updated: check your choice and send again."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "One of the products is already waiting in another request."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "The collection can no longer be changed here. The list is updated: choose again."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "A collection is one product page where customers choose between your designs. Prices and your profit stay the same. While it is in the shop, the designs are not shown one by one. Nothing changes until we have approved your request."
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "What do you want?"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Add to one of my collections"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Choose a collection"
 msgstr ""
 
-#: build/dashboard.js:151
+#: build/dashboard.js:152
 msgid "Name of the collection"
 msgstr ""
 
 #. translators: %d: the most designs.
-#: build/dashboard.js:152
+#: build/dashboard.js:153
 #, js-format
 msgid "Choose the designs to add, at most %d."
 msgstr ""
 
 #. translators: 1: the fewest designs, 2: the most designs.
-#: build/dashboard.js:153
+#: build/dashboard.js:154
 #, js-format
 msgid "Choose %1$d to %2$d designs of the same kind of product."
 msgstr ""
 
 #. translators: %d: the most designs.
-#: build/dashboard.js:154
+#: build/dashboard.js:155
 #, js-format
 msgid "Choose at most %d designs."
 msgstr ""
 
-#: build/dashboard.js:154
+#: build/dashboard.js:155
 msgid "Waiting for our approval"
 msgstr ""
 
-#: build/dashboard.js:154
+#: build/dashboard.js:155
 msgid "Approved, we are getting it ready"
 msgstr ""
 
-#: build/dashboard.js:155
+#: build/dashboard.js:156
 msgid "Not approved"
 msgstr ""
 
 #. translators: %s: our note.
-#: build/dashboard.js:156
+#: build/dashboard.js:157
 #, js-format
 msgid "Not approved: %s"
 msgstr ""
 
-#: build/dashboard.js:156
+#: build/dashboard.js:157
 msgid "Have several of your designs sold from one product page, where customers choose the design."
 msgstr ""
 
-#: build/dashboard.js:156
+#: build/dashboard.js:157
 msgid "You need at least two products in the shop that are not already in a collection or a request."
 msgstr ""
 
-#: build/dashboard.js:157
+#: build/dashboard.js:158
 msgid "Your request is sent."
 msgstr ""
 
 #. translators: %s: date the change was sent.
-#: build/dashboard.js:158
+#: build/dashboard.js:159
 #, js-format
 msgid "In the shop · a change waits for approval (sent %s)"
 msgstr ""
 
-#: build/dashboard.js:158
+#: build/dashboard.js:159
 msgid "In the shop · your change was rejected"
 msgstr ""
 
 #. translators: %s: date the product was sent.
-#: build/dashboard.js:159
+#: build/dashboard.js:160
 #, js-format
 msgid "Waiting for approval (sent %s)"
 msgstr ""
 
-#: build/dashboard.js:159
+#: build/dashboard.js:160
 msgid "Your designs"
 msgstr ""
 
 #. translators: %s: the administrator's note.
-#: build/dashboard.js:160
+#: build/dashboard.js:161
 #, js-format
 msgid "Note: %s"
 msgstr ""
 
 #. translators: 1: price in the shop, 2: price after the change is approved.
-#: build/dashboard.js:161
+#: build/dashboard.js:162
 #, js-format
 msgid "%1$s (after approval %2$s)"
 msgstr ""
 
-#: build/dashboard.js:161
+#: build/dashboard.js:162
 msgid "Loading your designs…"
 msgstr ""
 
-#: build/dashboard.js:161
+#: build/dashboard.js:162
 msgid "No designs in the shop or waiting for approval yet."
 msgstr ""
 
-#: build/dashboard.js:161
+#: build/dashboard.js:162
 msgid "Design a product in the designer and send it for approval."
 msgstr ""
 
 #. translators: %d: number of drafts.
-#: build/dashboard.js:162
+#: build/dashboard.js:163
 #, js-format
 msgid "You have %d draft in the designer."
 msgid_plural "You have %d drafts in the designer."
 msgstr[0] ""
 msgstr[1] ""
 
-#: build/dashboard.js:162
+#: build/dashboard.js:163
 msgid "In stock"
 msgstr ""
 
-#: build/dashboard.js:162
+#: build/dashboard.js:163
 msgid "Out of stock"
 msgstr ""
 
-#: build/dashboard.js:162
+#: build/dashboard.js:163
 msgid "On backorder"
 msgstr ""
 
 #. translators: %s: collection name.
-#: build/dashboard.js:163
+#: build/dashboard.js:164
 #, js-format
 msgid "In the collection %s"
 msgstr ""
 
-#: build/dashboard.js:163
+#: build/dashboard.js:164
 msgid "Private"
 msgstr ""
 
-#: build/dashboard.js:163
+#: build/dashboard.js:164
 msgid "No price"
 msgstr ""
 
 #. translators: 1: lowest price, 2: highest price, 3: currency code (e.g. DKK).
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 #, js-format
 msgid "%1$s–%2$s %3$s"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Stock"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Deletion awaiting handling"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "No sales"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Loading products…"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your products"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "There are no products on this page."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Products linked to you in the shop will appear here."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Product pages"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code has already been replaced 3 times in the last 24 hours. Try again later."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code has been ended. Contact us if you need a new one."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code is being changed right now. Try again in a moment."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code was not reset. Nothing was changed; try again later."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "With your own discount code you can buy your own merchandise without paying for your profit. Orders bought with your own discount code do not count in your sales and your profit."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Code:"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your new discount code is ready. The old code no longer works."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your new discount code is ready. The old code no longer works. Show the new code when no one else can see your screen."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code is ready."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your discount code is ready. Show the code when no one else can see your screen."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Reset and generate a new discount code"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "The old code stops working at once."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Reset discount code"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "E-mail notifications"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Loading e-mail notifications…"
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Choose which e-mails you want. E-mails about payouts, settlement documents, your discount code, security and your account are always sent. All notifications are also shown at the bell at the top of the dashboard."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "Your creator profile has no login, so no e-mails are sent."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "There are no e-mails you can turn off right now."
 msgstr ""
 
-#: build/dashboard.js:165
+#: build/dashboard.js:166
 msgid "E-mail notifications saved."
 msgstr ""
 
 #. translators: %d: the most lines.
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 #, js-format
 msgid "Use at most %d lines."
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Leave out links: the note is printed on paper."
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Write the note, or switch it off."
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Thank-you note on the packing slip"
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Loading the thank-you note…"
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "A short greeting from you, printed on the packing slip that goes in the parcel to customers who buy your products. If an order has products from several creators, each greeting is printed."
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "The thank-you note was saved."
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Print my thank-you note"
 msgstr ""
 
-#: build/dashboard.js:167
+#: build/dashboard.js:168
 msgid "Thank you for supporting me!"
 msgstr ""
 
 #. translators: 1: characters used, 2: the most characters.
-#: build/dashboard.js:168
+#: build/dashboard.js:169
 #, js-format
 msgid "%1$d of %2$d characters"
 msgstr ""
 
-#: build/dashboard.js:168
+#: build/dashboard.js:169
 msgid "Waiting for approval."
 msgstr ""
 
-#: build/dashboard.js:168
+#: build/dashboard.js:169
 msgid "Waiting for approval: remove the current one."
 msgstr ""
 
 #. translators: %s: the proposed text.
-#: build/dashboard.js:169
+#: build/dashboard.js:170
 #, js-format
 msgid "Waiting for approval: “%s”"
 msgstr ""
 
 #. translators: %s: field, e.g. "Description".
-#: build/dashboard.js:170
+#: build/dashboard.js:171
 #, js-format
 msgid "Withdraw the proposal for %s"
 msgstr ""
 
-#: build/dashboard.js:170
+#: build/dashboard.js:171
 msgid "Your last proposal was not approved."
 msgstr ""
 
 #. translators: %s: the administrator's note.
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 #, js-format
 msgid "Your last proposal was not approved: %s"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Approved – shown when your shop goes live."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Now: the shop’s standard banner with your logo."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Now in the shop."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Proposed image"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Upload new"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgctxt "colour theme"
 msgid "Light"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgctxt "colour theme"
 msgid "Dark"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Follow your device"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Theme saved."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Appearance"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Theme"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Follow your device uses light or dark as set on your device."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Logo (category image)"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Banner"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Banner on mobile"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Square, JPG, PNG or WebP, at least 300 × 300 pixels and at most 5 MB. Larger than 1000 × 1000 pixels is scaled down. Without an own banner it is shown in the middle of the shop’s standard banner."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "JPG, PNG or WebP, at least 1280 pixels wide and at most 5 MB, e.g. 2000 × 394 pixels. The banner is shown in full, without cropping. Remove it to show the standard banner again."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Optional, for screens below 768 pixels: JPG, PNG or WebP, at least 600 pixels wide and at most 5 MB. It is shown in full, without cropping."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Image sent for approval."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Sent for approval."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Proposal withdrawn."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "No changes to send."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Your changes are sent to the shop for approval. They are shown in the shop when an administrator has approved them."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "You do not have a product category in the shop yet. Your proposals are kept until you get one."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "About you"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Also the name of your category in the shop."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Logo and banner"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Link on the banner"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Optional, e.g. your Twitch or YouTube channel. Opens in a new tab."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Social media"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Shown as icons on your category page. Enter the full address or just your user name (e.g. @name)."
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Password"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Change your password"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Send for approval"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Sales per week (incl. VAT)"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Sales per month (incl. VAT)"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Net sales per week"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "Net sales per month"
 msgstr ""
 
-#: build/dashboard.js:171
+#: build/dashboard.js:172
 msgid "(the table below has the same figures)"
 msgstr ""
 
-#: build/dashboard.js:172
+#: build/dashboard.js:173
 msgid "Week"
 msgstr ""
 
-#: build/dashboard.js:172
+#: build/dashboard.js:173
 msgid "Month"
 msgstr ""
 
-#: build/dashboard.js:172
+#: build/dashboard.js:173
 msgid "Your sales"
 msgstr ""
 
 #. translators: 1: first day, 2: last day (both included), 3: interval (Day, Week or Month).
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 #, js-format
 msgid "Period: %1$s – %2$s · Interval: %3$s"
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "No sales in this period."
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "Choose another period, or check back after your next sale."
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "Loading sales…"
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "This period cannot be shown. Choose at most 366 days, weeks or months and at most five years."
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "The end date must be on or after the start date."
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "Choose period"
 msgstr ""
 
-#: build/dashboard.js:174
+#: build/dashboard.js:175
 msgid "Interval"
 msgstr ""
 
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "This section is not available yet."
 msgstr ""
 
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "Page not found"
 msgstr ""
 
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "This page does not exist."
 msgstr ""
 
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "Go to the start page"
 msgstr ""
 
-#: build/dashboard.js:175
+#: build/dashboard.js:176
 msgid "The dashboard could not be started."
 msgstr ""
 

@@ -186,7 +186,7 @@ class DesignerDrafts {
 		$design  = json_decode( (string) $version['design'], true );
 		$offered = array_column( $base->colors, 'key' );
 		$colors  = $this->colors_of( json_decode( (string) $version['colors'], true ), $base );
-		$sizes   = self::subset( json_decode( (string) $version['sizes'], true ), $base->sizes );
+		$sizes   = $this->sizes_of( json_decode( (string) $version['sizes'], true ), $base );
 		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
 		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
 
@@ -260,7 +260,7 @@ class DesignerDrafts {
 		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
 		$offered = array_column( $base->colors, 'key' );
 		$colors  = $this->colors_of( json_decode( (string) $version['colors'], true ), $base );
-		$sizes   = self::subset( json_decode( (string) $version['sizes'], true ), $base->sizes );
+		$sizes   = $this->sizes_of( json_decode( (string) $version['sizes'], true ), $base );
 		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
 		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
 		$postfix = DesignerNames::postfix( (string) $version['title'], DesignerNames::prefix( $creator->display_name, $from->name ), $from->name );
@@ -350,7 +350,7 @@ class DesignerDrafts {
 			(string) $draft['title'],
 			(string) $draft['description'],
 			$colors,
-			self::subset( json_decode( (string) $draft['sizes'], true ), $base->sizes ),
+			$this->sizes_of( json_decode( (string) $draft['sizes'], true ), $base ),
 			in_array( $draft['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $draft['profit_kind'] : 'fixed',
 			$this->profit_units( $draft['profit_value'] ),
 			$validator->validate( $merged, $base, $stitches, $colors, $kept, ShapeGroups::of( $base, $this->bases->provider( (int) $base->id ) ) ),
@@ -502,7 +502,7 @@ class DesignerDrafts {
 			$title,
 			$base->description,
 			$colors,
-			self::subset( $input['sizes'] ?? null, $base->sizes ),
+			$this->sizes_of( $input['sizes'] ?? null, $base ),
 			$kind,
 			$value,
 			$validator->validate( $input['design'] ?? null, $base, $this->bases->provider( (int) $row['base_id'] )['stitches'] ?? array(), $colors, $kept, ShapeGroups::of( $base, $this->bases->provider( (int) $row['base_id'] ) ) ),
@@ -749,19 +749,18 @@ class DesignerDrafts {
 	}
 
 	/**
-	 * The chosen values that the base product offers, in its order.
+	 * The sizes of a draft: the chosen ones the base product offers, and on
+	 * a phone case always every model (ADR-159).
 	 *
-	 * @phpstan-param list<string> $offered
-	 *
-	 * @param mixed    $chosen  Chosen values.
-	 * @param string[] $offered Offered values.
+	 * @param mixed       $chosen Chosen sizes.
+	 * @param BaseProduct $base   Base product.
 	 * @return list<string>
+	 * @throws DatabaseException When the base product's provider cannot be read.
 	 */
-	private static function subset( mixed $chosen, array $offered ): array {
-		$chosen = array_filter( is_array( $chosen ) ? $chosen : array(), 'is_string' );
-
-		return array_values( array_intersect( $offered, $chosen ) );
+	private function sizes_of( mixed $chosen, BaseProduct $base ): array {
+		return DesignerVariations::sizes( $chosen, $base, null === $base->id ? null : $this->bases->provider( $base->id ) );
 	}
+
 
 	/**
 	 * The colours of a draft: the chosen ones in the creator's order, and on

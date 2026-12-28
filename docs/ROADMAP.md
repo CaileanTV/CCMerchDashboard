@@ -12,7 +12,7 @@ Færdige faser er flyttet til [COMPLETED-PHASES.md](COMPLETED-PHASES.md) (2026-1
 | --- | --- |
 | Færdige | 1–84 og 86–92 (senest 3.0.0 med fase 86–92; fase 85 blev trukket tilbage; fase 24 og 55 lukket af projektejeren 2026-12-08) i [COMPLETED-PHASES.md](COMPLETED-PHASES.md) |
 | I gang | Ingen |
-| Kommende | Ingen planlagte. Nye faser får næste ledige nummer (93). Næste beslutning får ADR-159 |
+| Kommende | Ingen planlagte. Nye faser får næste ledige nummer (93). Næste beslutning får ADR-160 |
 
 ---
 

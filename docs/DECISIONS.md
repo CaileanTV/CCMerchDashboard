@@ -8839,7 +8839,27 @@ Printfuls clear covers er UV-trykt og har ingen skabeloner med `role: template`.
 3. Siden er ikke `flat`: printfilen er en gennemsigtig PNG, så coveret kan ses, hvor der intet design er.
 4. Glasset er tonet på nogle modeller. En pixel, der dækker under 40 %, tæller derfor som gennemsigtig.
 5. Clear covers deler ikke side med Tough og Snap (projektejeren 2026-12-28).
-6. Mockups af alle Printfuls telefoncovers fylder modellens printområde helt (`PrintfulMockups::model_position()`). Målene sendes i Printfuls egne hundrededele af en tomme. Før blev de rundet til hele mm, så designet blev op til 1,2 % for lille.
+6. Skabelonen vises hel (projektejeren 2026-12-28): hele coveret med kant og knapper, også uden for printområdet. Kun tomt hvidt længere ude skæres fra. Det hvide omkring coveret gøres gråt, så hvide og klare kanter kan ses, og det dækker designet uden for coverets hjørner.
+7. Mockups af alle Printfuls telefoncovers fylder modellens printområde helt (`PrintfulMockups::model_position()`). Målene sendes i Printfuls egne hundrededele af en tomme. Før blev de rundet til hele mm, så designet blev op til 1,2 % for lille.
 
 ## Consequences
 - Clear covers importeret før skal importeres igen. Knappen "Læg sammen til én side med modeller" vises ikke på dem, for deres foto og målte område er forkerte.
+
+# ADR-159: Et design på et mobilcover har altid alle telefonmodeller
+
+## Date
+2026-12-28
+
+## Status
+Besluttet af projektejeren 2026-12-28 ("man altid skal vælge alle modeller ... så der slet ikke er valg om hvilke modeller"). Supplerer ADR-157.
+
+## Decision
+1. Er størrelserne telefonmodeller, har et design altid alle grundproduktets modeller, også når coveret kun har én finish. Serveren tilføjer de manglende, når et design oprettes, gemmes, kopieres eller henter et andet design.
+2. Designeren har intet valg af modeller. Den viser kun, hvor mange der er med.
+3. En kladde uden alle modeller kan ikke indsendes (`design_stale`), før den er gemt igen.
+4. Som i ADR-157 gælder reglen ikke, hvis alle farver i alle modeller giver flere varianter end `DesignerVariations::MAX`.
+5. Administratoren vælger stadig, hvilke modeller der importeres på grundproduktet.
+
+## Consequences
+- Versioner i butikken og versioner, der venter på godkendelse, ændres ikke, før produktet ændres og sendes igen.
+- Et cover med en side pr. printmål (importeret før modelsiderne) kræver et design på hver side.

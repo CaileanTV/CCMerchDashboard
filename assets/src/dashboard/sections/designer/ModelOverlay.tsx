@@ -55,6 +55,8 @@ function GuideOverlay( props: {
 	readonly frame: Frame;
 } ) {
 	const { guide, src, frame } = props;
+	// A clear case's picture shows the whole case, also what is outside the print area (ADR-158).
+	const box = guide.box ?? { x: 0, y: 0, width: 1, height: 1 };
 	const line = guide.line;
 	const right = line === null || line.side === 'right';
 	const reach = Math.max( MIN_REACH, ( line?.length ?? 0 ) * frame.width );
@@ -83,10 +85,10 @@ function GuideOverlay( props: {
 				src={ src }
 				alt=""
 				style={ {
-					left: `${ frame.x * 100 }%`,
-					top: `${ frame.y * 100 }%`,
-					width: `${ frame.width * 100 }%`,
-					height: `${ frame.height * 100 }%`,
+					left: `${ ( frame.x + box.x * frame.width ) * 100 }%`,
+					top: `${ ( frame.y + box.y * frame.height ) * 100 }%`,
+					width: `${ box.width * frame.width * 100 }%`,
+					height: `${ box.height * frame.height * 100 }%`,
 				} }
 			/>
 			<svg

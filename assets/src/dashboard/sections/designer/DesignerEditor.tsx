@@ -19,7 +19,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
 import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 
 import {
@@ -38,6 +38,7 @@ import {
 	variantCount,
 	withdrawDesign,
 	draftColors,
+	draftSizes,
 	MAX_VARIATIONS,
 } from '../../api/designer';
 import type {
@@ -398,13 +399,15 @@ function Editor( props: EditorProps ) {
 	const draft = product.draft!;
 	// ADR-157: a phone case always has every finish, also a draft from before.
 	const [ startColors ] = useState( () => draftColors( base, draft.colors ) );
+	// ADR-159: and every model.
+	const [ startSizes ] = useState( () => draftSizes( base, draft.sizes ) );
 	// ADR-118: a poster's formats share one design from the start (or never, when the base product does not offer it).
 	const [ initial ] = useState( () =>
 		base.shareFormats
 			? syncedAll(
 					props.design,
 					base.views,
-					draft.sizes,
+					startSizes,
 					startColors,
 					true
 				)
@@ -416,7 +419,7 @@ function Editor( props: EditorProps ) {
 	const [ stitch, setStitch ] = useState(
 		props.design.stitch ?? base.stitches[ 0 ] ?? ''
 	);
-	const [ sizes, setSizes ] = useState< readonly string[] >( draft.sizes );
+	const [ sizes, setSizes ] = useState< readonly string[] >( startSizes );
 	// Phase 81: the ticked values of the base product's third choice; null for all.
 	const [ extraValues, setExtraValues ] = useState<
 		readonly string[] | null
@@ -4377,152 +4380,176 @@ export function ProductPanel( props: ProductPanelProps ) {
 					) }
 				</p>
 			) : null }
-			<fieldset className="merchboard-product-designer__options">
-				<legend className="merchboard-field__label">
-					{ __( 'Sizes', 'merchboard' ) }
-				</legend>
-				{ base.sizes.length > SEARCH_FROM ? (
-					<ListSearch
-						label={ __( 'Find a size', 'merchboard' ) }
-						value={ sizeSearch }
-						onChange={ setSizeSearch }
-					/>
-				) : null }
-				{ groups.length === 0
-					? shownSizes.map( sizeBox )
-					: [
-							...groups.map( ( group, index ) => {
-								const own = base.sizes.filter( ( size ) =>
-									group.sizes.includes( size )
-								);
-								const shownOwn = own.filter( ( size ) =>
-									shownSizes.includes( size )
-								);
+			{ base.everySize === true ? (
+				<div className="merchboard-field">
+					<span className="merchboard-field__label">
+						{ __( 'Phone models', 'merchboard' ) }
+					</span>
+					<p className="merchboard-product-designer__hint">
+						{ sprintf(
+							/* translators: %d: how many phone models. */
+							_n(
+								'The design is always made for the %d model.',
+								'The design is always made for all %d models, so the customer can choose.',
+								base.sizes.length,
+								'merchboard'
+							),
+							base.sizes.length
+						) }
+					</p>
+				</div>
+			) : (
+				<fieldset className="merchboard-product-designer__options">
+					<legend className="merchboard-field__label">
+						{ __( 'Sizes', 'merchboard' ) }
+					</legend>
+					{ base.sizes.length > SEARCH_FROM ? (
+						<ListSearch
+							label={ __( 'Find a size', 'merchboard' ) }
+							value={ sizeSearch }
+							onChange={ setSizeSearch }
+						/>
+					) : null }
+					{ groups.length === 0
+						? shownSizes.map( sizeBox )
+						: [
+								...groups.map( ( group, index ) => {
+									const own = base.sizes.filter( ( size ) =>
+										group.sizes.includes( size )
+									);
+									const shownOwn = own.filter( ( size ) =>
+										shownSizes.includes( size )
+									);
 
-								if ( shownOwn.length === 0 ) {
-									return null;
-								}
+									if ( shownOwn.length === 0 ) {
+										return null;
+									}
 
-								const all = own.every( ( size ) =>
-									props.sizes.includes( size )
-								);
-								const some = own.some( ( size ) =>
-									props.sizes.includes( size )
-								);
+									const all = own.every( ( size ) =>
+										props.sizes.includes( size )
+									);
+									const some = own.some( ( size ) =>
+										props.sizes.includes( size )
+									);
 
-								return (
-									<div
-										key={ group.key }
-										className="merchboard-product-designer__size-group"
-									>
-										<Labelled
-											className="merchboard-product-designer__option"
-											// The sizes are the same in both orientations: no orientation in the name.
-											label={
-												<strong>
-													{ sprintf(
-														/* translators: 1: number of a poster format, 2: its aspect ratio, e.g. "2:3". */
-														__(
-															'Format %1$d · %2$s',
-															'merchboard'
-														),
-														index + 1,
-														shapeOf( group )
-													) }
-												</strong>
-											}
+									return (
+										<div
+											key={ group.key }
+											className="merchboard-product-designer__size-group"
 										>
-											{ ( id ) => (
-												<input
-													id={ id }
-													type="checkbox"
-													checked={ all }
-													disabled={
-														! all &&
-														! fits( props.colors, [
-															...props.sizes,
-															...own,
-														] )
-													}
-													ref={ ( element ) => {
-														if (
-															element !== null
-														) {
-															element.indeterminate =
-																some && ! all;
-														}
-													} }
-													onChange={ () =>
-														props.onSizes(
-															base.sizes.filter(
-																( size ) =>
-																	all
-																		? props.sizes.includes(
-																				size
-																			) &&
-																			! own.includes(
-																				size
-																			)
-																		: props.sizes.includes(
-																				size
-																			) ||
-																			own.includes(
-																				size
-																			)
+											<Labelled
+												className="merchboard-product-designer__option"
+												// The sizes are the same in both orientations: no orientation in the name.
+												label={
+													<strong>
+														{ sprintf(
+															/* translators: 1: number of a poster format, 2: its aspect ratio, e.g. "2:3". */
+															__(
+																'Format %1$d · %2$s',
+																'merchboard'
+															),
+															index + 1,
+															shapeOf( group )
+														) }
+													</strong>
+												}
+											>
+												{ ( id ) => (
+													<input
+														id={ id }
+														type="checkbox"
+														checked={ all }
+														disabled={
+															! all &&
+															! fits(
+																props.colors,
+																[
+																	...props.sizes,
+																	...own,
+																]
 															)
-														)
-													}
-												/>
-											) }
-										</Labelled>
-										{ shownOwn.map( sizeBox ) }
-									</div>
-								);
-							} ),
-							...shownSizes
-								.filter(
-									( size ) =>
-										! groups.some( ( group ) =>
-											group.sizes.includes( size )
-										)
-								)
-								.map( sizeBox ),
-						] }
-				{ base.sizes.length > SEARCH_FROM ? (
-					<>
-						<Button
-							variant="secondary"
-							size="sm"
-							disabled={
-								allSizes.length === props.sizes.length ||
-								! fits( props.colors, allSizes )
-							}
-							onClick={ () => props.onSizes( allSizes ) }
-						>
-							{ __( 'Select all', 'merchboard' ) }
-						</Button>
-						<Button
-							variant="secondary"
-							size="sm"
-							disabled={
-								! shownSizes.some( ( size ) =>
-									props.sizes.includes( size )
-								)
-							}
-							onClick={ () =>
-								props.onSizes(
-									props.sizes.filter(
+														}
+														ref={ ( element ) => {
+															if (
+																element !== null
+															) {
+																element.indeterminate =
+																	some &&
+																	! all;
+															}
+														} }
+														onChange={ () =>
+															props.onSizes(
+																base.sizes.filter(
+																	( size ) =>
+																		all
+																			? props.sizes.includes(
+																					size
+																				) &&
+																				! own.includes(
+																					size
+																				)
+																			: props.sizes.includes(
+																					size
+																				) ||
+																				own.includes(
+																					size
+																				)
+																)
+															)
+														}
+													/>
+												) }
+											</Labelled>
+											{ shownOwn.map( sizeBox ) }
+										</div>
+									);
+								} ),
+								...shownSizes
+									.filter(
 										( size ) =>
-											! shownSizes.includes( size )
+											! groups.some( ( group ) =>
+												group.sizes.includes( size )
+											)
 									)
-								)
-							}
-						>
-							{ __( 'Select none', 'merchboard' ) }
-						</Button>
-					</>
-				) : null }
-			</fieldset>
+									.map( sizeBox ),
+							] }
+					{ base.sizes.length > SEARCH_FROM ? (
+						<>
+							<Button
+								variant="secondary"
+								size="sm"
+								disabled={
+									allSizes.length === props.sizes.length ||
+									! fits( props.colors, allSizes )
+								}
+								onClick={ () => props.onSizes( allSizes ) }
+							>
+								{ __( 'Select all', 'merchboard' ) }
+							</Button>
+							<Button
+								variant="secondary"
+								size="sm"
+								disabled={
+									! shownSizes.some( ( size ) =>
+										props.sizes.includes( size )
+									)
+								}
+								onClick={ () =>
+									props.onSizes(
+										props.sizes.filter(
+											( size ) =>
+												! shownSizes.includes( size )
+										)
+									)
+								}
+							>
+								{ __( 'Select none', 'merchboard' ) }
+							</Button>
+						</>
+					) : null }
+				</fieldset>
+			) }
 			{ extra === null ? null : (
 				<fieldset className="merchboard-product-designer__options">
 					<legend className="merchboard-field__label">

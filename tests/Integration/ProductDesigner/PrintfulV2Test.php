@@ -371,7 +371,7 @@ final class PrintfulV2Test extends IntegrationTestCase {
 
 		self::assertCount( 1, $choice['sides'], 'One design for every model, whatever its size.' );
 		self::assertSame( array( array( 'iPhone 15', 'iPhone 15 Pro' ) ), array_column( $choice['sides'], 'sizes' ) );
-		self::assertSame( array( array( 'x' => 80, 'y' => 80, 'width' => 1000, 'height' => 1500 ) ), array_column( $choice['sides'], 'area' ), 'The sheet is the print area with a little room, not the whole picture.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( array( array( 'x' => 130, 'y' => 130, 'width' => 1000, 'height' => 1500 ) ), array_column( $choice['sides'], 'area' ), 'The sheet is the print area with a little room, not the whole picture.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		$id   = $this->import_flat( array(), array( 'iPhone 15', 'iPhone 15 Pro' ) );
 		$base = $this->bases->find( $id );
@@ -382,7 +382,7 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		self::assertFalse( $view->flat, 'The print file keeps what is see-through.' );
 		self::assertSame( array( 'background' ), array_keys( $view->layers ), 'No model\'s picture is on the shared side.' );
 		self::assertSame( array( 'iPhone 15', 'iPhone 15 Pro' ), array_keys( $view->formats ) );
-		self::assertGreaterThan( 0.8, $view->area['width'] / $view->width );
+		self::assertGreaterThan( 0.75, $view->area['width'] / $view->width );
 		self::assertSame( array(), $this->calls_starting( 'POST' ), 'No photo is measured.' );
 		self::assertSame( array( 'uv' ), array_values( $this->bases->provider( $id )['techniques'] ?? array() ) );
 	}

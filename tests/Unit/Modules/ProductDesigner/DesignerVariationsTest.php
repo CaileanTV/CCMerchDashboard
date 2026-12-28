@@ -123,6 +123,18 @@ final class DesignerVariationsTest extends TestCase {
 		self::assertNull( DesignerVariations::pairs( $case, null ), 'An own product.' );
 	}
 
+	public function test_a_phone_case_always_has_every_model(): void {
+		$case = self::phone_case( array( 'iPhone 15', 'iPhone 15 Pro' ), array( 'standard' ) );
+
+		self::assertTrue( DesignerVariations::every_size( $case, null ), 'Also a clear case with one finish.' );
+		self::assertSame( array( 'iPhone 15', 'iPhone 15 Pro' ), DesignerVariations::sizes( array( 'iPhone 15' ), $case, null ) );
+
+		$other = self::base( 'printify' );
+
+		self::assertFalse( DesignerVariations::every_size( $other, null ) );
+		self::assertSame( array( $other->sizes[0] ), DesignerVariations::sizes( array( $other->sizes[0], 'Unknown', 7 ), $other, null ) );
+	}
+
 	public function test_other_products_keep_the_creators_colours(): void {
 		self::assertFalse( DesignerVariations::every_color( self::base( 'printify' ), null ) );
 		self::assertSame( array( 'sand' ), DesignerVariations::colors( array( 'sand', 'gone' ), self::base( 'printify' ), null ) );

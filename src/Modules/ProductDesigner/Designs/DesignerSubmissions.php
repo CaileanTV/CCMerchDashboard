@@ -228,8 +228,10 @@ class DesignerSubmissions {
 				$sizes  = json_decode( (string) $draft['sizes'], true );
 				$sizes  = is_array( $sizes ) ? array_values( array_filter( $sizes, 'is_string' ) ) : array();
 
-				// ADR-157: a phone case has every finish; a draft from before gets them when it is saved.
-				if ( array() !== array_diff( DesignerVariations::colors( $colors, $base, $this->bases->provider( (int) $row['base_id'] ) ), $colors ) ) {
+				$provider = $this->bases->provider( (int) $row['base_id'] );
+
+				// ADR-157, ADR-159: a phone case has every finish and every model; a draft from before gets them when it is saved.
+				if ( array() !== array_diff( DesignerVariations::colors( $colors, $base, $provider ), $colors ) || array() !== array_diff( DesignerVariations::sizes( $sizes, $base, $provider ), $sizes ) ) {
 					self::refuse( DesignerException::DESIGN_STALE );
 				}
 

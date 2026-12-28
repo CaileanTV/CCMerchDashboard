@@ -71,6 +71,18 @@ final class PrintfulGuides {
 	private const TINT = 0.4;
 
 	/**
+	 * How much of a clear case's picture is kept around its print area, as a
+	 * share of the area's width: its edges and buttons (at most 11 %).
+	 */
+	private const AROUND = 0.14;
+
+	/**
+	 * What the white around a clear case is multiplied with, so its white and
+	 * see-through edges are seen.
+	 */
+	private const BACKDROP = array( 203, 210, 220 );
+
+	/**
 	 * The least share of the print area the stripes of a drawn template cover.
 	 */
 	private const STRIPED = 0.12;
@@ -283,7 +295,7 @@ final class PrintfulGuides {
 	 *
 	 * @param BaseProduct $base Base product.
 	 * @param string      $side A side's key: only the templates of the side they were fetched for; '' for any.
-	 * @return array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}>
+	 * @return array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool, box?: array{x: float, y: float, width: float, height: float}}>
 	 */
 	public static function shown( BaseProduct $base, string $side = '' ): array {
 		$state = null === $base->id ? array() : self::state( $base->id );
@@ -358,10 +370,12 @@ final class PrintfulGuides {
 	 * A template cut to its print area as a PNG, with the dashed line out
 	 * to the side and whether its edges are striped; null when it is no
 	 * overlay (its print area is not see-through) or the area does not fit.
+	 * A clear case's overlay (`overlay`) is kept with the whole case instead,
+	 * and `box` is where it lies, as shares of the print area.
 	 *
 	 * @param GdImage      $image The template.
 	 * @param array<mixed> $row   Its row (`template_width`, `print_area_*`).
-	 * @return array{png: string, line: array{side: string, y: float, length: float}|null, edges: bool}|null
+	 * @return array{png: string, line: array{side: string, y: float, length: float}|null, edges: bool, box?: array{x: float, y: float, width: float, height: float}}|null
 	 */
 	public static function guide( GdImage $image, array $row ): ?array {
 		if ( ! imageistruecolor( $image ) ) {
@@ -402,6 +416,16 @@ final class PrintfulGuides {
 
 		if ( $clear < self::SEE_THROUGH * $seen ) {
 			return null;
+		}
+
+		if ( true === ( $row['overlay'] ?? false ) ) {
+			return self::whole_case(
+				$image,
+				(float) ( $row['print_area_left'] ?? 0 ) * $scale,
+				(float) ( $row['print_area_top'] ?? 0 ) * $scale,
+				(float) ( $row['print_area_width'] ?? 0 ) * $scale,
+				(float) ( $row['print_area_height'] ?? 0 ) * $scale
+			);
 		}
 
 		$png = self::cut( $image, $x, $y, $width, $height );
@@ -491,6 +515,105 @@ final class PrintfulGuides {
 			1 - ( ( $pixel >> 24 ) & 127 ) / 127,
 			( ( ( $pixel >> 16 ) & 255 ) + ( ( $pixel >> 8 ) & 255 ) + ( $pixel & 255 ) ) / 3,
 		);
+	}
+
+	/**
+	 * A clear case's overlay with the whole case around the print area. The
+	 * white around the case is greyed, so the edges are seen; it covers the
+	 * corners of the print area outside the case as Printful's does.
+	 *
+	 * @param GdImage $image  The overlay.
+	 * @param float   $x      Print area left.
+	 * @param float   $y      Print area top.
+	 * @param float   $width  Print area width.
+	 * @param float   $height Print area height.
+	 * @return array{png: string, line: null, edges: false, box: array{x: float, y: float, width: float, height: float}}|null
+	 */
+	private static function whole_case( GdImage $image, float $x, float $y, float $width, float $height ): ?array {
+		$room   = self::AROUND * $width;
+		$left   = (int) floor( round( $x - $room, 3 ) );
+		$top    = (int) floor( round( $y - $room, 3 ) );
+		$out_w  = max( 1, (int) ceil( round( $x + $width + $room, 3 ) ) - $left );
+		$out_h  = max( 1, (int) ceil( round( $y + $height + $room, 3 ) ) - $top );
+		$canvas = imagecreatetruecolor( $out_w, $out_h );
+
+		if ( false === $canvas ) {
+			return null;
+		}
+
+		imagealphablending( $canvas, false );
+		imagesavealpha( $canvas, true );
+		imagefill( $canvas, 0, 0, 0xFFFFFF );
+
+		// Some cases stand so near the picture's edge that the room reaches outside it: that stays white.
+		$from_x = max( 0, $left );
+		$from_y = max( 0, $top );
+		imagecopy( $canvas, $image, $from_x - $left, $from_y - $top, $from_x, $from_y, min( imagesx( $image ), $left + $out_w ) - $from_x, min( imagesy( $image ), $top + $out_h ) - $from_y );
+		self::grey_around( $canvas, (int) ceil( $y + $height + 0.02 * $width ) - $top );
+		ob_start();
+		imagepng( $canvas );
+
+		$png = (string) ob_get_clean();
+
+		return '' === $png ? null : array(
+			'png'   => $png,
+			'line'  => null,
+			'edges' => false,
+			'box'   => array(
+				'x'      => ( $left - $x ) / $width,
+				'y'      => ( $top - $y ) / $height,
+				'width'  => $out_w / $width,
+				'height' => $out_h / $height,
+			),
+		);
+	}
+
+	/**
+	 * Greys the white around a case, from the picture's edges in to the
+	 * case; under it the soft shadow too.
+	 *
+	 * @param GdImage $canvas The picture.
+	 * @param int     $under  The row the shadow starts at.
+	 */
+	private static function grey_around( GdImage $canvas, int $under ): void {
+		$width  = imagesx( $canvas );
+		$height = imagesy( $canvas );
+		$seen   = str_repeat( '0', $width * $height );
+		$queue  = array();
+
+		for ( $x = 0; $x < $width; $x++ ) {
+			array_push( $queue, $x, ( $height - 1 ) * $width + $x );
+		}
+
+		for ( $y = 0; $y < $height; $y++ ) {
+			array_push( $queue, $y * $width, $y * $width + $width - 1 );
+		}
+
+		while ( array() !== $queue ) {
+			$at = array_pop( $queue );
+
+			if ( '1' === $seen[ $at ] ) {
+				continue;
+			}
+
+			$seen[ $at ] = '1';
+			$x           = $at % $width;
+			$y           = intdiv( $at, $width );
+			$pixel       = imagecolorat( $canvas, $x, $y );
+			$rgb         = array( ( $pixel >> 16 ) & 255, ( $pixel >> 8 ) & 255, $pixel & 255 );
+
+			if ( ( ( $pixel >> 24 ) & 127 ) > 10 || min( $rgb ) < ( $y > $under ? 190 : 252 ) ) {
+				continue;
+			}
+
+			imagesetpixel( $canvas, $x, $y, ( intdiv( $rgb[0] * self::BACKDROP[0], 255 ) << 16 ) | ( intdiv( $rgb[1] * self::BACKDROP[1], 255 ) << 8 ) | intdiv( $rgb[2] * self::BACKDROP[2], 255 ) );
+
+			foreach ( array( $x > 0 ? $at - 1 : -1, $x < $width - 1 ? $at + 1 : -1, $at - $width, $at + $width ) as $next ) {
+				if ( $next >= 0 && $next < $width * $height && '0' === $seen[ $next ] ) {
+					$queue[] = $next;
+				}
+			}
+		}
 	}
 
 	/**
@@ -595,7 +718,7 @@ final class PrintfulGuides {
 	 * @param array<mixed> $templates The product's templates.
 	 * @param int[]        $variants  The model's variants.
 	 * @param string       $placement The side's placement; '' for any.
-	 * @return array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}|null
+	 * @return array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool, box?: array{x: float, y: float, width: float, height: float}}|null
 	 * @throws PrintfulException When Printful is not set up, refuses the key or asks to wait.
 	 * @throws DesignerException When it cannot be stored (also DatabaseException).
 	 */
@@ -658,7 +781,7 @@ final class PrintfulGuides {
 				'asset' => $asset,
 				'line'  => $guide['line'],
 				'edges' => $guide['edges'],
-			);
+			) + ( isset( $guide['box'] ) ? array( 'box' => $guide['box'] ) : array() );
 		}
 
 		return null;
@@ -670,7 +793,7 @@ final class PrintfulGuides {
 	 * templates of its own (a clear case) has the overlays of its phones.
 	 *
 	 * @param array<mixed> $rows Printful's templates.
-	 * @return list<array{ids: list<int>, url: string, placement: string, template_width: int, print_area_left: int, print_area_top: int, print_area_width: int, print_area_height: int}>
+	 * @return list<array{ids: list<int>, url: string, placement: string, template_width: int, print_area_left: int, print_area_top: int, print_area_width: int, print_area_height: int, overlay: bool}>
 	 */
 	public static function templates( array $rows ): array {
 		$kept = array();
@@ -692,6 +815,7 @@ final class PrintfulGuides {
 				'print_area_top'    => (int) ( $row['print_area_top'] ?? 0 ),
 				'print_area_width'  => (int) ( $row['print_area_width'] ?? 0 ),
 				'print_area_height' => (int) ( $row['print_area_height'] ?? 0 ),
+				'overlay'           => ! $own,
 			);
 		}
 
@@ -852,7 +976,7 @@ final class PrintfulGuides {
 	 * Stored templates by size, the unsound ones left out.
 	 *
 	 * @param mixed $value Stored map.
-	 * @return array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool}>
+	 * @return array<string, array{asset: int, line: array{side: string, y: float, length: float}|null, edges: bool, box?: array{x: float, y: float, width: float, height: float}}>
 	 */
 	private static function guides_of( mixed $value ): array {
 		$guides = array();
@@ -873,6 +997,13 @@ final class PrintfulGuides {
 				) : null,
 				'edges' => true === ( $guide['edges'] ?? false ),
 			);
+
+			$box = $guide['box'] ?? null;
+
+			// ADR-158: a clear case's picture reaches outside the print area.
+			if ( is_array( $box ) && is_numeric( $box['x'] ?? null ) && is_numeric( $box['y'] ?? null ) && is_numeric( $box['width'] ?? null ) && is_numeric( $box['height'] ?? null ) && $box['width'] > 0 && $box['height'] > 0 ) {
+				$guides[ (string) $size ]['box'] = array_map( 'floatval', array_intersect_key( $box, array_flip( array( 'x', 'y', 'width', 'height' ) ) ) );
+			}
 		}
 
 		return $guides;

@@ -151,6 +151,13 @@ export interface DesignerModelGuide {
 		readonly length: number;
 	} | null;
 	readonly edges: boolean;
+	/** ADR-158: where a clear case's picture lies (shares of the frame), also outside it; without one it fills the frame. */
+	readonly box?: {
+		readonly x: number;
+		readonly y: number;
+		readonly width: number;
+		readonly height: number;
+	};
 }
 
 /** A model's shape: points as shares of its frame, the safe distance in mm. */
@@ -264,6 +271,8 @@ export interface DesignerBase {
 	 * "colours" are finishes such as glossy and matte.
 	 */
 	readonly everyColor?: boolean;
+	/** Whether a design always has every size (ADR-159): a phone case's models. */
+	readonly everySize?: boolean;
 	/** The most variants one product can have (phase 78). */
 	readonly maxVariations?: number;
 	/**
@@ -889,6 +898,7 @@ export function parseGuide( value: unknown ): DesignerModelGuide | null {
 	}
 
 	const line = isRecord( value.line ) ? value.line : null;
+	const box = isRecord( value.box ) ? value.box : null;
 	const share = ( number: unknown ): number =>
 		typeof number === 'number' ? Math.min( 1, Math.max( 0, number ) ) : 0;
 
@@ -903,6 +913,22 @@ export function parseGuide( value: unknown ): DesignerModelGuide | null {
 					}
 				: null,
 		edges: value.edges === true,
+		...( box !== null &&
+		typeof box.x === 'number' &&
+		typeof box.y === 'number' &&
+		typeof box.width === 'number' &&
+		typeof box.height === 'number' &&
+		box.width > 0 &&
+		box.height > 0
+			? {
+					box: {
+						x: box.x,
+						y: box.y,
+						width: box.width,
+						height: box.height,
+					},
+				}
+			: {} ),
 	};
 }
 
@@ -1285,6 +1311,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 					? value.max_variations
 					: MAX_VARIATIONS,
 				everyColor: value.every_color === true,
+				everySize: value.every_size === true,
 				extra: parseExtra( value.extra ),
 				open: value.open !== false,
 				currency: value.currency,
@@ -1321,6 +1348,19 @@ function parseBase( value: unknown ): DesignerBase | null {
 				sizes,
 				views,
 			};
+}
+
+/**
+ * A draft's sizes: on a phone case every model (ADR-159).
+ *
+ * @param base  The base product.
+ * @param sizes The draft's sizes.
+ */
+export function draftSizes(
+	base: DesignerBase,
+	sizes: readonly string[]
+): readonly string[] {
+	return base.everySize === true ? base.sizes : sizes;
 }
 
 /**

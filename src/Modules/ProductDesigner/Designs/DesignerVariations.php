@@ -148,9 +148,36 @@ final class DesignerVariations {
 	 * @param array<string, mixed>|null $provider Its provider data.
 	 */
 	public static function every_color( BaseProduct $base, ?array $provider ): bool {
-		return count( $base->colors ) > 1
-			&& PrintifyCatalog::phones( $base->sizes )
+		return count( $base->colors ) > 1 && self::every_size( $base, $provider );
+	}
+
+	/**
+	 * Whether a design always has every size of the base product (ADR-159):
+	 * a phone case, whose sizes are the phone models imported. Not when every
+	 * colour in every size is more than a design may have.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data.
+	 */
+	public static function every_size( BaseProduct $base, ?array $provider ): bool {
+		return PrintifyCatalog::phones( $base->sizes )
 			&& self::count( array_column( $base->colors, 'key' ), $base->sizes, self::pairs( $base, $provider ), $base->extra ) <= self::MAX;
+	}
+
+	/**
+	 * The sizes a design gets, in the base product's order: the chosen ones
+	 * it offers, or all of them where every size is always included
+	 * (every_size()).
+	 *
+	 * @param mixed                     $chosen   Chosen sizes.
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data.
+	 * @return list<string>
+	 */
+	public static function sizes( mixed $chosen, BaseProduct $base, ?array $provider ): array {
+		$chosen = array_filter( is_array( $chosen ) ? $chosen : array(), 'is_string' );
+
+		return array_values( self::every_size( $base, $provider ) ? $base->sizes : array_intersect( $base->sizes, $chosen ) );
 	}
 
 	/**

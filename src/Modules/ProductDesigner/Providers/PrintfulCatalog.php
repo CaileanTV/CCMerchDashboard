@@ -88,9 +88,11 @@ class PrintfulCatalog implements CatalogRenderer {
 	private const CLEAR_TECHNIQUE = 'uv';
 
 	/**
-	 * Room around a clear case's print area on its sheet, as a share of its width.
+	 * Room around a clear case's print area on its sheet, as a share of its
+	 * width: a little less than the picture of the phone takes
+	 * (PrintfulGuides::AROUND), so the sheet never shows around it.
 	 */
-	private const CLEAR_ROOM = 0.08;
+	private const CLEAR_ROOM = 0.13;
 
 	/**
 	 * Yarn colours need their own design; not offered yet.
