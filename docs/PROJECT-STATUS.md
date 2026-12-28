@@ -597,7 +597,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Version 3.0.2 – "Se som creator" uden tilknyttet bruger (projektejerens ønske 2026-12-27)
 
 - [x] Kravet om en WordPress-bruger er fjernet (statusnote i ADR-075), tests, docs, oversættelse og versions-bump.
-- [ ] CI grøn; testpakke på stg; tag `v3.0.2` efter projektejerens OK.
+- [x] CI grøn; testpakken testet på stg; tagget `v3.0.2` på e8f502fa (2026-12-28) efter projektejerens OK. Udkastets ZIP er identisk med den testede (sha256 `c3b04700…`). Projektejeren udgiver udkastet.
 
 ### Version 3.0.1 – alt i produktdesigneren under "Se som creator" (projektejerens ønske 2026-12-27)
 
