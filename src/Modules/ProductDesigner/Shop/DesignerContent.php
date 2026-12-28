@@ -51,6 +51,7 @@ final readonly class DesignerContent {
 	 * @param array<string, list<string>>|null        $pairs         The sizes the provider makes of each colour key (phase 78); null: every colour in every size.
 	 * @param BaseExtra|null                          $extra         The base product's third choice (phase 81, ADR-143); null for none.
 	 * @param list<string>|null                       $extras        The values the creator ticked; null for all.
+	 * @param array<string, list<string>>             $unmade        By colour key, the price keys (a size, or a size with a value of the third choice) that are no variation (ADR-157).
 	 */
 	public function __construct(
 		public string $name,
@@ -73,7 +74,8 @@ final readonly class DesignerContent {
 		public ?int $weight_grams = null,
 		public ?array $pairs = null,
 		public ?BaseExtra $extra = null,
-		public ?array $extras = null
+		public ?array $extras = null,
+		public array $unmade = array()
 	) {
 	}
 }

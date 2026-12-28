@@ -406,7 +406,9 @@ class DesignerApply {
 			DesignerVariations::pairs( $base, $provider ),
 			// Phase 81 (ADR-143): the third choice and the values the creator ticked.
 			$base->extra,
-			DesignerPrices::extras( is_string( $version['extras'] ?? null ) ? $version['extras'] : null )
+			DesignerPrices::extras( is_string( $version['extras'] ?? null ) ? $version['extras'] : null ),
+			// ADR-157: a phone model's values of the third choice not imported in a finish.
+			DesignerVariations::unmade( $base, $provider )
 		);
 	}
 

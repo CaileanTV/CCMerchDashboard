@@ -371,7 +371,7 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 
 ## Alle finish på mobilcovers (ADR-157, 3.0.3, 2026-12-28)
 
-Når størrelserne er telefonmodeller, er "farverne" en finish (Glossy, Matte), og et design har dem altid alle. `DesignerVariations::every_color()` afgør det, og `DesignerVariations::colors()` tilføjer de manglende i `DesignerDrafts`. `DesignerSubmissions::submit()` afviser en kladde uden dem med `design_stale`. REST giver `every_color` på grundproduktet, og designeren viser farverne markeret og låst (`draftColors()` udfylder en gammel kladde, når den åbnes). Produkter i butikken ændres først ved næste godkendte ændring.
+Når størrelserne er telefonmodeller, er "farverne" en finish (Glossy, Matte), og et design har dem altid alle. `DesignerVariations::every_color()` afgør det, og `DesignerVariations::colors()` tilføjer de manglende i `DesignerDrafts`. `DesignerSubmissions::submit()` afviser en kladde uden dem med `design_stale`. REST giver `every_color` på grundproduktet, og designeren viser farverne markeret og låst (`draftColors()` udfylder en gammel kladde, når den åbnes). Produkter i butikken ændres først ved næste godkendte ændring. En model får kun de finish og den skærmbeskyttelse, den er importeret i (`DesignerVariations::unmade()`).
 
 ## Adgang for creators (fase 80, ADR-142, 2026-12-13)
 - **Admin:** på grundproduktets side vælges under "Adgang for creators" mellem "Alle creators" (standard), "Ingen creators (skjult)" og "Udvalgte creators". De udvalgte vælges i en liste over creators, der kan søges i. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte. Ændringen virker med det samme.

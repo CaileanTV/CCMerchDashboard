@@ -315,6 +315,11 @@ class WooCommerceDesignerWriter {
 
 				// Phase 81: one variation per value of the third choice the size has; none without a choice.
 				foreach ( null === $content->extra ? array( '' ) : $content->extra->in_size( $size, $content->extras ) as $extra_key ) {
+					// ADR-157: a screen protector not made for this model in this finish.
+					if ( null !== $content->extra && in_array( $content->extra->price_key( $size, $extra_key ), $content->unmade[ (string) $color_key ] ?? array(), true ) ) {
+						continue;
+					}
+
 					$extra_name = (string) ( $extra_names[ $extra_key ] ?? '' );
 					$found      = $key( $name, $size, $extra_key );
 					$variation  = $existing[ $found ] ?? new WC_Product_Variation();

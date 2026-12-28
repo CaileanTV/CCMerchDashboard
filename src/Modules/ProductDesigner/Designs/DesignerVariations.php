@@ -21,8 +21,9 @@ defined( 'ABSPATH' ) || exit;
  * Phase 78 (ADR-137): a design is one WooCommerce variation per colour and
  * size the provider makes. Prodigi does not make every colour in every size
  * (a classic frame's 464 combinations have 10 784 pairs, not 67 744), so its
- * base products only offer the pairs of their SKU map; the other providers
- * make every pair. Step 79.3 (ADR-139): a pair whose SKU is made only
+ * base products only offer the pairs of their SKU map. A phone case offers
+ * the finishes each model was imported in (ADR-157, unmade()); the other
+ * products make every pair. Step 79.3 (ADR-139): a pair whose SKU is made only
  * outside the base product's chosen places is left out too. A design may
  * have at most MAX variations, which are
  * written in portions (WooCommerceDesignerWriter::BATCH).
@@ -44,6 +45,17 @@ final class DesignerVariations {
 	 */
 	public static function pairs( BaseProduct $base, ?array $provider ): ?array {
 		$map = $provider['variants'] ?? null;
+
+		if ( PrintifyCatalog::phones( $base->sizes ) && ProdigiCatalog::SOURCE !== $base->source ) {
+			$unmade = self::unmade( $base, $provider );
+			$pairs  = array();
+
+			foreach ( array() === $unmade ? array() : array_column( $base->colors, 'key' ) as $color ) {
+				$pairs[ $color ] = array_values( array_diff( $base->sizes, $unmade[ $color ] ?? array() ) );
+			}
+
+			return array() === $pairs ? null : $pairs;
+		}
 
 		if ( ProdigiCatalog::SOURCE !== $base->source || ! is_array( $map ) || array() === $map ) {
 			return null;
@@ -67,6 +79,39 @@ final class DesignerVariations {
 		}
 
 		return $pairs;
+	}
+
+	/**
+	 * What a phone case was not imported in (ADR-157): per colour (a finish)
+	 * the sizes, and the price keys of a size with a value of the third
+	 * choice (BaseExtra::price_key()), that another colour was imported in
+	 * but this one was not. A colour or size the import does not know at all
+	 * (made or renamed by the administrator) counts as made. Empty for other
+	 * products.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data.
+	 * @return array<string, list<string>>
+	 */
+	public static function unmade( BaseProduct $base, ?array $provider ): array {
+		$map = is_array( $provider['variants'] ?? null ) ? $provider['variants'] : array();
+
+		if ( ProdigiCatalog::SOURCE === $base->source || ! PrintifyCatalog::phones( $base->sizes ) ) {
+			return array();
+		}
+
+		$own = array();
+
+		foreach ( array_column( $base->colors, 'key' ) as $color ) {
+			if ( is_array( $map[ $color ] ?? null ) && array() !== $map[ $color ] ) {
+				$own[ $color ] = array_map( 'strval', array_keys( $map[ $color ] ) );
+			}
+		}
+
+		$known  = array_values( array_unique( array_merge( ...array_values( $own ) ) ) );
+		$unmade = array_map( static fn( array $keys ): array => array_values( array_diff( $known, $keys ) ), $own );
+
+		return array_filter( $unmade, static fn( array $keys ): bool => array() !== $keys );
 	}
 
 	/**

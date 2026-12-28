@@ -705,6 +705,64 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertSame( array( 'size' => 'M' ), self::defaults(), 'A colour not offered clears the colour.' );
 	}
 
+	public function test_a_phone_model_is_sold_only_in_the_finishes_and_with_the_protector_it_was_imported_in(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		$extra = new BaseExtra(
+			'Protector',
+			array(
+				array(
+					'key'   => 'without',
+					'name'  => 'Without',
+					'units' => 0,
+					'sizes' => null,
+				),
+				array(
+					'key'   => 'with',
+					'name'  => 'With',
+					'units' => 490000,
+					'sizes' => null,
+				),
+			)
+		);
+
+		$this->writer()->set_content(
+			new GuardedProduct( 3, 10, 7 ),
+			new DesignerContent(
+				'Case',
+				'',
+				array( 42 ),
+				array(
+					array(
+						'key'  => 'glossy',
+						'name' => 'Glossy',
+					),
+					array(
+						'key'  => 'matte',
+						'name' => 'Matte',
+					),
+				),
+				array( 'iPhone 15', 'iPhone 16' ),
+				array( 501 ),
+				array(),
+				2490000,
+				2,
+				true,
+				pairs: array(
+					'glossy' => array( 'iPhone 15', 'iPhone 16' ),
+					'matte'  => array( 'iPhone 15' ),
+				),
+				extra: $extra,
+				unmade: array( 'matte' => array( $extra->price_key( 'iPhone 15', 'with' ), 'iPhone 16' ) )
+			)
+		);
+
+		$made = array_filter( WcProductStorage::$products, static fn( array $product ): bool => 'variation' === $product['type'] );
+
+		self::assertCount( 5, $made, 'Two models with and without in glossy; in matte only iPhone 15 without.' );
+	}
+
 	public function test_a_new_main_image_on_a_simple_product_changes_nothing(): void {
 		WcProductStorage::add( 10, array(), 'simple', 0, 'Tee', '', 'publish' );
 		WcProductStorage::$saved = array();

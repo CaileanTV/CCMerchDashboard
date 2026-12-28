@@ -8,7 +8,7 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 Ingen databaseændringer.
 
-- **Ændret:** mobilcovers har altid alle "farver" (finish, fx Glossy og Matte), så kunden kan vælge (ADR-157). Creatoren kan ikke slå nogen fra. Reglen gælder nye designs, kopier og kladder, når de gemmes. Produkter i butikken får den manglende finish, næste gang de ændres og godkendes.
+- **Ændret:** mobilcovers har altid alle "farver" (finish, fx Glossy og Matte), så kunden kan vælge (ADR-157). Creatoren kan ikke slå nogen fra. En telefonmodel kan kun købes i de finish (og med den skærmbeskyttelse), den er importeret i. Reglen gælder nye designs, kopier og kladder, når de gemmes. Produkter i butikken får den manglende finish, næste gang de ændres og godkendes.
 
 ## [3.0.2] - 2026-12-27
 

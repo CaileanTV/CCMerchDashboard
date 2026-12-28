@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
+use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariations;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
@@ -88,6 +89,38 @@ final class DesignerVariationsTest extends TestCase {
 		self::assertSame( array( 'matte', 'glossy' ), DesignerVariations::colors( array( 'matte' ), $case, null ), 'The chosen first, then the rest.' );
 		self::assertSame( array( 'glossy', 'matte' ), DesignerVariations::colors( null, $case, null ) );
 		self::assertSame( array( 'matte', 'glossy' ), DesignerVariations::colors( array( 'matte', 'gone', 'glossy', 'matte' ), $case, null ), 'The creator\'s order stays.' );
+	}
+
+	public function test_a_phone_model_has_only_the_finishes_it_was_imported_in(): void {
+		$case     = self::phone_case( array( 'iPhone 15', 'iPhone 16', 'Galaxy S24' ) );
+		$with     = 'iPhone 15' . BaseExtra::SEPARATOR . 'with';
+		$provider = array(
+			'variants' => array(
+				'glossy' => array(
+					'iPhone 15' => '1',
+					$with       => '2',
+					'iPhone 16' => '3',
+				),
+				'matte'  => array( 'iPhone 15' => '4' ),
+			),
+		);
+		$pairs    = DesignerVariations::pairs( $case, $provider );
+
+		self::assertSame(
+			array(
+				'glossy' => array( 'iPhone 15', 'iPhone 16', 'Galaxy S24' ),
+				'matte'  => array( 'iPhone 15', 'Galaxy S24' ),
+			),
+			$pairs,
+			'iPhone 16 was not imported in matte; a model the import does not know stays.'
+		);
+		self::assertSame( 5, DesignerVariations::count( array( 'glossy', 'matte' ), $case->sizes, $pairs ) );
+		self::assertSame( array( 'matte' => array( $with, 'iPhone 16' ) ), DesignerVariations::unmade( $case, $provider ), 'Nor was the screen protector.' );
+		self::assertTrue( DesignerVariations::every_color( $case, $provider ), 'Every finish is still chosen.' );
+
+		unset( $provider['variants']['matte'] );
+		self::assertNull( DesignerVariations::pairs( $case, $provider ), 'A finish the import does not know (renamed) keeps every model.' );
+		self::assertNull( DesignerVariations::pairs( $case, null ), 'An own product.' );
 	}
 
 	public function test_other_products_keep_the_creators_colours(): void {

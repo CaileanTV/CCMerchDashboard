@@ -8816,6 +8816,8 @@ Udbydernes "farver" på et mobilcover er i virkeligheden en finish, fx Glossy og
 3. I designeren er farverne markeret og låst. Rækkefølgen, og hvilket design hver finish har, er stadig creatorens valg.
 4. Reglen gælder ikke, hvis alle farver i alle størrelser giver flere varianter end `DesignerVariations::MAX`. Ellers kunne et design ikke oprettes.
 
+5. **Kun importerede kombinationer** (projektejeren 2026-12-28: "Den skal kun være præ-valgt for de kombinationer vi importerer"): en model får kun varianter i de finish, den er importeret i, også med skærmbeskyttelse (`DesignerVariations::unmade()` ud fra grundproduktets `variants`). En farve eller størrelse, importen slet ikke kender, fx fordi admin har omdøbt den, tæller som lavet. En variant i butikken uden en importeret kombination skjules og slettes ikke, næste gang produktets varianter skrives.
+
 ## Consequences
 - Versioner, der allerede er godkendt eller venter på godkendelse, ændres ikke. Den manglende finish har hverken mockup eller godkendelse. De får den, når produktet ændres, sendes og godkendes.
 - Et mobilcover med rigtige farver får også alle farver.
