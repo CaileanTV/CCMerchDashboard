@@ -589,6 +589,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Tests, oversættelser, docs og versions-bump 3.0.0.
 - [x] CI grøn; testpakken testet på stg; tagget `v3.0.0` på 05e7d861 (2026-12-27) efter projektejerens OK. Udkastets ZIP er identisk med den testede (sha256 `c1077f66…`). Projektejeren udgiver udkastet.
 
+### Version 3.0.3 – mobilcovers har altid alle finish (ADR-157, projektejerens ønske 2026-12-28)
+
+- [x] Reglen på serveren (nye, gemte, kopierede og indsendte designs), låst valg i designeren, tests, docs, oversættelse og versions-bump.
+- [ ] CI grøn; testpakke på stg; tag `v3.0.3` efter projektejerens OK.
+
 ### Version 3.0.2 – "Se som creator" uden tilknyttet bruger (projektejerens ønske 2026-12-27)
 
 - [x] Kravet om en WordPress-bruger er fjernet (statusnote i ADR-075), tests, docs, oversættelse og versions-bump.

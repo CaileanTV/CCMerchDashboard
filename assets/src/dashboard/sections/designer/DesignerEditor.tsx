@@ -37,6 +37,7 @@ import {
 	offeredExtras,
 	variantCount,
 	withdrawDesign,
+	draftColors,
 	MAX_VARIATIONS,
 } from '../../api/designer';
 import type {
@@ -395,6 +396,8 @@ function Editor( props: EditorProps ) {
 	const [ toProfit, setToProfit ] = useState( false );
 	const [ sending, setSending ] = useState( false );
 	const draft = product.draft!;
+	// ADR-157: a phone case always has every finish, also a draft from before.
+	const [ startColors ] = useState( () => draftColors( base, draft.colors ) );
 	// ADR-118: a poster's formats share one design from the start (or never, when the base product does not offer it).
 	const [ initial ] = useState( () =>
 		base.shareFormats
@@ -402,14 +405,14 @@ function Editor( props: EditorProps ) {
 					props.design,
 					base.views,
 					draft.sizes,
-					draft.colors,
+					startColors,
 					true
 				)
 			: unshared( props.design )
 	);
 	const history = useHistory< DesignDocument >( initial );
 	const [ title, setTitle ] = useState( draft.postfix );
-	const [ colors, setColors ] = useState< readonly string[] >( draft.colors );
+	const [ colors, setColors ] = useState< readonly string[] >( startColors );
 	const [ stitch, setStitch ] = useState(
 		props.design.stitch ?? base.stitches[ 0 ] ?? ''
 	);
@@ -433,10 +436,10 @@ function Editor( props: EditorProps ) {
 	const [ previewColor, setPreviewColor ] = useState(
 		props.startColor !== undefined &&
 			base.colors.some( ( color ) => color.key === props.startColor ) &&
-			( draft.colors.length === 0 ||
-				draft.colors.includes( props.startColor ) )
+			( startColors.length === 0 ||
+				startColors.includes( props.startColor ) )
 			? props.startColor
-			: ( draft.colors[ 0 ] ?? base.colors[ 0 ]?.key ?? '' )
+			: ( startColors[ 0 ] ?? base.colors[ 0 ]?.key ?? '' )
 	);
 	const [ selected, setSelected ] = useState< string | null >( null );
 	const [ measure, setMeasure ] = useState< StageMeasure | null >( null );
@@ -4216,6 +4219,14 @@ export function ProductPanel( props: ProductPanelProps ) {
 						? base.colorLabel
 						: __( 'Colours', 'merchboard' ) }
 				</legend>
+				{ base.everyColor === true ? (
+					<p className="merchboard-product-designer__hint">
+						{ __(
+							'Phone cases always come in all of these, so the customer can choose.',
+							'merchboard'
+						) }
+					</p>
+				) : null }
 				{ base.colors.length > SEARCH_FROM ? (
 					<ListSearch
 						label={ __( 'Find a colour', 'merchboard' ) }
@@ -4244,11 +4255,12 @@ export function ProductPanel( props: ProductPanelProps ) {
 								type="checkbox"
 								checked={ props.colors.includes( color.key ) }
 								disabled={
-									! props.colors.includes( color.key ) &&
-									! fits(
-										[ ...props.colors, color.key ],
-										props.sizes
-									)
+									base.everyColor === true ||
+									( ! props.colors.includes( color.key ) &&
+										! fits(
+											[ ...props.colors, color.key ],
+											props.sizes
+										) )
 								}
 								onChange={ () =>
 									props.onColors(
@@ -4263,18 +4275,21 @@ export function ProductPanel( props: ProductPanelProps ) {
 						) }
 					</Labelled>
 				) ) }
-				<Button
-					variant="secondary"
-					size="sm"
-					disabled={
-						allColors.length === props.colors.length ||
-						! fits( allColors, props.sizes )
-					}
-					onClick={ () => props.onColors( allColors ) }
-				>
-					{ __( 'Select all', 'merchboard' ) }
-				</Button>
-				{ base.colors.length > SEARCH_FROM ? (
+				{ base.everyColor === true ? null : (
+					<Button
+						variant="secondary"
+						size="sm"
+						disabled={
+							allColors.length === props.colors.length ||
+							! fits( allColors, props.sizes )
+						}
+						onClick={ () => props.onColors( allColors ) }
+					>
+						{ __( 'Select all', 'merchboard' ) }
+					</Button>
+				) }
+				{ base.colors.length > SEARCH_FROM &&
+				base.everyColor !== true ? (
 					<Button
 						variant="secondary"
 						size="sm"

@@ -81,6 +81,48 @@ final class DesignerVariationsTest extends TestCase {
 		self::assertSame( array( 'S', 'L' ), DesignerVariations::pairs( self::base( ProdigiCatalog::SOURCE ), $provider )['black'] ?? null );
 	}
 
+	public function test_a_phone_case_always_has_every_finish(): void {
+		$case = self::phone_case( array( 'iPhone 16', 'iPhone 16 Pro', 'Galaxy S24' ) );
+
+		self::assertTrue( DesignerVariations::every_color( $case, null ) );
+		self::assertSame( array( 'matte', 'glossy' ), DesignerVariations::colors( array( 'matte' ), $case, null ), 'The chosen first, then the rest.' );
+		self::assertSame( array( 'glossy', 'matte' ), DesignerVariations::colors( null, $case, null ) );
+		self::assertSame( array( 'matte', 'glossy' ), DesignerVariations::colors( array( 'matte', 'gone', 'glossy', 'matte' ), $case, null ), 'The creator\'s order stays.' );
+	}
+
+	public function test_other_products_keep_the_creators_colours(): void {
+		self::assertFalse( DesignerVariations::every_color( self::base( 'printify' ), null ) );
+		self::assertSame( array( 'sand' ), DesignerVariations::colors( array( 'sand', 'gone' ), self::base( 'printify' ), null ) );
+		self::assertSame( array(), DesignerVariations::colors( array(), self::base( 'printify' ), null ), 'None chosen is still refused.' );
+
+		// Every finish of so many models is more than one product may have.
+		$many = self::phone_case( array_map( static fn( int $i ): string => 'iPhone ' . $i, range( 1, 1000 ) ), array( 'glossy', 'matte', 'satin' ) );
+
+		self::assertFalse( DesignerVariations::every_color( $many, null ) );
+		self::assertSame( array( 'matte' ), DesignerVariations::colors( array( 'matte' ), $many, null ) );
+	}
+
+	/**
+	 * A phone case with finishes as its colours.
+	 *
+	 * @param string[] $models   Phone models.
+	 * @param string[] $finishes Finishes.
+	 */
+	private static function phone_case( array $models, array $finishes = array( 'glossy', 'matte' ) ): BaseProduct {
+		$colors = array_values(
+			array_map(
+				static fn( string $key ): array => array(
+					'key'  => $key,
+					'name' => ucfirst( $key ),
+					'hex'  => '#ffffff',
+				),
+				$finishes
+			)
+		);
+
+		return new BaseProduct( 1, BaseProduct::DRAFT, 'printify', 'Tough Case', '', 1000000, 'DKK', null, $colors, array_values( $models ), array() );
+	}
+
 	/**
 	 * A base product of a source with three colours and sizes.
 	 *

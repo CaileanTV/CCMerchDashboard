@@ -140,7 +140,7 @@ class DesignerDrafts {
 						$base,
 						DesignerNames::prefix( $creator->display_name, $base->name ),
 						$base->description,
-						array( $first ),
+						$this->colors_of( array( $first ), $base ),
 						$base->sizes,
 						'fixed',
 						0,
@@ -185,7 +185,7 @@ class DesignerDrafts {
 		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
 		$design  = json_decode( (string) $version['design'], true );
 		$offered = array_column( $base->colors, 'key' );
-		$colors  = self::in_chosen_order( json_decode( (string) $version['colors'], true ), $offered );
+		$colors  = $this->colors_of( json_decode( (string) $version['colors'], true ), $base );
 		$sizes   = self::subset( json_decode( (string) $version['sizes'], true ), $base->sizes );
 		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
 		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
@@ -259,7 +259,7 @@ class DesignerDrafts {
 
 		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
 		$offered = array_column( $base->colors, 'key' );
-		$colors  = self::in_chosen_order( json_decode( (string) $version['colors'], true ), $offered );
+		$colors  = $this->colors_of( json_decode( (string) $version['colors'], true ), $base );
 		$sizes   = self::subset( json_decode( (string) $version['sizes'], true ), $base->sizes );
 		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
 		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
@@ -342,7 +342,7 @@ class DesignerDrafts {
 
 		$current = json_decode( (string) $draft['design'], true );
 		$merged  = DesignTransfer::merge( is_array( $current ) ? $current : array(), $moved['design'] );
-		$colors  = self::in_chosen_order( json_decode( (string) $draft['colors'], true ), array_column( $base->colors, 'key' ) );
+		$colors  = $this->colors_of( json_decode( (string) $draft['colors'], true ), $base );
 		// What the draft and the live version have stays (ADR-121 pkt. 7); the other product's cliparts only on the same base product.
 		$kept   = ClipartRules::used( $draft['design'] ?? null, $this->products->live( $product )['design'] ?? null, $from->id === $base->id ? $version['design'] : null );
 		$fields = $this->fields(
@@ -496,7 +496,7 @@ class DesignerDrafts {
 
 		// What the saved draft and the live version have, stays (ADR-121 pkt. 7).
 		$kept   = ClipartRules::used( $draft['design'] ?? null, $this->products->live( $product )['design'] ?? null );
-		$colors = self::in_chosen_order( $input['colors'] ?? null, array_column( $base->colors, 'key' ) );
+		$colors = $this->colors_of( $input['colors'] ?? null, $base );
 		$fields = $this->fields(
 			$base,
 			$title,
@@ -764,18 +764,16 @@ class DesignerDrafts {
 	}
 
 	/**
-	 * The chosen values that the base product offers, in the creator's order.
+	 * The colours of a draft: the chosen ones in the creator's order, and on
+	 * a phone case always every one (ADR-157).
 	 *
-	 * @phpstan-param list<string> $offered
-	 *
-	 * @param mixed    $chosen  Chosen values.
-	 * @param string[] $offered Offered values.
+	 * @param mixed       $chosen Chosen colour keys.
+	 * @param BaseProduct $base   Base product.
 	 * @return list<string>
+	 * @throws DatabaseException When the base product's provider cannot be read.
 	 */
-	private static function in_chosen_order( mixed $chosen, array $offered ): array {
-		$chosen = array_filter( is_array( $chosen ) ? $chosen : array(), 'is_string' );
-
-		return array_values( array_unique( array_intersect( $chosen, $offered ) ) );
+	private function colors_of( mixed $chosen, BaseProduct $base ): array {
+		return DesignerVariations::colors( $chosen, $base, null === $base->id ? null : $this->bases->provider( $base->id ) );
 	}
 
 	/**

@@ -11,6 +11,7 @@ namespace MerchBoard\Modules\ProductDesigner\Designs;
 
 use MerchBoard\Modules\ProductDesigner\Bases\BaseExtra;
 use MerchBoard\Modules\ProductDesigner\Bases\BaseProduct;
+use MerchBoard\Modules\ProductDesigner\Providers\PrintifyCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiCatalog;
 use MerchBoard\Modules\ProductDesigner\Providers\ProdigiRegions;
 
@@ -90,5 +91,38 @@ final class DesignerVariations {
 		}
 
 		return $count;
+	}
+
+	/**
+	 * Whether a design always has every colour of the base product (ADR-157):
+	 * a phone case, whose "colours" are finishes (glossy, matte) the customer
+	 * chooses between, never the creator. Not when every colour in every size
+	 * is more than a design may have.
+	 *
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data.
+	 */
+	public static function every_color( BaseProduct $base, ?array $provider ): bool {
+		return count( $base->colors ) > 1
+			&& PrintifyCatalog::phones( $base->sizes )
+			&& self::count( array_column( $base->colors, 'key' ), $base->sizes, self::pairs( $base, $provider ), $base->extra ) <= self::MAX;
+	}
+
+	/**
+	 * The colours a design gets: the chosen ones the base product offers, in
+	 * the creator's order, followed by the rest where every colour is always
+	 * included (every_color()).
+	 *
+	 * @param mixed                     $chosen   Chosen colour keys.
+	 * @param BaseProduct               $base     Base product.
+	 * @param array<string, mixed>|null $provider Its provider data.
+	 * @return list<string>
+	 */
+	public static function colors( mixed $chosen, BaseProduct $base, ?array $provider ): array {
+		$offered = array_column( $base->colors, 'key' );
+		$chosen  = array_filter( is_array( $chosen ) ? $chosen : array(), 'is_string' );
+		$chosen  = array_values( array_unique( array_intersect( $chosen, $offered ) ) );
+
+		return self::every_color( $base, $provider ) ? array_values( array_unique( array_merge( $chosen, $offered ) ) ) : $chosen;
 	}
 }

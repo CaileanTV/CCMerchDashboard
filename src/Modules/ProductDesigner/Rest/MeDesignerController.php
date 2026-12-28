@@ -1635,6 +1635,8 @@ final class MeDesignerController extends RestController {
 			'cover_group'      => '' === ( $stored['cover_group'] ?? '' ) || array() === $models ? '' : substr( md5( $stored['cover_group'] ), 0, 12 ),
 			'pairs'            => self::pairs( $base, $stored ),
 			'max_variations'   => DesignerVariations::MAX,
+			// ADR-157: a phone case always has every colour (its finishes).
+			'every_color'      => DesignerVariations::every_color( $base, $stored ),
 			// Phase 81 (ADR-143): the third choice, e.g. a screen protector; null for none.
 			'extra'            => self::extra_data( $base ),
 			'currency'         => $base->currency,

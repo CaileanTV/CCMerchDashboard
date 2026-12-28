@@ -228,6 +228,11 @@ class DesignerSubmissions {
 				$sizes  = json_decode( (string) $draft['sizes'], true );
 				$sizes  = is_array( $sizes ) ? array_values( array_filter( $sizes, 'is_string' ) ) : array();
 
+				// ADR-157: a phone case has every finish; a draft from before gets them when it is saved.
+				if ( array() !== array_diff( DesignerVariations::colors( $colors, $base, $this->bases->provider( (int) $row['base_id'] ) ), $colors ) ) {
+					self::refuse( DesignerException::DESIGN_STALE );
+				}
+
 				// Every design the colours use must show something and cover the sizes, and with sides per colour its colours (ADR-096, ADR-115).
 				foreach ( ColorDesigns::parts( $design, $colors ) as $id => $part_colors ) {
 					$used = SubmissionFiles::used_sides( ColorDesigns::part( $design, (string) $id ) );

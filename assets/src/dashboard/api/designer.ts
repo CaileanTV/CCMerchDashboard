@@ -259,6 +259,11 @@ export interface DesignerBase {
 	 * made in every size.
 	 */
 	readonly pairs?: Readonly< Record< string, readonly string[] > > | null;
+	/**
+	 * Whether a design always has every colour (ADR-157): a phone case, whose
+	 * "colours" are finishes such as glossy and matte.
+	 */
+	readonly everyColor?: boolean;
 	/** The most variants one product can have (phase 78). */
 	readonly maxVariations?: number;
 	/**
@@ -1279,6 +1284,7 @@ function parseBase( value: unknown ): DesignerBase | null {
 				maxVariations: isInt( value.max_variations, 1 )
 					? value.max_variations
 					: MAX_VARIATIONS,
+				everyColor: value.every_color === true,
 				extra: parseExtra( value.extra ),
 				open: value.open !== false,
 				currency: value.currency,
@@ -1315,6 +1321,26 @@ function parseBase( value: unknown ): DesignerBase | null {
 				sizes,
 				views,
 			};
+}
+
+/**
+ * A draft's colours: on a phone case every one, the chosen first (ADR-157).
+ *
+ * @param base   The base product.
+ * @param colors The draft's colour keys.
+ */
+export function draftColors(
+	base: DesignerBase,
+	colors: readonly string[]
+): readonly string[] {
+	return base.everyColor === true
+		? [
+				...colors,
+				...base.colors
+					.map( ( color ) => color.key )
+					.filter( ( key ) => ! colors.includes( key ) ),
+			]
+		: colors;
 }
 
 /**

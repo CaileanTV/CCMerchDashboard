@@ -695,6 +695,35 @@ final class DesignerApiTest extends IntegrationTestCase {
 		self::assertSame( array( 'black' ), $colors( array( 'base_id' => $this->base ) ), 'Without a choice: the first.' );
 	}
 
+	public function test_a_phone_case_always_has_every_finish(): void {
+		// ADR-157: the "colours" of a phone case are finishes, never the creator's choice.
+		$this->execute( 'UPDATE %i SET sizes = %s WHERE id = %d', $this->table( Tables::DESIGNER_BASES ), '["iPhone 15","iPhone 16"]', $this->base );
+		wp_set_current_user( $this->user );
+
+		$made    = $this->data( $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base, 'color' => 'sand' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound -- A short body.
+		$product = (int) $made['id'];
+		$route   = '/merchboard/v1/me/designer/products/' . $product;
+
+		self::assertSame( array( 'sand', 'black' ), $made['draft']['colors'] );
+		self::assertSame( array( true ), array_column( $this->data( $this->call( 'GET', '/merchboard/v1/me/designer' ) )['bases'], 'every_color' ) );
+
+		$draft = array_merge(
+			$this->draft( array( self::text() ) ),
+			array(
+				'colors' => array( 'sand' ),
+				'sizes'  => array( 'iPhone 15' ),
+			)
+		);
+
+		self::assertSame( array( 'sand', 'black' ), $this->data( $this->call( 'PUT', $route, $draft ) )['draft']['colors'], 'One left out is put back.' );
+
+		// A draft from before the rule cannot be sent until it is saved again.
+		$this->execute( 'UPDATE %i SET colors = %s WHERE design_product_id = %d', $this->table( Tables::DESIGNER_VERSIONS ), '["sand"]', $product );
+		self::assertSame( array( 400, 'design_stale' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ) );
+		self::assertSame( 200, $this->call( 'PUT', $route, $draft )->get_status() );
+		self::assertSame( array( 400, 'submission_files' ), $this->refusal( $this->call( 'POST', $route . '/submit' ) ), 'Only its files are missing.' );
+	}
+
 	public function test_a_draft_keeps_a_small_picture_only_its_creator_sees_and_it_goes_with_the_draft(): void {
 		wp_set_current_user( $this->user );
 		$product = (int) $this->call( 'POST', '/merchboard/v1/me/designer/products', array( 'base_id' => $this->base ) )->get_data()['id'];

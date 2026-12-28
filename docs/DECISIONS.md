@@ -8798,3 +8798,24 @@ Go-live gik kun én vej. En creator, der ikke længere ønskede merchandise, kun
 - Links skrevet i hånden i temaet eller i Elementor til kategorien fører til butikken, men forsvinder ikke af sig selv.
 - En ekstern sidecache skal tømmes, før kunderne ser ændringen.
 - Produktsider svarer 404, mens produktet er en kladde.
+
+# ADR-157: Mobilcovers har altid alle finish
+
+## Date
+2026-12-28
+
+## Status
+Besluttet af projektejeren 2026-12-28 ("Dette skal ALTID være valgt og må ikke være op til enkelte creator"). Supplerer ADR-096 (farvedesigns) og ADR-137 (variantgrænsen).
+
+## Context
+Udbydernes "farver" på et mobilcover er i virkeligheden en finish, fx Glossy og Matte. Et nyt design startede med én farve, og creatoren valgte selv resten, så kunderne ofte kun kunne få den ene finish.
+
+## Decision
+1. Et grundprodukt med mindst to farver, hvis størrelser er telefonmodeller (`PrintifyCatalog::phones()`), har altid alle farver på sine designs. Det gælder alle udbydere (`DesignerVariations::every_color()`).
+2. Serveren tilføjer de manglende farver, når et design oprettes, gemmes, kopieres eller henter et andet design. Creatorens rækkefølge bevares, og resten kommer sidst. En kladde uden alle farver kan ikke indsendes (`design_stale`), før den er gemt igen.
+3. I designeren er farverne markeret og låst. Rækkefølgen, og hvilket design hver finish har, er stadig creatorens valg.
+4. Reglen gælder ikke, hvis alle farver i alle størrelser giver flere varianter end `DesignerVariations::MAX`. Ellers kunne et design ikke oprettes.
+
+## Consequences
+- Versioner, der allerede er godkendt eller venter på godkendelse, ændres ikke. Den manglende finish har hverken mockup eller godkendelse. De får den, når produktet ændres, sendes og godkendes.
+- Et mobilcover med rigtige farver får også alle farver.
