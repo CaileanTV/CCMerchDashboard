@@ -1782,7 +1782,8 @@ class CatalogImport {
 			'height_mm'   => (string) $side['height_mm'],
 			'dpi'         => (string) $side['dpi'],
 			'thread_pack' => '',
-			'flat'        => true !== ( $data['printed'] ?? false ),
+			// A clear case's design keeps what is see-through (ADR-158).
+			'flat'        => true !== ( $data['printed'] ?? false ) && true !== ( $side['see_through'] ?? false ),
 			'remove'      => false,
 			'clear'       => array(),
 			'uploads'     => $uploads,

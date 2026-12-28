@@ -364,6 +364,39 @@ final class PrintfulV2Test extends IntegrationTestCase {
 		self::assertSame( array( array( 'S' ), array( 'S' ) ), array_map( static fn( $view ): array => $view->sizes, $smaller->views ?? array() ) );
 	}
 
+	public function test_a_clear_phone_case_is_one_see_through_side_with_every_model(): void {
+		$this->clear_case();
+
+		$choice = ( new PrintfulCatalog( $this->api ) )->choice( '257' );
+
+		self::assertCount( 1, $choice['sides'], 'One design for every model, whatever its size.' );
+		self::assertSame( array( array( 'iPhone 15', 'iPhone 15 Pro' ) ), array_column( $choice['sides'], 'sizes' ) );
+		self::assertSame( array( array( 'x' => 80, 'y' => 80, 'width' => 1000, 'height' => 1500 ) ), array_column( $choice['sides'], 'area' ), 'The sheet is the print area with a little room, not the whole picture.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$id   = $this->import_flat( array(), array( 'iPhone 15', 'iPhone 15 Pro' ) );
+		$base = $this->bases->find( $id );
+		$view = $base->views[0] ?? null;
+
+		self::assertSame( CatalogImport::READY, $this->bases->import( $id )['state'] ?? null, (string) wp_json_encode( $this->bases->import( $id ) ) );
+		self::assertNotNull( $view );
+		self::assertFalse( $view->flat, 'The print file keeps what is see-through.' );
+		self::assertSame( array( 'background' ), array_keys( $view->layers ), 'No model\'s picture is on the shared side.' );
+		self::assertSame( array( 'iPhone 15', 'iPhone 15 Pro' ), array_keys( $view->formats ) );
+		self::assertGreaterThan( 0.8, $view->area['width'] / $view->width );
+		self::assertSame( array(), $this->calls_starting( 'POST' ), 'No photo is measured.' );
+		self::assertSame( array( 'uv' ), array_values( $this->bases->provider( $id )['techniques'] ?? array() ) );
+	}
+
+	public function test_a_clear_phone_case_without_overlays_is_measured_as_before(): void {
+		$this->clear_case( 'background' );
+
+		$choice = ( new PrintfulCatalog( $this->api ) )->choice( '257' );
+
+		self::assertFalse( $choice['flat'] ?? null );
+		self::assertCount( 1, $choice['sides'] );
+		self::assertArrayNotHasKey( 'formats', $choice['sides'][0] );
+	}
+
 	public function test_each_group_of_sizes_gets_its_own_task_on_a_variant_of_its_size(): void {
 		$this->three_sizes();
 
@@ -1123,6 +1156,69 @@ final class PrintfulV2Test extends IntegrationTestCase {
 				'paging' => array( 'total' => 3 ),
 			)
 		);
+	}
+
+	/**
+	 * Product 257 as a clear phone case in two models of different sizes,
+	 * printed with UV: its only templates are the overlays of the phones.
+	 *
+	 * @param string $positioning Where the templates' pictures lie.
+	 */
+	private function clear_case( string $positioning = 'overlay' ): void {
+		$path  = self::API . '/v2/catalog-products/257';
+		$rows  = static fn( array $data ): array => self::answer(
+			array(
+				'data'   => $data,
+				'paging' => array( 'total' => count( $data ) ),
+			)
+		);
+		$style = static fn( int $width, int $height ): array => array(
+			'placement'         => 'default',
+			'display_name'      => 'Print file',
+			'technique'         => 'uv',
+			'print_area_width'  => $width,
+			'print_area_height' => $height,
+			'print_area_type'   => 'simple',
+			'dpi'               => 300,
+			'mockup_styles'     => array(
+				array(
+					'id'            => 900,
+					'category_name' => 'Default',
+					'view_name'     => 'Case on phone',
+				),
+			),
+		);
+		$model = static fn( int $variant ): array => array(
+			'placement'            => 'default',
+			'role'                 => 'primary',
+			'template_positioning' => $positioning,
+			'catalog_variant_ids'  => array( $variant ),
+			'image_url'            => 'https://cdn.example/phone-' . $variant . '.png',
+			'template_width'       => 3000,
+			'template_height'      => 3000,
+			'print_area_width'     => 1000,
+			'print_area_height'    => 1500,
+			'print_area_left'      => 1000,
+			'print_area_top'       => 750,
+		);
+
+		$this->answers[ $path . '?' . self::REGION ]                                     = self::answer(
+			array(
+				'data' => array(
+					'name'       => 'Clear Case for iPhone',
+					'techniques' => array(
+						array(
+							'key'        => 'uv',
+							'is_default' => true,
+						),
+					),
+				),
+			)
+		);
+		$this->answers[ $path . '/catalog-variants?' . self::PAGE ]                      = $rows( array( self::flat_variant( 501, 'iPhone 15', 2, 3 ), self::flat_variant( 502, 'iPhone 15 Pro', 4, 6 ) ) );
+		$this->answers[ $path . '/availability?' . self::REGION . '&' . self::PAGE ]     = $rows( array( self::stock( 501, 'uv' ), self::stock( 502, 'uv' ) ) );
+		$this->answers[ $path . '/mockup-styles?' . self::REGION . '&' . self::PAGE ]    = $rows( array( $style( 2, 3 ), $style( 4, 6 ) ) );
+		$this->answers[ $path . '/mockup-templates?' . self::REGION . '&' . self::PAGE ] = $rows( array( $model( 501 ), $model( 502 ) ) );
 	}
 
 	/**

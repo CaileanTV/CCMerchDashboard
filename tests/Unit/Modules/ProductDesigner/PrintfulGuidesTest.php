@@ -132,6 +132,30 @@ final class PrintfulGuidesTest extends TestCase {
 		self::assertNull( $guide['line'] );
 	}
 
+	public function test_the_tinted_glass_of_a_clear_case_is_see_through(): void {
+		$image = self::template( false, false );
+		imagefilledrectangle( $image, 100, 50, 299, 349, (int) imagecolorallocatealpha( $image, 255, 255, 255, 80 ) );
+
+		$guide = PrintfulGuides::guide( $image, self::ROW );
+
+		self::assertNotNull( $guide, 'A cover of 37 %, as the overlay of iPhone 13 mini (ADR-158).' );
+		self::assertFalse( $guide['edges'] );
+	}
+
+	public function test_a_clear_case_s_overlays_are_its_templates_when_it_has_no_others(): void {
+		$overlay = array(
+			'catalog_variant_ids'  => array( 11 ),
+			'image_url'            => 'https://files.cdn.printful.com/m/clear.png',
+			'role'                 => 'primary',
+			'template_positioning' => 'overlay',
+		) + self::ROW;
+		$photo   = array( 'template_positioning' => 'background' ) + $overlay;
+		$own     = array( 'role' => 'template' ) + $overlay;
+
+		self::assertCount( 1, PrintfulGuides::templates( array( $overlay, $photo ) ), 'A photo under the design is no overlay.' );
+		self::assertCount( 1, PrintfulGuides::templates( array( $overlay, $own ) ), 'A product with templates of its own keeps to them.' );
+	}
+
 	public function test_a_photo_of_the_flat_product_is_no_template(): void {
 		$photo = imagecreatetruecolor( 400, 400 );
 		imagefill( $photo, 0, 0, (int) imagecolorallocate( $photo, 250, 250, 250 ) );
@@ -208,8 +232,9 @@ final class PrintfulGuidesTest extends TestCase {
 	 * A side of a phone case, with the models' print sizes or without.
 	 *
 	 * @param bool $formats Whether it is a model side.
+	 * @param bool $flat    Whether it is designed on a flat template.
 	 */
-	private static function view( bool $formats ): BaseView {
+	private static function view( bool $formats, bool $flat = true ): BaseView {
 		return new BaseView(
 			'default',
 			'Default',
@@ -228,7 +253,7 @@ final class PrintfulGuidesTest extends TestCase {
 			118,
 			188,
 			300,
-			flat: true,
+			flat: $flat,
 			sizes: $formats ? array( 'iPhone 15', 'iPhone 15 Pro' ) : array(),
 			formats: $formats ? array(
 				'iPhone 15'     => array(
@@ -282,6 +307,7 @@ final class PrintfulGuidesTest extends TestCase {
 		self::assertSame( array( 'default' => array( 'default' ) ), PrintfulModelSides::mergeable( self::base( self::view( false ) ), $provider ) );
 		self::assertSame( array(), PrintfulModelSides::mergeable( self::base( self::view( true ) ), $provider ), 'A model side is merged already.' );
 		self::assertSame( array(), PrintfulModelSides::mergeable( self::base( self::view( false ) ), array( 'source' => 'printify' ) + $provider ), 'Printify has its own merge.' );
+		self::assertSame( array(), PrintfulModelSides::mergeable( self::base( self::view( false, false ) ), $provider ), 'A clear case imported on a photo is imported again (ADR-158).' );
 	}
 
 	public function test_a_models_frame_has_a_signature_of_its_own(): void {

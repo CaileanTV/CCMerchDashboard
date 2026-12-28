@@ -66,6 +66,11 @@ final class PrintfulGuides {
 	private const SEE_THROUGH = 0.2;
 
 	/**
+	 * The most a see-through pixel covers: the glass of some clear cases is tinted up to a third (ADR-158).
+	 */
+	private const TINT = 0.4;
+
+	/**
 	 * The least share of the print area the stripes of a drawn template cover.
 	 */
 	private const STRIPED = 0.12;
@@ -384,9 +389,11 @@ final class PrintfulGuides {
 				$shown             = $cover * $light + ( 1 - $cover ) * 255;
 				++$seen;
 
-				if ( $cover < 0.15 ) {
+				if ( $cover < self::TINT ) {
 					++$clear;
-				} elseif ( $shown >= 165 && $shown <= 205 ) {
+				}
+
+				if ( $cover >= 0.15 && $shown >= 165 && $shown <= 205 ) {
 					// The stripes' light grey on white; the camera's darker grey is not counted.
 					++$striped;
 				}
@@ -659,18 +666,20 @@ final class PrintfulGuides {
 
 	/**
 	 * The templates as kept: the variants, the picture's address (only
-	 * Printful's file host, https) and the print area.
+	 * Printful's file host, https) and the print area. A product with no
+	 * templates of its own (a clear case) has the overlays of its phones.
 	 *
 	 * @param array<mixed> $rows Printful's templates.
 	 * @return list<array{ids: list<int>, url: string, placement: string, template_width: int, print_area_left: int, print_area_top: int, print_area_width: int, print_area_height: int}>
 	 */
 	public static function templates( array $rows ): array {
 		$kept = array();
+		$own  = array() !== array_filter( $rows, static fn( mixed $row ): bool => is_array( $row ) && 'template' === ( $row['role'] ?? 'template' ) );
 
 		foreach ( $rows as $row ) {
 			$url = is_array( $row ) && is_string( $row['image_url'] ?? null ) ? str_replace( ' ', '%20', $row['image_url'] ) : '';
 
-			if ( '' === $url || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || self::HOST !== wp_parse_url( $url, PHP_URL_HOST ) || 'template' !== ( $row['role'] ?? 'template' ) || ! is_array( $row['catalog_variant_ids'] ?? null ) ) {
+			if ( '' === $url || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || self::HOST !== wp_parse_url( $url, PHP_URL_HOST ) || ! ( 'template' === ( $row['role'] ?? 'template' ) || ( ! $own && PrintfulCatalog::overlay( $row ) ) ) || ! is_array( $row['catalog_variant_ids'] ?? null ) ) {
 				continue;
 			}
 

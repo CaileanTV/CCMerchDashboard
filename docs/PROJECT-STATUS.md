@@ -592,7 +592,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Version 3.0.3 – mobilcovers har altid alle finish (ADR-157, projektejerens ønske 2026-12-28)
 
 - [x] Reglen på serveren (nye, gemte, kopierede og indsendte designs), låst valg i designeren, tests, docs, oversættelse og versions-bump.
-- [ ] CI grøn; testpakke på stg; tag `v3.0.3` efter projektejerens OK.
+- [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
+- [ ] CI grøn; testpakke på stg (importér clear covers igen); tag `v3.0.3` efter projektejerens OK.
 
 ### Version 3.0.2 – "Se som creator" uden tilknyttet bruger (projektejerens ønske 2026-12-27)
 

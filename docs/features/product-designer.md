@@ -373,6 +373,10 @@ Fontmenuen i designeren og i alert-overlayets indstillinger viser hver font i si
 
 Når størrelserne er telefonmodeller, er "farverne" en finish (Glossy, Matte), og et design har dem altid alle. `DesignerVariations::every_color()` afgør det, og `DesignerVariations::colors()` tilføjer de manglende i `DesignerDrafts`. `DesignerSubmissions::submit()` afviser en kladde uden dem med `design_stale`. REST giver `every_color` på grundproduktet, og designeren viser farverne markeret og låst (`draftColors()` udfylder en gammel kladde, når den åbnes). Produkter i butikken ændres først ved næste godkendte ændring. En model får kun de finish og den skærmbeskyttelse, den er importeret i (`DesignerVariations::unmade()`).
 
+## Printfuls clear covers (ADR-158, 3.0.3, 2026-12-28)
+
+Clear covers (iPhone, Samsung og MagSafe) importeres som én modelside som de andre Printful-covers, men er deres eget grundprodukt med deres eget design. Printful har kun et gennemsigtigt billede af hver telefon (`role: primary`, `overlay`), og det bruges som modellens skabelon: kant og kamera ligger over designet. Arket er printområdet med lidt luft omkring. Siden er ikke `flat`, så printfilen er en PNG, der beholder det gennemsigtige. Har et UV-trykt cover ingen sådanne billeder, måles det på et foto som før. Clear covers importeret før 3.0.3 kan ikke lægges sammen og skal importeres igen.
+
 ## Adgang for creators (fase 80, ADR-142, 2026-12-13)
 - **Admin:** på grundproduktets side vælges under "Adgang for creators" mellem "Alle creators" (standard), "Ingen creators (skjult)" og "Udvalgte creators". De udvalgte vælges i en liste over creators, der kan søges i. Listen over grundprodukter viser "skjult for creators" eller antallet af udvalgte. Ændringen virker med det samme.
 - **De udvalgte gemmes,** også når "Alle creators" eller "Ingen creators" vælges. Et skift tilbage giver samme liste.

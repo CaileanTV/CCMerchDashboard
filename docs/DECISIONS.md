@@ -8821,3 +8821,24 @@ Udbydernes "farver" på et mobilcover er i virkeligheden en finish, fx Glossy og
 ## Consequences
 - Versioner, der allerede er godkendt eller venter på godkendelse, ændres ikke. Den manglende finish har hverken mockup eller godkendelse. De får den, når produktet ændres, sendes og godkendes.
 - Et mobilcover med rigtige farver får også alle farver.
+
+# ADR-158: Clear covers bruger Printfuls designområde pr. model
+
+## Date
+2026-12-28
+
+## Status
+Besluttet af projektejeren 2026-12-28 ("selve print området fylder ikke hele telefonen", "clear covers skal kunne designes på tværs af modeller"). Supplerer ADR-150.
+
+## Context
+Printfuls clear covers er UV-trykt og har ingen skabeloner med `role: template`. Importen behandlede dem derfor som et fotoprodukt: den målte printområdet på ét foto og brugte det til alle modeller. Printful har dog et billede pr. model (`role: primary`, `template_positioning: overlay`), som er gennemsigtigt på bagsiden og viser kant og kamera, sammen med modellens printområde.
+
+## Decision
+1. Et UV-trykt produkt, hvis størrelser er telefonmodeller, importeres som en modelside, når det har sådanne billeder. Ellers måles det som før.
+2. Billederne er modellernes skabeloner (`PrintfulGuides`). Et produkt med rigtige skabeloner bruger stadig kun dem.
+3. Siden er ikke `flat`: printfilen er en gennemsigtig PNG, så coveret kan ses, hvor der intet design er.
+4. Glasset er tonet på nogle modeller. En pixel, der dækker under 40 %, tæller derfor som gennemsigtig.
+5. Clear covers deler ikke side med Tough og Snap (projektejeren 2026-12-28).
+
+## Consequences
+- Clear covers importeret før skal importeres igen. Knappen "Læg sammen til én side med modeller" vises ikke på dem, for deres foto og målte område er forkerte.

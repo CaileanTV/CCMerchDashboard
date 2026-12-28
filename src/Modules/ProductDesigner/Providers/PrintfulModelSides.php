@@ -69,7 +69,8 @@ final class PrintfulModelSides {
 		foreach ( $base->views as $view ) {
 			$place = $placements[ $view->key ] ?? null;
 
-			if ( ! is_string( $place ) || '' === $place || array() !== $view->formats || '' !== $view->thread_pack ) {
+			// A clear case was imported on a photo with one measured area: it is imported again instead (ADR-158).
+			if ( ! $view->flat || ! is_string( $place ) || '' === $place || array() !== $view->formats || '' !== $view->thread_pack ) {
 				continue;
 			}
 

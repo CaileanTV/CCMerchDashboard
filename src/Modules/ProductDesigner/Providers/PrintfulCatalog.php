@@ -82,6 +82,17 @@ class PrintfulCatalog implements CatalogRenderer {
 	public const FLAT_TECHNIQUES = array( 'cut-sew', 'sublimation' );
 
 	/**
+	 * The technique of the clear phone cases (ADR-158): designed as a flat
+	 * phone case, but the case shows wherever the design does not.
+	 */
+	private const CLEAR_TECHNIQUE = 'uv';
+
+	/**
+	 * Room around a clear case's print area on its sheet, as a share of its width.
+	 */
+	private const CLEAR_ROOM = 0.08;
+
+	/**
 	 * Yarn colours need their own design; not offered yet.
 	 */
 	private const UNSUPPORTED_TECHNIQUE = 'knitwear';
@@ -377,16 +388,25 @@ class PrintfulCatalog implements CatalogRenderer {
 
 		unset( $group );
 
+		$styles = $this->api->mockup_styles( $id, self::REGION );
+		$models = PrintifyCatalog::phones( self::variant_map( $rows )[1] );
+		$clear  = array();
+
+		// ADR-158: each model of a clear case has its own template too. Without one it is photographed and measured as any other product.
+		if ( $models && self::CLEAR_TECHNIQUE === $technique ) {
+			$clear = self::model_sides( self::size_groups( $rows ), $styles, $technique, $this->api->mockup_templates( $id, self::REGION ), true );
+			$flat  = array() !== $clear;
+		}
+
 		$groups    = $flat ? self::size_groups( $rows ) : array( $rows );
 		$first     = $groups[0][0];
-		$styles    = $this->api->mockup_styles( $id, self::REGION );
-		$templates = $flat ? $this->api->mockup_templates( $id, self::REGION ) : array();
+		$templates = $flat && array() === $clear ? $this->api->mockup_templates( $id, self::REGION ) : array();
 		$sides     = array();
 		// Step 86.1 (ADR-150): a phone case is one model side; each model shows its own template (PrintfulGuides).
-		$phones = $flat && PrintifyCatalog::phones( self::variant_map( $rows )[1] );
+		$phones = $flat && $models;
 
 		if ( $phones ) {
-			$sides = self::model_sides( $groups, $styles, $technique, $templates );
+			$sides = array() === $clear ? self::model_sides( $groups, $styles, $technique, $templates ) : $clear;
 		}
 
 		// One base product for every size: a print size that follows the size gives each group of sizes its own sides (the owner's choice 2026-11-02).
@@ -978,14 +998,18 @@ class PrintfulCatalog implements CatalogRenderer {
 	 * that has the placement,
 	 * so there is room around the print area for the labels of each model's
 	 * own template; the first model's picture is not used (`sheet_only`).
+	 * A clear case (ADR-158) has only the overlay of each phone, without
+	 * labels, so its sheet is the print area with a little room around it,
+	 * and its print files keep what is see-through (`see_through`).
 	 *
 	 * @param list<non-empty-list<array<mixed>>> $groups    Variants with the same print sizes.
 	 * @param array<mixed>                       $styles    Mockup styles by placement.
 	 * @param string                             $technique The product's technique.
 	 * @param array<mixed>                       $templates Mockup templates.
-	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, style: int, template: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}, sizes: list<string>, formats: array<string, array{width_mm: float, height_mm: float}>, sheet_only: true}>
+	 * @param bool                               $clear     Whether it is a clear case.
+	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, style: int, template: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}, sizes: list<string>, formats: array<string, array{width_mm: float, height_mm: float}>, sheet_only: true, see_through?: true}>
 	 */
-	private static function model_sides( array $groups, array $styles, string $technique, array $templates ): array {
+	private static function model_sides( array $groups, array $styles, string $technique, array $templates, bool $clear = false ): array {
 		$pixels = array();
 
 		foreach ( $groups as $members ) {
@@ -1004,7 +1028,7 @@ class PrintfulCatalog implements CatalogRenderer {
 		$found = array();
 
 		foreach ( $groups as $members ) {
-			foreach ( self::with_templates( self::sides_v2( $members[0], $styles, $technique, true ), $templates, (int) ( $members[0]['id'] ?? 0 ) ) as $side ) {
+			foreach ( self::with_templates( self::sides_v2( $members[0], $styles, $technique, true ), $templates, (int) ( $members[0]['id'] ?? 0 ), $clear ) as $side ) {
 				$found[ $side['placement'] ] ??= $side;
 			}
 		}
@@ -1016,6 +1040,25 @@ class PrintfulCatalog implements CatalogRenderer {
 
 			if ( array() === $model['formats'] ) {
 				continue;
+			}
+
+			if ( $clear ) {
+				$room = (int) round( $side['area']['width'] * self::CLEAR_ROOM );
+				$side = array_merge(
+					$side,
+					array(
+						'template_width'  => $side['area']['width'] + 2 * $room,
+						'template_height' => $side['area']['height'] + 2 * $room,
+						'area'            => array_merge(
+							$side['area'],
+							array(
+								'x' => $room,
+								'y' => $room,
+							)
+						),
+						'see_through'     => true,
+					)
+				);
 			}
 
 			$sides[] = array_merge(
@@ -1514,9 +1557,10 @@ class PrintfulCatalog implements CatalogRenderer {
 	 * @param list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, style: int}> $sides   Sides.
 	 * @param array<mixed>                                                                                                                                  $rows    Mockup templates.
 	 * @param int                                                                                                                                           $variant Variant.
+	 * @param bool                                                                                                                                          $clear   Whether it is a clear case: its overlays (`primary`) are its templates.
 	 * @return list<array{placement: string, name: string, width_mm: int, height_mm: int, dpi: int, width: int, height: int, technique: string, style: int, template: string, template_width: int, template_height: int, area: array{x: int, y: int, width: int, height: int}}>
 	 */
-	private static function with_templates( array $sides, array $rows, int $variant ): array {
+	private static function with_templates( array $sides, array $rows, int $variant, bool $clear = false ): array {
 		$found = array();
 
 		foreach ( $rows as $row ) {
@@ -1524,7 +1568,7 @@ class PrintfulCatalog implements CatalogRenderer {
 			$url       = is_array( $row ) && is_string( $row['image_url'] ?? null ) ? $row['image_url'] : '';
 			$ids       = is_array( $row ) && is_array( $row['catalog_variant_ids'] ?? null ) ? array_map( 'intval', $row['catalog_variant_ids'] ) : array();
 
-			if ( '' !== $placement && 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) && 'template' === ( $row['role'] ?? '' ) && in_array( $variant, $ids, true ) ) {
+			if ( '' !== $placement && 'https' === wp_parse_url( $url, PHP_URL_SCHEME ) && ( 'template' === ( $row['role'] ?? '' ) || ( $clear && self::overlay( $row ) ) ) && in_array( $variant, $ids, true ) ) {
 				// A PNG goes before another format (ADR-114).
 				if ( ! isset( $found[ $placement ] ) || ( ! self::png_url( (string) $found[ $placement ]['image_url'] ) && self::png_url( $url ) ) ) {
 					$found[ $placement ] = $row;
@@ -1560,6 +1604,16 @@ class PrintfulCatalog implements CatalogRenderer {
 		}
 
 		return $kept;
+	}
+
+	/**
+	 * Whether a template is the picture of a phone that lies over the
+	 * design (a clear case has no other, ADR-158).
+	 *
+	 * @param array<mixed> $row Mockup template.
+	 */
+	public static function overlay( array $row ): bool {
+		return 'primary' === ( $row['role'] ?? '' ) && 'overlay' === ( $row['template_positioning'] ?? '' );
 	}
 
 	/**
