@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
+use MerchBoard\Modules\ProductDesigner\Bases\ModelFrames;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulMockups;
 use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -23,6 +24,21 @@ final class PrintfulPositionTest extends TestCase {
 		self::assertLessThanOrEqual( 1.2533, $position['left'] + $position['width'] );
 		self::assertEqualsWithDelta( 189 / 77, $position['width'] / $position['height'], 0.001, 'Printful refused 2.45 against 2.52 (stg 2026-12-17).' );
 		self::assertGreaterThan( 1.2533 - 0.06, $position['width'] );
+	}
+
+	public function test_a_phone_model_s_file_fills_its_whole_print_area(): void {
+		// Printful's print sizes of its phone cases (2026-12-28), as an import keeps them.
+		foreach ( array( array( 2.93, 6.1 ), array( 3.12, 6.5 ), array( 4.64, 7.4 ), array( 5.71, 7.4 ), array( 4.65, 7.68 ), array( 4.43, 7.32 ), array( 4.49, 7.56 ) ) as [ $width, $height ] ) {
+			$model    = ModelFrames::formats( array( 'iPhone 15' => array( (int) round( $width * 300 ), (int) round( $height * 300 ) ) ), 300 )['formats']['iPhone 15'];
+			$position = PrintfulMockups::model_position( $model['width_mm'], $model['height_mm'], (int) round( $width * 300 ), (int) round( $height * 300 ) );
+
+			self::assertEqualsWithDelta( array( $width, $height, 0.0, 0.0 ), array_values( $position ), 0.00001, "{$width}\" × {$height}\"" );
+		}
+
+		$other = PrintfulMockups::model_position( 74.4, 154.9, 1000, 1000 );
+
+		self::assertSame( $other['width'], $other['height'], 'A file of another shape keeps it.' );
+		self::assertEqualsWithDelta( ( 6.1 - 2.93 ) / 2, $other['top'], 0.001 );
 	}
 
 	public function test_every_area_takes_the_layer_in_its_files_shape_inside_the_area(): void {

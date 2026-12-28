@@ -8839,6 +8839,7 @@ Printfuls clear covers er UV-trykt og har ingen skabeloner med `role: template`.
 3. Siden er ikke `flat`: printfilen er en gennemsigtig PNG, så coveret kan ses, hvor der intet design er.
 4. Glasset er tonet på nogle modeller. En pixel, der dækker under 40 %, tæller derfor som gennemsigtig.
 5. Clear covers deler ikke side med Tough og Snap (projektejeren 2026-12-28).
+6. Mockups af alle Printfuls telefoncovers fylder modellens printområde helt (`PrintfulMockups::model_position()`). Målene sendes i Printfuls egne hundrededele af en tomme. Før blev de rundet til hele mm, så designet blev op til 1,2 % for lille.
 
 ## Consequences
 - Clear covers importeret før skal importeres igen. Knappen "Læg sammen til én side med modeller" vises ikke på dem, for deres foto og målte område er forkerte.

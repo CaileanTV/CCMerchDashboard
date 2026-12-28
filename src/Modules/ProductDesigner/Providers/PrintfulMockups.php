@@ -79,6 +79,11 @@ class PrintfulMockups {
 	private const MM_ROUNDING = 0.5;
 
 	/**
+	 * How far a file's shape may be from its model's area and still fill it: whole pixels (Printful allows 2 %).
+	 */
+	private const SAME_SHAPE = 0.005;
+
+	/**
 	 * The side of a flat version's one task (it holds every used side).
 	 */
 	public const TASK_SIDE = 'all';
@@ -901,7 +906,7 @@ class PrintfulMockups {
 	 * @param array                $provider The base product's provider data.
 	 * @param string               $part     The design's id (ADR-096); SHARED for the shared design.
 	 * @param string               $model    The phone model a model side's frame is cut for (phase 86); '' for none.
-	 * @return list<array{key: string, placement: string, technique: string, url: string, width: int, height: int, width_mm: int, height_mm: int}>
+	 * @return list<array{key: string, placement: string, technique: string, url: string, width: int, height: int, position: array{width: float, height: float, top: float, left: float}}>
 	 */
 	private function task_sides( int $id, string $side, array $version, BaseProduct $base, array $provider, string $part = ColorDesigns::SHARED, string $model = '' ): array {
 		$prints = SubmissionFiles::prints( SubmissionFiles::decode( is_string( $version['files'] ) ? $version['files'] : null ) )[ $part ] ?? array();
@@ -943,8 +948,7 @@ class PrintfulMockups {
 				'url'       => SignedPrintFiles::url( $id, $view->key, null, $part, $model_side ? $model : '' ),
 				'width'     => $width,
 				'height'    => $height,
-				'width_mm'  => $model_side ? (int) round( $view->formats[ $model ]['width_mm'] ) : $view->width_mm,
-				'height_mm' => $model_side ? (int) round( $view->formats[ $model ]['height_mm'] ) : $view->height_mm,
+				'position'  => $model_side ? self::model_position( $view->formats[ $model ]['width_mm'], $view->formats[ $model ]['height_mm'], $width, $height ) : self::position( $view->width_mm, $view->height_mm, $width, $height ),
 			);
 		}
 
@@ -983,14 +987,43 @@ class PrintfulMockups {
 	}
 
 	/**
+	 * A layer that fills a phone model's print area exactly, as Printful's
+	 * own designer does (ADR-158): a model keeps its print size in tenths of
+	 * a mm, and Printful's areas are in hundredths of an inch, so the exact
+	 * area is known. A file of another shape (drawn before the sides were
+	 * merged) keeps its shape, centred in the area.
+	 *
+	 * @param float $width_mm  The model's print width in mm.
+	 * @param float $height_mm The model's print height in mm.
+	 * @param int   $width_px  The file's width in px.
+	 * @param int   $height_px The file's height in px.
+	 * @return array{width: float, height: float, top: float, left: float}
+	 */
+	public static function model_position( float $width_mm, float $height_mm, int $width_px, int $height_px ): array {
+		$area_w = max( 0.01, round( $width_mm / 25.4, 2 ) );
+		$area_h = max( 0.01, round( $height_mm / 25.4, 2 ) );
+		$shape  = max( 1, $width_px ) / max( 1, $height_px );
+		$fills  = abs( $shape / ( $area_w / $area_h ) - 1 ) <= self::SAME_SHAPE;
+		$width  = $fills ? $area_w : floor( min( $area_w, $area_h * $shape ) * 10000 ) / 10000;
+		$height = $fills ? $area_h : floor( $width / $shape * 10000 ) / 10000;
+
+		return array(
+			'width'  => $width,
+			'height' => $height,
+			'top'    => floor( ( $area_h - $height ) / 2 * 10000 ) / 10000,
+			'left'   => floor( ( $area_w - $width ) / 2 * 10000 ) / 10000,
+		);
+	}
+
+	/**
 	 * The body of a v2 task. A layer's position is in inches.
 	 *
 	 * @phpstan-param array{photos: list<string>, options: array<mixed>} $provider
 	 *
-	 * @param int                                                                                                                                  $product  Printful product.
-	 * @param int[]                                                                                                                                $variants Variants.
-	 * @param array<array{key: string, placement: string, technique: string, url: string, width: int, height: int, width_mm: int, height_mm: int}> $sides    Sides.
-	 * @param array                                                                                                                                $provider The base product's provider data.
+	 * @param int                                                                                                                                                                          $product  Printful product.
+	 * @param int[]                                                                                                                                                                        $variants Variants.
+	 * @param array<array{key: string, placement: string, technique: string, url: string, width: int, height: int, position: array{width: float, height: float, top: float, left: float}}> $sides    Sides.
+	 * @param array                                                                                                                                                                        $provider The base product's provider data.
 	 * @return array<string, mixed>
 	 */
 	private static function task_v2( int $product, array $variants, array $sides, array $provider ): array {
@@ -1006,7 +1039,7 @@ class PrintfulMockups {
 						array(
 							'type'     => 'file',
 							'url'      => $side['url'],
-							'position' => self::position( $side['width_mm'], $side['height_mm'], $side['width'], $side['height'] ),
+							'position' => $side['position'],
 						),
 					),
 				),

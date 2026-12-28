@@ -17,6 +17,7 @@ use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use ReflectionClass;
 use WC_Cart;
 use WC_Coupon;
 use WC_Discounts;
@@ -55,7 +56,7 @@ final class OfflineCreatorsTest extends TestCase {
 	public function test_an_order_keeps_the_code(): void {
 		$this->wpdb->var = '7';
 
-		self::assertTrue( $this->offline->coupon( true, new WC_Coupon( 'NOVA10' ), new WC_Discounts( $this->createStub( WC_Order::class ) ) ) );
+		self::assertTrue( $this->offline->coupon( true, new WC_Coupon( 'NOVA10' ), new WC_Discounts( ( new ReflectionClass( WC_Order::class ) )->newInstanceWithoutConstructor() ) ) );
 		self::assertSame( array(), $this->wpdb->prepared, 'Not even looked up.' );
 	}
 
