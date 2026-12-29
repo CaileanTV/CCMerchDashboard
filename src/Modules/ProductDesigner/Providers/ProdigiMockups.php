@@ -83,7 +83,17 @@ class ProdigiMockups {
 
 	private const POLL_DELAY = 30;
 
-	private const MAX_POLLS = 40;
+	/**
+	 * Rounds before the task gives up, whatever the time; MAX_WAIT ends it
+	 * first (2026-12-29: 40 rounds of 10 s while Prodigi made an asset's
+	 * previews ended a mousemat's task after some 7 minutes).
+	 */
+	private const MAX_POLLS = 200;
+
+	/**
+	 * Seconds from the task's first round before it gives up (2026-12-29).
+	 */
+	private const MAX_WAIT = 30 * MINUTE_IN_SECONDS;
 
 	// Calls in a row without any answer (a timeout or a dropped connection) before the task gives up (phase 64).
 	private const UNREACHABLE_TRIES = 3;
@@ -826,12 +836,14 @@ class ProdigiMockups {
 	 * comes with the key of its scene's shape (phase 63); a reference's
 	 * mockup is under SHAPE by that key, and one that failed is left out.
 	 *
-	 * @param array<string, mixed> $map What the preview or task keeps.
-	 * @param bool                 $late Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
+	 * @param array<string, mixed> $map     What the preview or task keeps.
+	 * @param bool                 $late    Whether SHAPE_PATIENCE rounds have passed: a reference not done is left out (phase 63).
+	 * @param bool                 $give_up Whether the task's time is up: a mockup not done is left out like one Prodigi has none of (2026-12-29).
+	 * @param string[]             $hung    Set to "SKU scene: status" of each mockup left out so.
 	 * @return array<string, array<string, array{url: string, shape: string}>>|null
 	 * @throws ProdigiException When Prodigi refuses or fails, or a mockup failed.
 	 */
-	private function finished( array $map, bool $late = false ): ?array {
+	private function finished( array $map, bool $late = false, bool $give_up = false, array &$hung = array() ): ?array {
 		$made   = is_array( $map['made'] ?? null ) ? $map['made'] : array();
 		$seen   = array();
 		$urls   = array();
@@ -871,7 +883,11 @@ class ProdigiMockups {
 
 				// A reference still not done after SHAPE_PATIENCE rounds is left out (review 63).
 				if ( ! $done && 'failed' !== $status && ! ( $shape && $late ) ) {
-					return null;
+					if ( ! $give_up ) {
+						return null;
+					}
+
+					$hung[] = ( is_array( $entry ) ? (string) ( $entry['sku'] ?? '' ) . ' ' . (string) ( $entry['scene'] ?? '' ) : '' ) . ': ' . ( '' === (string) $status ? '?' : (string) $status );
 				}
 
 				$seen[ $key ] = $done ? $url : null;
@@ -1271,6 +1287,8 @@ class ProdigiMockups {
 
 		$map = json_decode( (string) $task['result'], true );
 		$map = is_array( $map ) ? $map : array();
+		// The task's first round: MAX_WAIT counts from here (2026-12-29).
+		$map['since'] = is_int( $map['since'] ?? null ) ? $map['since'] : time();
 		// After SHAPE_PATIENCE rounds, a reference still not done is left out: its scene keeps the backdrop (review 63).
 		$late = (int) $task['attempts'] >= self::SHAPE_PATIENCE;
 
@@ -1300,9 +1318,27 @@ class ProdigiMockups {
 		// A round that got its answers starts the count of calls without an answer over (phase 64).
 		unset( $map['unreachable'] );
 
-		if ( self::MAX_POLLS <= $attempts ) {
+		if ( self::MAX_POLLS <= $attempts || time() - $map['since'] >= self::MAX_WAIT ) {
+			$hung = array();
+
+			// Scenes Prodigi never finishes are left out when others of the design are done (2026-12-29).
+			if ( 'mockups' === $phase && $this->use_finished( $id, $map, $hung ) ) {
+				$this->clean_up( $task );
+				$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::DONE, 'attempts' => $attempts ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				$this->products->set_mockup_state( $id, PrintfulMockups::READY );
+				$this->logger->warning(
+					'Prodigi never finished some mockups of a design; the finished ones are used and the creator\'s images stay for the rest.',
+					array(
+						'version_id' => $id,
+						'hung'       => $hung,
+					)
+				);
+
+				return;
+			}
+
 			$this->tasks->update( (int) $task['id'], array( 'status' => ProviderTaskRepository::FAILED, 'attempts' => $attempts, 'error' => 'timeout', 'result' => (string) wp_json_encode( $map ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-			$this->failed( $id, 'task' );
+			$this->failed( $id, 'task', $this->waiting_for( $map, $hung ) );
 
 			return;
 		}
@@ -2121,13 +2157,80 @@ class ProdigiMockups {
 	}
 
 	/**
+	 * When the task's time is up: stores the mockups Prodigi finished and
+	 * leaves out those it never finished; false when none of the design's is
+	 * finished or they cannot be stored now (2026-12-29).
+	 *
+	 * @param int                  $id   Version.
+	 * @param array<string, mixed> $map  What the task keeps.
+	 * @param string[]             $hung Set to "SKU scene: status" of each mockup left out.
+	 * @throws DatabaseException When it cannot be stored.
+	 * @throws DesignerException When a mockup is not a valid image.
+	 */
+	private function use_finished( int $id, array $map, array &$hung ): bool {
+		try {
+			$urls = $this->finished( $map, true, true, $hung );
+
+			if ( null === $urls || array() === array_diff_key( $urls, array( self::SHAPE => true ) ) ) {
+				return false;
+			}
+
+			$this->store( $id, $urls, true );
+		} catch ( ProdigiException ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * What the task was still waiting for when its time was up, for the log:
+	 * its phase, the mockups not finished, or the status of each print file
+	 * at Prodigi; never throws (2026-12-29).
+	 *
+	 * @param array<string, mixed> $map  What the task keeps.
+	 * @param string[]             $hung "SKU scene: status" of the mockups not finished.
+	 * @return array<string, mixed>
+	 */
+	private function waiting_for( array $map, array $hung ): array {
+		$phase  = (string) ( $map['phase'] ?? '' );
+		$detail = array(
+			'phase'   => $phase,
+			'minutes' => (int) round( ( time() - (int) ( $map['since'] ?? time() ) ) / MINUTE_IN_SECONDS ),
+		);
+
+		if ( array() !== $hung ) {
+			$detail['hung'] = $hung;
+		}
+
+		if ( 'mockups' !== $phase ) {
+			$assets = array();
+
+			foreach ( is_array( $map['assets'] ?? null ) ? $map['assets'] : array() as $key => $asset ) {
+				try {
+					$assets[ (string) $key ] = $this->api->asset_status( (string) $asset );
+				} catch ( ProdigiException $e ) {
+					$assets[ (string) $key ] = $e->reason();
+				}
+			}
+
+			$detail['assets'] = $assets;
+			// Mockups asked for while Prodigi still made the assets' previews (409 asset_not_ready).
+			$detail['previews'] = isset( $map['made'] );
+		}
+
+		return $detail;
+	}
+
+	/**
 	 * Marks the mockups failed, deletes what was saved and tells the
 	 * administrator once.
 	 *
-	 * @param int    $id     Version.
-	 * @param string $reason Reason.
+	 * @param int                  $id     Version.
+	 * @param string               $reason Reason.
+	 * @param array<string, mixed> $detail What the log adds (2026-12-29).
 	 */
-	private function failed( int $id, string $reason ): void {
+	private function failed( int $id, string $reason, array $detail = array() ): void {
 		try {
 			$task = $this->task( $id );
 
@@ -2147,7 +2250,7 @@ class ProdigiMockups {
 			array(
 				'version_id' => $id,
 				'reason'     => $reason,
-			)
+			) + $detail
 		);
 
 		if ( null !== $version ) {

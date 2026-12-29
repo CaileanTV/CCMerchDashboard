@@ -1137,6 +1137,84 @@ final class ProdigiTest extends IntegrationTestCase {
 		self::assertStringNotContainsString( self::KEY, (string) wp_json_encode( $log->entries ) );
 	}
 
+	public function test_a_scene_prodigi_never_finishes_is_left_out_when_the_time_is_up_and_the_finished_ones_are_used(): void {
+		$this->list_scenes( array( 'HeadOn', 'Angled' ) );
+		$version = $this->submit();
+		$log     = new RecordingLogger();
+		$mockups = $this->mockups( $log );
+		$base    = (int) ( $this->products->version( $version )['base_id'] ?? 0 );
+		$made    = 0;
+		$notices = 0;
+		$count   = static function () use ( &$notices ): void {
+			++$notices;
+		};
+
+		$this->base_service()->set_prodigi_scenes( $base, array( 'HeadOn', 'Angled' ) );
+
+		// The owner on stg, 2026-12-29: a mousemat's mockups ended "failed" after Prodigi never finished.
+		$this->answers[ 'POST ' . self::API . '/assets/asset1/mockups:fromConfig' ] = static function () use ( &$made ): array {
+			return self::answer( array( 'data' => array( 'id' => 'mock' . ( ++$made ), 'status' => 'pending' ) ), 202 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		};
+		$this->answers[ 'GET ' . self::API . '/assets/asset1/mockups/mock2' ]       = self::answer( array( 'data' => array( 'status' => 'processing' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->answers[ 'DELETE ' . self::API . '/assets/asset1/mockups/mock2' ]    = self::answer( array(), 204 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		add_action( 'merchboard_notify', $count );
+
+		try {
+			$mockups->submitted( $version );
+			$this->drain( $mockups );
+
+			self::assertSame( PrintfulMockups::RUNNING, $this->products->version( $version )['mockup_state'] ?? null, 'Still waiting while there is time.' );
+
+			$this->time_up( $version );
+			$this->drain( $mockups );
+		} finally {
+			remove_action( 'merchboard_notify', $count );
+		}
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null, 'The finished scene is used.' );
+		self::assertSame( 0, $notices, 'Not a failure: nobody is told.' );
+
+		$files = SubmissionFiles::decode( (string) ( $this->products->version( $version )['files'] ?? '' ) );
+
+		self::assertSame( 300, $files['mockups']['front']['white']['width'] ?? 0, 'HeadOn replaces the side\'s image.' );
+		self::assertArrayNotHasKey( SubmissionFiles::SCENE . '0', $files['mockups'], 'No image of the scene never finished.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock2' ), 'The unfinished mockup is deleted too.' );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+
+		$warning = $log->at( 'warning' )[0] ?? array();
+
+		self::assertStringStartsWith( 'Prodigi never finished some mockups of a design', (string) ( $warning['message'] ?? '' ) );
+		self::assertSame( array( 'TEE-S Angled: processing' ), $warning['context']['hung'] ?? null, 'The log says which SKU and scene hung.' );
+	}
+
+	public function test_a_print_file_prodigi_never_makes_ready_fails_when_the_time_is_up_and_the_log_says_so(): void {
+		$version = $this->submit();
+		$log     = new RecordingLogger();
+		$mockups = $this->mockups( $log );
+
+		$this->answers[ 'GET ' . self::API . '/assets/asset1' ] = self::answer( array( 'data' => array( 'id' => 'asset1', 'status' => 'processing' ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::RUNNING, $this->products->version( $version )['mockup_state'] ?? null, 'Twenty rounds are not the end: the time is (2026-12-29).' );
+
+		$this->time_up( $version );
+		$this->drain( $mockups );
+
+		self::assertSame( PrintfulMockups::FAILED, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
+
+		$warning = $log->at( 'warning' )[0] ?? array();
+
+		self::assertSame( 'Prodigi could not make the mockups of a design; the creator\'s images stay.', $warning['message'] ?? null );
+		self::assertSame( 'task', $warning['context']['reason'] ?? null );
+		self::assertSame( 'assets', $warning['context']['phase'] ?? null );
+		self::assertSame( array( 'front' => 'processing' ), $warning['context']['assets'] ?? null, 'The log says the print file was never ready.' );
+		self::assertGreaterThanOrEqual( 30, $warning['context']['minutes'] ?? 0 );
+	}
+
 	public function test_the_catalog_gets_prodigi_s_photo_of_the_blank_product_and_nothing_stays_at_prodigi(): void {
 		$id     = $this->import();
 		$photos = $this->catalog_photos();
@@ -3139,6 +3217,25 @@ final class ProdigiTest extends IntegrationTestCase {
 		$submissions->submit( $creator, $product );
 
 		return (int) ( $this->products->pending( $product )['id'] ?? 0 );
+	}
+
+	/**
+	 * Moves the start of a version's mockup task more than half an hour back,
+	 * so its next round finds the time up.
+	 *
+	 * @param int $version Version.
+	 */
+	private function time_up( int $version ): void {
+		$tasks = new ProviderTaskRepository( $this->wpdb );
+
+		foreach ( $tasks->for_version( $version ) as $task ) {
+			$map = json_decode( (string) $task['result'], true );
+
+			self::assertIsArray( $map );
+			self::assertIsInt( $map['since'] ?? null, 'The task keeps its first round.' );
+			$map['since'] = time() - 31 * MINUTE_IN_SECONDS;
+			$tasks->update( (int) $task['id'], array( 'result' => (string) wp_json_encode( $map ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		}
 	}
 
 	/**
