@@ -4,6 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.0.4] - 2026-12-29
+
+Rettelse. Ingen databaseændringer.
+
+- **Rettet:** Prodigis mockups af et design (fx musemåtten) endte som "Printudbyderen kunne ikke lave mockups", når Prodigi var længe om dem. Jobbet gav op efter 40 runder, og mens Prodigi lavede printfilens forhåndsbilleder, varede hver runde kun 10 sekunder, så det kunne slutte efter cirka 7 minutter. Nu venter det op til 30 minutter. Bliver nogle scener stadig ikke færdige, bruges dem, der blev færdige, og creatorens billede bliver stående for resten. Mockups fejler kun, hvis ingen af designets scener blev færdige.
+- **Ændret:** når Prodigis mockups opgives, skriver loggen, hvad der manglede: SKU, scene og status for hver mockup, der ikke blev færdig, eller printfilernes status hos Prodigi.
+
 ## [3.0.3] - 2026-12-28
 
 Ingen databaseændringer.

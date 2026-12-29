@@ -6007,6 +6007,7 @@ Kendt grænse: oversigten læser højst 1.000 produkter (Prodigi har 275).
 **Beslutning 2026-12-01 (fase 64, version 2.9.0):** tre designs på live fik `prodigi_failed` med tom detalje på `POST …/mockups:fromConfig`, fordi kaldet aldrig fik et HTTP-svar (timeout eller afbrudt forbindelse), og opgaven opgav ved første forsøg. Nu:
 - WordPress' egen fejlbesked logges som detalje (højst 300 tegn, nøglen erstattes af `[redacted]`).
 - Et kald uden svar prøves igen efter 30 sekunder, højst 3 gange i træk pr. opgave. En runde med svar nulstiller tællingen, og `MAX_POLLS` begrænser stadig hele opgaven.
+- **Statusnote 2026-12-29 (3.0.4):** Prodigis mockupopgave opgives efter 30 minutter fra første runde (`MAX_WAIT`); `MAX_POLLS` (200) er kun et loft over runderne. Før gav den op efter 40 runder, og runder på 10 sekunder, mens Prodigi lavede printfilens forhåndsbilleder, kunne slutte den efter cirka 7 minutter. Er tiden gået, bruges de færdige mockups, og dem, Prodigi aldrig gjorde færdige, udelades som en scene uden mockup. Opgaven fejler kun, hvis ingen af designets er færdige, og loggen nævner SKU, scene og status eller printfilernes status.
 - `fromConfig` får 30 sekunders timeout (andre kald 15).
 - Fik Prodigi et kald, hvis svar gik tabt, kan en ekstra mockup blive liggende hos Prodigi. Det accepteres.
 
