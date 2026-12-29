@@ -887,7 +887,9 @@ class ProdigiMockups {
 						return null;
 					}
 
-					$hung[] = ( is_array( $entry ) ? (string) ( $entry['sku'] ?? '' ) . ' ' . (string) ( $entry['scene'] ?? '' ) : '' ) . ': ' . ( '' === (string) $status ? '?' : (string) $status );
+					// The key is asset|SKU|print area|scene (mockup_key()).
+					$parts  = explode( '|', $key, 4 ) + array( '', '', '', '' );
+					$hung[] = trim( $parts[1] . ' ' . $parts[3] ) . ': ' . ( '' === (string) $status ? '?' : (string) $status );
 				}
 
 				$seen[ $key ] = $done ? $url : null;
