@@ -61,6 +61,12 @@ describe( 'naming and measuring', () => {
 		expect( fits( { width: 991, height: 1001 }, big ) ).toBe( true );
 		expect( fits( { width: 990, height: 1001 }, big ) ).toBe( false );
 		expect( fits( { width: 800, height: 1001 }, big ) ).toBe( false );
+
+		// Always up to 5 px each way, also on a small side.
+		const small = { width: 300, height: 300 };
+
+		expect( fits( { width: 295, height: 305 }, small ) ).toBe( true );
+		expect( fits( { width: 294, height: 300 }, small ) ).toBe( false );
 	} );
 
 	it( 'adds only the colours the field lacks, whatever their case', () => {

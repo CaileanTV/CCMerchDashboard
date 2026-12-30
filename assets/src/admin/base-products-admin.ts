@@ -334,9 +334,11 @@ async function importBoards(
 			: ( sides.find(
 					( one ) => one !== '' && one.toLowerCase() === written
 				) ?? ( await askSide( status, sides ) ) );
+	const stored = templateSize( form, index );
 	const { files, area, warnings } = await boardPhotos(
 		document,
 		all.filter( ( one ) => one.side.toLowerCase() === side.toLowerCase() ),
+		stored,
 		decodePicture,
 		( done, count ) => {
 			status.textContent = sprintf(
@@ -348,13 +350,12 @@ async function importBoards(
 		}
 	);
 	const [ first ] = files;
-	const stored = templateSize( form, index );
 
 	// The print area would lie in another picture than the side's own.
 	if (
 		first !== undefined &&
 		stored !== null &&
-		! fits( first.image, stored )
+		! files.some( ( { image } ) => fits( image, stored ) )
 	) {
 		status.textContent = sprintf(
 			/* translators: 1: the document's width in px, 2: its height, 3: the side's width in px, 4: its height. */

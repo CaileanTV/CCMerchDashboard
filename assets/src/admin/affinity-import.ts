@@ -15,7 +15,8 @@ import type { Layer, Psd } from 'ag-psd';
 import type { Pixels } from '../dashboard/sections/designer/scene';
 import { AffinityFile } from './affinity';
 import type { AfBoard, AfLayer, Decode } from './affinity';
-import { colorOfFile } from './color-photos';
+import { colorOfFile, fits, targetSize } from './color-photos';
+import type { PhotoSize } from './color-photos';
 import { sceneFromPsd } from './psd-scene';
 import type { PsdScene } from './psd-scene';
 import {
@@ -195,22 +196,37 @@ export function sidesOf( boards: readonly ColorBoard[] ): string[] {
 
 /**
  * The photos of one side and the print area its design has. The first artboard
- * of a colour is used.
+ * of a colour is used. Artboards may be a few pixels off each other: their
+ * photos are centred on the side's size, and the print area moves with them.
  *
  * @param file     The document.
  * @param boards   The side's artboards.
+ * @param stored   The size of the side's stored template, or null.
  * @param decode   Makes a placed picture's bytes into pixels.
  * @param progress Told how many are done.
  */
 export async function boardPhotos(
 	file: AffinityFile,
 	boards: readonly ColorBoard[],
+	stored: PhotoSize | null,
 	decode: Decode,
 	progress: ( done: number, all: number ) => void = () => undefined
 ): Promise< BoardPhotos > {
 	const files: { color: string; image: Rgba }[] = [];
 	const warnings: string[] = [];
 	const seen = new Set< string >();
+	const target = targetSize(
+		boards
+			.filter(
+				( { color }, index ) =>
+					boards.findIndex(
+						( one ) =>
+							one.color.toLowerCase() === color.toLowerCase()
+					) === index
+			)
+			.map( ( { board } ) => board ),
+		stored
+	);
 	let area: PrintArea | null = null;
 
 	for ( const [
@@ -233,11 +249,22 @@ export async function boardPhotos(
 		files.push( { color, image: await file.draw( board, photo, decode ) } );
 		file.forget();
 
-		if ( area === null && design !== null ) {
+		if (
+			area === null &&
+			design !== null &&
+			target !== null &&
+			fits( board, target )
+		) {
+			const { quad } = await file.frame( design );
+			const across = Math.round( ( target.width - board.width ) / 2 );
+			const down = Math.round( ( target.height - board.height ) / 2 );
+
 			area = boxOf(
-				( await file.frame( design ) ).quad,
-				board.width,
-				board.height
+				quad.map(
+					( value, at ) => value + ( at % 2 === 0 ? across : down )
+				),
+				target.width,
+				target.height
 			);
 		}
 	}

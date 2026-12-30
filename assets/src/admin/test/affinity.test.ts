@@ -435,7 +435,12 @@ describe( 'affinity', () => {
 		);
 		expect( sidesOf( boards ) ).toEqual( [ 'Forside', 'Bagside' ] );
 
-		const front = await boardPhotos( file, boards.slice( 0, 2 ), decode );
+		const front = await boardPhotos(
+			file,
+			boards.slice( 0, 2 ),
+			null,
+			decode
+		);
 
 		expect( front.files.map( ( { color } ) => color ) ).toEqual( [
 			'Navy',
@@ -444,13 +449,32 @@ describe( 'affinity', () => {
 		// The placed page's middle is at 20, 16, at half its size.
 		expect( front.area ).toEqual( { x: 10, y: 11, width: 20, height: 10 } );
 
+		// A few pixels off the side's size: the area moves with the centred photo.
+		const near = await boardPhotos(
+			file,
+			boards.slice( 0, 1 ),
+			{ width: 44, height: 38 },
+			decode
+		);
+
+		expect( near.area ).toEqual( { x: 12, y: 10, width: 20, height: 10 } );
+
+		const far = await boardPhotos(
+			file,
+			boards.slice( 0, 1 ),
+			{ width: 46, height: 40 },
+			decode
+		);
+
+		expect( far.area ).toBeNull();
+
 		const image = front.files[ 0 ]?.image as Pixels;
 
 		expect( [ image.width, image.height ] ).toEqual( [ 40, 40 ] );
 		expect( pixel( image, 3, 4 ) ).toEqual( [ 7, 0, 255, 255 ] );
 		expect( pixel( image, 12, 4 )[ 3 ] ).toBe( 0 );
 
-		const back = await boardPhotos( file, boards.slice( 2 ), decode );
+		const back = await boardPhotos( file, boards.slice( 2 ), null, decode );
 
 		expect( back.area ).toBeNull();
 		expect( pixel( back.files[ 0 ]?.image as Pixels, 20, 20 ) ).toEqual( [
@@ -478,7 +502,8 @@ describe( 'affinity', () => {
 		);
 
 		expect(
-			( await boardPhotos( file, colorBoards( file ), decode ) ).warnings
+			( await boardPhotos( file, colorBoards( file ), null, decode ) )
+				.warnings
 		).toEqual( [ 'Navy' ] );
 	} );
 

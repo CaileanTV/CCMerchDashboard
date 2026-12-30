@@ -125,6 +125,7 @@ Designer har to faner. "Mine designs" vises først, når creatoren har designs; 
   2. På hver tegneflade ligger fotoet nederst og designet ovenpå som placeret dokument. Fotoet bliver farvens baggrund, og designets plads bliver printområdet. Designet selv og lag over det kommer ikke med.
   3. Skriv sidens navn, eller lad det være tomt, og vælg siden, når importen spørger. Importér hver side for sig fra samme fil.
   4. Kontrollér de små billeder og printområdet, angiv printstørrelsen, og gem.
+  - Tegnefladerne må afvige op til 5 px i bredden og højden (eller 1 %, hvis det er mere) fra hinanden og fra en gemt skabelon. Fotoet centreres, og printområdet flyttes med. En tegneflade længere fra udelades med navn.
   - Alternativt virker `mb_*`-lagene som i en PSD; `mb_print_area` må være et almindeligt rektangel.
   - RGB med 8 bit pr. kanal. Lageffekter og justeringer tegnes ikke og nævnes efter importen.
 - **Godkendelse:**

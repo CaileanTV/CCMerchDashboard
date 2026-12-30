@@ -7,8 +7,8 @@
  * at all. A side without a template gets the first photo as its background, so
  * the print area can be drawn on it before anything is sent.
  *
- * A photo up to 1 % off the side's size (e.g. 1000 × 1001 among 1001 × 1001)
- * is fitted to it, centred on a transparent canvas; a photo further off is
+ * A photo up to 1 %, and always up to 5 px, off the side's size (e.g.
+ * 1000 × 1001 among 1001 × 1001) is fitted to it, centred on a transparent canvas; a photo further off is
  * left out by name, and the others go on (the owner's JN mockups,
  * 2026-11-07). A file named after its colour and side ("Aske Forside.png")
  * gives the colour without the side.
@@ -31,6 +31,9 @@ const BYTES_USED = 0.8;
 
 /** How far off the side's size a photo may be and still be fitted to it. */
 const FIT_SHARE = 0.01;
+
+/** What is always allowed, however small the side is (the owner, 2026-12-30). */
+const FIT_PIXELS = 5;
 
 /** The usual names of a side at the end of a file name. */
 const SIDE_WORDS =
@@ -110,7 +113,7 @@ export function targetSize(
 export function fits( size: PhotoSize, target: PhotoSize ): boolean {
 	const near = ( value: number, wanted: number ) =>
 		Math.abs( value - wanted ) <=
-		Math.max( 1, Math.round( wanted * FIT_SHARE ) );
+		Math.max( FIT_PIXELS, Math.round( wanted * FIT_SHARE ) );
 
 	return (
 		near( size.width, target.width ) && near( size.height, target.height )
