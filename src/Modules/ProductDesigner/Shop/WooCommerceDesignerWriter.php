@@ -15,6 +15,7 @@ use MerchBoard\Modules\ProductDesigner\DesignerException;
 use MerchBoard\Modules\ProductDesigner\DesignerPrices;
 use MerchBoard\Modules\WooCommerce\GoLive\CreatorShopVisibility;
 use MerchBoard\Modules\WooCommerce\Pricing\PricingMath;
+use MerchBoard\Modules\WooCommerce\ProductSkus;
 use WC_Product_Attribute;
 use WC_Product_Simple;
 use WC_Product_Variable;
@@ -240,6 +241,7 @@ class WooCommerceDesignerWriter {
 				$parent->set_regular_price( $price );
 			}
 
+			ProductSkus::fill( $parent );
 			self::save( $parent );
 
 			return true;
@@ -269,8 +271,10 @@ class WooCommerceDesignerWriter {
 				$vary_size && in_array( $content->default_size, $content->sizes, true ) ? array( $size_slug => $content->default_size ) : array()
 			)
 		);
+		ProductSkus::fill( $parent );
 		self::save( $parent );
 
+		$skus     = array();
 		$key      = static fn( string $color, string $size, string $extra = '' ): string => ( $vary_color ? $color : '' ) . "\0" . ( $vary_size ? $size : '' ) . "\0" . ( $vary_extra ? $extra : '' );
 		$existing = array();
 		$retired  = array();
@@ -279,6 +283,7 @@ class WooCommerceDesignerWriter {
 			$variation = wc_get_product( (int) $child_id );
 
 			if ( $variation instanceof WC_Product_Variation && $variation->get_parent_id( 'edit' ) === $product->wc_product_id ) {
+				$skus[]     = $variation->get_sku( 'edit' );
 				$attributes = $variation->get_attributes( 'edit' );
 				$size       = (string) ( $attributes[ $size_slug ] ?? '' );
 				// Phase 81 review: matched by the value's key, which survives a renamed value. A variation from before the choice is the
@@ -305,6 +310,8 @@ class WooCommerceDesignerWriter {
 		}
 
 		$saved = 0;
+		// ADR-162: each variation the product's SKU with a number.
+		$numbers = new ProductSkus( $parent->get_sku( 'edit' ), $skus, max( count( $skus ), count( $color_names ) * count( $content->sizes ) * max( 1, count( $extra_names ) ) ) );
 
 		foreach ( $color_names as $color_key => $name ) {
 			foreach ( $content->sizes as $size ) {
@@ -388,8 +395,10 @@ class WooCommerceDesignerWriter {
 						$changed = true;
 					}
 
+					$lacks = $numbers->lacks( $variation );
+
 					// Phase 78: an unchanged variation is not saved again, and a call saves at most $budget.
-					if ( ! $changed ) {
+					if ( ! $changed && ! $lacks ) {
 						continue;
 					}
 
@@ -397,6 +406,10 @@ class WooCommerceDesignerWriter {
 						WC_Product_Variable::sync( $product->wc_product_id );
 
 						return false;
+					}
+
+					if ( $lacks ) {
+						$numbers->give( $variation );
 					}
 
 					self::save( $variation );
@@ -517,6 +530,51 @@ class WooCommerceDesignerWriter {
 		}
 
 		WC_Product_Variable::sync( $product->get_id() );
+
+		return true;
+	}
+
+	/**
+	 * Gives a designer product and its variations the SKUs they lack
+	 * (ADR-162), at most `$budget` variations per call.
+	 *
+	 * @param GuardedProduct $product The guard's proof.
+	 * @param int            $budget  The most variations to save.
+	 * @return bool Whether all are done; false: call again.
+	 * @throws DatabaseException When one cannot be saved.
+	 */
+	public function fill_skus( GuardedProduct $product, int $budget ): bool {
+		$parent = wc_get_product( $product->wc_product_id );
+
+		if ( ! $parent instanceof WC_Product_Variable && ! $parent instanceof WC_Product_Simple ) {
+			return true;
+		}
+
+		if ( ProductSkus::fill( $parent ) ) {
+			self::save( $parent );
+		}
+
+		if ( $parent instanceof WC_Product_Simple ) {
+			return true;
+		}
+
+		$variations = array_filter( array_map( static fn( mixed $id ): mixed => wc_get_product( (int) $id ), $parent->get_children() ), static fn( mixed $child ): bool => $child instanceof WC_Product_Variation && $child->get_parent_id( 'edit' ) === $product->wc_product_id );
+		$numbers    = new ProductSkus( $parent->get_sku( 'edit' ), array_values( array_map( static fn( WC_Product_Variation $variation ): string => $variation->get_sku( 'edit' ), $variations ) ), count( $variations ) );
+		$saved      = 0;
+
+		foreach ( $variations as $variation ) {
+			if ( ! $numbers->lacks( $variation ) ) {
+				continue;
+			}
+
+			if ( $saved >= $budget ) {
+				return false;
+			}
+
+			$numbers->give( $variation );
+			self::save( $variation );
+			++$saved;
+		}
 
 		return true;
 	}

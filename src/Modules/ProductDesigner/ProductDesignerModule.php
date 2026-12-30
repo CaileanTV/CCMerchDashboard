@@ -68,6 +68,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerRepricing;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerSkus;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariantSync;
@@ -576,6 +577,17 @@ final class ProductDesignerModule implements Module {
 				$c->get( Logger::class )
 			)
 		);
+		// SKUs for the products from before (ADR-162).
+		$container->set(
+			DesignerSkus::class,
+			static fn( Container $c ): DesignerSkus => new DesignerSkus(
+				$c->get( DesignerProductRepository::class ),
+				$c->get( DesignerProductGuard::class ),
+				$c->get( WooCommerceDesignerWriter::class ),
+				$c->get( JobQueue::class ),
+				$c->get( Logger::class )
+			)
+		);
 		$container->set(
 			DesignerRetirement::class,
 			static fn( Container $c ): DesignerRetirement => new DesignerRetirement(
@@ -978,6 +990,12 @@ final class ProductDesignerModule implements Module {
 			}
 		);
 		add_action(
+			DesignerSkus::HOOK,
+			static function ( mixed $after = 0 ) use ( $container ): void {
+				$container->get( DesignerSkus::class )->run( $after );
+			}
+		);
+		add_action(
 			DesignerCloseUpCleanup::HOOK,
 			static function ( mixed $after = 0 ) use ( $container ): void {
 				$container->get( DesignerCloseUpCleanup::class )->run( $after );
@@ -1113,6 +1131,11 @@ final class ProductDesignerModule implements Module {
 				// Phase 77: the embroidery close-ups out of the products in the shop, once.
 				if ( DesignerCloseUpCleanup::due() ) {
 					$container->get( DesignerCloseUpCleanup::class )->start();
+				}
+
+				// ADR-162: SKUs for the products from before, once.
+				if ( DesignerSkus::due() ) {
+					$container->get( DesignerSkus::class )->start();
 				}
 
 				// Phase 71: base products without a weight get one from the rules, once.

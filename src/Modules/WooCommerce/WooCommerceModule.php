@@ -900,6 +900,9 @@ final class WooCommerceModule implements Module {
 			},
 			10
 		);
+		// Old links to a creator's category (ADR-161).
+		$container->set( CategoryLinks::class, static fn( Container $c ): CategoryLinks => new CategoryLinks( $c->get( wpdb::class ), $c->get( CreatorCategoryRepository::class ), $c->get( Logger::class ) ) );
+		$container->get( CategoryLinks::class )->register();
 		// The creator's category for category proposals (phase 28, ADR-077).
 		$container->set( WooCommerceCategoryProfile::class, static fn( Container $c ): WooCommerceCategoryProfile => new WooCommerceCategoryProfile( $c->get( CreatorCategoryRepository::class ) ) );
 		add_filter(

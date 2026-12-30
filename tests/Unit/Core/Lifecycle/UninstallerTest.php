@@ -42,6 +42,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerStitchedRefresh;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerTagSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerSkus;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerVariantSync;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Providers\CatalogImport;
@@ -63,6 +64,7 @@ use MerchBoard\Tests\Unit\Support\RecordingLogger;
 use MerchBoard\Tests\Unit\Support\RecordingWpdb;
 use MerchBoard\Tests\Unit\TestCase;
 use MerchBoard\Modules\ProductDesigner\Fees\DesignerFees;
+use MerchBoard\Modules\WooCommerce\CategoryLinks;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass( Uninstaller::class )]
@@ -524,6 +526,7 @@ final class UninstallerTest extends TestCase {
 				array( 'user', 0, 'merchboard_impersonating', '', true, true ),
 				array( 'user', 0, 'merchboard_notification_email_off', '', true, true ),
 				array( 'user', 0, 'merchboard_twitch_customer', '', true, true ),
+				array( 'term', 0, CategoryLinks::META, '', true, true ),
 			),
 			$calls,
 			'Exact key, every user, through the meta API, while the opt-in still exists.'
@@ -564,7 +567,7 @@ final class UninstallerTest extends TestCase {
 
 		self::assertSame( array( AlertSounds::OWNER_META, AlertSoundLibrary::LIBRARY_META, GlobalOverlaySounds::OWNER_META, AlertImages::OWNER_META, AlertImageLibrary::LIBRARY_META, GlobalOverlayImages::OWNER_META ), Uninstaller::ALERT_MEDIA_META_KEYS );
 		self::assertSame( array(), array_diff( array_merge( Uninstaller::ALERT_MEDIA_META_KEYS, array( Uninstaller::ALERT_IMPORTED_META ) ), $keys ), 'The markers are removed from the files that stay.' );
-		self::assertSame( array( 'merchboard_sales_backfill', ChatSender::HOOK, WebhookDispatcher::HOOK, NotificationSender::HOOK, BalanceReadyNotices::HOOK, DesignerFees::HOOK, DesignerApply::HOOK, DesignerRepricing::HOOK, DesignerTagSync::HOOK, DesignerNameSeparator::HOOK, MetaCatalogExclusion::HOOK, DesignerRetirement::HOOK, PrintfulMockups::HOOK, GelatoMockups::HOOK, ProdigiMockups::HOOK, ProdigiMockups::PREVIEW_HOOK, CatalogImport::HOOK, CatalogPhotos::HOOK, CatalogPhotos::RETRY_HOOK, PrintifyCatalog::HOOK, PrintifyMockups::HOOK, PrintifyMockups::PREVIEW_HOOK, DesignerStitchedRefresh::HOOK, DesignerStitchedRefresh::ALL_HOOK, GelatoStitchedPreviews::CLEANUP_HOOK, GelatoStitchedPreviews::DELETE_HOOK, DesignerWeightSync::HOOK, DesignerWeightSync::FILL_HOOK, DesignerVariantSync::HOOK, DesignerBaseRename::HOOK, DesignerCloseUpCleanup::HOOK, PrintifyModelPhotos::HOOK, PrintifyShapes::HOOK, PrintfulGuides::HOOK, PrintfulModelPhotos::HOOK, 'merchboard_gift_draw', 'merchboard_gift_expire', 'merchboard_gift_confirm', 'merchboard_gift_remind', 'merchboard_giveaway_charge', 'merchboard_giveaway_expire', 'merchboard_creator_shop_visibility' ), $hooks, 'Queued chat messages, webhook deliveries, notification e-mails, designer applies, gift draws and hidden products are cancelled.' );
+		self::assertSame( array( 'merchboard_sales_backfill', ChatSender::HOOK, WebhookDispatcher::HOOK, NotificationSender::HOOK, BalanceReadyNotices::HOOK, DesignerFees::HOOK, DesignerApply::HOOK, DesignerRepricing::HOOK, DesignerTagSync::HOOK, DesignerNameSeparator::HOOK, MetaCatalogExclusion::HOOK, DesignerRetirement::HOOK, PrintfulMockups::HOOK, GelatoMockups::HOOK, ProdigiMockups::HOOK, ProdigiMockups::PREVIEW_HOOK, CatalogImport::HOOK, CatalogPhotos::HOOK, CatalogPhotos::RETRY_HOOK, PrintifyCatalog::HOOK, PrintifyMockups::HOOK, PrintifyMockups::PREVIEW_HOOK, DesignerStitchedRefresh::HOOK, DesignerStitchedRefresh::ALL_HOOK, GelatoStitchedPreviews::CLEANUP_HOOK, GelatoStitchedPreviews::DELETE_HOOK, DesignerWeightSync::HOOK, DesignerWeightSync::FILL_HOOK, DesignerVariantSync::HOOK, DesignerBaseRename::HOOK, DesignerCloseUpCleanup::HOOK, PrintifyModelPhotos::HOOK, PrintifyShapes::HOOK, PrintfulGuides::HOOK, PrintfulModelPhotos::HOOK, DesignerSkus::HOOK, 'merchboard_gift_draw', 'merchboard_gift_expire', 'merchboard_gift_confirm', 'merchboard_gift_remind', 'merchboard_giveaway_charge', 'merchboard_giveaway_expire', 'merchboard_creator_shop_visibility' ), $hooks, 'Queued chat messages, webhook deliveries, notification e-mails, designer applies, gift draws and hidden products are cancelled.' );
 	}
 
 	private function uninstaller(): Uninstaller {

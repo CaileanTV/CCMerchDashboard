@@ -13,6 +13,7 @@ use Closure;
 use MerchBoard\Core\Database\DatabaseException;
 use MerchBoard\Core\Database\NamedLock;
 use MerchBoard\Core\Lifecycle\Uninstaller;
+use MerchBoard\Modules\WooCommerce\ProductSkus;
 use WC_Product;
 
 defined( 'ABSPATH' ) || exit;
@@ -531,7 +532,14 @@ class CollectionWriter {
 		add_filter( 'woocommerce_new_product_data', $insert, PHP_INT_MAX );
 
 		try {
-			return (int) $product->save();
+			$id = (int) $product->save();
+
+			// ADR-162: the SKU has the product's id in it, so it is given after the first save.
+			if ( $id > 0 && ProductSkus::fill( $product ) ) {
+				$product->save();
+			}
+
+			return $id;
 		} finally {
 			remove_filter( 'woocommerce_new_product_data', $insert, PHP_INT_MAX );
 		}

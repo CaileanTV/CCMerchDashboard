@@ -730,6 +730,11 @@ function wc_get_order_statuses() {}
 function wc_get_order_status_name( $status ) {}
 
 /**
+ * What a setter throws on invalid data.
+ */
+class WC_Data_Exception extends Exception {}
+
+/**
  * WooCommerce product (abstract-wc-product.php).
  */
 class WC_Product extends WC_Data {
@@ -792,6 +797,19 @@ class WC_Product extends WC_Data {
 	 * @return string
 	 */
 	public function get_sku( $context = 'view' ) {}
+
+	/**
+	 * @param string $sku SKU.
+	 * @return void
+	 * @throws WC_Data_Exception When another product has it.
+	 */
+	public function set_sku( $sku ) {}
+
+	/**
+	 * @param string $context 'view' or 'edit'.
+	 * @return string
+	 */
+	public function get_slug( $context = 'view' ) {}
 
 	/**
 	 * The active price (filters may return a float).

@@ -27,9 +27,9 @@ defined( 'ABSPATH' ) || exit;
  * `ccm_banner_link` (with `ccm_banner_new_tab`) and `ccm_social_{platform}`.
  *
  * Writes happen only for an approved proposal (CategoryProposals). Term meta
- * is written first, then the term with wp_update_term() (its slug is never
- * changed), so the banner plugin's own hook on `edited_product_cat` makes or
- * removes its default banner from the new values.
+ * is written first, then the term with wp_update_term(), so the banner plugin's own hook on `edited_product_cat` makes or
+ * removes its default banner from the new values. A new name also gives the
+ * category a new slug (ADR-161); CategoryLinks keeps the old address working.
  */
 final class WooCommerceCategoryProfile implements CategoryProfileTarget {
 
@@ -114,6 +114,11 @@ final class WooCommerceCategoryProfile implements CategoryProfileTarget {
 		// wp_update_term() unslashes its input, so a "\" in the text would be lost.
 		if ( ProposalField::DisplayName === $field ) {
 			$args['name'] = wp_slash( $value );
+
+			// ADR-161: empty, WordPress makes a unique one from the name. A name without letters or digits keeps the old one.
+			if ( '' !== sanitize_title( $value ) ) {
+				$args['slug'] = '';
+			}
 		} elseif ( ProposalField::Description === $field ) {
 			$args['description'] = wp_slash( $value );
 		} elseif ( null !== $platform ) {

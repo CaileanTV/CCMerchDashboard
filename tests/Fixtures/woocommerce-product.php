@@ -13,6 +13,12 @@
 use MerchBoard\Tests\Unit\Support\WcProductStorage;
 
 /**
+ * What a setter throws on invalid data.
+ */
+class WC_Data_Exception extends Exception {
+}
+
+/**
  * One meta entry: id is null until saved.
  */
 class WC_Meta_Data {
@@ -282,7 +288,23 @@ class WC_Product extends WC_Data {
 	 * @return string
 	 */
 	public function get_sku( $context = 'view' ) {
-		return WcProductStorage::$products[ $this->id ]['sku'];
+		return WcProductStorage::$products[ $this->id ]['sku'] ?? '';
+	}
+
+	/**
+	 * Sets the SKU; WooCommerce refuses one another product has.
+	 *
+	 * @param string $sku SKU.
+	 * @throws WC_Data_Exception When it is taken.
+	 */
+	public function set_sku( $sku ) {
+		foreach ( WcProductStorage::$products as $id => $product ) {
+			if ( $this->id !== $id && '' !== $sku && ( $product['sku'] ?? '' ) === $sku ) {
+				throw new WC_Data_Exception( 'Invalid or duplicated SKU.' );
+			}
+		}
+
+		$this->changes['sku'] = $sku;
 	}
 
 	/**
@@ -581,7 +603,7 @@ class WC_Product extends WC_Data {
 			$product['type'] = $this instanceof WC_Product_Simple ? 'simple' : 'variable';
 		}
 
-		foreach ( array( 'name', 'description', 'categories', 'tags', 'image_id', 'gallery', 'attributes', 'default_attributes', 'status', 'parent_id', 'weight' ) as $property ) {
+		foreach ( array( 'name', 'description', 'categories', 'tags', 'image_id', 'gallery', 'attributes', 'default_attributes', 'status', 'parent_id', 'weight', 'sku' ) as $property ) {
 			if ( array_key_exists( $property, $this->changes ) ) {
 				$product[ $property ] = $this->changes[ $property ];
 			}

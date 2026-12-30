@@ -28,6 +28,7 @@ use MerchBoard\Modules\ProductDesigner\Providers\ProdigiAccount;
 use MerchBoard\Modules\ProductDesigner\Providers\PrintfulToken;
 use MerchBoard\Modules\ProductDesigner\Bases\BasePriceSchedule;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCloseUpCleanup;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerSkus;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerWeightSync;
 use MerchBoard\Modules\ProductDesigner\Shop\MetaCatalogExclusion;
@@ -79,6 +80,7 @@ defined( 'ABSPATH' ) || exit;
  * 1a. from users: the user meta in USER_META_KEYS (the dashboard theme,
  *    ADR-044; a shop customer's remembered Twitch account, ADR-106),
  *    through WordPress' meta API; users and other meta stay;
+ * 1b. from product categories: their former slugs (TERM_META_KEY, ADR-161);
  * 2. from roles: the plugin's capabilities (Capabilities::all()), then the
  *    `merchboard_creator` role itself.
  *
@@ -185,6 +187,11 @@ final class Uninstaller {
 	public const USER_META_KEYS = array( 'merchboard_dashboard_theme', 'merchboard_alerts_anonymize', 'merchboard_youtube_terms_accepted', 'merchboard_impersonating', 'merchboard_notification_email_off', 'merchboard_twitch_customer' );
 
 	/**
+	 * CategoryLinks::META: a product category's former slugs (ADR-161).
+	 */
+	public const TERM_META_KEY = '_merchboard_old_slug';
+
+	/**
 	 * Attachment meta keys of the alerts' files: the sounds and images of
 	 * creators, the libraries and the global overlay (the OWNER_META and
 	 * LIBRARY_META of Modules\Alerts\Sounds, Images and GlobalOverlay; a test
@@ -261,6 +268,7 @@ final class Uninstaller {
 
 		$this->remove_from_users();
 		$this->remove_user_meta();
+		$this->remove_term_meta();
 		$this->remove_from_roles();
 		$this->remove_product_meta();
 		$this->remove_order_meta();
@@ -327,6 +335,7 @@ final class Uninstaller {
 		delete_option( ProdigiAccount::KEY_OPTION );
 		delete_option( DesignerNameSeparator::OPTION );
 		delete_option( DesignerCloseUpCleanup::OPTION );
+		delete_option( DesignerSkus::OPTION );
 		delete_option( DesignerWeightSync::OPTION );
 		delete_option( MetaCatalogExclusion::OPTION );
 		delete_option( BrandingDesign::OPTION );
@@ -457,6 +466,14 @@ final class Uninstaller {
 		foreach ( self::USER_META_KEYS as $key ) {
 			delete_metadata( 'user', 0, $key, '', true );
 		}
+	}
+
+	/**
+	 * Deletes the former slugs kept on product categories (ADR-161); the
+	 * categories stay. Idempotent.
+	 */
+	private function remove_term_meta(): void {
+		delete_metadata( 'term', 0, self::TERM_META_KEY, '', true );
 	}
 
 	/**

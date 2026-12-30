@@ -194,7 +194,7 @@ final class CategoryProposalsTest extends IntegrationTestCase {
 		}
 
 		$term = $this->term_object();
-		self::assertSame( array( 'Nova Live', 'nova-merch', "New story\nline two" ), array( $term->name, $term->slug, $term->description ), 'The slug never changes.' );
+		self::assertSame( array( 'Nova Live', 'nova-live', "New story\nline two" ), array( $term->name, $term->slug, $term->description ), 'The link follows the name (ADR-161).' );
 		self::assertSame( 'Nova Live', $this->creator()->display_name );
 		self::assertSame( 'https://www.instagram.com/nova.live', get_term_meta( $this->term, 'ccm_social_instagram', true ) );
 		self::assertSame( array( 'https://twitch.tv/nova', '1' ), array( get_term_meta( $this->term, 'ccm_banner_link', true ), get_term_meta( $this->term, 'ccm_banner_new_tab', true ) ) );

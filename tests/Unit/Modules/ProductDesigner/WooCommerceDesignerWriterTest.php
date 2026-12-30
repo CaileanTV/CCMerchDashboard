@@ -836,6 +836,78 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 	/**
 	 * The functions the attributes need.
 	 */
+	public function test_a_product_and_its_variations_get_skus_in_the_sku_plugins_format(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+		$this->sku_plugin();
+
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( true ) );
+
+		self::assertSame( 'CCM1111110', WcProductStorage::$products[10]['sku'] ?? null, 'Prefix, five digits and the product id.' );
+		self::assertSame( array( 'CCM1111110_var_01', 'CCM1111110_var_02', 'CCM1111110_var_03', 'CCM1111110_var_04' ), self::variation_skus() );
+
+		// The same content again changes nothing.
+		WcProductStorage::$saved = array();
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( true ) );
+		self::assertSame( array( 10 ), WcProductStorage::$saved );
+
+		// A new size continues the numbers; the ones given stay.
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( true, array( 'black', 'sand' ), array( 'S', 'M', 'L' ) ) );
+		$skus = self::variation_skus();
+		sort( $skus );
+		self::assertSame( array( 'CCM1111110_var_01', 'CCM1111110_var_02', 'CCM1111110_var_03', 'CCM1111110_var_04', 'CCM1111110_var_05', 'CCM1111110_var_06' ), $skus );
+	}
+
+	public function test_without_the_sku_plugin_no_sku_is_written(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
+		$this->attribute_stubs();
+
+		$this->writer()->set_content( new GuardedProduct( 3, 10, 7 ), self::content( true ) );
+
+		self::assertSame( array( '', '', '', '', '' ), array_column( WcProductStorage::$products, 'sku' ) );
+	}
+
+	public function test_products_from_before_get_the_skus_they_lack_in_portions(): void {
+		WcProductStorage::add( 10, array(), 'variable', 0, 'Tee', 'OWN-1' );
+		WcProductStorage::add( 11, array(), 'variation', 10 );
+		WcProductStorage::add( 12, array(), 'variation', 10, '', 'OWN-1_var_07' );
+		WcProductStorage::add( 13, array(), 'variation', 10 );
+		WcProductStorage::add( 20, array(), 'simple', 0, 'Other', 'OWN-1_var_08' );
+		$this->sku_plugin();
+		$proof = new GuardedProduct( 3, 10, 7 );
+
+		self::assertFalse( $this->writer()->fill_skus( $proof, 1 ) );
+		self::assertTrue( $this->writer()->fill_skus( $proof, 1 ) );
+		self::assertSame( array( 11 => 'OWN-1_var_09', 12 => 'OWN-1_var_07', 13 => 'OWN-1_var_10' ), array_combine( array( 11, 12, 13 ), self::variation_skus() ), 'An SKU is never changed, and one another product has is passed over.' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		self::assertSame( 'OWN-1', WcProductStorage::$products[10]['sku'] ?? null );
+	}
+
+	/**
+	 * Easy Auto SKU Generator for WooCommerce with the shop's settings; every random digit is 1.
+	 */
+	private function sku_plugin(): void {
+		$options = array(
+			'skuautoffxf_auto_prefix'         => 'CCM',
+			'skuautoffxf_auto_number'         => '5',
+			'skuautoffxf_auto_ID'             => 'yes',
+			'skuautoffxf_letters_and_numbers' => 'ffxf_numbers',
+			'skuautoffxf_variation_settings'  => 'yes',
+			'skuautoffxf_variation_separator' => '_var_',
+		);
+		Functions\when( 'skuautoffxf_all_settings' )->justReturn( array() );
+		Functions\when( 'get_option' )->alias( static fn( string $name, mixed $fallback = false ): mixed => $options[ $name ] ?? $fallback );
+		Functions\when( 'wp_rand' )->justReturn( 0 );
+	}
+
+	/**
+	 * The variations' SKUs, by id.
+	 *
+	 * @return list<string>
+	 */
+	private static function variation_skus(): array {
+		return array_values( array_map( static fn( array $row ): string => $row['sku'], array_filter( WcProductStorage::$products, static fn( array $row ): bool => 'variation' === $row['type'] ) ) );
+	}
+
 	/**
 	 * The store's weight unit and WooCommerce's conversion and formatting.
 	 *
