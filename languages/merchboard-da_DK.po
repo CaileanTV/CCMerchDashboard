@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-30T21:29:34+00:00\n"
+"PO-Revision-Date: 2026-12-30T22:25:47+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -10326,8 +10326,8 @@ msgstr "Produktnavne"
 #. translators: %s: the base product's name.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1668
 #, php-format
-msgid "A designer product is named after the creator, the base product and the creator's own addition. Renaming the base product does not rename the products made before. This gives them all \"%s\" in place of the earlier name, in the shop too; the creator's name and addition stay. A name another product already has, or one without a name of this base product, is left as it is."
-msgstr "Et designerprodukt er navngivet efter creatoren, basisproduktet og creatorens egen tilføjelse. Når basisproduktet omdøbes, omdøbes de produkter, der allerede er lavet, ikke. Dette giver dem alle \"%s\" i stedet for det tidligere navn, også i butikken; creatorens navn og tilføjelse bliver. Et navn, som et andet produkt allerede har, eller et uden et navn på dette basisprodukt, bliver stående."
+msgid "A designer product is named after the creator, the base product and the creator's own addition. When you rename the base product, they are renamed in the background, in the shop too. This button gives them all \"%s\" again, for example when a product was left out; the creator's name and addition stay. A name another product already has, or one without a name of this base product, is left as it is."
+msgstr "Et designprodukt er opkaldt efter creatoren, grundproduktet og creatorens egen tilføjelse. Når du omdøber grundproduktet, omdøbes de i baggrunden, også i butikken. Knappen giver dem alle \"%s\" igen, fx hvis et produkt blev sprunget over; creatorens navn og tilføjelse bliver. Et navn, som et andet produkt allerede har, eller et uden grundproduktets navn, ændres ikke."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1669
 msgid "Rename every designer product of this base product after its current name, also in the shop?"
@@ -13326,12 +13326,12 @@ msgstr "Ændring af designer-produkt fra %s til godkendelse"
 msgid "A creator changed a designer product in the shop. The shop keeps the approved version until you approve the change."
 msgstr "En creator har ændret et designer-produkt i butikken. Butikken beholder den godkendte version, indtil du godkender ændringen."
 
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:647
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:660
 msgid "(copy)"
 msgstr "(kopi)"
 
 #. translators: %d: the number of the copy (2 or more).
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:651
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:664
 #, php-format
 msgid "(copy %d)"
 msgstr "(kopi %d)"
@@ -13387,7 +13387,7 @@ msgstr "%1$s – format %2$d"
 
 #. translators: %d: the number of a print area, 2 or more.
 #: src/Modules/ProductDesigner/Providers/GelatoCatalog.php:905
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1862
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1861
 msgid "Front"
 msgstr "Forside"
 
@@ -13588,42 +13588,42 @@ msgstr "%1$s (%2$s)"
 
 #. translators: %d: number of the product photo.
 #: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1048
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1571
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1570
 #, php-format
 msgid "Product photo %d"
 msgstr "Produktfoto %d"
 
 #. translators: %d: number of the environment photo, e.g. a poster on a wall.
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1568
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1856
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1567
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1855
 #, php-format
 msgid "Environment %d"
 msgstr "Miljø %d"
 
 #. translators: %d: number of a photo of the product worn by a model.
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1858
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1857
 #, php-format
 msgid "Model %d"
 msgstr "Model %d"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1863
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1862
 msgid "Back"
 msgstr "Bagside"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1864
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1863
 msgid "Left side"
 msgstr "Venstre side"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1865
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1864
 msgid "Right side"
 msgstr "Højre side"
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1898
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1897
 #: src/Modules/ProductDesigner/Rest/MeWishesController.php:132
 msgid "The product designer is not available."
 msgstr "Produktdesigneren er ikke tilgængelig."
 
-#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1921
+#: src/Modules/ProductDesigner/Rest/MeDesignerController.php:1920
 #: src/Modules/ProductDesigner/Rest/MeWishesController.php:114
 msgid "The product designer refused the change."
 msgstr "Produktdesigneren afviste ændringen."

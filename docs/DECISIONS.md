@@ -7847,6 +7847,8 @@ Fragt efter vægt virker for alle designerprodukter, med et rimeligt udgangspunk
 ## Status
 Accepteret af projektejeren 2026-12-07 (fase 72 og importvagten, version 2.13.0). Bygger på ADR-102 (navnet "Creator Basisprodukt - Tilføjelse").
 
+**Statusnote 2026-12-30 (3.2.0):** projektejeren har valgt om: et nyt navn, der gemmes på grundproduktet, starter nu selv jobbet (`DesignerBaseRename::renamed()`). Knappen bliver. Navne sammenlignes uden bindestreger, mellemrum og store bogstaver.
+
 ## Context
 1. **Omdøbte basisprodukter:** når admin omdøber et basisprodukt, beholder dets designerprodukter det gamle navn. Creatoren kan altid selv ændre tilføjelsen, men ikke basisproduktets del. Det gamle navn er ikke gemt på versionen.
 2. **Kasketten:** kasketten "5 Panel Retro Snapback" fra Gelato fik kun én af sine 4 sider. Alle 4 billedfelter i skabelonen hed det samme ("1 - sort kasse.png"). Gelatos API finder et billedfelt på navnet, så importens 4 markører landede i samme felt.

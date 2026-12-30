@@ -1665,7 +1665,7 @@ final class BaseProductsPage {
 
 		echo '<h3>' . esc_html__( 'Product names', 'merchboard' ) . '</h3>';
 		/* translators: %s: the base product's name. */
-		echo '<p class="description">' . esc_html( sprintf( __( 'A designer product is named after the creator, the base product and the creator\'s own addition. Renaming the base product does not rename the products made before. This gives them all "%s" in place of the earlier name, in the shop too; the creator\'s name and addition stay. A name another product already has, or one without a name of this base product, is left as it is.', 'merchboard' ), $base->name ) ) . '</p>';
+		echo '<p class="description">' . esc_html( sprintf( __( 'A designer product is named after the creator, the base product and the creator\'s own addition. When you rename the base product, they are renamed in the background, in the shop too. This button gives them all "%s" again, for example when a product was left out; the creator\'s name and addition stay. A name another product already has, or one without a name of this base product, is left as it is.', 'merchboard' ), $base->name ) ) . '</p>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" onsubmit="return confirm(this.dataset.confirm)" data-confirm="' . esc_attr__( 'Rename every designer product of this base product after its current name, also in the shop?', 'merchboard' ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( BaseProductActions::ACTION ) . '"><input type="hidden" name="do" value="product_names"><input type="hidden" name="base_id" value="' . esc_attr( (string) $base->id ) . '">';
 		wp_nonce_field( BaseProductActions::ACTION );

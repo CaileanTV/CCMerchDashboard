@@ -170,7 +170,11 @@ final class BaseProductActions {
 					$fields['size_prices'] = (string) wp_json_encode( '1' === $text( 'size_priced' ) ? self::entered_size_prices( $input ) : array() );
 
 					$before = $id > 0 ? BasePriceSchedule::scheduled( $id ) : null;
+					$name   = $id > 0 ? $this->names?->current( $id ) : null;
 					$saved  = $this->bases->save( $id > 0 ? $id : null, $fields, self::views( $input, $files ) );
+
+					// The products are named after it, in the shop too (the owner's choice 2026-12-30).
+					$this->names?->renamed( $saved, $name );
 
 					// ADR-118: only a base product with formats shows the tick.
 					if ( '1' === $text( 'formats_shown' ) ) {

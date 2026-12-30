@@ -2294,8 +2294,12 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		$queue  = new FakeJobQueue();
 		$rename = new DesignerBaseRename( $this->wpdb, $this->products, $this->bases_repository(), $this->service( CreatorRepository::class ), $this->guard, $this->writer, $queue, $this->service( AuditTrail::class ), new AuditRepository( $this->wpdb ), $this->service( Logger::class ) );
 
+		self::assertFalse( $rename->renamed( $this->base, 'Premium tee' ), 'A save with the same name.' );
+		self::assertFalse( $rename->renamed( $this->base, null ), 'A new base product.' );
+		self::assertSame( array(), $queue->pending_hooks() );
+
 		self::assertSame( 3, $rename->start( $this->base ) );
-		$rename->start( $this->base );
+		self::assertTrue( $rename->renamed( $this->base, 'Organic tee' ), 'A save with a new name asks for the same job.' );
 		self::assertSame( array( DesignerBaseRename::HOOK ), $queue->pending_hooks(), 'Queued once.' );
 		self::assertSame( '2', (string) $this->wpdb->get_var( $this->wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE action = %s', $this->table( Tables::AUDIT_LOG ), AuditAction::DesignerProductNamesUpdated->value ) ), 'Each click is audited.' );
 

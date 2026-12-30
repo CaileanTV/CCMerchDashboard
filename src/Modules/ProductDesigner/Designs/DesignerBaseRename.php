@@ -31,8 +31,9 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Phase 72 (the owner's choice 2026-12-07): a designer product is named
  * "Creator Base product - Addition" (ADR-102), and a base product renamed
- * later leaves its products with the old name. The button "Update product
- * names" on the base product queues the Action Scheduler job
+ * later left its products with the old name. A new name saved on the page
+ * (renamed(), the owner's choice 2026-12-30) and the button "Update product
+ * names" on the base product queue the Action Scheduler job
  * `merchboard_designer_base_rename`, which goes through the base product's
  * designer products, 20 at a time, under each product's named lock (as the
  * repricing and the apply pipeline):
@@ -146,6 +147,50 @@ class DesignerBaseRename {
 		}
 
 		return $count;
+	}
+
+	/**
+	 * A base product's name now, or null when it cannot be read.
+	 *
+	 * @param int $base_id Base product.
+	 */
+	public function current( int $base_id ): ?string {
+		try {
+			return $base_id > 0 ? $this->bases->find( $base_id )?->name : null;
+		} catch ( DatabaseException ) {
+			return null;
+		}
+	}
+
+	/**
+	 * Queues the renaming when a save gave the base product another name.
+	 * The save is done, so nothing here fails it: a refusal is logged, and
+	 * the button does the same later.
+	 *
+	 * @param int         $base_id Base product.
+	 * @param string|null $before  Its name before the save; null for a new one.
+	 * @return bool Whether the job was asked for.
+	 */
+	public function renamed( int $base_id, ?string $before ): bool {
+		$now = null === $before ? null : $this->current( $base_id );
+
+		if ( null === $now || $now === $before ) {
+			return false;
+		}
+
+		try {
+			return $this->start( $base_id ) > 0;
+		} catch ( Throwable $e ) {
+			$this->logger->error(
+				'The designer products of a renamed base product could not be queued for its new name.',
+				array(
+					'base_id'   => $base_id,
+					'exception' => $e::class,
+				)
+			);
+
+			return false;
+		}
 	}
 
 	/**
