@@ -52,6 +52,25 @@ class SignedPrintFiles {
 
 	public const TTL = 3600;
 
+	/**
+	 * The query parameter and value that ask for the mockup look: an opaque
+	 * copy on white, at most MOCKUP_EDGE pixels on its long side (2026-12-30).
+	 * Prodigi never made the previews of a design's print file it took in, so
+	 * no mockup was made in 30 minutes; an opaque sheet of that size was done
+	 * in 20 seconds. Only for mockups: an order's print file is never this.
+	 */
+	public const LOOK = 'look';
+
+	public const MOCKUP = 'mockup';
+
+	private const MOCKUP_EDGE = 3000;
+
+	/**
+	 * The largest print file made into the mockup look (pixels); a larger one
+	 * is sent as it is, as decoding it could exceed the memory limit.
+	 */
+	private const MOCKUP_MAX_PIXELS = 40000000;
+
 	private const MATCHED = '/merchboard/v1' . self::ROUTE;
 
 	/**
@@ -163,6 +182,22 @@ class SignedPrintFiles {
 		}
 
 		$mime = 'image/jpeg' === ( $file['mime'] ?? '' ) ? 'image/jpeg' : 'image/png';
+		// The mockup look (2026-12-30): an opaque copy on white, never an order's file.
+		$look = '' === $size && self::MOCKUP === $request->get_param( self::LOOK ) ? self::mockup_look( $body ) : null;
+
+		if ( null !== $look ) {
+			$response = new WP_REST_Response( $look, 200 );
+			$response->set_headers(
+				array(
+					'Content-Type'           => 'image/png',
+					'Cache-Control'          => 'private, no-store',
+					'X-Content-Type-Options' => 'nosniff',
+				)
+			);
+
+			return $response;
+		}
+
 		$body = '' === $size ? $body : $this->model_frame( $body, $mime, (string) $file['file'], $row, $key, $design, $size );
 
 		if ( null === $body ) {
@@ -181,6 +216,50 @@ class SignedPrintFiles {
 		);
 
 		return $response;
+	}
+
+	/**
+	 * A print file as the mockup look: drawn on white, without transparency,
+	 * scaled down to at most MOCKUP_EDGE pixels on its long side, as a PNG;
+	 * null when it cannot be made (no GD, not an image, too large to decode).
+	 *
+	 * @param string $bytes The print file (PNG or JPEG).
+	 */
+	public static function mockup_look( string $bytes ): ?string {
+		$info = getimagesizefromstring( $bytes );
+
+		if ( ! is_array( $info ) || $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > self::MOCKUP_MAX_PIXELS || ! function_exists( 'imagecreatefromstring' ) ) {
+			return null;
+		}
+
+		wp_raise_memory_limit( 'image' );
+
+		$source = imagecreatefromstring( $bytes );
+
+		if ( false === $source ) {
+			return null;
+		}
+
+		$scale  = min( 1, self::MOCKUP_EDGE / max( $info[0], $info[1] ) );
+		$width  = max( 1, (int) round( $info[0] * $scale ) );
+		$height = max( 1, (int) round( $info[1] * $scale ) );
+		$copy   = imagecreatetruecolor( $width, $height );
+		$white  = imagecolorallocate( $copy, 255, 255, 255 );
+
+		if ( false === $white ) {
+			return null;
+		}
+
+		imagefilledrectangle( $copy, 0, 0, $width - 1, $height - 1, $white );
+		imagealphablending( $copy, true );
+		imagecopyresampled( $copy, $source, 0, 0, 0, 0, $width, $height, $info[0], $info[1] );
+		unset( $source );
+
+		ob_start();
+		$made = imagepng( $copy, null, 6 );
+		$png  = ob_get_clean();
+
+		return $made && is_string( $png ) && '' !== $png ? $png : null;
 	}
 
 	/**

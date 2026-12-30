@@ -962,10 +962,25 @@ final class ProdigiTest extends IntegrationTestCase {
 		$ingest = json_decode( (string) ( $this->call( 'POST', self::API . '/assets:ingest' )[2]['body'] ?? '' ), true );
 
 		self::assertStringContainsString( '/designer-print/' . $version . '/front', urldecode( (string) ( $ingest['url'] ?? '' ) ) );
+		self::assertStringContainsString( 'look=mockup', (string) ( $ingest['url'] ?? '' ), 'An opaque copy on white for the mockups (2026-12-30).' );
 		self::assertNull( $this->call( 'POST', self::API . '/products' ), 'Nothing is saved but the asset and its mockup (phase 62).' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1/mockups/mock1' ), 'A mockup outlives its asset, so it is deleted on its own.' );
 		self::assertNotNull( $this->call( 'DELETE', self::API . '/assets/asset1' ) );
 		$this->assert_never_ordered();
+	}
+
+	public function test_a_transparent_sheet_chosen_for_the_base_product_sends_the_print_file_as_it_is(): void {
+		$version = $this->submit();
+		$mockups = $this->mockups();
+
+		$this->bases->set_prodigi_sheet( (int) ( $this->products->version( $version )['base_id'] ?? 0 ), BaseProductRepository::SHEET_CLEAR );
+		$mockups->submitted( $version );
+		$this->drain( $mockups );
+
+		$ingest = json_decode( (string) ( $this->call( 'POST', self::API . '/assets:ingest' )[2]['body'] ?? '' ), true );
+
+		self::assertSame( PrintfulMockups::READY, $this->products->version( $version )['mockup_state'] ?? null );
+		self::assertStringNotContainsString( 'look=', (string) ( $ingest['url'] ?? '' ), 'The administrator chose transparent: the file as it is.' );
 	}
 
 	public function test_colours_that_share_an_sku_share_one_mockup(): void {

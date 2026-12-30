@@ -9,6 +9,7 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 Rettelse. Ingen databaseændringer.
 
 - **Rettet:** Prodigis mockups af et design (fx musemåtten) endte som "Printudbyderen kunne ikke lave mockups", når Prodigi var længe om dem. Jobbet gav op efter 40 runder, og mens Prodigi lavede printfilens forhåndsbilleder, varede hver runde kun 10 sekunder, så det kunne slutte efter cirka 7 minutter. Nu venter det op til 30 minutter. Bliver nogle scener stadig ikke færdige, bruges dem, der blev færdige, og creatorens billede bliver stående for resten. Mockups fejler kun, hvis ingen af designets scener blev færdige.
+- **Rettet:** Prodigi lavede aldrig forhåndsbilleder af designets printfil (testen på stg 2026-12-29: printfilen var modtaget, men "asset_not_ready" i 30 minutter), så der kom ingen mockups. Til mockups henter Prodigi nu en kopi af printfilen lagt på hvid baggrund uden gennemsigtighed og højst 3000 px på den lange led. Et sådant ark gav alle seks scener af musemåtten på cirka 20 sekunder. Ordrernes printfil er uændret. Har administratoren valgt "gennemsigtigt ark" for grundproduktet, sendes printfilen som før.
 - **Ændret:** når Prodigis mockups opgives, skriver loggen, hvad der manglede: SKU, scene og status for hver mockup, der ikke blev færdig, eller printfilernes status hos Prodigi.
 
 ## [3.0.3] - 2026-12-28

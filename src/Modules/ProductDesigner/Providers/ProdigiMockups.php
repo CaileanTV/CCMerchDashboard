@@ -376,7 +376,7 @@ class ProdigiMockups {
 
 			try {
 				foreach ( $sides as $side ) {
-					$state['assets'][ $side ] = $this->api->ingest_asset( SignedPrintFiles::url( $id, $side, null, $part ), (string) $version['title'] . ' ' . $side );
+					$state['assets'][ $side ] = $this->api->ingest_asset( self::print_url( $id, $side, $part, $provider ), (string) $version['title'] . ' ' . $side );
 				}
 			} catch ( ProdigiException $e ) {
 				$this->release_saved( $id, $state );
@@ -1295,7 +1295,7 @@ class ProdigiMockups {
 		$late = (int) $task['attempts'] >= self::SHAPE_PATIENCE;
 
 		if ( ProviderTaskRepository::QUEUED === $task['status'] || 'sending' === ( $map['phase'] ?? '' ) ) {
-			$map = $this->send_assets( $id, $version, $provider['placements'], $map, (int) $task['id'] );
+			$map = $this->send_assets( $id, $version, $provider, $map, (int) $task['id'] );
 			$map = $this->send_references( $version, $provider, $base, $map, (int) $task['id'] );
 		}
 
@@ -1445,16 +1445,17 @@ class ProdigiMockups {
 	 * failure halfway goes on from there or still deletes what was sent
 	 * (review 62.3).
 	 *
-	 * @param int                   $id         Version.
-	 * @param array<string, mixed>  $version    Version.
-	 * @param array<string, string> $placements Print area by side.
-	 * @param array<string, mixed>  $map        What the task keeps.
-	 * @param int                   $task       Task.
+	 * @param int                  $id       Version.
+	 * @param array<string, mixed> $version  Version.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 * @param array<string, mixed> $map      What the task keeps.
+	 * @param int                  $task     Task.
 	 * @return array<string, mixed> What the task keeps.
 	 * @throws ProdigiException When Prodigi refuses or fails.
 	 * @throws DatabaseException When it cannot be stored.
 	 */
-	private function send_assets( int $id, array $version, array $placements, array $map, int $task ): array {
+	private function send_assets( int $id, array $version, array $provider, array $map, int $task ): array {
+		$placements    = is_array( $provider['placements'] ?? null ) ? $provider['placements'] : array();
 		$map['phase']  = 'sending';
 		$map['assets'] = is_array( $map['assets'] ?? null ) ? $map['assets'] : array();
 
@@ -1467,7 +1468,7 @@ class ProdigiMockups {
 					continue;
 				}
 
-				$map['assets'][ $key ] = $this->api->ingest_asset( SignedPrintFiles::url( $id, $side, null, (string) $part ), (string) $version['title'] . ' ' . $side );
+				$map['assets'][ $key ] = $this->api->ingest_asset( self::print_url( $id, $side, (string) $part, $provider ), (string) $version['title'] . ' ' . $side );
 				$this->tasks->update(
 					$task,
 					array(
@@ -1481,6 +1482,22 @@ class ProdigiMockups {
 		$map['phase'] = 'assets';
 
 		return $map;
+	}
+
+	/**
+	 * The signed URL Prodigi takes a side's print file from for mockups: the
+	 * mockup look (an opaque copy on white, 2026-12-30), or the file as it is
+	 * when the administrator chose a transparent sheet for the base product.
+	 *
+	 * @param int                  $id       Version.
+	 * @param string               $side     Side.
+	 * @param string               $part     Colour design; '' for the shared one.
+	 * @param array<string, mixed> $provider The base product's provider data.
+	 */
+	private static function print_url( int $id, string $side, string $part, array $provider ): string {
+		$url = SignedPrintFiles::url( $id, $side, null, $part );
+
+		return BaseProductRepository::SHEET_CLEAR === ( $provider['prodigi_sheet'] ?? null ) ? $url : add_query_arg( SignedPrintFiles::LOOK, SignedPrintFiles::MOCKUP, $url );
 	}
 
 	/**
