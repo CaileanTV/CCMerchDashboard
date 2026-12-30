@@ -4,6 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-30
+
+Ingen databaseændringer.
+
+- **Ændret:** når en creators nye navn godkendes, følger produktkategoriens link med (ADR-161). Før stod det gamle navn stadig i linket. Gamle links viderestiller til det nye, også når administratoren selv retter kortnavnet på en creators kategori i WooCommerce.
+- **Tilføjet:** designprodukter og designsamlinger får automatisk varenummer, når de oprettes, og hver variant får sit eget (ADR-162). Formatet følger indstillingerne i "Easy Auto SKU Generator for WooCommerce", som skal være aktivt. Designprodukter i butikken uden varenummer får et i baggrunden efter opdateringen. Eksisterende varenumre ændres aldrig.
+
 ## [3.0.6] - 2026-12-30
 
 Rettelse. Ingen databaseændringer.

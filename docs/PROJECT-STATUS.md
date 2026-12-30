@@ -597,6 +597,12 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
 - [x] CI grøn; testpakke på stg (importér clear covers igen); tagget `v3.0.3` på 4917db8f.
 
+### Version 3.1.0 – kategoriens link følger creatorens navn, og automatiske varenumre (projektejerens ønsker 2026-12-30)
+
+- [x] Ny slug ved godkendt navn, gamle links viderestiller (ADR-161); tests, docs og versions-bump.
+- [x] Varenumre på designprodukter, varianter og samlinger efter Easy Auto SKU Generators indstillinger, også på dem fra før (ADR-162).
+- [ ] CI grøn; projektejeren tester testpakken på stg; tag efter OK.
+
 ### Version 3.0.6 – Printfuls telefoncovers inden for det præcise printfelt (live 2026-12-30)
 
 - [x] 3.0.5-loggen på live: `POST /v2/mockup-tasks` HTTP 400 "Printfile width: 5.71 inches cannot exceed print area width: 5.7066666666667 inches". Rettet i 8c058ad8 (0,005" under katalogets værdi); CI-flakes fra 3.0.5 rettet i a8034554.

@@ -4244,7 +4244,7 @@ Projektejeren vil give creators mere indflydelse på deres produktkategori i Woo
 I dag skriver Merch Dashboard aldrig til kategorierne (ADR-033 pkt. 1), profilens `display_name` gemmes straks, og `bio` og `social_links` er creator meta uden forbindelse til WooCommerce.
 
 ## Decision
-1. **Kilden:** WooCommerce-kategorien er sandheden for beskrivelse, billede, banner og sociale links. Dashboardet viser kategoriens nuværende værdier og creatorens ventende forslag. Navnet er creatorens `display_name`; ved godkendelse skrives det også som kategoriens navn ("korttitel"). Kategoriens slug ændres aldrig.
+1. **Kilden:** WooCommerce-kategorien er sandheden for beskrivelse, billede, banner og sociale links. Dashboardet viser kategoriens nuværende værdier og creatorens ventende forslag. Navnet er creatorens `display_name`; ved godkendelse skrives det også som kategoriens navn ("korttitel"). Kategoriens slug ændres aldrig (**ændret 2026-12-30, ADR-161:** den følger navnet).
 2. **Alt er forslag (projektejerens valg 2026-10-26):** creatoren foreslår; intet ændres, heller ikke navnet i Merch Dashboard, før en administrator med `merchboard_manage_creators` har godkendt det. Formålet er at undgå risiko for ophavsretsbrud.
 3. **Forslag pr. felt:** `display_name`, `description`, `image`, `banner`, `banner_mobile` (projektejerens valg), `banner_link` og `social_{platform}`. Højst ét ventende forslag pr. creator og felt; et nyt erstatter det gamle (dets fil slettes). Creatoren kan trække et forslag tilbage. En tom værdi betyder "fjern" (fx eget banner, så standardbanneret vises igen).
 4. **Godkendelse og afvisning** pr. felt; en afvisning kan have en begrundelse, som creatoren ser. Ved godkendelse skrives: navnet (`CreatorRepository::rename()` og kategoriens navn), beskrivelsen (ren tekst), `thumbnail_id`, `ccm_banner_id`, `ccm_banner_mobile_id`, `ccm_banner_link` (med `ccm_banner_new_tab` = 1) og `ccm_social_*`. Term meta skrives først og derefter `wp_update_term()`, så bannerpluginets hook kører. Hver godkendelse sker i én transaktion med audit.
@@ -8882,3 +8882,59 @@ Besluttet af projektejeren 2026-12-28 ("man altid skal vælge alle modeller ... 
 
 ## Consequences
 - Et produkt i butikken skifter model ved "Ændr design" og en ny godkendelse, for billederne skal laves igen.
+
+---
+
+# ADR-161: Kategoriens link følger creatorens navn
+
+## Date
+2026-12-30
+
+## Status
+Ønsket af projektejeren 2026-12-30. Ændrer ADR-077 pkt. 1 (sluggen var fast).
+
+## Context
+Når et nyt creatornavn godkendes, får produktkategorien det nye navn, men linket beholdt det gamle.
+
+## Decision
+1. Når et navn godkendes, laver WordPress en ny, unik slug ud fra navnet. Andre ændringer af kategorien rører den ikke. Et navn uden bogstaver og tal beholder den gamle.
+2. Den gamle slug gemmes som term meta `_merchboard_old_slug` på kategorien (en række pr. slug). Det gælder også, når administratoren selv ændrer kortnavnet i WooCommerce, men kun for kategorier koblet til en creator.
+3. En kategoriadresse, der ellers giver 404, viderestiller til kategoriens nuværende adresse (301, også med parametre i linket). En ny kategori med den gamle slug vinder derfor altid. Browsere gemmer ikke viderestillingen, for et navn kan skiftes tilbage.
+4. Afinstallation med sletning af data fjerner de gemte slugs; kategorierne bliver.
+
+## Alternatives considered
+- **Ny slug uden viderestilling:** fravalgt; delte links og Googles resultater ville give 404.
+
+## Consequences
+- Kategorier, der er omdøbt før denne version, skifter ikke af sig selv. Administratoren kan rette kortnavnet i WooCommerce, og det gamle link viderestiller.
+- Shortcodes og andre steder, hvor kategoriens slug er skrevet ind i hånden, skal rettes; viderestillingen gælder kun adresser.
+
+## Related
+ADR-033, ADR-077, ADR-156.
+
+---
+
+# ADR-162: Varenumre efter Easy Auto SKU Generators indstillinger
+
+## Date
+2026-12-30
+
+## Status
+Ønsket af projektejeren 2026-12-30.
+
+## Context
+Butikken bruger pluginet "Easy Auto SKU Generator for WooCommerce". Det laver kun varenumre i browseren (WooCommerce' redigeringsside og dets masseværktøj). Produkter, som Merch Dashboard opretter, fik derfor intet. Kildekoden til 1.3.4 er læst på wordpress.org; intet er kopieret.
+
+## Decision
+1. Mens pluginet er aktivt, giver Merch Dashboard selv varenummeret efter pluginets gemte indstillinger: præfiks + tilfældige tegn + produkt-id + suffiks (fx `CCM` + `15129` + `35988`). Hver variant får produktets nummer + pluginets skilletegn + løbenummer (fx `_var_01`; tre cifre fra 100 varianter).
+2. Designprodukter får det, når de godkendes og skrives til butikken. Nye varianter fortsætter løbenummeret. Designsamlinger får det, når kladden oprettes.
+3. Et varenummer, der findes, ændres aldrig. Et nummer, et andet produkt har, springes over.
+4. Alle varianter får et nummer, også hvis pluginets "Variable product" (slår varianter fra) er slået til, for det er projektejerens ønske.
+5. Designprodukter i butikken uden varenummer får et én gang i baggrunden (`merchboard_designer_skus`, højst 200 varianter pr. kørsel). Er pluginet ikke aktivt, venter jobbet.
+6. Uden pluginet laves ingen varenumre. Indstillingerne læses; pluginets funktioner kaldes ikke, da de er forskellige i dets versioner. "Take previous product" understøttes ikke.
+
+## Consequences
+- Andre produkter i butikken røres ikke; dem klarer pluginets eget masseværktøj.
+
+## Related
+ADR-080, ADR-119.
