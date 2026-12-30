@@ -600,7 +600,8 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Version 3.0.6 – Printfuls telefoncovers inden for det præcise printfelt (live 2026-12-30)
 
 - [x] 3.0.5-loggen på live: `POST /v2/mockup-tasks` HTTP 400 "Printfile width: 5.71 inches cannot exceed print area width: 5.7066666666667 inches". Rettet i 8c058ad8 (0,005" under katalogets værdi); CI-flakes fra 3.0.5 rettet i a8034554.
-- [ ] CI grøn; projektejeren lægger testpakken på live og prøver MagSafe Tough Case; tag efter OK.
+- [x] CI grøn; projektejeren lagde testpakken på live og bekræftede MagSafe Tough Case ("det virker nu"); tagget `v3.0.6` på 4ddfc84b (2026-12-30). Draft-releasens ZIP er identisk med den på live (`f6a1838a…`); projektejeren udgiver. 3.0.5 er ikke tagget; den indgår i 3.0.6.
+- [ ] Spiralnotesbøgerne: Prodigi bliver aldrig færdig med mockups af NB-LINED og NB-GRAPH (live version 153 og egen prøve 2026-12-30, også med et dækkende ark). Afventer Prodigi.
 
 ### Version 3.0.5 – udbyderens svar i loggen, når et preview ikke kan startes (live 2026-12-30)
 
