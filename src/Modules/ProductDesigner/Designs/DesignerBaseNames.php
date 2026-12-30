@@ -76,6 +76,21 @@ class DesignerBaseNames {
 	}
 
 	/**
+	 * A stored name with the creator's and the base product's current names,
+	 * or null when it has them already or cannot be recognised.
+	 *
+	 * @param string      $title   The stored name.
+	 * @param Creator     $creator The creator.
+	 * @param BaseProduct $base    Base product.
+	 * @throws DatabaseException When the audit log cannot be read.
+	 */
+	public function current( string $title, Creator $creator, BaseProduct $base ): ?string {
+		$wanted = DesignerBaseRename::wanted( $title, $creator->display_name, $base->name, $this->names( $base ), $this->renamed( $creator->id ) );
+
+		return '' === $wanted ? null : $wanted;
+	}
+
+	/**
 	 * The base product's names (of()), read once in a request.
 	 *
 	 * @param BaseProduct $base Base product.

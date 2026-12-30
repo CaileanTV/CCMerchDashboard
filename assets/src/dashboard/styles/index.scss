@@ -4349,6 +4349,12 @@ input:disabled + .merchboard-sounds__upload {
 		flex-wrap: wrap;
 		margin-top: auto;
 	}
+
+	// A long label wraps inside a narrow card.
+	.merchboard-button {
+		max-width: 100%;
+		white-space: normal;
+	}
 }
 
 .merchboard-product-designer__design-open {

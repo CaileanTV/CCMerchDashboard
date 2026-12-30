@@ -37,8 +37,10 @@ defined( 'ABSPATH' ) || exit;
  *   so a failure there leaves the versions for the next run.
  *
  * A name without an addition, one with the separator and one from before
- * the naming rule stay. A new name another product already has is skipped
- * and logged. The names count as done when the last batch has run; a chain
+ * the naming rule stay. Two products may get the same name, as they had
+ * before (ADR-124). Since 3.2.0 (format 3) a former name of the creator or
+ * the base product is replaced by the current one too: a creator's name
+ * approved as a proposal had not reached their products. The names count as done when the last batch has run; a chain
  * that stopped starts again from the first product at the next admin page
  * (nothing is renamed twice). Nothing is audited, as with a creator's new
  * name reaching their products. It never throws.
@@ -52,7 +54,7 @@ class DesignerNameSeparator {
 	 */
 	public const OPTION = 'merchboard_designer_name_format';
 
-	public const FORMAT = 2;
+	public const FORMAT = 3;
 
 	private const BATCH = 50;
 
@@ -76,6 +78,7 @@ class DesignerNameSeparator {
 	 * @param WooCommerceDesignerWriter $writer   The only writer of designer products.
 	 * @param JobQueue                  $queue    Job queue.
 	 * @param Logger                    $logger   Technical log.
+	 * @param DesignerBaseNames|null    $names    Former names; null leaves them as they are.
 	 */
 	public function __construct(
 		private wpdb $wpdb,
@@ -85,7 +88,8 @@ class DesignerNameSeparator {
 		private DesignerProductGuard $guard,
 		private WooCommerceDesignerWriter $writer,
 		private JobQueue $queue,
-		private Logger $logger
+		private Logger $logger,
+		private ?DesignerBaseNames $names = null
 	) {
 	}
 
@@ -192,17 +196,12 @@ class DesignerNameSeparator {
 		$prefix  = DesignerNames::prefix( $creator->display_name, $base->name );
 		$renames = array();
 
-		foreach ( $this->products->named_versions( $row['id'] ) as $version ) {
-			$wanted = $this->wanted( $version['title'], $prefix, $base->name );
+		foreach ( $this->products->named_versions( $row['id'], true ) as $version ) {
+			$wanted = $this->wanted( $version['title'], $prefix, $base->name )
+				?? $this->names?->current( $version['title'], $creator, $base );
 
 			if ( null === $wanted ) {
 				continue;
-			}
-
-			if ( $this->products->name_taken( $wanted, $row['id'] ) ) {
-				$this->logger->warning( 'Another designer product has the name with " - ": this one keeps its name.', array( 'design_product_id' => $row['id'] ) );
-
-				return;
 			}
 
 			$renames[] = array( $version, $wanted );

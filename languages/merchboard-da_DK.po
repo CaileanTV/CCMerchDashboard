@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-30T22:25:47+00:00\n"
+"PO-Revision-Date: 2026-12-30T22:40:33+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -10326,8 +10326,8 @@ msgstr "Produktnavne"
 #. translators: %s: the base product's name.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1668
 #, php-format
-msgid "A designer product is named after the creator, the base product and the creator's own addition. When you rename the base product, they are renamed in the background, in the shop too. This button gives them all \"%s\" again, for example when a product was left out; the creator's name and addition stay. A name another product already has, or one without a name of this base product, is left as it is."
-msgstr "Et designprodukt er opkaldt efter creatoren, grundproduktet og creatorens egen tilføjelse. Når du omdøber grundproduktet, omdøbes de i baggrunden, også i butikken. Knappen giver dem alle \"%s\" igen, fx hvis et produkt blev sprunget over; creatorens navn og tilføjelse bliver. Et navn, som et andet produkt allerede har, eller et uden grundproduktets navn, ændres ikke."
+msgid "A designer product is named after the creator, the base product and the creator's own addition. When you rename the base product, they are renamed in the background, in the shop too. This button gives them all \"%s\" again, for example when a product was left out; the creator's name and addition stay. A name without a name of this base product is left as it is."
+msgstr "Et designprodukt er opkaldt efter creatoren, grundproduktet og creatorens egen tilføjelse. Når du omdøber grundproduktet, omdøbes de i baggrunden, også i butikken. Knappen giver dem alle \"%s\" igen, fx hvis et produkt blev sprunget over; creatorens navn og tilføjelse bliver. Et navn uden grundproduktets navn ændres ikke."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1669
 msgid "Rename every designer product of this base product after its current name, also in the shop?"
@@ -13326,12 +13326,12 @@ msgstr "Ændring af designer-produkt fra %s til godkendelse"
 msgid "A creator changed a designer product in the shop. The shop keeps the approved version until you approve the change."
 msgstr "En creator har ændret et designer-produkt i butikken. Butikken beholder den godkendte version, indtil du godkender ændringen."
 
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:660
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:671
 msgid "(copy)"
 msgstr "(kopi)"
 
 #. translators: %d: the number of the copy (2 or more).
-#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:664
+#: src/Modules/ProductDesigner/Designs/DesignerDrafts.php:675
 #, php-format
 msgid "(copy %d)"
 msgstr "(kopi %d)"

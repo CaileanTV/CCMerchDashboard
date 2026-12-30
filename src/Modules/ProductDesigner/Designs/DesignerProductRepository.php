@@ -783,13 +783,14 @@ class DesignerProductRepository {
 	 * A product's drafts, waiting and approved versions with their names
 	 * (DesignerNameSeparator, ADR-102).
 	 *
-	 * @param int $product_id Designer product.
+	 * @param int  $product_id Designer product.
+	 * @param bool $rejected   Whether its rejected versions are read too: a rejected design is shown with its name.
 	 * @return list<array{id: int, status: string, title: string}>
 	 * @throws DatabaseException When they cannot be read.
 	 */
-	public function named_versions( int $product_id ): array {
+	public function named_versions( int $product_id, bool $rejected = false ): array {
 		$wpdb = $this->wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, status, title FROM %i WHERE design_product_id = %d AND status IN ( %s, %s, %s ) ORDER BY id', $this->table( Tables::DESIGNER_VERSIONS ), $product_id, self::DRAFT, self::PENDING, self::APPROVED ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; a one-time job.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT id, status, title FROM %i WHERE design_product_id = %d AND status IN ( %s, %s, %s, %s ) ORDER BY id', $this->table( Tables::DESIGNER_VERSIONS ), $product_id, self::DRAFT, self::PENDING, self::APPROVED, $rejected ? self::REJECTED : self::DRAFT ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The designer's own table; a one-time job.
 
 		if ( '' !== $wpdb->last_error || ! is_array( $rows ) ) {
 			throw new DatabaseException( 'Could not read the versions of the design.' );

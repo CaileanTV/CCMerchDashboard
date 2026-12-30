@@ -316,7 +316,7 @@ class DesignerShop {
 			$prefix = DesignerNames::prefix( $after, $base->name );
 
 			// Also a name with a former name of the base product; any other keeps the old way.
-			foreach ( $this->products->named_versions( $id ) as $version ) {
+			foreach ( $this->products->named_versions( $id, true ) as $version ) {
 				$addition = DesignerNames::known_addition( $version['title'], $before, $this->drafts->base_names( $base ) );
 
 				if ( null !== $addition ) {

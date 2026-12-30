@@ -2281,6 +2281,35 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		self::assertSame( array(), $this->writer->names );
 	}
 
+	public function test_a_creator_s_former_name_goes_from_every_product_once(): void {
+		$table    = $this->table( Tables::DESIGNER_VERSIONS );
+		$live     = $this->live_product();
+		$shop     = (int) ( $this->products->product( $live )['wc_product_id'] ?? 0 );
+		$first    = $this->drafts->create( $this->creator, $this->base );
+		$second   = $this->drafts->create( $this->creator, $this->base );
+		$rejected = $this->drafts->create( $this->creator, $this->base );
+
+		// The creator was "Former" when they were made; two of them have the same name.
+		$this->wpdb->update( $table, array( 'title' => 'Former Organic tee - Stream tee' ), array( 'design_product_id' => $live ) );
+
+		foreach ( array( $first, $second, $rejected ) as $product ) {
+			$this->wpdb->update( $table, array( 'title' => 'Former Organic tee' ), array( 'design_product_id' => $product ) );
+		}
+
+		$this->wpdb->update( $table, array( 'status' => DesignerProductRepository::REJECTED ), array( 'design_product_id' => $rejected ) );
+		$this->service( AuditTrail::class )->record( AuditAction::CreatorUpdated, $this->creator->id, array( 'changed_fields' => array( 'display_name' ) ) );
+
+		$this->writer->names = array();
+		( new DesignerNameSeparator( $this->wpdb, $this->products, $this->bases_repository(), $this->service( CreatorRepository::class ), $this->guard, $this->writer, new FakeJobQueue(), $this->service( Logger::class ), new DesignerBaseNames( new AuditRepository( $this->wpdb ) ) ) )->run( 0 );
+
+		self::assertSame( 'Nova Organic tee - Stream tee', $this->products->live( $live )['title'] ?? null );
+		self::assertSame( array( array( $shop, 'Nova Organic tee - Stream tee' ) ), $this->writer->names, 'The shop too.' );
+		self::assertSame( 'Nova Organic tee', $this->products->draft( $first )['title'] ?? null );
+		self::assertSame( 'Nova Organic tee', $this->products->draft( $second )['title'] ?? null, 'Also when another product has the name.' );
+		self::assertSame( 'Nova Organic tee', $this->products->newest( $rejected )['title'] ?? null, 'A rejected design is shown with its name.' );
+		self::assertFalse( DesignerNameSeparator::due() );
+	}
+
 	public function test_the_products_get_the_base_product_s_new_name_when_the_administrator_asks(): void {
 		$product = $this->live_product();
 		$shop    = (int) ( $this->products->product( $product )['wc_product_id'] ?? 0 );

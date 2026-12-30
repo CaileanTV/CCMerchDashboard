@@ -562,7 +562,8 @@ final class ProductDesignerModule implements Module {
 				$c->get( DesignerProductGuard::class ),
 				$c->get( WooCommerceDesignerWriter::class ),
 				$c->get( JobQueue::class ),
-				$c->get( Logger::class )
+				$c->get( Logger::class ),
+				new DesignerBaseNames( $c->get( AuditRepository::class ) )
 			)
 		);
 		// Phase 77: the embroidery close-ups out of the images of products in the shop, once.
@@ -1135,7 +1136,7 @@ final class ProductDesignerModule implements Module {
 				$container->get( DesignerStitchedPage::class )->register();
 				$container->get( ProductWishActions::class )->register();
 
-				// " - " before the creator's addition in the names from before (ADR-102), once.
+				// " - " before the creator's addition (ADR-102) and the current names in the names from before (3.2.0), once.
 				if ( DesignerNameSeparator::due() ) {
 					$container->get( DesignerNameSeparator::class )->start();
 				}

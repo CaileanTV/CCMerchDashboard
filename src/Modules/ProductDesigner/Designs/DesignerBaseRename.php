@@ -49,8 +49,8 @@ defined( 'ABSPATH' ) || exit;
  *
  * A name that already has the current name, one from before the naming
  * rule and one with a base product name the audit log does not know stay.
- * A new name another product already has leaves the product as it is. Both
- * are logged. The request is audited; the renaming itself is not, as with a
+ * It is logged. Two products may get the same name, as they had before
+ * (ADR-124). The request is audited; the renaming itself is not, as with a
  * creator's new name reaching their products. The job never throws.
  */
 class DesignerBaseRename {
@@ -319,7 +319,7 @@ class DesignerBaseRename {
 		$renames = array();
 		$renamed = $this->history->creator_renamed( $creator->id );
 
-		foreach ( $this->products->named_versions( $row['id'] ) as $version ) {
+		foreach ( $this->products->named_versions( $row['id'], true ) as $version ) {
 			$wanted = self::wanted( $version['title'], $creator->display_name, $base->name, $names, $renamed );
 
 			if ( null === $wanted ) {
@@ -336,12 +336,6 @@ class DesignerBaseRename {
 
 			if ( self::CURRENT === $wanted || $wanted === $version['title'] ) {
 				continue;
-			}
-
-			if ( $this->products->name_taken( $wanted, $row['id'] ) ) {
-				$this->logger->warning( 'Another designer product has the new name: this one keeps its name.', array( 'design_product_id' => $row['id'] ) );
-
-				return;
 			}
 
 			$renames[] = array( $version, $wanted );
