@@ -602,7 +602,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Musemåttens mockups fejlede med årsagen "task". Prøver hos Prodigi med musemåtten: alle seks scener blev færdige på ca. 20 sekunder med et dækkende testark. Med et gennemsigtigt ark blev forhåndsbillederne ikke færdige på 12 minutter. Begge prøver blev slettet igen.
 - [x] Jobbet venter op til 30 minutter, bruger de færdige scener og logger, hvad der hang; tests og versions-bump.
 - [x] Testen på stg 2026-12-29 (version 147): printfilen var "ready" hos Prodigi, men forhåndsbillederne kom aldrig. Til mockups sendes nu en kopi på hvid baggrund, højst 3000 px (`look=mockup`); ordrernes printfil er uændret.
-- [ ] CI grøn; testpakke på stg; tag `v3.0.4` efter projektejerens OK.
+- [x] CI grøn; testpakken testet på stg ("Det virker nu"); tagget `v3.0.4` på a7f151da (2026-12-30) efter projektejerens OK.
 
 ### Version 3.0.2 – "Se som creator" uden tilknyttet bruger (projektejerens ønske 2026-12-27)
 
