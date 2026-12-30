@@ -45,6 +45,7 @@ final class AuditLogPageTest extends IntegrationTestCase {
 	protected function tearDown(): void {
 		$_GET     = $this->saved_get;
 		$_REQUEST = array();
+		unset( $GLOBALS['current_screen'] ); // An admin screen left behind makes is_admin() true for later tests.
 		parent::tearDown();
 	}
 

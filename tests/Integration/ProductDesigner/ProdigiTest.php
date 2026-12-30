@@ -2710,6 +2710,8 @@ final class ProdigiTest extends IntegrationTestCase {
 		};
 
 		// Live 2026-12-30: a refused preview logged only "printful_failed", not why.
+		$day = ( new DateTimeImmutable( 'now', new DateTimeZone( 'Europe/Copenhagen' ) ) )->format( 'Ymd' );
+		delete_transient( 'merchboard_previews_' . $day . '_' . (int) ( $this->products->version( $version )['creator_id'] ?? 0 ) ); // Another test may have used them up (CI seed 1798630415).
 		$this->answers[ 'POST ' . self::API . '/assets:ingest' ] = self::answer( array( 'message' => 'The file could not be read' ), 400 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
 		add_action( 'rest_api_init', $register );
@@ -2773,6 +2775,7 @@ final class ProdigiTest extends IntegrationTestCase {
 
 			self::assertSame( array( 429, 'preview_quota' ), array( $quota->get_status(), $quota->get_data()['data']['reason'] ?? null ) );
 		} finally {
+			delete_transient( 'merchboard_previews_' . ( new DateTimeImmutable( 'now', new DateTimeZone( 'Europe/Copenhagen' ) ) )->format( 'Ymd' ) . '_' . (int) ( $this->products->version( $version )['creator_id'] ?? 0 ) );
 			remove_action( 'rest_api_init', $register );
 			$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Fresh REST server after the test.
 		}

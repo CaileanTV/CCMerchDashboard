@@ -66,6 +66,7 @@ final class CreatorListCategoriesTest extends IntegrationTestCase {
 	}
 
 	protected function tearDown(): void {
+		unset( $GLOBALS['current_screen'] ); // An admin screen left behind makes is_admin() true for later tests.
 		remove_filter( 'merchboard_creators_list_columns', array( $this->column, 'columns' ) );
 		remove_action( 'merchboard_creators_list_items', array( $this->column, 'load' ) );
 		remove_filter( 'merchboard_creators_list_column', array( $this->column, 'render' ) );

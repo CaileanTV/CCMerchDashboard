@@ -69,6 +69,7 @@ final class CreatorOfflineTest extends IntegrationTestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->install();
+		unset( $GLOBALS['current_screen'] ); // The shop's lists are the front end's (CI seed 1798630419).
 		wp_set_current_user( 1 );
 		register_taxonomy( 'product_cat', 'product', array( 'hierarchical' => true ) );
 		$this->posts   = new ProductPosts( $this->wpdb );
