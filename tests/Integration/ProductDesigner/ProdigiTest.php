@@ -2700,28 +2700,44 @@ final class ProdigiTest extends IntegrationTestCase {
 		delete_transient( ProdigiMockups::PREVIEW . $version );
 	}
 
+	public function test_a_preview_the_provider_refuses_logs_the_call_and_its_own_message(): void {
+		$version    = $this->submit( false, false );
+		$product    = (int) ( $this->products->version( $version )['design_product_id'] ?? 0 );
+		$log        = new RecordingLogger();
+		$controller = $this->preview_controller( $log );
+		$register   = static function () use ( $controller ): void {
+			$controller->register_routes();
+		};
+
+		// Live 2026-12-30: a refused preview logged only "printful_failed", not why.
+		$this->answers[ 'POST ' . self::API . '/assets:ingest' ] = self::answer( array( 'message' => 'The file could not be read' ), 400 ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		add_action( 'rest_api_init', $register );
+		$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Fresh REST server for the test.
+		rest_get_server();
+		wp_set_current_user( $this->creator_user );
+
+		try {
+			$refused = rest_do_request( new WP_REST_Request( 'POST', '/merchboard/v1/me/designer/products/' . $product . '/preview' ) );
+		} finally {
+			remove_action( 'rest_api_init', $register );
+			$GLOBALS['wp_rest_server'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Fresh REST server after the test.
+		}
+
+		self::assertSame( array( 400, 'preview_failed' ), array( $refused->get_status(), $refused->get_data()['data']['reason'] ?? null ) );
+
+		$warning = $log->at( 'warning' )[0] ?? array();
+
+		self::assertSame( 'A preview of a draft could not be started.', $warning['message'] ?? null );
+		self::assertSame( 'POST /assets:ingest', $warning['context']['call'] ?? null );
+		self::assertSame( 'HTTP 400 The file could not be read', $warning['context']['detail'] ?? null, 'The provider\'s own message for the administrator.' );
+		self::assertStringNotContainsString( self::KEY, (string) wp_json_encode( $log->entries ) );
+	}
+
 	public function test_the_creator_previews_a_prodigi_draft_through_the_api(): void {
 		$version    = $this->submit( false, false );
 		$product    = (int) ( $this->products->version( $version )['design_product_id'] ?? 0 );
-		$assets     = new DesignerAssetRepository( $this->wpdb );
-		$drafts     = new DesignerDrafts( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, $this->files );
-		$guard      = new DesignerProductGuard( $this->wpdb, $this->service( ProtectedProductMeta::class ), new RecordingLogger() );
-		$controller = new MeDesignerController(
-			$this->service( CreatorContext::class ),
-			$this->bases,
-			$this->products,
-			$drafts,
-			new DesignerSubmissions( $this->products, $this->bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2 ),
-			$assets,
-			$this->files,
-			new CreatorUploads( $assets, $this->files ),
-			new AlertFonts( $this->service( AuditTrail::class ), $this->service( Transaction::class ) ),
-			$this->service( Logger::class ),
-			new DesignerShop( $this->products, $drafts, $guard, new RecordingDesignerWriter( $guard, new ProductPosts( $this->wpdb ) ), $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->files, $this->bases ),
-			null,
-			$this->mockups(),
-			new PreviewQuota( new NamedLock( $this->wpdb ) )
-		);
+		$controller = $this->preview_controller( $this->service( Logger::class ) );
 		$register   = static function () use ( $controller ): void {
 			$controller->register_routes();
 		};
@@ -3232,6 +3248,34 @@ final class ProdigiTest extends IntegrationTestCase {
 		$submissions->submit( $creator, $product );
 
 		return (int) ( $this->products->pending( $product )['id'] ?? 0 );
+	}
+
+	/**
+	 * The creator's designer API with this test's Prodigi mockups.
+	 *
+	 * @param Logger $logger The log.
+	 */
+	private function preview_controller( Logger $logger ): MeDesignerController {
+		$assets = new DesignerAssetRepository( $this->wpdb );
+		$drafts = new DesignerDrafts( $this->products, $this->bases, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2, $this->files );
+		$guard  = new DesignerProductGuard( $this->wpdb, $this->service( ProtectedProductMeta::class ), new RecordingLogger() );
+
+		return new MeDesignerController(
+			$this->service( CreatorContext::class ),
+			$this->bases,
+			$this->products,
+			$drafts,
+			new DesignerSubmissions( $this->products, $this->bases, $this->files, $this->service( AuditTrail::class ), $this->service( Transaction::class ), 2 ),
+			$assets,
+			$this->files,
+			new CreatorUploads( $assets, $this->files ),
+			new AlertFonts( $this->service( AuditTrail::class ), $this->service( Transaction::class ) ),
+			$logger,
+			new DesignerShop( $this->products, $drafts, $guard, new RecordingDesignerWriter( $guard, new ProductPosts( $this->wpdb ) ), $this->service( AuditTrail::class ), $this->service( Transaction::class ), $this->files, $this->bases ),
+			null,
+			$this->mockups(),
+			new PreviewQuota( new NamedLock( $this->wpdb ) )
+		);
 	}
 
 	/**

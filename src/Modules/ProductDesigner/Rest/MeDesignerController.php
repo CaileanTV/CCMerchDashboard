@@ -968,7 +968,9 @@ final class MeDesignerController extends RestController {
 								'draft_id'  => (int) $request->get_param( 'id' ),
 								'exception' => $e::class,
 								'reason'    => $e->getMessage(),
-								'detail'    => $e instanceof PrintifyException ? mb_substr( $e->detail, 0, 300 ) : '',
+								// The refused call and the provider's own message, as for Printify (live 2026-12-30: a Printful preview said only "printful_failed").
+								'call'      => $e->call,
+								'detail'    => mb_substr( $e->detail, 0, 300 ),
 							)
 						);
 					}
