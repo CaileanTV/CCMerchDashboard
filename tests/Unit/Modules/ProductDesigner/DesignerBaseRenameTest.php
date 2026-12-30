@@ -46,6 +46,8 @@ final class DesignerBaseRenameTest extends TestCase {
 
 		self::assertSame( '', DesignerNames::known_addition( 'Cai_TV Zip Hoodie', 'Cai_TV', $names ), 'A draft without an addition stays without one.' );
 		self::assertSame( 'Blue', DesignerNames::known_addition( 'Cai_TV Zip Hoodie - Blue', 'Cai_TV', $names ) );
+		self::assertSame( '', DesignerNames::known_addition( 'Cai_TV Zip Hoodie', 'Cai_TV', array( 'Zip-Hoodie' ) ), 'Only the hyphen differs, and no former name is known.' );
+		self::assertSame( 'Blue', DesignerNames::known_addition( 'Cai_TV zip  hoodie - Blue', 'Cai_TV', array( 'Zip-Hoodie' ) ) );
 		self::assertNull( DesignerNames::known_addition( 'Cai_TV fan club', 'Cai_TV', $names ), 'The creator\'s own words.' );
 		self::assertSame( 'Hoodie', DesignerNames::known_addition( 'Tee - Hoodie', '', array( 'Hoodie', 'Tee' ) ), 'No creator\'s name: only the first part is fixed.' );
 	}

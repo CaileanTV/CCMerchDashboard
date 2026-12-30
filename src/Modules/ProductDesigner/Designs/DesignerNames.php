@@ -75,22 +75,29 @@ final class DesignerNames {
 	 * The creator's addition in a name that begins with the creator's name
 	 * and one of the base product's names, or null when it does not. An
 	 * addition that is itself such a name (an old name saved as the
-	 * addition) is taken apart too.
+	 * addition) is taken apart too. Names are compared by key().
 	 *
 	 * @param string   $title   The name.
 	 * @param string   $creator The creator's name.
 	 * @param string[] $names   The base product's names, longest first.
 	 */
 	public static function known_addition( string $title, string $creator, array $names ): ?string {
-		foreach ( $names as $name ) {
-			$prefix = self::prefix( $creator, $name );
+		$parts = explode( self::SEPARATOR, $title );
 
-			if ( $title === $prefix ) {
-				return '';
+		foreach ( $names as $name ) {
+			$prefix = self::key( self::prefix( $creator, $name ) );
+
+			if ( '' === $prefix ) {
+				continue;
 			}
 
-			if ( str_starts_with( $title, $prefix . self::SEPARATOR ) ) {
-				$addition = substr( $title, strlen( $prefix . self::SEPARATOR ) );
+			// A base product's name may hold " - " itself: the longest start that is the name.
+			for ( $length = count( $parts ); $length > 0; $length-- ) {
+				if ( self::key( implode( self::SEPARATOR, array_slice( $parts, 0, $length ) ) ) !== $prefix ) {
+					continue;
+				}
+
+				$addition = implode( self::SEPARATOR, array_slice( $parts, $length ) );
 
 				// Without a creator's name an addition may well be a product's name.
 				return '' === $creator ? $addition : ( self::known_addition( $addition, $creator, $names ) ?? $addition );
@@ -98,6 +105,16 @@ final class DesignerNames {
 		}
 
 		return null;
+	}
+
+	/**
+	 * A name to compare by: its letters and digits only, in lower case, so
+	 * "Zip-Hoodie" and "Zip Hoodie" are the same name.
+	 *
+	 * @param string $name The name.
+	 */
+	public static function key( string $name ): string {
+		return mb_strtolower( (string) preg_replace( '/[^\p{L}\p{N}]+/u', '', $name ) );
 	}
 
 	/**

@@ -18,10 +18,11 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * A designer product keeps its stored name when its base product is
- * renamed (DesignerBaseRename), so the creator's addition can only be found
- * with the base product's former names. Without them the designer showed
- * the whole old name as the addition, and saving doubled it: "Creator
- * Zip-Hoodie - Creator Zip Hoodie" (the owner, 2026-12-30).
+ * renamed (DesignerBaseRename), so the creator's addition is found with the
+ * base product's former names too, and whatever the hyphens, spaces and
+ * case. Otherwise the designer showed the whole stored name as the addition,
+ * and saving doubled it: "Creator Zip-Hoodie - Creator Zip Hoodie" (the
+ * owner, 2026-12-30).
  */
 class DesignerBaseNames {
 
@@ -53,7 +54,7 @@ class DesignerBaseNames {
 		$addition = DesignerNames::postfix( $title, DesignerNames::prefix( $creator, $base->name ), $base->name );
 
 		// Only a name that begins with the creator's can be an old whole name.
-		if ( '' === $creator || ! str_starts_with( $addition, $creator . ' ' ) ) {
+		if ( '' === DesignerNames::key( $creator ) || ! str_starts_with( DesignerNames::key( $addition ), DesignerNames::key( $creator ) ) ) {
 			return $addition;
 		}
 
