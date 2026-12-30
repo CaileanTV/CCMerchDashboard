@@ -62,6 +62,7 @@ class DesignerDrafts {
 	 * @param Transaction               $transaction Transaction.
 	 * @param int                       $decimals    Store price decimals.
 	 * @param DesignerFiles             $files       Files (a deleted product's submission files).
+	 * @param DesignerBaseNames|null    $names       The base products' former names; null for the current ones only.
 	 */
 	public function __construct(
 		private DesignerProductRepository $products,
@@ -69,8 +70,20 @@ class DesignerDrafts {
 		private AuditTrail $audit,
 		private Transaction $transaction,
 		private int $decimals,
-		private DesignerFiles $files
+		private DesignerFiles $files,
+		private ?DesignerBaseNames $names = null
 	) {
+	}
+
+	/**
+	 * The creator's addition in a stored name.
+	 *
+	 * @param string      $title   The stored name.
+	 * @param Creator     $creator The creator.
+	 * @param BaseProduct $base    The base product it was made on.
+	 */
+	public function addition( string $title, Creator $creator, BaseProduct $base ): string {
+		return $this->names?->addition( $title, $creator->display_name, $base ) ?? DesignerNames::postfix( $title, DesignerNames::prefix( $creator->display_name, $base->name ), $base->name );
 	}
 
 	/**
@@ -193,7 +206,7 @@ class DesignerDrafts {
 
 		$fields = $this->fields(
 			$base,
-			$this->copy_title( $prefix, DesignerNames::postfix( (string) $version['title'], $prefix, $base->name ) ),
+			$this->copy_title( $prefix, $this->addition( (string) $version['title'], $creator, $base ) ),
 			(string) $version['description'],
 			$colors,
 			array() === $sizes ? $base->sizes : $sizes,
@@ -264,7 +277,7 @@ class DesignerDrafts {
 		$sizes   = $this->sizes_of( json_decode( (string) $version['sizes'], true ), $base );
 		$kind    = in_array( $version['profit_kind'], array( 'percent', 'fixed' ), true ) ? (string) $version['profit_kind'] : 'fixed';
 		$colors  = array() === $colors ? array( $offered[0] ?? '' ) : $colors;
-		$postfix = DesignerNames::postfix( (string) $version['title'], DesignerNames::prefix( $creator->display_name, $from->name ), $from->name );
+		$postfix = $this->addition( (string) $version['title'], $creator, $from );
 		// The same name on the other product, e.g. "Nova Cap - Stream", unless that is taken.
 		$title  = DesignerNames::full( $prefix, $postfix );
 		$title  = $this->products->name_taken( $title, 0 ) ? $this->copy_title( $prefix, $postfix ) : $title;
@@ -472,9 +485,9 @@ class DesignerDrafts {
 		$prefix = DesignerNames::prefix( $creator->display_name, $base->name );
 		$stored = (string) $draft['title'];
 		$typed  = is_string( $input['title'] ?? null ) ? $input['title'] : '';
-		// An editor that did not touch the name it opened with keeps the stored one (an administrator may have renamed it, ADR-124).
-		$title = is_string( $input['title_base'] ?? null ) && $typed === $input['title_base'] && str_starts_with( $stored, $prefix )
-			? $stored
+		// An editor that did not touch the name it opened with keeps the stored addition (an administrator may have renamed it, ADR-124), after the base product's current name.
+		$title = is_string( $input['title_base'] ?? null ) && $typed === $input['title_base'] && str_starts_with( $stored, $creator->display_name )
+			? DesignerNames::full( $prefix, $this->addition( $stored, $creator, $base ) )
 			: DesignerNames::full( $prefix, sanitize_text_field( $typed ) );
 
 		if ( mb_strlen( $title ) > 120 ) {

@@ -11,6 +11,7 @@ Ingen databaseændringer.
 - **Tilføjet:** et grundprodukts side kan importeres fra en Affinity-fil (`.af`), ligesom fra en PSD (ADR-163). Har dokumentet en tegneflade pr. farve, fx "Navy Forside", udfyldes alle sidens farver og printområdet på én gang. `mb_*`-lag og mockups med et placeret design virker også. Filen læses i browseren og uploades aldrig, og designene i den kommer ikke med.
 - **Ændret:** et farvefoto eller en tegneflade må altid afvige op til 5 px i bredden og højden fra sidens størrelse, også på små billeder (før kun 1 %). Er 1 % mere end 5 px, gælder 1 % stadig. Fotoet centreres, og printområdet fra en Affinity-fil flyttes med.
 - **Rettet:** et lag, fx udskæringen med en hoodies snore, der er få pixels fra sidens størrelse, afvises ikke længere. Det tilpasses og centreres, når der gemmes, med samme grænse som farvefotos.
+- **Rettet:** åbnede en creator en kladde, hvis grundprodukt havde fået nyt navn (fx "Zip Hoodie" → "Zip-Hoodie"), stod hele det gamle navn i navnefeltet og kom med efter det nye: "Cai_TV Zip-Hoodie - Cai_TV Zip Hoodie". Feltet er nu tomt, når der ikke er skrevet noget, og ellers står kun creatorens egen tilføjelse. Navne, der allerede er blevet dobbelte, rettes, når designet gemmes, eller med "Opdater produktnavne" på grundproduktet.
 - **Rettet:** farvefotos kan igen tilføjes til en side, der allerede er gemt. De blev målt mod printområdets størrelse i stedet for skabelonens og derfor afvist.
 
 ## [3.1.1] - 2026-12-30

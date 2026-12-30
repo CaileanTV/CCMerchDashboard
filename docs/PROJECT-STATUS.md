@@ -602,6 +602,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Læser til `.af`, import af farver, printområde, `mb_*`-lag og mockups; prøvet i Chrome med projektejerens forklæde (21 farver) og T-shirt (23 farver) og læst for JN756, JN794 og JN796.
 - [x] Farvefotos på en gemt side måles mod skabelonen; tests, docs, oversættelse og versions-bump.
 - [x] Tegneflader og farvefotos må afvige op til 5 px (eller 1 %); printområdet følger med (projektejerens ønske 2026-12-30).
+- [x] Kladder på et omdøbt grundprodukt: navnefeltet viser kun creatorens egen tilføjelse, og dobbelte navne rettes (projektejerens fund 2026-12-30).
 - [x] Lag som udskæringen tilpasses på samme måde ved gem (projektejerens JN756-maske er 1000 × 1001, tegnefladerne 1000 × 1000).
 - [ ] CI grøn; projektejeren tester testpakken; tag efter OK.
 

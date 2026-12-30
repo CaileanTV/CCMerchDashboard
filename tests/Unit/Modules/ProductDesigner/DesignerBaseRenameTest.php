@@ -10,10 +10,12 @@ declare( strict_types=1 );
 namespace MerchBoard\Tests\Unit\Modules\ProductDesigner;
 
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerNames;
 use MerchBoard\Tests\Unit\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 
 #[CoversClass( DesignerBaseRename::class )]
+#[CoversClass( DesignerNames::class )]
 final class DesignerBaseRenameTest extends TestCase {
 
 	public function test_the_old_base_name_is_replaced_and_the_creator_s_name_and_addition_stay(): void {
@@ -34,6 +36,18 @@ final class DesignerBaseRenameTest extends TestCase {
 		// And back: the current name is the longer one.
 		self::assertSame( '', DesignerBaseRename::wanted( 'Cailean Hoodie - Unisex - Blue', 'Cailean', 'Hoodie - Unisex', $names ) );
 		self::assertSame( 'Cailean Hoodie - Unisex - Premium', DesignerBaseRename::wanted( 'Cailean Hoodie - Premium', 'Cailean', 'Hoodie - Unisex', $names ), 'A name that is only the shorter one gets the current name.' );
+	}
+
+	public function test_an_old_name_saved_as_the_addition_goes_away(): void {
+		$names = array( 'Zip-Hoodie', 'Zip Hoodie' );
+
+		self::assertSame( 'Cai_TV Zip-Hoodie', DesignerBaseRename::wanted( 'Cai_TV Zip-Hoodie - Cai_TV Zip Hoodie', 'Cai_TV', 'Zip-Hoodie', $names ) );
+		self::assertSame( 'Cai_TV Zip-Hoodie - Blue', DesignerBaseRename::wanted( 'Cai_TV Zip-Hoodie - Cai_TV Zip Hoodie - Blue', 'Cai_TV', 'Zip-Hoodie', $names ) );
+
+		self::assertSame( '', DesignerNames::known_addition( 'Cai_TV Zip Hoodie', 'Cai_TV', $names ), 'A draft without an addition stays without one.' );
+		self::assertSame( 'Blue', DesignerNames::known_addition( 'Cai_TV Zip Hoodie - Blue', 'Cai_TV', $names ) );
+		self::assertNull( DesignerNames::known_addition( 'Cai_TV fan club', 'Cai_TV', $names ), 'The creator\'s own words.' );
+		self::assertSame( 'Hoodie', DesignerNames::known_addition( 'Tee - Hoodie', '', array( 'Hoodie', 'Tee' ) ), 'No creator\'s name: only the first part is fixed.' );
 	}
 
 	public function test_a_name_without_a_known_base_name_stays(): void {

@@ -102,7 +102,7 @@ class DesignerAdminProducts {
 				'id'            => (int) $row['id'],
 				'title'         => $title,
 				'prefix'        => $prefix,
-				'postfix'       => DesignerNames::postfix( $title, $prefix, $name ),
+				'postfix'       => $base instanceof BaseProduct ? $this->drafts->addition( $title, $creator, $base ) : DesignerNames::postfix( $title, $prefix, $name ),
 				'base'          => $name,
 				'state'         => self::state( $status, $version ),
 				'wc_product_id' => $shop,

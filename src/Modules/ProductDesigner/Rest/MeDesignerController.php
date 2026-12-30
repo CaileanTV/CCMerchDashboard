@@ -1388,8 +1388,7 @@ final class MeDesignerController extends RestController {
 			return self::error( 'merchboard_not_found', __( 'Not found.', 'merchboard' ), 404 );
 		}
 
-		$base      = $this->bases->find( (int) $product['base_id'] );
-		$base_name = (string) ( $base->name ?? '' );
+		$base = $this->bases->find( (int) $product['base_id'] );
 
 		$json = static function ( mixed $value ): mixed {
 			$decoded = is_string( $value ) ? json_decode( $value, true ) : null;
@@ -1406,7 +1405,7 @@ final class MeDesignerController extends RestController {
 				'draft'     => null === $draft ? null : array(
 					'number'        => (int) $draft['number'],
 					'title'         => (string) $draft['title'],
-					'postfix'       => DesignerNames::postfix( (string) $draft['title'], DesignerNames::prefix( $creator->display_name, $base_name ), $base_name ),
+					'postfix'       => null === $base ? (string) $draft['title'] : $this->drafts->addition( (string) $draft['title'], $creator, $base ),
 					'description'   => (string) $draft['description'],
 					'colors'        => $json( $draft['colors'] ),
 					'sizes'         => $json( $draft['sizes'] ),

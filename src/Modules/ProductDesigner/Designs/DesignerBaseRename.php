@@ -170,7 +170,7 @@ class DesignerBaseRename {
 				return;
 			}
 
-			$names = $this->names( $base );
+			$names = DesignerBaseNames::of( $this->history, $base );
 			$rows  = $this->products->base_name_batch( $base_id, $after, self::BATCH );
 		} catch ( Throwable $e ) {
 			$this->logger->error(
@@ -211,50 +211,16 @@ class DesignerBaseRename {
 	public static function wanted( string $title, string $creator, string $current, array $names ): ?string {
 		$prefix = DesignerNames::prefix( $creator, $current );
 
-		foreach ( $names as $name ) {
-			$old = DesignerNames::prefix( $creator, $name );
+		$addition = DesignerNames::known_addition( $title, $creator, $names );
 
-			if ( $title !== $old && ! str_starts_with( $title, $old . DesignerNames::SEPARATOR ) ) {
-				continue;
-			}
-
-			if ( $name === $current ) {
-				return self::CURRENT;
-			}
-
-			$addition = $title === $old ? '' : substr( $title, strlen( $old . DesignerNames::SEPARATOR ) );
-			$room     = self::MAX_TITLE - mb_strlen( $prefix ) - mb_strlen( DesignerNames::SEPARATOR );
-
-			return DesignerNames::full( $prefix, '' === $addition ? '' : mb_substr( $addition, 0, max( 1, $room ) ) );
+		if ( null === $addition ) {
+			return null;
 		}
 
-		return null;
-	}
+		$room   = self::MAX_TITLE - mb_strlen( $prefix ) - mb_strlen( DesignerNames::SEPARATOR );
+		$wanted = DesignerNames::full( $prefix, mb_substr( $addition, 0, max( 1, $room ) ) );
 
-	/**
-	 * The base product's names: the current one and those the audit log
-	 * holds, longest first (a longer old name wins over a shorter one it
-	 * starts with).
-	 *
-	 * @param BaseProduct $base Base product.
-	 * @return list<string>
-	 * @throws DatabaseException When the audit log cannot be read.
-	 */
-	private function names( BaseProduct $base ): array {
-		$names = array( $base->name );
-
-		foreach ( array( AuditAction::DesignerBaseCreated, AuditAction::DesignerBaseChanged ) as $action ) {
-			foreach ( $this->history->contexts( $action, 'base_id', (int) $base->id ) as $context ) {
-				if ( is_string( $context['base_name'] ?? null ) && '' !== trim( $context['base_name'] ) ) {
-					$names[] = trim( $context['base_name'] );
-				}
-			}
-		}
-
-		$names = array_values( array_unique( $names ) );
-		usort( $names, static fn( string $a, string $b ): int => mb_strlen( $b ) <=> mb_strlen( $a ) );
-
-		return $names;
+		return $wanted === $title ? self::CURRENT : $wanted;
 	}
 
 	/**

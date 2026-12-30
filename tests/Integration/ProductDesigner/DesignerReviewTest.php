@@ -45,6 +45,7 @@ use MerchBoard\Modules\ProductDesigner\Designs\DesignerAdminProducts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerApply;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerCutouts;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerDrafts;
+use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseNames;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerBaseRename;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerNameSeparator;
 use MerchBoard\Modules\ProductDesigner\Designs\DesignerProductRepository;
@@ -2280,6 +2281,15 @@ final class DesignerReviewTest extends IntegrationTestCase {
 
 		$this->bases->save( $this->base, array_merge( $this->base_fields( '149,95' ), array( 'name' => 'Premium tee' ) ), $this->base_views() );
 		self::assertSame( 'Nova Organic tee - Stream tee', $this->products->live( $product )['title'] ?? null, 'Renaming the base product alone changes nothing.' );
+
+		// The editor's name field holds the creator's addition only, also under the old name (2026-12-30).
+		$base  = $this->bases_repository()->find( $this->base );
+		$names = new DesignerBaseNames( new AuditRepository( $this->wpdb ) );
+		self::assertNotNull( $base );
+		self::assertSame( '', $names->addition( 'Nova Organic tee', 'Nova', $base ) );
+		self::assertSame( 'Stream tee', $names->addition( 'Nova Organic tee - Stream tee', 'Nova', $base ) );
+		self::assertSame( '', $names->addition( 'Nova Premium tee - Nova Organic tee', 'Nova', $base ), 'An old name saved as the addition.' );
+		self::assertSame( 'My own tee', $names->addition( 'My own tee', 'Nova', $base ) );
 
 		$queue  = new FakeJobQueue();
 		$rename = new DesignerBaseRename( $this->wpdb, $this->products, $this->bases_repository(), $this->service( CreatorRepository::class ), $this->guard, $this->writer, $queue, $this->service( AuditTrail::class ), new AuditRepository( $this->wpdb ), $this->service( Logger::class ) );
