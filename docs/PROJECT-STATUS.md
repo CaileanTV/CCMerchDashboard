@@ -597,6 +597,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
 - [x] CI grøn; testpakke på stg (importér clear covers igen); tagget `v3.0.3` på 4917db8f.
 
+### Version 3.0.5 – udbyderens svar i loggen, når et preview ikke kan startes (live 2026-12-30)
+
+- [x] Preview af MagSafe Tough Case (Printful) fejlede på live med "printful_failed" uden detaljer; en anden Printful-model virker. Loggen skriver nu kaldet og udbyderens besked for alle udbydere (daaaf277); test og versions-bump.
+- [ ] Projektejeren lægger testpakken på live og sender logvarslen; derefter rettes den egentlige årsag.
+
 ### Version 3.0.4 – Prodigis mockups venter længere og bruger de færdige scener (projektejerens test 2026-12-29)
 
 - [x] Musemåttens mockups fejlede med årsagen "task". Prøver hos Prodigi med musemåtten: alle seks scener blev færdige på ca. 20 sekunder med et dækkende testark. Med et gennemsigtigt ark blev forhåndsbillederne ikke færdige på 12 minutter. Begge prøver blev slettet igen.

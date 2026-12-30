@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.0.5] - 2026-12-30
+
+Rettelse. Ingen databaseændringer.
+
+- **Ændret:** når "Se det færdige produkt" ikke kan startes, skriver loggen nu udbyderens eget svar og hvilket kald der blev afvist, for alle udbydere (før kun for Printify). Det skal vise, hvorfor Printful afviser preview af MagSafe Tough Case på live (2026-12-30, loggen sagde kun "printful_failed"). API-nøgler logges aldrig.
+
 ## [3.0.4] - 2026-12-29
 
 Rettelse. Ingen databaseændringer.
