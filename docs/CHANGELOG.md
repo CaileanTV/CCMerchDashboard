@@ -4,6 +4,12 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.0.6] - 2026-12-30
+
+Rettelse. Ingen databaseændringer.
+
+- **Rettet:** "Se det færdige produkt" og mockups af Printfuls telefoncovers (fx MagSafe Tough Case) fejlede siden 3.0.3 for nogle modeller. Printfuls katalog runder printfeltet af (5,71"), men Printful tjekker mod det præcise felt (5,7067"), så designet var 0,003" for bredt og blev afvist. Designet sendes nu med den mindste størrelse, kataloget kan være rundet af fra (0,005" mindre, under 0,13 mm). Det kan ikke ses.
+
 ## [3.0.5] - 2026-12-30
 
 Rettelse. Ingen databaseændringer.
