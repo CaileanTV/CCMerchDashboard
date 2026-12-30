@@ -52,6 +52,17 @@ final class DesignerBaseRenameTest extends TestCase {
 		self::assertSame( 'Hoodie', DesignerNames::known_addition( 'Tee - Hoodie', '', array( 'Hoodie', 'Tee' ) ), 'No creator\'s name: only the first part is fixed.' );
 	}
 
+	public function test_a_creator_s_former_name_is_no_addition(): void {
+		$names = array( 'Zip-Hoodie', 'Hoodie' );
+
+		self::assertSame( '', DesignerNames::known_addition( 'Old Name Zip Hoodie', 'Cai_TV', $names, true ) );
+		self::assertSame( 'Blue Hoodie', DesignerNames::known_addition( 'Old Name Zip Hoodie - Blue Hoodie', 'Cai_TV', $names, true ), 'The addition may name the product again.' );
+		self::assertSame( 'Cai_TV Zip-Hoodie - Blue', DesignerBaseRename::wanted( 'Old Name Zip Hoodie - Blue', 'Cai_TV', 'Zip-Hoodie', $names, true ) );
+		self::assertSame( '', DesignerBaseRename::wanted( 'Cai_TV Zip-Hoodie - Blue Hoodie', 'Cai_TV', 'Zip-Hoodie', $names, true ), 'A right name stays.' );
+		self::assertNull( DesignerNames::known_addition( 'Old Name Zip Hoodie', 'Cai_TV', $names ), 'The creator never had another name: their own words.' );
+		self::assertNull( DesignerNames::known_addition( 'Stream merch', 'Cai_TV', $names, true ) );
+	}
+
 	public function test_a_name_without_a_known_base_name_stays(): void {
 		$names = array( 'Hoodie', 'Sweatshirt' );
 

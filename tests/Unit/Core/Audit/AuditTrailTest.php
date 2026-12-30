@@ -194,7 +194,7 @@ final class AuditTrailTest extends TestCase {
 			( new ReflectionClass( AuditRepository::class ) )->getMethods( ReflectionMethod::IS_PUBLIC )
 		);
 
-		// Only appending and reading; no update, delete or truncate (phase 11 adds a read, phase 72 another).
-		self::assertSame( array( '__construct', 'append', 'insert_on_connection', 'for_creator', 'paginate', 'contexts' ), $public );
+		// Only appending and reading; no update, delete or truncate (phase 11 adds a read, phase 72 another, 3.2.0 whether a creator was renamed).
+		self::assertSame( array( '__construct', 'append', 'insert_on_connection', 'for_creator', 'creator_renamed', 'paginate', 'contexts' ), $public );
 	}
 }

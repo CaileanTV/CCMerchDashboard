@@ -1076,7 +1076,18 @@ final class ProductDesignerModule implements Module {
 		add_action(
 			'merchboard_creator_renamed',
 			static function ( mixed $id, mixed $before, mixed $after ) use ( $container ): void {
-				$container->get( DesignerShop::class )->creator_renamed( (int) $id, (string) $before, (string) $after );
+				// The name is saved: a product that cannot be written now gets it with "Update product names".
+				try {
+					$container->get( DesignerShop::class )->creator_renamed( (int) $id, (string) $before, (string) $after );
+				} catch ( Throwable $e ) {
+					$container->get( Logger::class )->error(
+						'A creator\'s new name could not reach all their designer products.',
+						array(
+							'creator_id' => (int) $id,
+							'exception'  => $e::class,
+						)
+					);
+				}
 			},
 			10,
 			3

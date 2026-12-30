@@ -603,6 +603,7 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Farvefotos på en gemt side måles mod skabelonen; tests, docs, oversættelse og versions-bump.
 - [x] Tegneflader og farvefotos må afvige op til 5 px (eller 1 %); printområdet følger med (projektejerens ønske 2026-12-30).
 - [x] Kladder, hvis navn er skrevet anderledes end grundproduktets: navnefeltet viser kun creatorens egen tilføjelse, og dobbelte navne rettes (projektejerens fund 2026-12-30).
+- [x] Et navn godkendt som kategoriforslag når også ud på creatorens produkter, og et gammelt navn bliver aldrig til en tilføjelse (projektejerens krav 2026-12-30).
 - [x] Nyt navn på et grundprodukt opdaterer automatisk produktnavnene (projektejerens ønske 2026-12-30, statusnote i ADR-131).
 - [x] Lag som udskæringen tilpasses på samme måde ved gem (projektejerens JN756-maske er 1000 × 1001, tegnefladerne 1000 × 1000).
 - [ ] CI grøn; projektejeren tester testpakken; tag efter OK.

@@ -313,7 +313,18 @@ class DesignerShop {
 				continue;
 			}
 
-			$this->products->rename( $id, DesignerNames::prefix( $before, $base->name ), DesignerNames::prefix( $after, $base->name ) );
+			$prefix = DesignerNames::prefix( $after, $base->name );
+
+			// Also a name with a former name of the base product; any other keeps the old way.
+			foreach ( $this->products->named_versions( $id ) as $version ) {
+				$addition = DesignerNames::known_addition( $version['title'], $before, $this->drafts->base_names( $base ) );
+
+				if ( null !== $addition ) {
+					$this->products->retitle( $version['id'], $version['title'], mb_substr( DesignerNames::full( $prefix, $addition ), 0, 191 ) );
+				}
+			}
+
+			$this->products->rename( $id, DesignerNames::prefix( $before, $base->name ), $prefix );
 
 			$live  = DesignerProductRepository::LIVE === $row['status'] ? $this->products->live( $id ) : null;
 			$proof = null === $live ? null : $this->guard->for_row( $id );

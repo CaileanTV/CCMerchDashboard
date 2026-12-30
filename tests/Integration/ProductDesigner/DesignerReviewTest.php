@@ -2227,6 +2227,18 @@ final class DesignerReviewTest extends IntegrationTestCase {
 
 		self::assertSame( 'Stella Organic tee - Stream tee', $this->products->live( $product )['title'] ?? null );
 		self::assertSame( array( array( $shop, 'Stella Organic tee - Stream tee' ) ), $this->writer->names );
+
+		// A name left behind by an earlier change: no addition the creator never wrote (2026-12-30).
+		$history = new AuditRepository( $this->wpdb );
+		$base    = $this->bases_repository()->find( $this->base );
+		self::assertNotNull( $base );
+		self::assertFalse( $history->creator_renamed( $this->creator->id ) );
+		self::assertSame( 'Former Organic tee', ( new DesignerBaseNames( $history ) )->addition( 'Former Organic tee', $this->creator, $base ), 'Their own words.' );
+
+		$this->service( AuditTrail::class )->record( AuditAction::CreatorUpdated, $this->creator->id, array( 'changed_fields' => array( 'display_name' ) ) );
+		self::assertTrue( $history->creator_renamed( $this->creator->id ) );
+		self::assertSame( '', ( new DesignerBaseNames( $history ) )->addition( 'Former Organic tee', $this->creator, $base ) );
+		self::assertSame( 'Blue', ( new DesignerBaseNames( $history ) )->addition( 'Former Organic tee - Blue', $this->creator, $base ) );
 	}
 
 	public function test_the_names_from_before_get_a_dash_before_the_addition_once(): void {
@@ -2286,10 +2298,10 @@ final class DesignerReviewTest extends IntegrationTestCase {
 		$base  = $this->bases_repository()->find( $this->base );
 		$names = new DesignerBaseNames( new AuditRepository( $this->wpdb ) );
 		self::assertNotNull( $base );
-		self::assertSame( '', $names->addition( 'Nova Organic tee', 'Nova', $base ) );
-		self::assertSame( 'Stream tee', $names->addition( 'Nova Organic tee - Stream tee', 'Nova', $base ) );
-		self::assertSame( '', $names->addition( 'Nova Premium tee - Nova Organic tee', 'Nova', $base ), 'An old name saved as the addition.' );
-		self::assertSame( 'My own tee', $names->addition( 'My own tee', 'Nova', $base ) );
+		self::assertSame( '', $names->addition( 'Nova Organic tee', $this->creator, $base ) );
+		self::assertSame( 'Stream tee', $names->addition( 'Nova Organic tee - Stream tee', $this->creator, $base ) );
+		self::assertSame( '', $names->addition( 'Nova Premium tee - Nova Organic tee', $this->creator, $base ), 'An old name saved as the addition.' );
+		self::assertSame( 'My own tee', $names->addition( 'My own tee', $this->creator, $base ) );
 
 		$queue  = new FakeJobQueue();
 		$rename = new DesignerBaseRename( $this->wpdb, $this->products, $this->bases_repository(), $this->service( CreatorRepository::class ), $this->guard, $this->writer, $queue, $this->service( AuditTrail::class ), new AuditRepository( $this->wpdb ), $this->service( Logger::class ) );

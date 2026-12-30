@@ -186,12 +186,20 @@ final class CategoryProposalsTest extends IntegrationTestCase {
 	}
 
 	public function test_approval_writes_the_category_and_the_banner_plugins_meta(): void {
-		$ids = $this->propose_all();
+		$ids     = $this->propose_all();
+		$renamed = array();
+		$listen  = static function ( mixed ...$names ) use ( &$renamed ): void {
+			$renamed[] = $names;
+		};
+		add_action( 'merchboard_creator_renamed', $listen, 10, 3 );
 
 		wp_set_current_user( 1 );
 		foreach ( $ids as $id ) {
 			self::assertSame( ProposalStatus::Approved, $this->proposals()->approve( $id )->status );
 		}
+
+		remove_action( 'merchboard_creator_renamed', $listen, 10 );
+		self::assertSame( array( array( $this->nova, 'Nova', 'Nova Live' ) ), $renamed, 'The products follow the new name (2026-12-30).' );
 
 		$term = $this->term_object();
 		self::assertSame( array( 'Nova Live', 'nova-live', "New story\nline two" ), array( $term->name, $term->slug, $term->description ), 'The link follows the name (ADR-161).' );

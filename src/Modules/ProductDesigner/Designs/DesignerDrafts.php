@@ -83,7 +83,18 @@ class DesignerDrafts {
 	 * @param BaseProduct $base    The base product it was made on.
 	 */
 	public function addition( string $title, Creator $creator, BaseProduct $base ): string {
-		return $this->names?->addition( $title, $creator->display_name, $base ) ?? DesignerNames::postfix( $title, DesignerNames::prefix( $creator->display_name, $base->name ), $base->name );
+		return $this->names?->addition( $title, $creator, $base ) ?? DesignerNames::postfix( $title, DesignerNames::prefix( $creator->display_name, $base->name ), $base->name );
+	}
+
+	/**
+	 * The names a base product has had, longest first.
+	 *
+	 * @param BaseProduct $base Base product.
+	 * @return list<string>
+	 * @throws DatabaseException When they cannot be read.
+	 */
+	public function base_names( BaseProduct $base ): array {
+		return $this->names?->names( $base ) ?? array( $base->name );
 	}
 
 	/**
@@ -486,7 +497,7 @@ class DesignerDrafts {
 		$stored = (string) $draft['title'];
 		$typed  = is_string( $input['title'] ?? null ) ? $input['title'] : '';
 		// An editor that did not touch the name it opened with keeps the stored addition (an administrator may have renamed it, ADR-124), after the base product's current name.
-		$title = is_string( $input['title_base'] ?? null ) && $typed === $input['title_base'] && str_starts_with( $stored, $creator->display_name )
+		$title = is_string( $input['title_base'] ?? null ) && $typed === $input['title_base']
 			? DesignerNames::full( $prefix, $this->addition( $stored, $creator, $base ) )
 			: DesignerNames::full( $prefix, sanitize_text_field( $typed ) );
 

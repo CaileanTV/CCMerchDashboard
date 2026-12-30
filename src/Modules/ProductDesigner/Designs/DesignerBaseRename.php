@@ -252,11 +252,12 @@ class DesignerBaseRename {
 	 * @param string   $creator The creator's name.
 	 * @param string   $current The base product's current name.
 	 * @param string[] $names   The base product's names, longest first.
+	 * @param bool     $renamed Whether the creator has had another name.
 	 */
-	public static function wanted( string $title, string $creator, string $current, array $names ): ?string {
+	public static function wanted( string $title, string $creator, string $current, array $names, bool $renamed = false ): ?string {
 		$prefix = DesignerNames::prefix( $creator, $current );
 
-		$addition = DesignerNames::known_addition( $title, $creator, $names );
+		$addition = DesignerNames::known_addition( $title, $creator, $names, $renamed );
 
 		if ( null === $addition ) {
 			return null;
@@ -316,9 +317,10 @@ class DesignerBaseRename {
 		}
 
 		$renames = array();
+		$renamed = $this->history->creator_renamed( $creator->id );
 
 		foreach ( $this->products->named_versions( $row['id'] ) as $version ) {
-			$wanted = self::wanted( $version['title'], $creator->display_name, $base->name, $names );
+			$wanted = self::wanted( $version['title'], $creator->display_name, $base->name, $names, $renamed );
 
 			if ( null === $wanted ) {
 				$this->logger->warning(

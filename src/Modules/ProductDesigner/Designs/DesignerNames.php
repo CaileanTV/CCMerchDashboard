@@ -80,8 +80,9 @@ final class DesignerNames {
 	 * @param string   $title   The name.
 	 * @param string   $creator The creator's name.
 	 * @param string[] $names   The base product's names, longest first.
+	 * @param bool     $renamed Whether the creator has had another name: then what stands before the base product's name is that name.
 	 */
-	public static function known_addition( string $title, string $creator, array $names ): ?string {
+	public static function known_addition( string $title, string $creator, array $names, bool $renamed = false ): ?string {
 		$parts = explode( self::SEPARATOR, $title );
 
 		foreach ( $names as $name ) {
@@ -101,6 +102,27 @@ final class DesignerNames {
 
 				// Without a creator's name an addition may well be a product's name.
 				return '' === $creator ? $addition : ( self::known_addition( $addition, $creator, $names ) ?? $addition );
+			}
+		}
+
+		if ( ! $renamed ) {
+			return null;
+		}
+
+		$count = count( $parts );
+
+		foreach ( $names as $name ) {
+			$base = self::key( $name );
+
+			// The shortest start that ends with the base product's name: the rest may name it again.
+			for ( $length = 1; '' !== $base && $length <= $count; $length++ ) {
+				$start = self::key( implode( self::SEPARATOR, array_slice( $parts, 0, $length ) ) );
+
+				if ( $start !== $base && str_ends_with( $start, $base ) ) {
+					$addition = implode( self::SEPARATOR, array_slice( $parts, $length ) );
+
+					return self::known_addition( $addition, $creator, $names ) ?? $addition;
+				}
 			}
 		}
 

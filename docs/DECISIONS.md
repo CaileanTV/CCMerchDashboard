@@ -7847,7 +7847,7 @@ Fragt efter vægt virker for alle designerprodukter, med et rimeligt udgangspunk
 ## Status
 Accepteret af projektejeren 2026-12-07 (fase 72 og importvagten, version 2.13.0). Bygger på ADR-102 (navnet "Creator Basisprodukt - Tilføjelse").
 
-**Statusnote 2026-12-30 (3.2.0):** projektejeren har valgt om: et nyt navn, der gemmes på grundproduktet, starter nu selv jobbet (`DesignerBaseRename::renamed()`). Knappen bliver. Navne sammenlignes uden bindestreger, mellemrum og store bogstaver.
+**Statusnote 2026-12-30 (3.2.0):** projektejeren har valgt om: et nyt navn, der gemmes på grundproduktet, starter nu selv jobbet (`DesignerBaseRename::renamed()`). Knappen bliver. Navne sammenlignes uden bindestreger, mellemrum og store bogstaver. Har creatoren haft et andet navn (audit-loggen siger det, men gemmer ikke navnet), er det, der står foran grundproduktets navn, det gamle creatornavn og ikke en tilføjelse. Punkt 3 gælder derfor kun creators, der aldrig har skiftet navn.
 
 ## Context
 1. **Omdøbte basisprodukter:** når admin omdøber et basisprodukt, beholder dets designerprodukter det gamle navn. Creatoren kan altid selv ændre tilføjelsen, men ikke basisproduktets del. Det gamle navn er ikke gemt på versionen.

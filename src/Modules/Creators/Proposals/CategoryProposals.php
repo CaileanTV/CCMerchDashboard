@@ -381,6 +381,11 @@ final class CategoryProposals {
 			$this->target()?->refresh( $category->term_id );
 		}
 
+		if ( ProposalField::DisplayName === $field && $proposal->value !== $creator->display_name ) {
+			/** This action is documented in src/Modules/Creators/CreatorService.php: the creator's products follow their name. */
+			do_action( 'merchboard_creator_renamed', $creator->id, $creator->display_name, $proposal->value );
+		}
+
 		if ( null !== $file ) {
 			$this->files->delete( $file );
 		}

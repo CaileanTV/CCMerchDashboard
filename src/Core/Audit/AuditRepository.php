@@ -180,6 +180,32 @@ final class AuditRepository {
 	}
 
 	/**
+	 * Whether a creator has had another name (a `creator_updated` record
+	 * whose changed fields hold the name). The old name itself is not kept.
+	 *
+	 * @param int $creator_id Creator id.
+	 * @throws DatabaseException When it cannot be read.
+	 */
+	public function creator_renamed( int $creator_id ): bool {
+		$wpdb  = $this->wpdb;
+		$found = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE creator_id = %d AND action = %s AND context LIKE %s LIMIT 1',
+				Tables::name( $wpdb, Tables::AUDIT_LOG ),
+				$creator_id,
+				AuditAction::CreatorUpdated->value,
+				'%' . $wpdb->esc_like( '"display_name"' ) . '%'
+			)
+		);
+
+		if ( '' !== $wpdb->last_error ) {
+			throw new DatabaseException( 'Could not read the audit records.', array( 'action' => AuditAction::CreatorUpdated->value ) );
+		}
+
+		return null !== $found;
+	}
+
+	/**
 	 * One page of records, newest first, for the read-only audit log screen.
 	 *
 	 * Every condition is a fixed SQL fragment with a placeholder; values only
