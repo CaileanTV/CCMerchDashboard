@@ -100,6 +100,7 @@ use MerchBoard\Modules\WooCommerce\Admin\CreatorProductsActions;
 use MerchBoard\Modules\WooCommerce\Admin\CreatorProductsSection;
 use MerchBoard\Modules\WooCommerce\Admin\CreatorSalesSection;
 use MerchBoard\Modules\WooCommerce\Admin\ProductListCreators;
+use MerchBoard\Modules\WooCommerce\Admin\ProductListSkus;
 use MerchBoard\Modules\WooCommerce\Admin\SalesLedgerSettingsActions;
 use MerchBoard\Modules\WooCommerce\Admin\SalesLedgerSettingsSection;
 use MerchBoard\Modules\WooCommerce\Cli\SalesBackfillCommand;
@@ -1210,6 +1211,7 @@ final class WooCommerceModule implements Module {
 				$container->get( CreatorSalesSection::class )->register();
 				$container->get( OrderHistoryActions::class )->register();
 				$container->get( ProductListCreators::class )->register();
+				( new ProductListSkus( $container->get( wpdb::class ) ) )->register();
 				$container->get( SalesLedgerSettingsActions::class )->register();
 				$container->get( SalesLedgerSettingsSection::class )->register();
 				$container->get( PayoutSettingsActions::class )->register();

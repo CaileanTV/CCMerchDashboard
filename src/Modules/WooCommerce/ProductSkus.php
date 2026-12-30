@@ -87,12 +87,32 @@ final class ProductSkus {
 				return false;
 			}
 
-			if ( self::set( $product, $sku ) ) {
+			if ( ! self::in_use( $sku ) && self::set( $product, $sku ) ) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Whether any product or variation has an SKU, also one in the trash,
+	 * which may come back.
+	 *
+	 * @param string $sku The SKU.
+	 */
+	private static function in_use( string $sku ): bool {
+		return array() !== get_posts(
+			array(
+				'post_type'        => array( 'product', 'product_variation' ),
+				'post_status'      => array( 'publish', 'private', 'draft', 'pending', 'future', 'trash' ),
+				'fields'           => 'ids',
+				'numberposts'      => 1,
+				'suppress_filters' => true,
+				'meta_key'         => '_sku', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Once per new product.
+				'meta_value'       => $sku, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Once per new product.
+			)
+		);
 	}
 
 	/**
@@ -120,12 +140,18 @@ final class ProductSkus {
 	}
 
 	/**
-	 * Sets an SKU; false when another product has it.
+	 * Sets an SKU; false when another product has it. WooCommerce' own check
+	 * is switched off by the plugin's setting for identical SKUs, so its
+	 * index is asked first.
 	 *
 	 * @param WC_Product $product The product.
 	 * @param string     $sku     The SKU.
 	 */
 	private static function set( WC_Product $product, string $sku ): bool {
+		if ( ! in_array( (int) wc_get_product_id_by_sku( $sku ), array( 0, $product->get_id() ), true ) ) {
+			return false;
+		}
+
 		try {
 			$product->set_sku( $sku );
 		} catch ( WC_Data_Exception ) {

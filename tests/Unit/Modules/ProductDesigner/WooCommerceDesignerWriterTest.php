@@ -858,6 +858,22 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		self::assertSame( array( 'CCM1111110_var_01', 'CCM1111110_var_02', 'CCM1111110_var_03', 'CCM1111110_var_04', 'CCM1111110_var_05', 'CCM1111110_var_06' ), $skus );
 	}
 
+	public function test_a_number_in_use_is_never_given_again(): void {
+		WcProductStorage::add( 10, array(), 'simple', 0, 'Draft', '', 'draft' );
+		$this->sku_plugin();
+		$rolls = array( 0, 0, 0, 0, 0, 1, 1, 1, 1, 1 );
+		Functions\when( 'wp_rand' )->alias(
+			static function () use ( &$rolls ): int {
+				return (int) array_shift( $rolls );
+			}
+		);
+		// CCM1111110 is on a product in the trash, which WooCommerce' own check leaves out.
+		Functions\when( 'get_posts' )->alias( static fn( array $args ): array => 'CCM1111110' === $args['meta_value'] && in_array( 'trash', $args['post_status'], true ) ? array( 99 ) : array() );
+
+		self::assertTrue( $this->writer()->fill_skus( new GuardedProduct( 3, 10, 7 ), 10 ) );
+		self::assertSame( 'CCM2222210', WcProductStorage::$products[10]['sku'] ?? null );
+	}
+
 	public function test_without_the_sku_plugin_no_sku_is_written(): void {
 		WcProductStorage::add( 10, array(), 'variable', 0, 'Draft', '', 'draft' );
 		$this->attribute_stubs();
@@ -897,6 +913,8 @@ final class WooCommerceDesignerWriterTest extends TestCase {
 		Functions\when( 'skuautoffxf_all_settings' )->justReturn( array() );
 		Functions\when( 'get_option' )->alias( static fn( string $name, mixed $fallback = false ): mixed => $options[ $name ] ?? $fallback );
 		Functions\when( 'wp_rand' )->justReturn( 0 );
+		Functions\when( 'get_posts' )->justReturn( array() );
+		Functions\when( 'wc_get_product_id_by_sku' )->alias( static fn( string $sku ): int => (int) array_search( $sku, array_map( static fn( array $row ): string => $row['sku'], WcProductStorage::$products ), true ) );
 	}
 
 	/**

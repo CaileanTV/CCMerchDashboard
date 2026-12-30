@@ -4,6 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-30
+
+Ingen databaseændringer.
+
+- **Tilføjet:** visningen "Uden varenummer" over WooCommerces produktliste, med antal. Den viser alle produkter uden varenummer og dem, hvor varianter mangler et (med hvor mange).
+- **Ændret:** et nyt varenummer kontrolleres altid mod alle produkter og varianter, også i papirkurven, og også når Easy Auto SKU Generator tillader ens varenumre.
+
 ## [3.1.0] - 2026-12-30
 
 Ingen databaseændringer.

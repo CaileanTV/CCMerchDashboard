@@ -8928,10 +8928,11 @@ Butikken bruger pluginet "Easy Auto SKU Generator for WooCommerce". Det laver ku
 ## Decision
 1. Mens pluginet er aktivt, giver Merch Dashboard selv varenummeret efter pluginets gemte indstillinger: præfiks + tilfældige tegn + produkt-id + suffiks (fx `CCM` + `15129` + `35988`). Hver variant får produktets nummer + pluginets skilletegn + løbenummer (fx `_var_01`; tre cifre fra 100 varianter).
 2. Designprodukter får det, når de godkendes og skrives til butikken. Nye varianter fortsætter løbenummeret. Designsamlinger får det, når kladden oprettes.
-3. Et varenummer, der findes, ændres aldrig. Et nummer, et andet produkt har, springes over.
+3. Et varenummer, der findes, ændres aldrig. Et nummer, et andet produkt har, springes over, også et i papirkurven, og også når pluginets indstilling for ens varenumre slår WooCommerces egen kontrol fra (3.1.1).
 4. Alle varianter får et nummer, også hvis pluginets "Variable product" (slår varianter fra) er slået til, for det er projektejerens ønske.
 5. Designprodukter i butikken uden varenummer får et én gang i baggrunden (`merchboard_designer_skus`, højst 200 varianter pr. kørsel). Er pluginet ikke aktivt, venter jobbet.
 6. Uden pluginet laves ingen varenumre. Indstillingerne læses; pluginets funktioner kaldes ikke, da de er forskellige i dets versioner. "Take previous product" understøttes ikke.
+7. Produktlisten i WooCommerce har visningen "Uden varenummer" (3.1.1): alle produkter uden varenummer eller med varianter i butikken uden.
 
 ## Consequences
 - Andre produkter i butikken røres ikke; dem klarer pluginets eget masseværktøj.

@@ -597,6 +597,11 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
 - [x] CI grøn; testpakke på stg (importér clear covers igen); tagget `v3.0.3` på 4917db8f.
 
+### Version 3.1.1 – listen "Uden varenummer" og kontrol mod ens varenumre (projektejerens ønske 2026-12-30)
+
+- [x] Visning i WooCommerces produktliste; egen kontrol af nye varenumre; tests, oversættelse og versions-bump.
+- [ ] CI grøn; projektejeren tester; tag efter OK.
+
 ### Version 3.1.0 – kategoriens link følger creatorens navn, og automatiske varenumre (projektejerens ønsker 2026-12-30)
 
 - [x] Ny slug ved godkendt navn, gamle links viderestiller (ADR-161); tests, docs og versions-bump.

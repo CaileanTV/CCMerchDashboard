@@ -730,6 +730,12 @@ function wc_get_order_statuses() {}
 function wc_get_order_status_name( $status ) {}
 
 /**
+ * @param string $sku SKU.
+ * @return int The product or variation that has it, 0 for none.
+ */
+function wc_get_product_id_by_sku( $sku ) {}
+
+/**
  * What a setter throws on invalid data.
  */
 class WC_Data_Exception extends Exception {}
