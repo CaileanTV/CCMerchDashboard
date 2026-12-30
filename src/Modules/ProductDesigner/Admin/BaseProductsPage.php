@@ -1781,11 +1781,11 @@ final class BaseProductsPage {
 			echo '<input type="file" name="' . esc_attr( 'layer_' . $index . '_' . $layer ) . '" accept="image/png">';
 
 			if ( BaseView::CUTOUT === $layer ) {
-				echo '<p class="description">' . esc_html__( 'Where this PNG is opaque, the product is shown in front of the design, e.g. the strings of a hoodie (a mask.png). It has the size of the other layers. The print file is not changed, and designs waiting for approval stay valid.', 'merchboard' ) . '</p>';
+				echo '<p class="description">' . esc_html__( 'Where this PNG is opaque, the product is shown in front of the design, e.g. the strings of a hoodie (a mask.png). It has the size of the other layers; a few pixels off is fitted when you save. The print file is not changed, and designs waiting for approval stay valid.', 'merchboard' ) . '</p>';
 			}
 
 			if ( BaseView::SILHOUETTE === $layer ) {
-				echo '<p class="description">' . esc_html__( 'The product\'s outline: where this PNG is opaque, the product images without background keep the product; everything else becomes transparent. Without it the colour mask is used. Sides with colour photos only need it. It has the size of the other layers.', 'merchboard' ) . '</p>';
+				echo '<p class="description">' . esc_html__( 'The product\'s outline: where this PNG is opaque, the product images without background keep the product; everything else becomes transparent. Without it the colour mask is used. Sides with colour photos only need it. It has the size of the other layers; a few pixels off is fitted when you save.', 'merchboard' ) . '</p>';
 				echo '<p><button type="button" class="button merchboard-silhouette-auto" data-index="' . esc_attr( (string) $index ) . '">' . esc_html__( 'Make it from the background', 'merchboard' ) . '</button> <span class="merchboard-silhouette-auto__status" aria-live="polite"></span></p>';
 			}
 

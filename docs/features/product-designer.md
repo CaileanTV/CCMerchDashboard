@@ -126,6 +126,7 @@ Designer har to faner. "Mine designs" vises først, når creatoren har designs; 
   3. Skriv sidens navn, eller lad det være tomt, og vælg siden, når importen spørger. Importér hver side for sig fra samme fil.
   4. Kontrollér de små billeder og printområdet, angiv printstørrelsen, og gem.
   - Tegnefladerne må afvige op til 5 px i bredden og højden (eller 1 %, hvis det er mere) fra hinanden og fra en gemt skabelon. Fotoet centreres, og printområdet flyttes med. En tegneflade længere fra udelades med navn.
+  - Lagfelterne (fx "Udskæring" med en hoodies snore) har samme grænse: filen tilpasses i browseren, når der gemmes. Målet er skabelonens størrelse, eller den nye baggrunds. Et lag længere fra afvises af serveren.
   - Alternativt virker `mb_*`-lagene som i en PSD; `mb_print_area` må være et almindeligt rektangel.
   - RGB med 8 bit pr. kanal. Lageffekter og justeringer tegnes ikke og nævnes efter importen.
 - **Godkendelse:**

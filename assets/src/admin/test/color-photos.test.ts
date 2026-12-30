@@ -14,6 +14,7 @@ import {
 	attachColorPhotos,
 	batches,
 	colorOfFile,
+	fitLayers,
 	fits,
 	medianHex,
 	targetSize,
@@ -224,6 +225,83 @@ describe( 'the upload', () => {
 			)
 		).toEqual( [ 'Sort', 'Hvid' ] );
 		expect( global.fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'fits a layer a pixel off the side when the form is saved', async () => {
+		const sizes: Record< string, number > = {
+			'mask.png': 1001,
+			'far.png': 1200,
+			'scene.png': 1001,
+		};
+		const drawn: string[] = [];
+
+		global.createImageBitmap = jest.fn( ( file: File ) =>
+			Promise.resolve( {
+				width: 1000,
+				height: sizes[ file.name ],
+			} as ImageBitmap )
+		) as unknown as typeof createImageBitmap;
+		global.DataTransfer = jest.fn( () => {
+			const files: File[] = [];
+
+			return {
+				items: { add: ( file: File ) => files.push( file ) },
+				files,
+			};
+		} ) as unknown as typeof DataTransfer;
+
+		const toBlob = HTMLCanvasElement.prototype.toBlob;
+
+		HTMLCanvasElement.prototype.toBlob = function ( done: BlobCallback ) {
+			drawn.push( `${ this.width }x${ this.height }` );
+			done( new Blob( [ 'fitted' ], { type: 'image/png' } ) );
+		};
+
+		const { form } = setup( [] );
+		const layer = ( name: string, file: string ) => {
+			const input = document.createElement( 'input' );
+
+			input.type = 'file';
+			input.name = name;
+			Object.defineProperty( input, 'files', {
+				writable: true,
+				value: [ photo( file ) ],
+			} );
+			form.append( input );
+
+			return input;
+		};
+		const holder = form.querySelector(
+			'[data-merchboard-area]'
+		) as HTMLElement;
+
+		holder.dataset.url = 'https://site.test/template.png';
+		holder.dataset.width = '1000';
+		holder.dataset.height = '1000';
+
+		const cutout = layer( 'layer_0_cutout', 'mask.png' );
+		const shading = layer( 'layer_0_shading', 'far.png' );
+		const scene = layer( 'layer_0_scene', 'scene.png' );
+		const before = [ shading.files?.[ 0 ], scene.files?.[ 0 ] ];
+		const sent = jest.fn();
+
+		form.requestSubmit = sent;
+
+		const event = new Event( 'submit', { cancelable: true } );
+
+		form.dispatchEvent( event );
+		await flush();
+		HTMLCanvasElement.prototype.toBlob = toBlob;
+
+		expect( event.defaultPrevented ).toBe( true );
+		expect( sent ).toHaveBeenCalledTimes( 1 );
+		expect( drawn ).toEqual( [ '1000x1000' ] );
+		expect( cutout.files?.[ 0 ]?.size ).toBe( 6 );
+		expect( [ shading.files?.[ 0 ], scene.files?.[ 0 ] ] ).toEqual(
+			before
+		);
+
+		await expect( fitLayers( form ) ).resolves.toBeUndefined();
 	} );
 
 	it( 'fits photos a few pixels off and leaves out one far off', async () => {

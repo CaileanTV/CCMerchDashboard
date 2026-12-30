@@ -11,7 +11,8 @@
  * 1000 × 1001 among 1001 × 1001) is fitted to it, centred on a transparent canvas; a photo further off is
  * left out by name, and the others go on (the owner's JN mockups,
  * 2026-11-07). A file named after its colour and side ("Aske Forside.png")
- * gives the colour without the side.
+ * gives the colour without the side. The layers of a side, such as the cutout
+ * with a hoodie's strings, are fitted the same way when the form is saved.
  */
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -314,6 +315,105 @@ export function templateSize(
 }
 
 /**
+ * The layer files chosen for each side. A mockup's own picture (`scene`) has
+ * another size and is left alone.
+ *
+ * @param form The base product form.
+ */
+function chosenLayers(
+	form: HTMLFormElement
+): Map< string, HTMLInputElement[] > {
+	const sides = new Map< string, HTMLInputElement[] >();
+
+	form.querySelectorAll< HTMLInputElement >(
+		'input[type="file"][name^="layer_"]'
+	).forEach( ( input ) => {
+		const [ , index, layer ] =
+			/^layer_(\d+)_(.+)$/.exec( input.name ) ?? [];
+
+		if (
+			index !== undefined &&
+			layer !== 'scene' &&
+			( input.files?.length ?? 0 ) > 0
+		) {
+			sides.set( index, [ ...( sides.get( index ) ?? [] ), input ] );
+		}
+	} );
+
+	return sides;
+}
+
+/**
+ * Fits the chosen layers to their side: the server takes only layers of one
+ * size, and a mask is easily exported a pixel off (the owner's 1000 × 1001
+ * mask on artboards of 1000 × 1000, 2026-12-30). A layer further off, or one
+ * that cannot be read, is left for the server to refuse.
+ *
+ * @param form The base product form.
+ */
+export async function fitLayers( form: HTMLFormElement ): Promise< void > {
+	for ( const [ index, inputs ] of chosenLayers( form ) ) {
+		const layers: {
+			input: HTMLInputElement;
+			file: File;
+			size: PhotoSize;
+		}[] = [];
+
+		for ( const input of inputs ) {
+			const file = input.files?.[ 0 ];
+
+			if ( file === undefined ) {
+				continue;
+			}
+
+			try {
+				const image = await createImageBitmap( file );
+
+				layers.push( {
+					input,
+					file,
+					size: { width: image.width, height: image.height },
+				} );
+				image.close?.();
+			} catch {
+				// The server tells what is wrong with it.
+			}
+		}
+
+		const stored = templateSize( form, index );
+		const main = ( [ 'background', 'color' ] as const )
+			.map( ( name ) =>
+				layers.find(
+					( { input } ) => input.name === `layer_${ index }_${ name }`
+				)
+			)
+			.find( ( layer ) => layer !== undefined )?.size;
+		// A new background of another size replaces the template.
+		const target =
+			stored !== null && ( main === undefined || fits( main, stored ) )
+				? stored
+				: ( main ?? layers[ 0 ]?.size );
+
+		if ( target === undefined ) {
+			continue;
+		}
+
+		for ( const { input, file, size } of layers ) {
+			if (
+				( size.width !== target.width ||
+					size.height !== target.height ) &&
+				fits( size, target )
+			) {
+				const transfer = new DataTransfer();
+
+				transfer.items.add( await fitted( file, target ) );
+				input.files = transfer.files;
+			}
+		}
+	}
+}
+
+/**
  * Wires the colour photo fields of the form.
  *
  * @param form     The base product form.
@@ -576,6 +676,8 @@ export function attachColorPhotos(
 		say( index, __( 'Saving…', 'merchboard' ) );
 
 		try {
+			await fitLayers( form );
+
 			const saved = await post( new FormData( form ) );
 			const base = new URL( saved.url ).searchParams.get( 'base' );
 			const result = resultOf( saved );
@@ -662,8 +764,29 @@ export function attachColorPhotos(
 		input.addEventListener( 'change', () => void choose( input ) )
 	);
 
+	let layers: 'new' | 'fitting' | 'fitted' = 'new';
+
 	form.addEventListener( 'submit', ( event ) => {
 		if ( queues.size === 0 ) {
+			if ( layers === 'fitted' || chosenLayers( form ).size === 0 ) {
+				return;
+			}
+
+			event.preventDefault();
+
+			if ( layers === 'new' ) {
+				const { submitter } = event;
+
+				layers = 'fitting';
+				void fitLayers( form )
+					.catch( () => undefined )
+					.then( () => {
+						layers = 'fitted';
+						form.requestSubmit( submitter );
+						layers = 'new';
+					} );
+			}
+
 			return;
 		}
 

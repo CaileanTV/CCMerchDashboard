@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-30T20:02:04+00:00\n"
+"PO-Revision-Date: 2026-12-30T21:29:34+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -10408,12 +10408,12 @@ msgid "Choose all the PNG photos of this side at once. A file named after a colo
 msgstr "Vælg alle sidens PNG-fotos på én gang. En fil, der hedder det samme som en farve, fx \"Sort.png\", bliver farvens baggrund, og en ny farve kommer på listen. Tjek de små billeder: det er præcis dem, der uploades, når du gemmer."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1784
-msgid "Where this PNG is opaque, the product is shown in front of the design, e.g. the strings of a hoodie (a mask.png). It has the size of the other layers. The print file is not changed, and designs waiting for approval stay valid."
-msgstr "Hvor denne PNG er uigennemsigtig, vises produktet foran designet, fx snorene på en hoodie (en mask.png). Den har samme størrelse som de andre lag. Printfilen ændres ikke, og designs, der venter på godkendelse, forbliver gyldige."
+msgid "Where this PNG is opaque, the product is shown in front of the design, e.g. the strings of a hoodie (a mask.png). It has the size of the other layers; a few pixels off is fitted when you save. The print file is not changed, and designs waiting for approval stay valid."
+msgstr "Hvor denne PNG er uigennemsigtig, vises produktet foran designet, fx snorene på en hoodie (en mask.png). Den har samme størrelse som de andre lag; afviger den få pixels, tilpasses den, når du gemmer. Printfilen ændres ikke, og designs, der venter på godkendelse, forbliver gyldige."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1788
-msgid "The product's outline: where this PNG is opaque, the product images without background keep the product; everything else becomes transparent. Without it the colour mask is used. Sides with colour photos only need it. It has the size of the other layers."
-msgstr "Produktets omrids: hvor denne PNG er dækkende, beholder produktbillederne uden baggrund produktet; alt andet bliver gennemsigtigt. Uden den bruges farvemasken. Sider med kun farvefotos skal have den. Den har samme størrelse som de andre lag."
+msgid "The product's outline: where this PNG is opaque, the product images without background keep the product; everything else becomes transparent. Without it the colour mask is used. Sides with colour photos only need it. It has the size of the other layers; a few pixels off is fitted when you save."
+msgstr "Produktets omrids: hvor denne PNG er dækkende, beholder produktbillederne uden baggrund produktet; alt andet bliver gennemsigtigt. Uden den bruges farvemasken. Sider med kun farvefotos skal have den. Den har samme størrelse som de andre lag; afviger den få pixels, tilpasses den, når du gemmer."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1789
 msgid "Make it from the background"
