@@ -116,7 +116,7 @@ final class WooCommerceCategoryProfile implements CategoryProfileTarget {
 			$args['name'] = wp_slash( $value );
 
 			// ADR-161: empty, WordPress makes a unique one from the name. A name without letters or digits keeps the old one.
-			if ( '' !== sanitize_title( $value ) ) {
+			if ( '' !== sanitize_title( $value ) && ! self::has_slug_of( $term, sanitize_title( $value ) ) ) {
 				$args['slug'] = '';
 			}
 		} elseif ( ProposalField::Description === $field ) {
@@ -145,6 +145,22 @@ final class WooCommerceCategoryProfile implements CategoryProfileTarget {
 		}
 
 		return $replaced;
+	}
+
+	/**
+	 * Whether a category already has the slug its name gives: the name's own,
+	 * or a numbered one while another category has that. WordPress counts the
+	 * category's own number as taken, and would give it the next one.
+	 *
+	 * @param WP_Term $term The category.
+	 * @param string  $slug The slug of the name.
+	 */
+	private static function has_slug_of( WP_Term $term, string $slug ): bool {
+		if ( $term->slug === $slug ) {
+			return true;
+		}
+
+		return 1 === preg_match( '/^' . preg_quote( $slug, '/' ) . '-\d+$/D', $term->slug ) && get_term_by( 'slug', $slug, CreatorCategoryService::TAXONOMY ) instanceof WP_Term;
 	}
 
 	/**

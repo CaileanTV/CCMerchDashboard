@@ -10,6 +10,7 @@ Ingen databaseændringer.
 
 - **Tilføjet:** visningen "Uden varenummer" over WooCommerces produktliste, med antal. Den viser alle produkter uden varenummer og dem, hvor varianter mangler et (med hvor mange).
 - **Ændret:** et nyt varenummer kontrolleres altid mod alle produkter og varianter, også i papirkurven, og også når Easy Auto SKU Generator tillader ens varenumre.
+- **Rettet:** når et navn, en anden kategori også har, godkendes igen, beholder kategorien sit link (`navn-2`) i stedet for at få det næste nummer.
 
 ## [3.1.0] - 2026-12-30
 
