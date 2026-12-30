@@ -32,8 +32,13 @@ final class PrintfulPositionTest extends TestCase {
 			$model    = ModelFrames::formats( array( 'iPhone 15' => array( (int) round( $width * 300 ), (int) round( $height * 300 ) ) ), 300 )['formats']['iPhone 15'];
 			$position = PrintfulMockups::model_position( $model['width_mm'], $model['height_mm'], (int) round( $width * 300 ), (int) round( $height * 300 ) );
 
-			self::assertEqualsWithDelta( array( $width, $height, 0.0, 0.0 ), array_values( $position ), 0.00001, "{$width}\" × {$height}\"" );
+			self::assertEqualsWithDelta( array( $width - 0.005, $height - 0.005, 0.0, 0.0 ), array_values( $position ), 0.00001, "{$width}\" × {$height}\"" );
 		}
+
+		// The catalogue's 5.71" was 5.70667" in the mockup task that refused 5.71" (live 2026-12-30).
+		$tough = ModelFrames::formats( array( 'iPhone 15' => array( 1713, 2220 ) ), 300 )['formats']['iPhone 15'];
+
+		self::assertLessThanOrEqual( 5.70666, PrintfulMockups::model_position( $tough['width_mm'], $tough['height_mm'], 1713, 2220 )['width'] );
 
 		$other = PrintfulMockups::model_position( 74.4, 154.9, 1000, 1000 );
 

@@ -84,6 +84,11 @@ class PrintfulMockups {
 	private const SAME_SHAPE = 0.005;
 
 	/**
+	 * How far Printful's catalogue may round a print area up, in inches.
+	 */
+	private const CATALOGUE_ROUNDING = 0.005;
+
+	/**
 	 * The side of a flat version's one task (it holds every used side).
 	 */
 	public const TASK_SIDE = 'all';
@@ -990,8 +995,12 @@ class PrintfulMockups {
 	 * A layer that fills a phone model's print area exactly, as Printful's
 	 * own designer does (ADR-158): a model keeps its print size in tenths of
 	 * a mm, and Printful's areas are in hundredths of an inch, so the exact
-	 * area is known. A file of another shape (drawn before the sides were
-	 * merged) keeps its shape, centred in the area.
+	 * area is known to the hundredth. The catalogue rounds it, though, and
+	 * a mockup task checks the exact area (5.71" in the catalogue was
+	 * 5.70667" when a MagSafe Tough Case was refused on live 2026-12-30), so
+	 * the layer takes the least area that rounds to the catalogue's value.
+	 * A file of another shape (drawn before the sides were merged) keeps its
+	 * shape, centred in the area.
 	 *
 	 * @param float $width_mm  The model's print width in mm.
 	 * @param float $height_mm The model's print height in mm.
@@ -1000,8 +1009,8 @@ class PrintfulMockups {
 	 * @return array{width: float, height: float, top: float, left: float}
 	 */
 	public static function model_position( float $width_mm, float $height_mm, int $width_px, int $height_px ): array {
-		$area_w = max( 0.01, round( $width_mm / 25.4, 2 ) );
-		$area_h = max( 0.01, round( $height_mm / 25.4, 2 ) );
+		$area_w = max( 0.01, round( $width_mm / 25.4, 2 ) - self::CATALOGUE_ROUNDING );
+		$area_h = max( 0.01, round( $height_mm / 25.4, 2 ) - self::CATALOGUE_ROUNDING );
 		$shape  = max( 1, $width_px ) / max( 1, $height_px );
 		$fills  = abs( $shape / ( $area_w / $area_h ) - 1 ) <= self::SAME_SHAPE;
 		$width  = $fills ? $area_w : floor( min( $area_w, $area_h * $shape ) * 10000 ) / 10000;
