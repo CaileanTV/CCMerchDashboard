@@ -1759,8 +1759,8 @@ final class BaseProductsPage {
 
 		if ( $psd ) {
 			// Read in the browser only: the field has no name, so the PSD is never sent.
-			echo '<p><label>' . esc_html__( 'Import from PSD', 'merchboard' ) . ' <input type="file" accept=".psd,image/vnd.adobe.photoshop" data-merchboard-psd="' . esc_attr( (string) $index ) . '"></label> ';
-			echo '<span class="description" id="' . esc_attr( 'merchboard-psd-status-' . $index ) . '" aria-live="polite">' . esc_html__( 'Layers mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (optional) and mb_print_area. The PSD stays on your computer; only the PNG layers are uploaded when you save.', 'merchboard' ) . '</span></p>';
+			echo '<p><label>' . esc_html__( 'Import from PSD or Affinity', 'merchboard' ) . ' <input type="file" accept=".psd,.af,image/vnd.adobe.photoshop" data-merchboard-psd="' . esc_attr( (string) $index ) . '"></label> ';
+			echo '<span class="description" id="' . esc_attr( 'merchboard-psd-status-' . $index ) . '" aria-live="polite">' . esc_html__( 'Layers mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (optional) and mb_print_area. Or an Affinity document with an artboard per colour, e.g. "Navy Forside": all the colours and the print area are filled in at once. The file stays on your computer; only the PNG layers are uploaded when you save.', 'merchboard' ) . '</span></p>';
 			// The field has no name: the script sends the photos in batches when the form is saved.
 			echo '<p><label>' . esc_html__( 'Colour photos', 'merchboard' ) . ' <input type="file" multiple accept="image/png" data-merchboard-photos="' . esc_attr( (string) $index ) . '"></label> ';
 			echo '<span class="description" id="' . esc_attr( 'merchboard-photos-status-' . $index ) . '" aria-live="polite">' . esc_html__( 'Choose all the PNG photos of this side at once. A file named after a colour, e.g. "Black.png", becomes that colour\'s background, and a new colour is added to the list. Check the small pictures: exactly these are uploaded when you save.', 'merchboard' ) . '</span></p>';
@@ -1829,7 +1829,7 @@ final class BaseProductsPage {
 			// A colour's photo first: a white sheet from an import shows nothing to draw on.
 			$template = array_values( null === $view ? array() : $view->color_backgrounds() )[0] ?? $view->layers['background'] ?? $view->layers['color'] ?? null;
 
-			echo '<div data-merchboard-area="' . esc_attr( (string) $index ) . '" data-url="' . esc_attr( null === $template ? '' : DesignerAssetDownload::url( $template ) ) . '"></div>';
+			echo '<div data-merchboard-area="' . esc_attr( (string) $index ) . '" data-url="' . esc_attr( null === $template ? '' : DesignerAssetDownload::url( $template ) ) . '" data-width="' . esc_attr( (string) ( $view->width ?? '' ) ) . '" data-height="' . esc_attr( (string) ( $view->height ?? '' ) ) . '"></div>';
 		}
 
 		echo '<p>' . esc_html__( 'Print size:', 'merchboard' ) . ' ';
@@ -2837,18 +2837,18 @@ final class BaseProductsPage {
 	private function render_scene( int $index, ?BaseView $view ): void {
 		$asset = $view->layers[ BaseView::SCENE ] ?? null;
 
-		echo '<tr><th scope="row" style="width:12rem">' . esc_html__( 'Mockup PSD', 'merchboard' ) . '</th><td>';
+		echo '<tr><th scope="row" style="width:12rem">' . esc_html__( 'Mockup from PSD or Affinity', 'merchboard' ) . '</th><td>';
 
 		if ( null !== $asset ) {
 			echo '<strong>' . esc_html__( 'Imported.', 'merchboard' ) . '</strong> ';
 			echo '<label><input type="checkbox" name="' . esc_attr( 'views[' . $index . '][clear]' ) . '[]" value="' . esc_attr( BaseView::SCENE ) . '"> ' . esc_html__( 'Remove', 'merchboard' ) . '</label> ';
 		}
 
-		echo '<input type="file" accept=".psd,image/vnd.adobe.photoshop" data-merchboard-scene="' . esc_attr( (string) $index ) . '">';
+		echo '<input type="file" accept=".psd,.af,image/vnd.adobe.photoshop" data-merchboard-scene="' . esc_attr( (string) $index ) . '">';
 		echo '<input type="file" name="' . esc_attr( 'layer_' . $index . '_' . BaseView::SCENE ) . '" accept="image/png" hidden>';
 		echo '<input type="hidden" name="' . esc_attr( 'views[' . $index . '][scene]' ) . '" value="">';
 		echo '<p><input type="hidden" name="' . esc_attr( 'views[' . $index . '][scene_preview]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( 'views[' . $index . '][scene_preview]' ) . '" value="1"' . checked( true === ( $view->scene['preview'] ?? false ), true, false ) . '> ' . esc_html__( 'Let creators see this mockup while they design ("See the finished product")', 'merchboard' ) . '</label></p>';
-		echo '<p class="description" id="' . esc_attr( 'merchboard-scene-status-' . $index ) . '" aria-live="polite">' . esc_html__( 'For a product whose mockup wraps the design, like a mug. Smart objects with "design" in their name take the print file: "højre" shows its right end, "venstre" its left end. Each design then gets this mockup instead of the one drawn on the template.', 'merchboard' ) . '</p></td></tr>';
+		echo '<p class="description" id="' . esc_attr( 'merchboard-scene-status-' . $index ) . '" aria-live="polite">' . esc_html__( 'For a product whose mockup wraps the design, like a mug. Smart objects (in Affinity: placed documents) with "design" in their name take the print file: "højre" shows its right end, "venstre" its left end. Each design then gets this mockup instead of the one drawn on the template.', 'merchboard' ) . '</p></td></tr>';
 	}
 
 	/**

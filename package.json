@@ -1,6 +1,6 @@
 {
   "name": "merchboard",
-  "version": "3.1.1",
+  "version": "3.2.0",
   "private": true,
   "description": "Creator and merchandise management plugin for WordPress.",
   "license": "GPL-2.0-or-later",
@@ -40,6 +40,7 @@
   },
   "dependencies": {
     "ag-psd": "31.0.3",
-    "fabric": "7.4.0"
+    "fabric": "7.4.0",
+    "fzstd": "0.1.1"
   }
 }

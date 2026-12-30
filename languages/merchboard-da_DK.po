@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "POT-Creation-Date: 2026-09-25T18:47:58+00:00\n"
-"PO-Revision-Date: 2026-12-30T12:50:29+00:00\n"
+"PO-Revision-Date: 2026-12-30T20:02:04+00:00\n"
 "Language: da_DK\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: WP-CLI 2.12.0\n"
@@ -2427,7 +2427,7 @@ msgstr[1] "%d sekunder"
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:3281
 #: src/Modules/ProductDesigner/Admin/DesignerSettingsSection.php:217
 #: src/Modules/WooCommerce/Admin/CreatorProductsSection.php:223
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:76
 #: build/dashboard.js:80
 #: build/dashboard.js:172
@@ -8927,7 +8927,7 @@ msgid "%1$d approved, %2$d awaiting approval, %3$d without a shape."
 msgstr "%1$d godkendt, %2$d venter på godkendelse, %3$d uden figur."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:472
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:95
 msgid "Model"
 msgstr "Model"
@@ -9491,7 +9491,7 @@ msgid "Enter a name of at most 100 characters for the clipart."
 msgstr "Angiv et navn på højst 100 tegn til klipartet."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:702
-#: build/base-products-admin.js:7
+#: build/base-products-admin.js:12
 msgid "Choose the base products, or all of them."
 msgstr "Vælg grundprodukterne, eller dem alle."
 
@@ -10392,12 +10392,12 @@ msgid "Template %1$d × %2$d px"
 msgstr "Skabelon %1$d × %2$d px"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1762
-msgid "Import from PSD"
-msgstr "Importér fra PSD"
+msgid "Import from PSD or Affinity"
+msgstr "Importér fra PSD eller Affinity"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1763
-msgid "Layers mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (optional) and mb_print_area. The PSD stays on your computer; only the PNG layers are uploaded when you save."
-msgstr "Lagene mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (valgfrit) og mb_print_area. PSD'en bliver på din computer; kun PNG-lagene uploades, når du gemmer."
+msgid "Layers mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (optional) and mb_print_area. Or an Affinity document with an artboard per colour, e.g. \"Navy Forside\": all the colours and the print area are filled in at once. The file stays on your computer; only the PNG layers are uploaded when you save."
+msgstr "Lagene mb_background, mb_color, mb_shading, mb_highlight, mb_cutout (valgfrit) og mb_print_area. Eller et Affinity-dokument med en tegneflade pr. farve, fx \"Navy Forside\": alle farverne og printområdet udfyldes på én gang. Filen bliver på din computer; kun PNG-lagene uploades, når du gemmer."
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1765
 msgid "Colour photos"
@@ -10434,7 +10434,7 @@ msgstr "Printområde i skabelonen (px):"
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:16
 #: build/alerts-presets-admin.js:18
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:46
 #: build/dashboard.js:48
 msgid "Width"
@@ -10443,7 +10443,7 @@ msgstr "Bredde"
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:1821
 #: build/alerts-global-admin.js:18
 #: build/alerts-presets-admin.js:18
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:48
 msgid "Height"
 msgstr "Højde"
@@ -11031,8 +11031,8 @@ msgid "Create and import"
 msgstr "Opret og importér"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2840
-msgid "Mockup PSD"
-msgstr "Mockup-PSD"
+msgid "Mockup from PSD or Affinity"
+msgstr "Mockup fra PSD eller Affinity"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2843
 msgid "Imported."
@@ -11043,8 +11043,8 @@ msgid "Let creators see this mockup while they design (\"See the finished produc
 msgstr "Lad creators se denne mockup, mens de designer (\"Se det færdige produkt\")"
 
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2851
-msgid "For a product whose mockup wraps the design, like a mug. Smart objects with \"design\" in their name take the print file: \"højre\" shows its right end, \"venstre\" its left end. Each design then gets this mockup instead of the one drawn on the template."
-msgstr "Til et produkt, hvor mockuppen bøjer designet, fx en kop. Smart objects med \"design\" i navnet får printfilen: \"højre\" viser den højre ende, \"venstre\" den venstre. Hvert design får så denne mockup i stedet for den, der tegnes på skabelonen."
+msgid "For a product whose mockup wraps the design, like a mug. Smart objects (in Affinity: placed documents) with \"design\" in their name take the print file: \"højre\" shows its right end, \"venstre\" its left end. Each design then gets this mockup instead of the one drawn on the template."
+msgstr "Til et produkt, hvor mockuppen bøjer designet, fx en kop. Smart objects (i Affinity: placerede dokumenter) med \"design\" i navnet får printfilen: \"højre\" viser dens højre ende, \"venstre\" dens venstre. Hvert design får så denne mockup i stedet for den, der tegnes på skabelonen."
 
 #. translators: 1: models with a photo, 2: models.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2890
@@ -11090,8 +11090,8 @@ msgstr "Mockup %s"
 #. translators: %s: a size.
 #. translators: %s: colour name.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2946
-#: build/base-products-admin.js:20
-#: build/base-products-admin.js:27
+#: build/base-products-admin.js:25
+#: build/base-products-admin.js:32
 #: build/dashboard.js:111
 #, js-format,php-format
 msgid "Move %s up"
@@ -11102,8 +11102,8 @@ msgstr "Flyt %s op"
 #. translators: %s: a size.
 #. translators: %s: colour name.
 #: src/Modules/ProductDesigner/Admin/BaseProductsPage.php:2948
-#: build/base-products-admin.js:22
-#: build/base-products-admin.js:28
+#: build/base-products-admin.js:27
+#: build/base-products-admin.js:33
 #: build/dashboard.js:111
 #, js-format,php-format
 msgid "Move %s down"
@@ -19636,7 +19636,7 @@ msgstr "Justering"
 
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:46
 #: build/dashboard.js:111
 #: build/dashboard.js:122
@@ -19762,7 +19762,7 @@ msgstr "Margen"
 
 #: build/alerts-global-admin.js:16
 #: build/alerts-presets-admin.js:16
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #: build/dashboard.js:46
 #: build/dashboard.js:111
 msgid "Top"
@@ -20140,7 +20140,7 @@ msgstr "Alertens egne lyde"
 
 #: build/alerts-global-admin.js:22
 #: build/alerts-presets-admin.js:22
-#: build/base-products-admin.js:25
+#: build/base-products-admin.js:30
 #: build/dashboard.js:52
 msgid "Saving…"
 msgstr "Gemmer …"
@@ -20490,7 +20490,7 @@ msgid "The PSD could not be imported. Please try again."
 msgstr "PSD'en kunne ikke importeres. Prøv igen."
 
 #: build/base-products-admin.js:1
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "Save the PSD with 8 bits per channel (Image → Mode → 8 Bits/Channel)."
 msgstr "Gem PSD'en med 8 bit pr. kanal (Billede → Tilstand → 8 bit/kanal)."
 
@@ -20519,310 +20519,377 @@ msgid "The layer %s uses a warp that cannot be read. Use Edit → Transform → 
 msgstr "Laget %s bruger en vridning, der ikke kan læses. Brug Rediger → Transformer → Vridning med brugerdefineret gitter."
 
 #: build/base-products-admin.js:3
+msgid "The Affinity document could not be read. Save it again in the newest Affinity, or export it as PSD."
+msgstr "Affinity-dokumentet kunne ikke læses. Gem det igen i den nyeste Affinity, eller eksportér det som PSD."
+
+#. translators: %s: layer name.
+#: build/base-products-admin.js:4
+#, js-format
+msgid "The layer \"%s\" could not be read. Turn it into pixels in Affinity (Rasterise), or export the document as PSD."
+msgstr "Laget \"%s\" kunne ikke læses. Lav det om til pixels i Affinity (Rasterise), eller eksportér dokumentet som PSD."
+
+#: build/base-products-admin.js:4
+msgid "Set the Affinity document to RGB with 8 bits per channel (RGB/8) and save it again."
+msgstr "Sæt Affinity-dokumentet til RGB med 8 bit pr. kanal (RGB/8), og gem det igen."
+
+#: build/base-products-admin.js:4
+msgid "This document has several artboards. If they show the product's colours, choose it under \"Import from PSD or Affinity\" instead."
+msgstr "Dokumentet har flere tegneflader. Viser de produktets farver, så vælg det under \"Importér fra PSD eller Affinity\" i stedet."
+
+#: build/base-products-admin.js:4
+msgid "The Affinity document needs a visible placed document as its design."
+msgstr "Affinity-dokumentet skal have et synligt, placeret dokument som design."
+
+#: build/base-products-admin.js:4
+msgid "The Affinity document needs a layer named mb_background or mb_color, or an artboard with a photo for each colour, named after the colour."
+msgstr "Affinity-dokumentet skal have et lag med navnet mb_background eller mb_color, eller en tegneflade med et foto for hver farve, navngivet efter farven."
+
+#: build/base-products-admin.js:4
 msgid "The layer mb_print_area is empty. Draw the print area as a filled rectangle."
 msgstr "Laget mb_print_area er tomt. Tegn printområdet som et fyldt rektangel."
 
-#: build/base-products-admin.js:3
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:4
+#: build/base-products-admin.js:20
 msgid "The file is not a readable PSD. Export AI files to PSD first."
 msgstr "Filen er ikke en læsbar PSD. Eksportér AI-filer til PSD først."
 
-#: build/base-products-admin.js:3
-#: build/base-products-admin.js:12
+#: build/base-products-admin.js:4
+msgid "Which side of the document is this?"
+msgstr "Hvilken side i dokumentet er det?"
+
+#: build/base-products-admin.js:4
+msgid "Without a side"
+msgstr "Uden side"
+
+#: build/base-products-admin.js:4
+#: build/base-products-admin.js:17
 msgid "The PSD may be at most 300 MB."
 msgstr "PSD'en må højst være 300 MB."
 
-#: build/base-products-admin.js:3
 #: build/base-products-admin.js:4
-#: build/base-products-admin.js:12
-msgid "Reading the PSD…"
-msgstr "Læser PSD'en …"
+#: build/base-products-admin.js:9
+msgid "Reading the file…"
+msgstr "Læser filen…"
+
+#. translators: 1: photos read, 2: all the photos.
+#: build/base-products-admin.js:5
+#, js-format
+msgid "Reading photos: %1$d of %2$d…"
+msgstr "Læser fotos: %1$d af %2$d…"
+
+#. translators: 1: the document's width in px, 2: its height, 3: the side's width in px, 4: its height.
+#: build/base-products-admin.js:6
+#, js-format
+msgid "The artboards are %1$d × %2$d px, but this side is %3$d × %4$d px. Give them the same size, or remove the side and add it again."
+msgstr "Tegnefladerne er %1$d × %2$d px, men denne side er %3$d × %4$d px. Giv dem samme størrelse, eller fjern siden, og tilføj den igen."
+
+#. translators: %d: number of colours.
+#: build/base-products-admin.js:7
+#, js-format
+msgid "Read %d colour from the Affinity document. The designs in it are left out."
+msgid_plural "Read %d colours from the Affinity document. The designs in it are left out."
+msgstr[0] "Læste %d farve fra Affinity-dokumentet. Designet i det er udeladt."
+msgstr[1] "Læste %d farver fra Affinity-dokumentet. Designene i det er udeladt."
+
+#: build/base-products-admin.js:7
+msgid "The print area is where the design lies in the document. Check it and the print size, then save."
+msgstr "Printområdet er der, hvor designet ligger i dokumentet. Kontrollér det og printstørrelsen, og gem."
+
+#. translators: %s: colour names.
+#: build/base-products-admin.js:8
+#, js-format
+msgid "Effects or adjustments are left out on: %s. Compare the small pictures."
+msgstr "Effekter eller justeringer er udeladt på: %s. Sammenlign de små billeder."
 
 #. translators: 1: imported layers, 2: width in px, 3: height in px.
-#: build/base-products-admin.js:4
+#: build/base-products-admin.js:9
 #, js-format
 msgid "Imported %1$s (%2$d × %3$d px). Check the print size in mm and dpi, then save."
 msgstr "Importeret %1$s (%2$d × %3$d px). Tjek printstørrelsen i mm og dpi, og gem."
 
-#: build/base-products-admin.js:4
-msgid "The mockup PSD may be at most 1 GB."
-msgstr "Mockup-PSD'en må højst fylde 1 GB."
+#: build/base-products-admin.js:9
+msgid "The mockup file may be at most 1 GB."
+msgstr "Mockup-filen må højst være 1 GB."
 
-#. translators: 1: smart objects, 2: width in px, 3: height in px.
-#: build/base-products-admin.js:5
+#. translators: 1: design layers, 2: width in px, 3: height in px.
+#: build/base-products-admin.js:10
 #, js-format
 msgid "Read %1$s (mockup %2$d × %3$d px). Save to keep it."
 msgstr "Læste %1$s (mockup %2$d × %3$d px). Gem for at beholde den."
 
 #. translators: %s: layer names.
-#: build/base-products-admin.js:6
+#: build/base-products-admin.js:11
 #, js-format
 msgid "Effects, masks or adjustments on these layers are left out: %s."
 msgstr "Effekter, masker eller justeringer på disse lag er udeladt: %s."
 
-#: build/base-products-admin.js:6
+#: build/base-products-admin.js:11
 msgid "Write the palette as colours like #ff0000, separated by spaces."
 msgstr "Skriv paletten som farver som #ff0000, adskilt af mellemrum."
 
 #. translators: %d: most colours of a palette.
-#: build/base-products-admin.js:7
+#: build/base-products-admin.js:12
 #, js-format
 msgid "A palette may have at most %d colours, the file’s own included."
 msgstr "En palet må højst have %d farver, filens egne medregnet."
 
 #. translators: %s: base product and side.
-#: build/base-products-admin.js:8
+#: build/base-products-admin.js:13
 #, js-format
 msgid "%s: the clipart is wider than the print area, so it fits the width and does not reach from top to bottom."
 msgstr "%s: klipartet er bredere end printområdet, så det tilpasses bredden og når ikke fra top til bund."
 
 #. translators: 1: base product and side, 2: dpi it prints at, 3: the side's dpi.
-#: build/base-products-admin.js:9
+#: build/base-products-admin.js:14
 #, js-format
 msgid "%1$s: the clipart prints at about %2$d dpi, under the side’s %3$d dpi."
 msgstr "%1$s: klipartet printes i omkring %2$d dpi, under sidens %3$d dpi."
 
 #. translators: 1: base product and side, 2: dpi it prints at, 3: the side's dpi.
-#: build/base-products-admin.js:10
+#: build/base-products-admin.js:15
 #, js-format
 msgid "%1$s: filling the print area, the clipart prints at about %2$d dpi, under the side’s %3$d dpi."
 msgstr "%1$s: fylder klipartet printområdet, printes det i omkring %2$d dpi, under sidens %3$d dpi."
 
 #. translators: 1: base product and side, 2: threads.
-#: build/base-products-admin.js:11
+#: build/base-products-admin.js:16
 #, js-format
 msgid "%1$s is embroidered: the stroke and the fixed parts use %2$s, which cannot be swapped."
 msgstr "%1$s er broderet: stregen og de faste dele bruger %2$s, som ikke kan byttes."
 
 #. translators: 1: base product and side, 2: most threads.
-#: build/base-products-admin.js:12
+#: build/base-products-admin.js:17
 #, js-format
 msgid "%1$s: the clipart needs more than %2$d threads and cannot be sent there."
 msgstr "%1$s: klipartet kræver mere end %2$d tråde og kan ikke sendes der."
 
+#: build/base-products-admin.js:17
+msgid "Reading the PSD…"
+msgstr "Læser PSD'en …"
+
 #. translators: 1: parts, 2: width in px, 3: height in px.
-#: build/base-products-admin.js:13
+#: build/base-products-admin.js:18
 #, js-format
 msgid "Read %1$s (%2$d × %3$d px)."
 msgstr "Indlæst: %1$s (%2$d × %3$d px)."
 
 #. translators: %d: the number of a part.
 #. translators: %d: the number of a part of a clipart.
-#: build/base-products-admin.js:14
+#: build/base-products-admin.js:19
 #: build/dashboard.js:111
 #, js-format
 msgid "Part %d"
 msgstr "Del %d"
 
-#: build/base-products-admin.js:14
+#: build/base-products-admin.js:19
 msgid "The PSD has no picture of its own to compare with (save it with \"Maximize compatibility\")."
 msgstr "PSD'en har intet eget billede at sammenligne med (gem den med \"Maksimer kompatibilitet\")."
 
 #. translators: 1: mean difference 0–255, 2: share of pixels in percent.
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 #, js-format
 msgid "Compared with the PSD: %1$s/255 on average, %2$s %% of the pixels clearly differ."
 msgstr "Sammenlignet med PSD'en: %1$s/255 i gennemsnit, %2$s %% af pixels afviger tydeligt."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "The PSD could not be read as a clipart. Please try again."
 msgstr "PSD'en kunne ikke læses som klipart. Prøv igen."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "Save the PSD in RGB colour."
 msgstr "Gem PSD'en i RGB-farve."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "The clipart may be at most 8000 × 8000 pixels and 16 megapixels."
 msgstr "Klipartet må højst være 8000 × 8000 pixels og 16 megapixels."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "Save the PSD with the sRGB colour profile."
 msgstr "Gem PSD'en med farveprofilen sRGB."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "The PSD has no layer whose name begins with \"farvet lag\"."
 msgstr "PSD'en har intet lag, hvis navn begynder med \"farvet lag\"."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "A clipart may have at most 8 parts to colour."
 msgstr "Et klipart må højst have 8 dele at farve."
 
-#: build/base-products-admin.js:15
+#: build/base-products-admin.js:20
 msgid "The clipart has too many or too large layers. Merge the fixed layers and try again."
 msgstr "Klipartet har for mange eller for store lag. Flet de faste lag, og prøv igen."
 
 #. translators: %s: layer name.
-#: build/base-products-admin.js:16
+#: build/base-products-admin.js:21
 #, js-format
 msgid "The layer \"%s\" uses something that cannot be drawn the same way (an effect, blend mode, mask, clipping, adjustment or opacity). Simplify or merge it and try again."
 msgstr "Laget \"%s\" bruger noget, der ikke kan tegnes på samme måde (en effekt, blandingstilstand, maske, klipning, justering eller uigennemsigtighed). Forenkl eller flet det, og prøv igen."
 
-#: build/base-products-admin.js:16
+#: build/base-products-admin.js:21
 msgid "Choose the PSD first."
 msgstr "Vælg PSD'en først."
 
-#: build/base-products-admin.js:16
+#: build/base-products-admin.js:21
 msgid "The clipart differs from the PSD. Check the PSD, or tick that it may be saved anyway."
 msgstr "Klipartet afviger fra PSD'en. Tjek PSD'en, eller sæt flueben ved, at det må gemmes alligevel."
 
 #. translators: 1: size of the largest file in MB, 2: the largest file the server takes in MB.
-#: build/base-products-admin.js:17
+#: build/base-products-admin.js:22
 #, js-format
 msgid "A file of the clipart is %1$s MB, more than the server takes per file (%2$s MB). Make the PSD smaller, or ask your host to raise upload_max_filesize."
 msgstr "En fil i klipartet er %1$s MB, mere end serveren tager imod pr. fil (%2$s MB). Gør PSD'en mindre, eller bed din udbyder om at hæve upload_max_filesize."
 
 #. translators: 1: size of the upload in MB, 2: the server's limit in MB.
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 #, js-format
 msgid "The clipart is %1$s MB, more than the server takes (%2$s MB). Make the PSD smaller, or ask your host to raise post_max_size."
 msgstr "Klipartet er %1$s MB, mere end serveren tager imod (%2$s MB). Gør PSD'en mindre, eller bed din udbyder om at hæve post_max_size."
 
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 msgid "Making the silhouette…"
 msgstr "Laver silhuetten …"
 
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 msgid "The background is not plain. Upload a silhouette instead."
 msgstr "Baggrunden er ikke ensfarvet. Upload en silhuet i stedet."
 
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 msgid "The silhouette is ready. Save the base product to keep it."
 msgstr "Silhuetten er klar. Gem basisproduktet for at beholde den."
 
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 msgid "The photo could not be read."
 msgstr "Fotoet kunne ikke læses."
 
-#: build/base-products-admin.js:18
+#: build/base-products-admin.js:23
 msgid "Choose a background photo first, or save the side with one."
 msgstr "Vælg først et baggrundsfoto, eller gem siden med et."
 
-#: build/base-products-admin.js:22
+#: build/base-products-admin.js:27
 msgid "Reading the photos…"
 msgstr "Læser fotoene…"
 
-#: build/base-products-admin.js:22
+#: build/base-products-admin.js:27
 msgid "None of the photos has the size of the side."
 msgstr "Ingen af fotoene har sidens størrelse."
 
 #. translators: 1: number of photos, 2: width in px, 3: height in px.
-#: build/base-products-admin.js:23
+#: build/base-products-admin.js:28
 #, js-format
 msgid "%1$d photos of %2$d × %3$d px. They are uploaded when you save."
 msgstr "%1$d fotos på %2$d × %3$d px. De uploades, når du gemmer."
 
 #. translators: %s: colour names.
-#: build/base-products-admin.js:24
+#: build/base-products-admin.js:29
 #, js-format
 msgid "Fitted to that size, centred (they were a few pixels off): %s."
 msgstr "Tilpasset den størrelse, centreret (de var nogle få pixels ved siden af): %s."
 
 #. translators: %s: colour names with their sizes.
-#: build/base-products-admin.js:25
+#: build/base-products-admin.js:30
 #, js-format
 msgid "Left out, another size: %s."
 msgstr "Udeladt, anden størrelse: %s."
 
-#: build/base-products-admin.js:25
+#: build/base-products-admin.js:30
 msgid "The photos could not be read."
 msgstr "Fotoene kunne ikke læses."
 
-#: build/base-products-admin.js:25
+#: build/base-products-admin.js:30
 msgid "Name the side, draw its print area and enter its print size before you save."
 msgstr "Giv siden et navn, tegn printfeltet, og angiv printstørrelsen, før du gemmer."
 
-#: build/base-products-admin.js:25
+#: build/base-products-admin.js:30
 msgid "The upload stopped. Please choose the photos and save again."
 msgstr "Uploaden stoppede. Vælg fotoene, og gem igen."
 
 #. translators: 1: photos sent, 2: all the photos.
-#: build/base-products-admin.js:26
+#: build/base-products-admin.js:31
 #, js-format
 msgid "Uploading photos: %1$d of %2$d…"
 msgstr "Uploader fotos: %1$d af %2$d…"
 
-#: build/base-products-admin.js:28
+#: build/base-products-admin.js:33
 msgid "Only for these sizes (none ticked: every size):"
 msgstr "Kun til disse størrelser (ingen krydset af: alle størrelser):"
 
-#: build/base-products-admin.js:28
+#: build/base-products-admin.js:33
 msgid "Draw the print area on the image with the mouse. Drag inside it to move it."
 msgstr "Tegn printområdet på billedet med musen. Træk inde i området for at flytte det."
 
-#: build/base-products-admin.js:28
+#: build/base-products-admin.js:33
 msgid "Choose a background or colour photos to draw the print area on them."
 msgstr "Vælg en baggrund eller farvefotos for at tegne printfeltet på dem."
 
 #. translators: 1: base product number, 2: base products, 3: picture number, 4: pictures.
-#: build/base-products-admin.js:29
+#: build/base-products-admin.js:34
 #, js-format
 msgid "Base product %1$d of %2$d: picture %3$d of %4$d…"
 msgstr "Grundprodukt %1$d af %2$d: billede %3$d af %4$d …"
 
 #. translators: 1: picture number, 2: pictures.
-#: build/base-products-admin.js:30
+#: build/base-products-admin.js:35
 #, js-format
 msgid "Picture %1$d of %2$d…"
 msgstr "Billede %1$d af %2$d …"
 
 #. translators: %d: number of pictures.
-#: build/base-products-admin.js:31
+#: build/base-products-admin.js:36
 #, js-format
 msgid "%d pictures made. The catalog is up to date."
 msgstr "%d billeder lavet. Kataloget er opdateret."
 
 #. translators: 1: pictures made, 2: pictures that failed, 3: why.
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 #, js-format
 msgid "%1$d pictures made, %2$d failed: %3$s"
 msgstr "%1$d billeder lavet, %2$d fejlede: %3$s"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Save and approve"
 msgstr "Gem og godkend"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Remove the shape"
 msgstr "Fjern figuren"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Add a hole"
 msgstr "Tilføj et hul"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "(this model)"
 msgstr "(denne model)"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "The plain outline"
 msgstr "Det simple omrids"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "The shape"
 msgstr "Figuren"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Outline (mm)"
 msgstr "Omrids (mm)"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Corner"
 msgstr "Hjørne"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Safe distance"
 msgstr "Sikker afstand"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Hole"
 msgstr "Hul"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Start from"
 msgstr "Start fra"
 
-#: build/base-products-admin.js:32
+#: build/base-products-admin.js:37
 msgid "Measure from the model's template or photo: the outline is the printed part, each hole a camera opening. The dashed blue line is the stored shape; the dashed red line the safe distance."
 msgstr "Mål ud fra modellens skabelon eller foto: omridset er den del, der trykkes, og hvert hul en kameraåbning. Den blå stiplede linje er den gemte figur; den røde stiplede linje den sikre afstand."
 

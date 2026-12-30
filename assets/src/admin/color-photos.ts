@@ -291,6 +291,26 @@ async function fitted( file: File, target: PhotoSize ): Promise< File > {
 }
 
 /**
+ * The size of a side's stored template, or null when it has none. The form's
+ * own width and height are the print area's.
+ *
+ * @param form  The base product form.
+ * @param index The side's index in the form.
+ */
+export function templateSize(
+	form: HTMLFormElement,
+	index: string
+): PhotoSize | null {
+	const { url, width, height } =
+		form.querySelector< HTMLElement >(
+			`[data-merchboard-area="${ index }"]`
+		)?.dataset ?? {};
+	const size = { width: Number( width ), height: Number( height ) };
+
+	return url && size.width > 0 && size.height > 0 ? size : null;
+}
+
+/**
  * Wires the colour photo fields of the form.
  *
  * @param form     The base product form.
@@ -383,17 +403,7 @@ export function attachColorPhotos(
 			for ( const file of files ) {
 				sizes.push( await measure( file ) );
 			}
-			const holder = form.querySelector< HTMLElement >(
-				`[data-merchboard-area="${ index }"]`
-			);
-			const storedWidth = Number( value( `views[${ index }][width]` ) );
-			const storedHeight = Number( value( `views[${ index }][height]` ) );
-			const target = targetSize(
-				sizes,
-				holder?.dataset.url && storedWidth > 0 && storedHeight > 0
-					? { width: storedWidth, height: storedHeight }
-					: null
-			);
+			const target = targetSize( sizes, templateSize( form, index ) );
 			const kept: File[] = [];
 			const keptSizes: typeof sizes = [];
 			const adjusted: string[] = [];

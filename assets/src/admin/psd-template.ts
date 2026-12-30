@@ -63,7 +63,13 @@ export type TemplateErrorCode =
 	| 'duplicate'
 	| 'empty_area'
 	| 'no_design'
-	| 'warp';
+	| 'warp'
+	| 'af_unreadable'
+	| 'af_layer'
+	| 'af_depth'
+	| 'af_boards'
+	| 'af_no_design'
+	| 'af_no_photos';
 
 /**
  * A PSD that cannot become a template, with a code for the message.
@@ -247,7 +253,7 @@ function place( layer: Layer, width: number, height: number ): Rgba {
  *
  * @param image Full-size image.
  */
-function printArea( image: Rgba ): PrintArea {
+export function printArea( image: Rgba ): PrintArea {
 	let minX = image.width;
 	let minY = image.height;
 	let maxX = -1;

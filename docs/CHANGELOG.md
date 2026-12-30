@@ -4,6 +4,13 @@ Større ændringer: features, databaseændringer, arkitekturændringer, breaking
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-30
+
+Ingen databaseændringer.
+
+- **Tilføjet:** et grundprodukts side kan importeres fra en Affinity-fil (`.af`), ligesom fra en PSD (ADR-163). Har dokumentet en tegneflade pr. farve, fx "Navy Forside", udfyldes alle sidens farver og printområdet på én gang. `mb_*`-lag og mockups med et placeret design virker også. Filen læses i browseren og uploades aldrig, og designene i den kommer ikke med.
+- **Rettet:** farvefotos kan igen tilføjes til en side, der allerede er gemt. De blev målt mod printområdets størrelse i stedet for skabelonens og derfor afvist.
+
 ## [3.1.1] - 2026-12-30
 
 Ingen databaseændringer.

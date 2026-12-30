@@ -6,12 +6,21 @@
  * saved until the administrator saves the form, so the server validates the
  * PNG layers as any other upload.
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 
+import { AffinityFile, isAffinity } from './affinity';
+import {
+	affinityScene,
+	affinityTemplate,
+	boardPhotos,
+	colorBoards,
+	sidesOf,
+} from './affinity-import';
+import type { ColorBoard } from './affinity-import';
 import { attachAreaPicker } from './area-picker';
 import { attachBlankImages } from './blank-images';
 import { attachClipartUpload } from './clipart-upload';
-import { attachColorPhotos } from './color-photos';
+import { attachColorPhotos, fits, templateSize } from './color-photos';
 import { attachShapeEditor } from './model-shapes';
 import { readScene } from './psd-scene';
 import { attachSilhouette } from './silhouette';
@@ -21,7 +30,7 @@ import type { PrintArea, PsdTemplate, Rgba } from './psd-template';
 /** Largest PSD read in the browser (it is never uploaded). */
 export const MAX_PSD_BYTES = 314572800;
 
-/** Largest mockup PSD: these hold whole scenes. */
+/** Largest mockup PSD, and Affinity document: these hold whole scenes. */
 export const MAX_SCENE_BYTES = 1073741824;
 
 /**
@@ -73,6 +82,40 @@ export function errorMessage( error: unknown ): string {
 				),
 				error.detail
 			);
+		case 'af_unreadable':
+			return __(
+				'The Affinity document could not be read. Save it again in the newest Affinity, or export it as PSD.',
+				'merchboard'
+			);
+		case 'af_layer':
+			return sprintf(
+				/* translators: %s: layer name. */
+				__(
+					'The layer "%s" could not be read. Turn it into pixels in Affinity (Rasterise), or export the document as PSD.',
+					'merchboard'
+				),
+				error.detail
+			);
+		case 'af_depth':
+			return __(
+				'Set the Affinity document to RGB with 8 bits per channel (RGB/8) and save it again.',
+				'merchboard'
+			);
+		case 'af_boards':
+			return __(
+				'This document has several artboards. If they show the product\'s colours, choose it under "Import from PSD or Affinity" instead.',
+				'merchboard'
+			);
+		case 'af_no_design':
+			return __(
+				'The Affinity document needs a visible placed document as its design.',
+				'merchboard'
+			);
+		case 'af_no_photos':
+			return __(
+				'The Affinity document needs a layer named mb_background or mb_color, or an artboard with a photo for each colour, named after the colour.',
+				'merchboard'
+			);
 		case 'empty_area':
 			return __(
 				'The layer mb_print_area is empty. Draw the print area as a filled rectangle.',
@@ -122,7 +165,7 @@ export function fillName(
 	const field = form.elements.namedItem( `views[${ index }][name]` );
 
 	if ( field instanceof HTMLInputElement && '' === field.value.trim() ) {
-		field.value = fileName.replace( /\.psd$/i, '' ).slice( 0, 60 );
+		field.value = fileName.replace( /\.(?:psd|af)$/i, '' ).slice( 0, 60 );
 	}
 }
 
@@ -199,7 +242,190 @@ async function fillLayers(
 }
 
 /**
- * Wires one PSD field.
+ * A placed PNG or JPEG as pixels.
+ *
+ * @param bytes The picture.
+ */
+async function decodePicture( bytes: Uint8Array ): Promise< Rgba > {
+	const image = await createImageBitmap(
+		new Blob( [ new Uint8Array( bytes ) ] )
+	);
+	const canvas = document.createElement( 'canvas' );
+	const { width, height } = image;
+
+	canvas.width = width;
+	canvas.height = height;
+
+	const context = canvas.getContext( '2d', { willReadFrequently: true } );
+
+	if ( context === null ) {
+		throw new Error( 'No canvas.' );
+	}
+
+	context.drawImage( image, 0, 0 );
+	image.close?.();
+
+	return {
+		width,
+		height,
+		data: context.getImageData( 0, 0, width, height ).data,
+	};
+}
+
+/**
+ * Asks which side of the document the form's side is.
+ *
+ * @param holder The status line.
+ * @param sides  The sides.
+ */
+function askSide(
+	holder: HTMLElement,
+	sides: readonly string[]
+): Promise< string > {
+	return new Promise( ( resolve ) => {
+		holder.replaceChildren(
+			`${ __( 'Which side of the document is this?', 'merchboard' ) } `,
+			...sides.flatMap( ( side ) => {
+				const button = document.createElement( 'button' );
+
+				button.type = 'button';
+				button.className = 'button button-small';
+				button.textContent =
+					side === '' ? __( 'Without a side', 'merchboard' ) : side;
+				button.addEventListener( 'click', () => resolve( side ) );
+
+				return [ button, ' ' ];
+			} )
+		);
+	} );
+}
+
+/**
+ * Gives a side the photos of a document's artboards: they go through the
+ * "Colour photos" field, which names, measures and uploads them.
+ *
+ * @param form     The base product form.
+ * @param index    The side's index in the form.
+ * @param document The Affinity document.
+ * @param all      Its artboards with a photo.
+ * @param status   The status line.
+ */
+async function importBoards(
+	form: HTMLFormElement,
+	index: string,
+	document: AffinityFile,
+	all: readonly ColorBoard[],
+	status: HTMLElement
+): Promise< void > {
+	const photos = form.querySelector< HTMLInputElement >(
+		`input[data-merchboard-photos="${ index }"]`
+	);
+	const name = form.elements.namedItem( `views[${ index }][name]` );
+	const sides = sidesOf( all );
+
+	if ( photos === null || ! ( name instanceof HTMLInputElement ) ) {
+		throw new Error( 'No fields.' );
+	}
+
+	const written = name.value.normalize( 'NFC' ).trim().toLowerCase();
+	const side =
+		sides.length === 1
+			? ( sides[ 0 ] ?? '' )
+			: ( sides.find(
+					( one ) => one !== '' && one.toLowerCase() === written
+				) ?? ( await askSide( status, sides ) ) );
+	const { files, area, warnings } = await boardPhotos(
+		document,
+		all.filter( ( one ) => one.side.toLowerCase() === side.toLowerCase() ),
+		decodePicture,
+		( done, count ) => {
+			status.textContent = sprintf(
+				/* translators: 1: photos read, 2: all the photos. */
+				__( 'Reading photos: %1$d of %2$d…', 'merchboard' ),
+				done,
+				count
+			);
+		}
+	);
+	const [ first ] = files;
+	const stored = templateSize( form, index );
+
+	// The print area would lie in another picture than the side's own.
+	if (
+		first !== undefined &&
+		stored !== null &&
+		! fits( first.image, stored )
+	) {
+		status.textContent = sprintf(
+			/* translators: 1: the document's width in px, 2: its height, 3: the side's width in px, 4: its height. */
+			__(
+				'The artboards are %1$d × %2$d px, but this side is %3$d × %4$d px. Give them the same size, or remove the side and add it again.',
+				'merchboard'
+			),
+			first.image.width,
+			first.image.height,
+			stored.width,
+			stored.height
+		);
+
+		return;
+	}
+
+	const transfer = new DataTransfer();
+
+	for ( const { color, image } of files ) {
+		transfer.items.add(
+			new File( [ await toPng( image ) ], `${ color }.png`, {
+				type: 'image/png',
+			} )
+		);
+	}
+
+	if ( side !== '' && name.value.trim() === '' ) {
+		name.value = side.charAt( 0 ).toUpperCase() + side.slice( 1 );
+	}
+
+	photos.files = transfer.files;
+	photos.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+
+	if ( area !== null ) {
+		fillArea( form, index, area );
+	}
+
+	status.textContent = [
+		sprintf(
+			/* translators: %d: number of colours. */
+			_n(
+				'Read %d colour from the Affinity document. The designs in it are left out.',
+				'Read %d colours from the Affinity document. The designs in it are left out.',
+				files.length,
+				'merchboard'
+			),
+			files.length
+		),
+		area === null
+			? ''
+			: __(
+					'The print area is where the design lies in the document. Check it and the print size, then save.',
+					'merchboard'
+				),
+		warnings.length === 0
+			? ''
+			: sprintf(
+					/* translators: %s: colour names. */
+					__(
+						'Effects or adjustments are left out on: %s. Compare the small pictures.',
+						'merchboard'
+					),
+					warnings.join( ', ' )
+				),
+	]
+		.filter( ( part ) => part !== '' )
+		.join( ' ' );
+}
+
+/**
+ * Wires one PSD field, which also takes an Affinity document.
  *
  * @param input The PSD field (`data-merchboard-psd` = the side's index).
  */
@@ -222,16 +448,39 @@ function attach( input: HTMLInputElement ): void {
 			return;
 		}
 
-		if ( file.size > MAX_PSD_BYTES ) {
-			say( __( 'The PSD may be at most 300 MB.', 'merchboard' ) );
-
-			return;
-		}
-
-		say( __( 'Reading the PSD…', 'merchboard' ) );
-
 		try {
-			const template = readTemplate( await file.arrayBuffer() );
+			const affinity = await isAffinity( file );
+
+			if ( ! affinity && file.size > MAX_PSD_BYTES ) {
+				say( __( 'The PSD may be at most 300 MB.', 'merchboard' ) );
+
+				return;
+			}
+
+			say( __( 'Reading the file…', 'merchboard' ) );
+
+			let template: PsdTemplate | null;
+
+			if ( affinity ) {
+				const opened = await AffinityFile.open( file );
+
+				template = await affinityTemplate( opened, decodePicture );
+
+				if ( template === null ) {
+					const boards = colorBoards( opened );
+
+					if ( boards.length === 0 || status === null ) {
+						throw new TemplateError( 'af_no_photos' );
+					}
+
+					await importBoards( form, index, opened, boards, status );
+
+					return;
+				}
+			} else {
+				template = readTemplate( await file.arrayBuffer() );
+			}
+
 			const filled = await fillLayers( form, index, template );
 
 			if ( null !== template.area ) {
@@ -621,17 +870,22 @@ function attachScene( input: HTMLInputElement ): void {
 		}
 
 		if ( file.size > MAX_SCENE_BYTES ) {
-			say( __( 'The mockup PSD may be at most 1 GB.', 'merchboard' ) );
+			say( __( 'The mockup file may be at most 1 GB.', 'merchboard' ) );
 
 			return;
 		}
 
-		say( __( 'Reading the PSD…', 'merchboard' ) );
+		say( __( 'Reading the file…', 'merchboard' ) );
 
 		try {
-			const { scene, atlas, designs, warnings } = readScene(
-				await file.arrayBuffer()
-			);
+			const { scene, atlas, designs, warnings } = ( await isAffinity(
+				file
+			) )
+				? await affinityScene(
+						await AffinityFile.open( file ),
+						decodePicture
+					)
+				: readScene( await file.arrayBuffer() );
 			const image = form.elements.namedItem( `layer_${ index }_scene` );
 			const data = form.elements.namedItem( `views[${ index }][scene]` );
 
@@ -654,7 +908,7 @@ function attachScene( input: HTMLInputElement ): void {
 			say(
 				[
 					sprintf(
-						/* translators: 1: smart objects, 2: width in px, 3: height in px. */
+						/* translators: 1: design layers, 2: width in px, 3: height in px. */
 						__(
 							'Read %1$s (mockup %2$d × %3$d px). Save to keep it.',
 							'merchboard'

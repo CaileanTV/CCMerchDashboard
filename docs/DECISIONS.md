@@ -8939,3 +8939,32 @@ Butikken bruger pluginet "Easy Auto SKU Generator for WooCommerce". Det laver ku
 
 ## Related
 ADR-080, ADR-119.
+
+---
+
+# ADR-163: Affinity-filer læses i browseren
+
+## Date
+2026-12-30
+
+## Status
+Ønsket af projektejeren 2026-12-30.
+
+## Context
+Projektejerens mockups ligger i Affinity (`.af`): et dokument pr. produkt med en tegneflade pr. farve og side og designet som placeret dokument. PSD-importen (ADR-080) krævede en eksport pr. farve. Formatet er ikke offentliggjort, og der findes intet bibliotek til det.
+
+## Decision
+1. `assets/src/admin/affinity.ts` læser filen i administratorens browser. Den uploades aldrig. Kun de dele, der bruges, hentes fra disken, så store filer (645 MB er prøvet) fylder lidt i hukommelsen.
+2. Beskrivelsen af formatet bygger på projektejerens egne filer og står i filens kommentarer. Det, læseren ikke kender, giver en fejl eller en advarsel, aldrig et forkert billede uden besked.
+3. Pakningen (zstd) læses med **fzstd 0.1.1** (MIT, ingen afhængigheder), låst til versionen og kun i admin-bundlen.
+4. "Importér fra PSD eller Affinity": `mb_*`-lag bruges som i en PSD. Ellers er hver tegneflade et farvefoto. Navnet er farven, efterfulgt af siden, når dokumentet har flere sider. Er sidens navn ikke udfyldt, vælger administratoren siden. Fotoene sendes gennem feltet "Farvefotos", og designets plads bliver printområdet. Tegneflader uden foto (printfiler) springes over.
+5. Kun lag under det placerede design tegnes. En creators logo i dokumentet kommer aldrig med på et grundprodukt.
+6. "Mockup fra PSD eller Affinity": placerede dokumenter er designet, som smart objects i en PSD.
+
+## Consequences
+- Affinity kan ændre formatet. Så siger importen, at filen ikke kan læses, og en PSD-eksport virker stadig.
+- Lageffekter, justeringer og blend modes tegnes ikke. Ingen af filerne har en blend mode på fotoet, så den er ikke prøvet; et ukendt felt på et lag nævnes i teksten efter importen.
+- Kun RGB med 8 bit pr. kanal. Ældre `.afphoto` og `.afdesign` er ikke prøvet og er ikke valgt i feltet.
+
+## Related
+ADR-080, ADR-099.

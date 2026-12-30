@@ -597,6 +597,12 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 - [x] Clear covers importeres med Printfuls designområde pr. model (ADR-158, projektejerens ønske 2026-12-28). Alle 69 modeller af de tre clear covers er prøvet mod Printfuls rigtige skabeloner.
 - [x] CI grøn; testpakke på stg (importér clear covers igen); tagget `v3.0.3` på 4917db8f.
 
+### Version 3.2.0 – import fra Affinity-filer (projektejerens ønske 2026-12-30, ADR-163)
+
+- [x] Læser til `.af`, import af farver, printområde, `mb_*`-lag og mockups; prøvet i Chrome med projektejerens forklæde (21 farver) og T-shirt (23 farver) og læst for JN756, JN794 og JN796.
+- [x] Farvefotos på en gemt side måles mod skabelonen; tests, docs, oversættelse og versions-bump.
+- [ ] CI grøn; projektejeren tester testpakken; tag efter OK.
+
 ### Version 3.1.1 – listen "Uden varenummer" og kontrol mod ens varenumre (projektejerens ønske 2026-12-30)
 
 - [x] Visning i WooCommerces produktliste; egen kontrol af nye varenumre; tests, oversættelse og versions-bump.

@@ -17,6 +17,7 @@ import {
 	fits,
 	medianHex,
 	targetSize,
+	templateSize,
 	withColors,
 } from '../color-photos';
 
@@ -318,6 +319,26 @@ describe( 'the upload', () => {
 		expect( requests[ 2 ]?.get( 'photo_colors[0]' ) ).toBe( 'Gul' );
 		expect( requests[ 2 ]?.get( 'photo_1' ) ).toBeNull();
 		expect( navigate ).toHaveBeenCalledWith( SAVED );
+	} );
+
+	it( 'measures against the stored template, not the print area', async () => {
+		const { form, input } = setup( [ photo( 'Sort.png' ) ] );
+		const holder = form.querySelector< HTMLElement >(
+			'[data-merchboard-area]'
+		) as HTMLElement;
+
+		complete( form );
+		holder.dataset.url = 'https://site.test/template.png';
+		holder.dataset.width = '1000';
+		holder.dataset.height = '1000';
+		expect( templateSize( form, '0' ) ).toEqual( {
+			width: 1000,
+			height: 1000,
+		} );
+		input.dispatchEvent( new Event( 'change' ) );
+		await flush();
+
+		expect( status() ).toContain( '1 photos of 1000' );
 	} );
 
 	it( 'stops at a refused batch and shows the reason on the page', async () => {

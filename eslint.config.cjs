@@ -59,6 +59,11 @@ module.exports = [
 		files: [ 'assets/src/**/test/*.{ts,tsx}' ],
 		rules: {
 			'no-restricted-properties': 'off',
+			// A test file names its environment for Jest in its first comment.
+			'jsdoc/check-tag-names': [
+				'error',
+				{ definedTags: [ 'jest-environment' ] },
+			],
 		},
 	},
 ];
