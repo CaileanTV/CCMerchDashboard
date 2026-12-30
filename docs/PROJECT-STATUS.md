@@ -612,13 +612,13 @@ Projektejeren har lukket fasen som testet og færdig, og fase 24 som løst i sen
 ### Version 3.1.1 – listen "Uden varenummer" og kontrol mod ens varenumre (projektejerens ønske 2026-12-30)
 
 - [x] Visning i WooCommerces produktliste; egen kontrol af nye varenumre; tests, oversættelse og versions-bump.
-- [ ] CI grøn; projektejeren tester; tag efter OK.
+- [x] CI grøn; projektejeren bekræftede 3.1.1 på live (2026-12-30); tagget `v3.1.1` på a50da693. Draft-releasens ZIP er identisk med den på live (`a70b44fb…`); projektejeren udgiver.
 
 ### Version 3.1.0 – kategoriens link følger creatorens navn, og automatiske varenumre (projektejerens ønsker 2026-12-30)
 
 - [x] Ny slug ved godkendt navn, gamle links viderestiller (ADR-161); tests, docs og versions-bump.
 - [x] Varenumre på designprodukter, varianter og samlinger efter Easy Auto SKU Generators indstillinger, også på dem fra før (ADR-162).
-- [ ] CI grøn; projektejeren tester testpakken på stg; tag efter OK.
+- [x] Projektejeren lagde 3.1.0 på live (2026-12-30). Den er ikke tagget; den indgår i 3.1.1.
 
 ### Version 3.0.6 – Printfuls telefoncovers inden for det præcise printfelt (live 2026-12-30)
 
